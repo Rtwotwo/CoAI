@@ -4,7 +4,7 @@ import torch
 from torch import Tensor, nn
 
 from ...modeling_utils import PreTrainedModel
-from ...nn import FeedForward, MultiHeadAttention, RMSNorm
+from ...nn import FeedForward, MultiHeadAttention, RMSNorm, SoftMoE
 from .configuration_encoder import EncoderConfig
 
 
@@ -20,7 +20,12 @@ class EncoderBlock(nn.Module):
             self.cross_norm = RMSNorm(config.dim)
             self.cross = MultiHeadAttention(config.dim, config.heads, context_dim)
         self.output_norm = RMSNorm(config.dim)
-        self.ffn = FeedForward(config.dim, config.hidden_dim, config.activation)
+        # Only the source side may pool a complete sequence into expert slots.
+        if config.soft_experts and context_dim is None:
+            self.ffn = SoftMoE(config.dim, config.hidden_dim, config.soft_experts,
+                               config.slots_per_expert, config.activation)
+        else:
+            self.ffn = FeedForward(config.dim, config.hidden_dim, config.activation)
 
     def forward(
         self, states: Tensor, *, mask: Tensor | None = None, causal: bool = False,
@@ -32,6 +37,13 @@ class EncoderBlock(nn.Module):
             if context is None:
                 raise ValueError("A cross-attention block requires context")
             states = states + self.cross(self.cross_norm(states), context, mask=context_mask)
+        if isinstance(self.ffn, SoftMoE):
+            if causal:
+                raise ValueError("SoftMoE pools across tokens and requires bidirectional inputs")
+            if mask is not None and (mask.ndim != 4 or mask.shape[1:3] != (1, 1)):
+                raise ValueError("SoftMoE expects a broadcast key padding mask")
+            valid = None if mask is None else mask[:, 0, 0]
+            return states + self.ffn(self.output_norm(states), valid)
         return states + self.ffn(self.output_norm(states))
 
 

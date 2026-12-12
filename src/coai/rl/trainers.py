@@ -2,13 +2,15 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Literal
 
 import torch
 from torch import Tensor, nn
 from torch.optim import Optimizer
 
 from ..models import CausalLM
-from .objectives import gae, group_advantages
+from .grouped import Baseline, gspo_loss, relative_advantages
+from .objectives import gae
 from .rollout import ActorCritic, Rollout, evaluate_actions, masked_mean, response_mask, whiten
 
 Reward = Callable[[Tensor, Tensor, Tensor], Tensor]
@@ -72,11 +74,19 @@ class GRPOConfig(PolicyConfig):
 
     group_size: int = 4
     per_sequence: bool = True
+    importance: Literal["token", "sequence"] = "token"
+    baseline: Baseline = "standardize"
 
     def __post_init__(self):
         super().__post_init__()
         if self.group_size < 2:
             raise ValueError("Relative rewards need at least two responses per prompt")
+        if self.importance not in ("token", "sequence"):
+            raise ValueError("Choose token or sequence importance weighting")
+        if self.importance == "sequence" and not self.per_sequence:
+            raise ValueError("Sequence ratios require equal response weighting")
+        if self.baseline not in ("center", "standardize", "leave_one_out"):
+            raise ValueError("Invalid group baseline")
 
 
 class _PolicyTrainer:
@@ -128,7 +138,7 @@ class _PolicyTrainer:
         if self.reference is not None:
             baseline = evaluate_actions(self.reference, tokens, length, config.temperature)[0]
         if isinstance(config, GRPOConfig):
-            grouped = group_advantages(rewards.reshape(-1, config.group_size))
+            grouped = relative_advantages(rewards.reshape(-1, config.group_size), config.baseline)
             advantages = grouped.flatten()[:, None].expand_as(previous).masked_fill(~mask, 0)
             return Rollout(tokens, length, mask, previous, advantages, rewards, baseline)
 
@@ -157,7 +167,19 @@ class _PolicyTrainer:
         log_ratio = (current - batch.old_log_probs).masked_fill(~batch.mask, 0)
         ratio = log_ratio.exp()
         clipped = ratio.clamp(1 - config.clip_low, 1 + config.clip_high)
-        policy = -reduce(torch.minimum(ratio * batch.advantages, clipped * batch.advantages))
+        if isinstance(config, GRPOConfig) and config.importance == "sequence":
+            # Collection broadcasts one fixed advantage over each response.
+            # Recover it before reducing the surrogate over whole responses.
+            advantage = batch.advantages.masked_fill(~batch.mask, 0).sum(-1) / batch.mask.sum(-1)
+            sequence = gspo_loss(
+                current, batch.old_log_probs, advantage, batch.mask,
+                clip_low=config.clip_low, clip_high=config.clip_high,
+            )
+            policy = sequence.loss
+            clip_fraction = sequence.clip_fraction
+        else:
+            policy = -reduce(torch.minimum(ratio * batch.advantages, clipped * batch.advantages))
+            clip_fraction = reduce((ratio != clipped).float()).detach()
         value_loss = policy.new_zeros(())
         if isinstance(config, PPOConfig):
             if batch.returns is None:
@@ -184,7 +206,7 @@ class _PolicyTrainer:
             "entropy": entropy.detach(),
             "reference_kl": divergence.detach(),
             "approx_kl": reduce(ratio - 1 - log_ratio).detach(),
-            "clip_fraction": reduce((ratio != clipped).float()).detach(),
+            "clip_fraction": clip_fraction,
         }
         return loss, metrics
 

@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="CoAI Core 0.4.0" src="https://img.shields.io/badge/CoAI_Core-0.4.0-244C66?style=flat-square">
+  <img alt="CoAI Core 0.5.0" src="https://img.shields.io/badge/CoAI_Core-0.5.0-244C66?style=flat-square">
   <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white">
   <img alt="PyTorch 2.2 or newer" src="https://img.shields.io/badge/PyTorch-2.2%2B-EE4C2C?style=flat-square&amp;logo=pytorch&amp;logoColor=white">
   <img alt="MIT license" src="https://img.shields.io/badge/License-MIT-23856D?style=flat-square">
@@ -22,6 +22,7 @@
   <a href="#installation">📦 Installation</a> &nbsp;·&nbsp;
   <a href="#quickstart">⚡ Quickstart</a> &nbsp;·&nbsp;
   <a href="#model-families">🧩 Models</a> &nbsp;·&nbsp;
+  <a href="docs/mechanisms.md">🔬 Algorithms</a> &nbsp;·&nbsp;
   <a href="docs/harness.md">🧪 Harness</a> &nbsp;·&nbsp;
   <a href="examples">💻 Examples</a> &nbsp;·&nbsp;
   <a href="docs/quickstart.zh-CN.md">🇨🇳 中文入门</a>
@@ -120,6 +121,9 @@ participate in automatic model selection.
 | Area | Mechanisms | Guide |
 | --- | --- | --- |
 | Attention | MHA, MQA, GQA, rotary positions, YaRN, ALiBi, local and routed sparsity, MLA | [🔍 Attention](docs/attention.md) |
+| Long context | Dilated windows, dyadic prefix summaries, bucketed relative bias, RWKV time mixing | [🌌 Mixer designs](docs/mechanisms.md) |
+| Expert routing | Gated shared experts in the decoder and soft slot routing in the encoder | [🧩 Expert modules](src/coai/nn/experts) |
+| Policy objectives | Sequence-level clipping, leave-one-out rewards and off-policy V-trace | [🎯 Policy mathematics](docs/policy.md) |
 | Streaming | GLA, KDA, retention, selective state spaces, multi-stream residuals, n-gram memory | [🌊 Streaming](docs/streaming.md) |
 | Training | Grouped MoE, shared experts, AdamW, Lion, Muon, Adafactor, PPO and GRPO | [🏋️ Training](docs/training.md) |
 | Adaptation | LoRA, DoRA, weight-only quantization, DPO, IPO and SimPO | [🎛️ Tuning](docs/tuning.md) |
@@ -136,6 +140,8 @@ local model and prints the quantities it measures.
 | --- | --- |
 | Which backbone or task head does a configuration create? | [🧩 auto_models.py](examples/auto_models.py) |
 | Does cached decoding agree with full causal attention? | [📐 compare_attention.py](examples/compare_attention.py) |
+| How much state do four different mixers retain after 37 tokens? | [🌠 mixer_families.py](examples/mixer_families.py) |
+| How do I clip whole responses or bootstrap truncated trajectories? | [🎲 sequence_policy.py](examples/sequence_policy.py) |
 | Which caches grow with the prefix? | [📏 streaming_decoder.py](examples/streaming_decoder.py) |
 | Can two requests branch from the same partial KV page? | [📄 paged_decode.py](examples/paged_decode.py) |
 | How does load correction affect router utilization? | [⚖️ train_moe.py](examples/train_moe.py) |
@@ -161,6 +167,23 @@ coai-eval --model runs/tiny-coai --suite examples/suite.jsonl --baseline baselin
 See [🧾 the case format](docs/harness.md) before evaluating your own data.
 The separate Agent Harness accepts explicitly registered Python callbacks.
 Its budgets limit the interaction loop; they do not sandbox untrusted code.
+
+## Run the regression suite
+
+```sh
+python -m pip install -e ".[test]"
+python -m pytest -q
+python examples/compare_attention.py
+```
+
+The [🧪 tests](tests) compare sparse outputs and gradients with independent
+references, check cache branches and checkpoint round trips, and exercise
+policy losses on hand-computed trajectories. The comparison script also
+runs each of the 25 decoder patterns and one mixed stack.
+
+The [✨ animated wordmark](docs/assets/coai-wordmark.svg) respects reduced
+motion preferences. A [🖼️ static PNG](docs/assets/coai-wordmark.png) is
+available for readers without SVG support.
 
 ## Scope and license
 

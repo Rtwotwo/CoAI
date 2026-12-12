@@ -1,6 +1,6 @@
 """Shared input geometry for bidirectional encoder families."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ...configuration_utils import PretrainedConfig
 from ...nn.activations import Activation
@@ -17,7 +17,11 @@ class EncoderConfig(PretrainedConfig):
     hidden_dim: int = 768
     layers: int = 4
     activation: Activation = "gelu"
+    soft_experts: int = field(default=0, kw_only=True)
+    slots_per_expert: int = field(default=1, kw_only=True)
 
     def __post_init__(self) -> None:
+        if self.soft_experts < 0 or self.slots_per_expert < 1:
+            raise ValueError("Soft expert count must be nonnegative and slot count positive")
         if min(self.dim, self.heads, self.hidden_dim, self.layers) < 1 or self.dim % self.heads:
             raise ValueError("Encoder dimensions must be positive with equal head widths")

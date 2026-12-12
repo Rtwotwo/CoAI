@@ -3,7 +3,7 @@
 import torch.distributed as distributed
 from torch import Tensor, nn
 
-from .layers import Activation, FeedForward
+from ..layers import Activation, FeedForward
 from .parallel import dispatch
 from .router import RouterConfig, Routing, TopKRouter
 
@@ -19,7 +19,7 @@ class MixtureOfExperts(nn.Module):
     def __init__(self, dim: int, hidden_dim: int, experts: int, active: int,
                  activation: Activation = "swiglu", shared: bool = False, *,
                  routing: RouterConfig = RouterConfig(),
-                 group: distributed.ProcessGroup | None = None):
+                 group: distributed.ProcessGroup | None = None, gate_shared: bool = False):
         super().__init__()
         if not 1 <= active <= experts:
             raise ValueError("Expected 1 <= active <= experts")
@@ -33,6 +33,9 @@ class MixtureOfExperts(nn.Module):
             FeedForward(dim, hidden_dim, activation) for _ in range(experts // world)
         )
         self.shared = FeedForward(dim, hidden_dim, activation) if shared else None
+        if gate_shared and not shared:
+            raise ValueError("A shared expert gate requires a shared expert")
+        self.shared_gate = nn.Linear(dim, 1, bias=False) if gate_shared else None
 
     def forward(self, inputs: Tensor, *, diagnostics: list[Routing] | None = None) -> Tensor:
         """Gather each expert's tokens and scatter weighted outputs back."""
@@ -42,5 +45,10 @@ class MixtureOfExperts(nn.Module):
             diagnostics.append(routing)
         result = dispatch(tokens, routing.indices, routing.weights, self.experts, self.group)
         if self.shared is not None:
-            result = result + self.shared(tokens)
+            shared = self.shared(tokens)
+            if self.shared_gate is not None:
+                # The shared path is outside top-k competition. Its gate can
+                # attenuate generic features without changing expert counts.
+                shared = shared * self.shared_gate(tokens).sigmoid()
+            result = result + shared
         return result.reshape_as(inputs)

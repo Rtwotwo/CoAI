@@ -24,6 +24,9 @@ python examples/paged_decode.py
 | --- | --- |
 | 修改模型结构 | [🧩 解码器配置](../src/coai/models/coai/configuration_coai.py) |
 | 看注意力的数学计算 | [🔍 核心算子](../src/coai/nn/functional.py) |
+| 对照空洞注意力、分层摘要、RWKV 和相对位置偏置 | [🌠 四层混合示例](../examples/mixer_families.py) |
+| 比较共享专家门控和双向 Soft MoE | [🧩 专家模块](../src/coai/nn/experts) |
+| 验证序列级策略损失和离策略回报 | [🎯 GSPO 与 V-trace 示例](../examples/sequence_policy.py) |
 | 研究长上下文和缓存 | [🌊 流式解码](streaming.md) |
 | 训练 MoE 或策略模型 | [🏋️ 训练指南](training.md) |
 | 量化模型并使用低秩适配器 | [🎛️ 量化与微调](tuning.md) |

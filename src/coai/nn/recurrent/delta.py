@@ -4,8 +4,8 @@ import torch
 from torch import Tensor, nn
 from torch.nn.functional import normalize, silu, softplus
 
-from .cache import LayerCache
-from .layers import RMSNorm
+from ..cache import LayerCache
+from ..layers import RMSNorm
 
 
 def delta_scan(query: Tensor, key: Tensor, value: Tensor, decay: Tensor,

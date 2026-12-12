@@ -26,7 +26,11 @@ src/coai/
     multi_token/                  Future-token objectives and verification
     diffusion/                    Conditional diffusion transformer
     sequence/                     Gated recurrent baselines
-  nn/                             Reusable neural operations; no model loading
+  nn/                             Stateless layers and explicit request-local caches
+    attention/                    Projections, windows, routing, latent keys and depth loops
+    position/                     Rotary frequencies, ALiBi and bucketed bias
+    recurrent/                    Delta rules, prefix scans, state spaces and WKV
+    experts/                      Top-k dispatch, shared paths and bidirectional slots
   generation/                     Sampling and generation mixin
   inference/                      Request management and paged storage
   kernels/                        Optional native CUDA operators and references
@@ -34,10 +38,18 @@ src/coai/
   optim/                          Optimization algorithms and schedules
   tuning/                         Weight conversion and trainable adapters
   rl/                             Policy and preference optimization
+    grouped/                      Group baselines and sequence importance ratios
+    off_policy/                   V-trace targets and critic regression
   harness/                        Evaluation backends, reports and controlled tool loops
 ```
 
 ## Dispatch and checkpoints
+
+Start with [the mechanism guide](mechanisms.md) for tensor layouts and
+cache requirements or [the policy guide](policy.md) for rollout contracts.
+The public imports from `coai.nn` stay stable. Older module paths such as
+`coai.nn.router` forward to the implementations in the family packages.
+Tests live under `tests/nn`, `tests/models` and `tests/rl`.
 
 A configuration is a frozen dataclass with a stable model type. The configuration
 registry recognizes `coai`, `coai_encoder`, `coai_vit` and `coai_resnet`.

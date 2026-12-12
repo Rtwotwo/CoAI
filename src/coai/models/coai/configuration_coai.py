@@ -4,16 +4,15 @@ from dataclasses import dataclass
 from typing import Literal
 
 from ...configuration_utils import PretrainedConfig
-from ...nn.attention import Pattern
+from ...nn.attention import Pattern, Route
 from ...nn.functional import Backend
 from ...nn.layers import Activation, YaRN
 from ...nn.memory import NGramConfig
-from ...nn.router import RouterConfig
-from ...nn.routing import Route
-from ...nn.state_space import MemoryPattern
+from ...nn.experts import RouterConfig
+from ...nn.recurrent import MemoryPattern
 
 Mixer = Pattern | Route | MemoryPattern | Literal[
-    "mla", "mla_nope", "kda", "delta", "csa_reuse", "diff", "nsa", "ssm",
+    "mla", "mla_nope", "kda", "delta", "csa_reuse", "diff", "nsa", "ssm", "rwkv",
 ]
 
 
@@ -65,8 +64,18 @@ class CoAIConfig(PretrainedConfig):
     residual_streams: int = 1
     sinkhorn_iterations: int = 20
     ngram: NGramConfig | None = None
+    dilation_rates: tuple[int, ...] = (1, 2, 4, 8)
+    relative_buckets: int = 32
+    relative_max_distance: int = 128
+    gate_shared_expert: bool = False
 
     def __post_init__(self) -> None:
+        if self.gate_shared_expert and not self.shared_expert:
+            raise ValueError("Enable shared_expert before gating it")
+        if not self.dilation_rates or any(type(d) is not int or d < 1 for d in self.dilation_rates):
+            raise ValueError("Dilation rates must be positive integers")
+        if self.relative_buckets < 2 or self.relative_max_distance <= self.relative_buckets // 2:
+            raise ValueError("Invalid relative position bucket geometry")
         if min(self.residual_streams, self.sinkhorn_iterations) < 1:
             raise ValueError("Residual streams and Sinkhorn iteration count must be positive")
         if not 0 <= self.dense_layers <= self.layers:
@@ -97,8 +106,9 @@ class CoAIConfig(PretrainedConfig):
         for name, constructor in (("routing", RouterConfig), ("yarn", YaRN), ("ngram", NGramConfig)):
             if isinstance(options.get(name), dict):
                 options[name] = constructor(**options[name])
-        if "patterns" in options:
-            options["patterns"] = tuple(options["patterns"])
+        for name in ("patterns", "dilation_rates"):
+            if name in options:
+                options[name] = tuple(options[name])
         return super().from_dict(options)
 
 

@@ -27,6 +27,12 @@ builds two groups of three blocks without tying their parameters.
 | `retention` | Multi-scale decayed key-value memory with RoPE | `scan_chunk_size`, `heads` |
 | `gla` | Learned channelwise decay | `scan_chunk_size`, `heads` |
 | `ssm` | Selective diagonal state space with a causal convolution | `scan_chunk_size`, `state_dim`, `state_expansion` |
+| `dilated` | A fixed number of past positions at head-specific intervals | `window`, `dilation_rates`, `block_size` |
+| `pyramid` | Exact recent keys and a binary partition of older rows | `window` |
+| `relative` | Causal attention with a learned distance table per head | `relative_buckets`, `relative_max_distance` |
+| `rwkv` | Token shift and per-channel weighted key-value memory | `dim` |
+
+See [the mechanism guide](mechanisms.md) for worked examples and cache bounds.
 
 ## From raw attention to a decoder
 
@@ -37,7 +43,8 @@ and causal masking. Set `return_weights=True` to inspect probabilities.
 A boolean mask uses True for visible entries. A floating mask adds a score
 bias. Standard broadcast layout is [batch, heads, queries, keys].
 
-For static causal layers choose `SelfAttention`. The first four patterns plus `alibi` and `nope`
+For static causal layers choose `SelfAttention`. The first four patterns plus
+`alibi`, `nope`, `relative`, `pyramid` and `dilated`
 support optional per-head RMS normalization before rotation (`qk_norm`) and
 an elementwise post-attention sigmoid gate (`output_gate`). `backend="eager"`
 uses explicit scores, `online` streams score tiles and `sdpa` lets PyTorch

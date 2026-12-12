@@ -22,6 +22,7 @@ PATTERNS = (
     "dense", "window", "strided", "sink", "diff", "mla", "mla_nope",
     "kda", "delta", "dsa", "block", "nsa", "csa", "csa_reuse", "hca",
     "alibi", "nope", "linear", "retention", "gla", "ssm",
+    "dilated", "pyramid", "relative", "rwkv",
 )
 
 

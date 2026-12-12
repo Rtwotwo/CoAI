@@ -9,7 +9,7 @@ from ...modeling_utils import PreTrainedModel
 from ...nn import (
     DecoderCache, DeltaAttention, DifferentialAttention, FeedForward, HyperConnection,
     LatentAttention, LinearAttention, LoopAttention, MixtureOfExperts, NativeSparseAttention,
-    NGramMemory, RMSNorm, RoutedAttention, Routing, SelectiveStateSpace, SelfAttention,
+    NGramMemory, RMSNorm, RoutedAttention, Routing, RWKVTimeMix, SelectiveStateSpace, SelfAttention,
 )
 from ...nn.cache import LayerCache
 from .configuration_coai import CoAIConfig, Mixer
@@ -17,6 +17,8 @@ from .configuration_coai import CoAIConfig, Mixer
 
 def build_attention(config: CoAIConfig, pattern: Mixer, index: int = 0) -> nn.Module:
     """Dispatch by algorithm family rather than by checkpoint vendor."""
+    if pattern == "rwkv":
+        return RWKVTimeMix(config.dim)
     if pattern == "ssm":
         return SelectiveStateSpace(
             config.dim, config.state_dim, config.state_expansion, chunk_size=config.scan_chunk_size,
@@ -56,6 +58,8 @@ def build_attention(config: CoAIConfig, pattern: Mixer, index: int = 0) -> nn.Mo
         stride=config.stride, rotary_dim=config.rotary_dim,
         rope_base=config.rope_base, rope_scale=config.rope_scale,
         yarn=config.yarn, backend=config.backend, qk_norm=config.qk_norm, output_gate=config.output_gate,
+        dilation_rates=config.dilation_rates, relative_buckets=config.relative_buckets,
+        relative_max_distance=config.relative_max_distance,
     )
 
 
@@ -80,7 +84,7 @@ class DecoderBlock(nn.Module):
             self.ffn = MixtureOfExperts(
                 config.dim, config.expert_hidden_dim or config.hidden_dim, config.experts,
                 config.active_experts, config.activation, config.shared_expert,
-                routing=config.routing, group=expert_group,
+                routing=config.routing, group=expert_group, gate_shared=config.gate_shared_expert,
             )
 
     def forward(self, states: Tensor, routes: list[Tensor] | None = None,

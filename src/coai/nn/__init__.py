@@ -1,23 +1,27 @@
 """Standalone neural network building blocks."""
 
 from .activations import QuickGELU, SquaredReLU, SwiGLU, activation_fn
-from .advanced import DifferentialAttention, NativeSparseAttention
-from .attention import LoopAttention, SelfAttention, SparseAttention
+from .attention import (
+    DifferentialAttention, DilatedAttention, LatentAttention, LoopAttention,
+    NativeSparseAttention, PyramidAttention, RoutedAttention, SelfAttention, SparseAttention,
+)
 from .cache import DecoderCache
 from .connections import HyperConnection, sinkhorn
-from .experts import MixtureOfExperts
+from .experts import MixtureOfExperts, RouterConfig, Routing, SlotRouting, SoftMoE, TopKRouter
 from .functional import MultiHeadAttention, attend, causal_mask, online_attention, scaled_attention
-from .latent import LatentAttention
-from .layers import FeedForward, RMSNorm, RotaryEmbedding, YaRN
+from .layers import FeedForward, RMSNorm
 from .memory import NGramConfig, NGramMemory
-from .position import ALiBi, alibi_slopes
-from .recurrent import DeltaAttention, chunk_delta_scan, delta_scan
-from .router import RouterConfig, Routing, TopKRouter
-from .routing import RoutedAttention
-from .scans import affine_scan, linear_attention
-from .state_space import LinearAttention, SelectiveStateSpace
+from .position import (
+    ALiBi, RelativePositionBias, RotaryEmbedding, YaRN, alibi_slopes, relative_position_bucket,
+)
+from .recurrent import (
+    DeltaAttention, LinearAttention, RWKVTimeMix, SelectiveStateSpace, WKVState,
+    affine_scan, chunk_delta_scan, delta_scan, linear_attention, wkv_scan,
+)
 
 __all__ = [
+    "DilatedAttention", "PyramidAttention", "RelativePositionBias", "relative_position_bucket",
+    "RWKVTimeMix", "SlotRouting", "SoftMoE", "WKVState", "wkv_scan",
     "HyperConnection", "NGramConfig", "NGramMemory", "sinkhorn",
     "ALiBi", "LinearAttention", "SelectiveStateSpace", "affine_scan", "alibi_slopes", "linear_attention",
     "DecoderCache", "DeltaAttention", "DifferentialAttention", "FeedForward", "LatentAttention",
