@@ -4,6 +4,7 @@ from pathlib import Path
 
 from ...configuration_utils import PretrainedConfig
 from ...modeling_utils import PreTrainedModel
+from ..diamond import DiamondConfig, DiamondModel
 from ..bert import (
     BertConfig, BertForMaskedLM, BertForSequenceClassification, BertForTokenClassification, BertModel,
 )
@@ -48,13 +49,20 @@ class _AutoFactory:
 
 
 class AutoModel(_AutoFactory):
-    """Backbones returning hidden states rather than vocabulary logits."""
+    """Select the native backbone or integrated world model for each family."""
 
     _registry = {
+        DiamondConfig: DiamondModel,
         CoAIConfig: CoAIModel, EncoderConfig: Encoder, ViTConfig: ViTModel, ResNetConfig: ResNetModel,
         BertConfig: BertModel, GPT2Config: GPT2Model, T5Config: T5Model,
         MoonViTConfig: MoonViTModel,
     }
+
+
+class AutoModelForWorldModeling(_AutoFactory):
+    """Select an action-conditioned simulator with a trainable policy."""
+
+    _registry = {DiamondConfig: DiamondModel}
 
 
 class AutoModelForCausalLM(_AutoFactory):

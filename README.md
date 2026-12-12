@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="CoAI Core 0.6.0" src="https://img.shields.io/badge/CoAI_Core-0.6.0-244C66?style=flat-square">
+  <img alt="CoAI Core 0.7.0" src="https://img.shields.io/badge/CoAI_Core-0.7.0-244C66?style=flat-square">
   <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white">
   <img alt="PyTorch 2.2 or newer" src="https://img.shields.io/badge/PyTorch-2.2%2B-EE4C2C?style=flat-square&amp;logo=pytorch&amp;logoColor=white">
   <img alt="MIT license" src="https://img.shields.io/badge/License-MIT-23856D?style=flat-square">
@@ -25,6 +25,7 @@
   <a href="docs/mechanisms.md">🔬 Algorithms</a> &nbsp;·&nbsp;
   <a href="docs/frontier.md">🌌 Sparse models</a> &nbsp;·&nbsp;
   <a href="docs/policy.md">🎯 RL</a> &nbsp;·&nbsp;
+  <a href="docs/diamond.md">💎 DIAMOND</a> &nbsp;·&nbsp;
   <a href="docs/harness.md">🧪 Harness</a> &nbsp;·&nbsp;
   <a href="examples">💻 Examples</a> &nbsp;·&nbsp;
   <a href="docs/quickstart.zh-CN.md">🇨🇳 中文入门</a>
@@ -119,6 +120,7 @@ CoAI uses native checkpoints and local Python implementations.
 | Point-cloud or self-distilled features | `PointEncoder`, `DINOLoss` | [📷 Vision](src/coai/models/vision) |
 | Image-text alignment, captioning and offline imitation | `ContrastiveModel`, `VisionLanguageModel`, `ActionPredictor` | [🔗 Multimodal](src/coai/models/multimodal) |
 | Noise-conditioned patch generation | `DiffusionTransformer` | [🌫️ Diffusion](src/coai/models/diffusion) |
+| Predict environment dynamics and train an agent in imagination | `DiamondConfig`, `AutoModelForWorldModeling` | [💎 DIAMOND](src/coai/models/diamond) |
 | Gated recurrent baselines | `RecurrentEncoder` | [🔁 Sequence](src/coai/models/sequence) |
 
 The original `DecoderConfig` and `CausalLM` names remain available.
@@ -126,6 +128,20 @@ Standalone backbones take family-specific inputs; only registered configurations
 participate in automatic model selection.
 
 ## Explore the algorithms
+
+### Learn a world from pixels
+
+The [💎 DIAMOND guide](docs/diamond.md) follows one action from the current
+observation through next-frame prediction, reward and termination estimates,
+then into a recurrent policy update. Switch the image backbone and training
+objective independently. The example uses local synthetic episodes.
+
+```sh
+python examples/diamond.py --backbone unet --objective edm
+python examples/diamond.py --backbone dit --objective flow
+```
+
+### Mechanism index
 
 | Area | Mechanisms | Guide |
 | --- | --- | --- |
@@ -155,6 +171,7 @@ local model and prints the quantities it measures.
 | How do I train a sparse stack and attach video features? | [🎞️ frontier_models.py](examples/frontier_models.py) |
 | How do masks, incremental decoding and depth loops differ? | [🔭 attention_paths.py](examples/attention_paths.py) |
 | How can I compare group policy updates and preference losses? | [🎯 policy_objectives.py](examples/policy_objectives.py) |
+| Can I fit a pixel world, resume training and plan actions? | [💎 diamond.py](examples/diamond.py) |
 | Can I reproduce an evaluation from separate partitions? | [🔬 evaluate_shards.py](examples/evaluate_shards.py) |
 | Does cached decoding agree with full causal attention? | [📐 compare_attention.py](examples/compare_attention.py) |
 | How much state do four different mixers retain after 37 tokens? | [🌠 mixer_families.py](examples/mixer_families.py) |

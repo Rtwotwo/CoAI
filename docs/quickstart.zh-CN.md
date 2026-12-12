@@ -17,6 +17,7 @@ python examples/text_families.py
 python examples/frontier_models.py
 python examples/policy_objectives.py
 python examples/evaluate_shards.py
+python examples/diamond.py --backbone dit --objective flow
 ```
 
 第一条命令安装本地开发版。第二条使用随机初始化的小模型输出 JSON 报告，
@@ -29,6 +30,7 @@ python examples/evaluate_shards.py
 | 修改模型结构 | [🧩 解码器配置](../src/coai/models/coai/configuration_coai.py) |
 | 了解压缩注意力、共享索引和视频前缀 | [🌌 稀疏模型指南](frontier.md) |
 | 比较在线策略更新与离线偏好学习 | [🎯 训练目标](policy.md) |
+| 训练像素世界模型、恢复断点并规划动作 | [💎 DIAMOND 实验指南](diamond.md) |
 | 在仓库外验证安装包 | [📦 打包流程](release.md) |
 | 看注意力的数学计算 | [🔍 核心算子](../src/coai/nn/functional.py) |
 | 对照空洞注意力、分层摘要、RWKV 和相对位置偏置 | [🌠 四层混合示例](../examples/mixer_families.py) |

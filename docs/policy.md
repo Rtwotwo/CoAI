@@ -77,6 +77,10 @@ check truncated and terminal episodes and verify masked gradients.
 
 ## Compare group objectives
 
+For environment actions and pixel observations, see the [DIAMOND training
+guide](diamond.md). Its recurrent controller uses bootstrapped returns from
+simulated frames. The group objectives below operate on token trajectories.
+
 Run [policy_objectives.py](../examples/policy_objectives.py) to take real
 optimizer steps from the same initial model. Loss scales differ by design.
 The demo checks the update path with synthetic rewards and paired responses.

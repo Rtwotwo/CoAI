@@ -4,6 +4,7 @@ from .configuration_utils import PretrainedConfig
 from .generation import GenerationConfig
 from .modeling_utils import PreTrainedModel
 from .models import (
+    AutoModelForWorldModeling, DiamondBatch, DiamondConfig, DiamondModel, DiamondPlanner,
     MoonViTConfig, MoonViTModel,
     AutoModelForMaskedLM, AutoModelForSeq2SeqLM, AutoModelForSequenceClassification,
     AutoModelForTokenClassification, BertConfig, BertForMaskedLM, BertModel,
@@ -15,6 +16,7 @@ from .models import (
 )
 
 __all__ = [
+    "AutoModelForWorldModeling", "DiamondBatch", "DiamondConfig", "DiamondModel", "DiamondPlanner",
     "MoonViTConfig", "MoonViTModel",
     "AutoModelForMaskedLM", "AutoModelForSeq2SeqLM", "AutoModelForSequenceClassification",
     "AutoModelForTokenClassification", "BertConfig", "BertForMaskedLM", "BertModel",

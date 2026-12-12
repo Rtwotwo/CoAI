@@ -1,5 +1,7 @@
 """Reinforcement learning objectives and rollout estimators."""
 
+from .diamond import DiamondReplay, DiamondTrainer, DiamondTrainingConfig, Episode
+
 from .grouped import SequenceObjective, gspo_loss, relative_advantages, sequence_log_ratio
 from .grouped import POLICY_LOSSES, PolicyObjective, grouped_policy_loss, overlength_penalty
 from .grouped.sampling import DynamicBatch, select_dynamic_groups
@@ -11,6 +13,7 @@ from .rollout import ActorCritic, Rollout, response_mask
 from .trainers import GRPOConfig, GRPOTrainer, PPOConfig, PPOTrainer
 
 __all__ = [
+    "DiamondReplay", "DiamondTrainer", "DiamondTrainingConfig", "Episode",
     "DynamicBatch", "select_dynamic_groups",
     "VESPOConfig", "vespo_weights",
     "POLICY_LOSSES", "PolicyObjective", "grouped_policy_loss", "overlength_penalty",

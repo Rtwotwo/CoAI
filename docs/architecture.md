@@ -23,6 +23,7 @@ src/coai/
     bert/                         Bidirectional text encoder and three task heads
     t5/                           Shared embeddings, relative attention and cross-attention
     moonvit/                      Spatial encoder, frame aggregation and patch merger
+    diamond/                      Pixel dynamics, recurrent policies and action planning
     encoder/
       configuration_encoder.py    Geometry shared by continuous-token encoders
       modeling_encoder.py         Encoder blocks and seq2seq model
@@ -49,6 +50,7 @@ src/coai/
   optim/                          Optimization algorithms and schedules
   tuning/                         Weight conversion and trainable adapters
   rl/                             Policy and preference optimization
+    diamond.py                    Episode replay, world and policy optimizers, training snapshots
     grouped/                      Group baselines and sequence importance ratios
     off_policy/                   V-trace targets and critic regression
   harness/                        Evaluation backends, reports and controlled tool loops
@@ -66,7 +68,7 @@ The public imports from `coai.nn` stay stable. Older module paths such as
 `coai.nn.router` forward to the implementations in the family packages.
 Tests live under `tests/nn`, `tests/models` and `tests/rl`.
 
-A frozen configuration dataclass selects a local family. All eight registered
+A frozen configuration dataclass selects a local family. All nine registered
 types work with `AutoModel`. A task factory narrows the valid inputs.
 
 | Type | Input | Additional factory suffix after AutoModelFor |
@@ -76,6 +78,7 @@ types work with `AutoModel`. A task factory narrows the valid inputs.
 | `coai_t5` | Source tokens and decoder inputs | Seq2SeqLM |
 | `coai_vit`, `coai_resnet` | Images | ImageClassification |
 | `coai_moonvit` | Images or video frames | Backbone only |
+| `coai_diamond` | Frame history, actions, noisy successor and level | WorldModeling |
 | `coai_encoder` | Continuous token features | Backbone only |
 
 See [auto_models.py](../examples/auto_models.py),

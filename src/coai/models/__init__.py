@@ -2,6 +2,7 @@
 
 from ..generation import sample_next
 from .auto import (
+    AutoModelForWorldModeling,
     AutoConfig, AutoModel, AutoModelForCausalLM, AutoModelForImageClassification,
     AutoModelForMaskedLM, AutoModelForSeq2SeqLM, AutoModelForSequenceClassification,
     AutoModelForTokenClassification,
@@ -13,6 +14,7 @@ from .gpt2 import GPT2Config, GPT2ForCausalLM, GPT2Model
 from .moonvit import MoonViTConfig, MoonViTModel
 from .t5 import T5Config, T5ForConditionalGeneration, T5Model
 from .coai import CausalLM, CoAIConfig, CoAIForCausalLM, CoAIModel, DecoderBlock, DecoderConfig, build_attention
+from .diamond import DiamondBatch, DiamondConfig, DiamondModel, DiamondPlanner
 from .diffusion import DiffusionTransformer
 from .encoder import Encoder, EncoderBlock, EncoderConfig, Seq2SeqTransformer
 from .multimodal import ActionPredictor, ContrastiveModel, QueryBridge, VisionLanguageModel
@@ -23,6 +25,7 @@ from .vit import ViTConfig, ViTForImageClassification, ViTModel
 from .vision import DINOLoss, PatchEmbedding, PointEncoder, ResNet, VisionTransformer, update_teacher
 
 __all__ = [
+    "AutoModelForWorldModeling", "DiamondBatch", "DiamondConfig", "DiamondModel", "DiamondPlanner",
     "MoonViTConfig", "MoonViTModel",
     "AutoModelForMaskedLM", "AutoModelForSeq2SeqLM", "AutoModelForSequenceClassification",
     "AutoModelForTokenClassification", "BertConfig", "BertForMaskedLM", "BertModel",

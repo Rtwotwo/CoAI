@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from ...configuration_utils import PretrainedConfig
+from ..diamond.configuration_diamond import DiamondConfig
 from ..bert.configuration_bert import BertConfig
 from ..gpt2.configuration_gpt2 import GPT2Config
 from ..moonvit.configuration_moonvit import MoonViTConfig
@@ -18,6 +19,7 @@ class AutoConfig:
     """Resolve only built-in or explicitly registered configuration classes."""
 
     _registry = {config.model_type: config for config in (
+        DiamondConfig,
         BertConfig, CoAIConfig, EncoderConfig, GPT2Config, MoonViTConfig, ResNetConfig, T5Config, ViTConfig,
     )}
 

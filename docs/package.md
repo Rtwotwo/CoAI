@@ -40,6 +40,8 @@ print(model.generate(tokens[:, :4], max_new_tokens=3).shape)
 - `T5Config` supports conditional generation with a separate source encoder.
 - `EncoderConfig`, `ViTConfig` and `ResNetConfig` provide feature backbones.
 - `MoonViTConfig` encodes images and masked video clips into visual tokens.
+- `DiamondConfig` combines conditional frame generation, recurrent policy
+  learning and discrete planning. See the [world model guide](https://github.com/Rtwotwo/CoAI/blob/main/docs/diamond.md).
 
 Mix dense, compressed, block-sparse and recurrent layers with `CoAIConfig.patterns`.
 The post-training modules include PPO, grouped policy updates with dynamic
