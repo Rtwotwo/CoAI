@@ -1,0 +1,43 @@
+# CoAI 中文快速入门
+
+[🏠 项目首页](../README.md) · [🗂️ 源码结构](architecture.md) · [🧪 评测格式](harness.md)
+
+CoAI 用同一套 PyTorch 接口组织模型、注意力、缓存、微调和评测。
+如果你想比较两种注意力，可以只修改配置中的 `patterns`，复用训练和评测代码。
+
+## 先运行一个小模型
+
+在仓库根目录执行：
+
+```powershell
+python -m pip install -e .
+python -m coai.harness --suite examples/suite.jsonl
+python examples/paged_decode.py
+```
+
+第一条命令安装本地开发版。第二条使用随机初始化的小模型输出 JSON 报告，
+用于确认流程可以运行，不代表真实模型水平。第三条对照分支请求和完整前向的结果。
+
+## 按目的阅读
+
+| 想做什么 | 从这里开始 |
+| --- | --- |
+| 修改模型结构 | [🧩 解码器配置](../src/coai/models/coai/configuration_coai.py) |
+| 看注意力的数学计算 | [🔍 核心算子](../src/coai/nn/functional.py) |
+| 研究长上下文和缓存 | [🌊 流式解码](streaming.md) |
+| 训练 MoE 或策略模型 | [🏋️ 训练指南](training.md) |
+| 量化模型并使用低秩适配器 | [🎛️ 量化与微调](tuning.md) |
+| 让策略受限地调用工具 | [🛡️ Agent 示例](../examples/agent_harness.py) |
+
+## 模型和评测的关系
+
+`AutoModel` 返回骨干网络，`AutoModelForCausalLM` 返回包含词表投影的语言模型。
+两者的权重结构不同，应当使用与保存时相同的模型类加载。
+执行 [⚡ 首页示例](../README.md#quickstart) 中的训练和保存代码后，可以评测自己的模型：
+
+```powershell
+coai-eval --model runs/tiny-coai --suite examples/suite.jsonl --output baseline.json
+```
+
+样本使用 token ID 而不是原始字符串。真实评测必须保持词表、分词和样本一致。
+`baseline.json` 必须是新文件；CLI 不会覆盖已有报告。

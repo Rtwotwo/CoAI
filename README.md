@@ -1,18 +1,173 @@
-# :rocket: Project Guide :rocket:
+<h1 align="center">
+  <img src="docs/assets/coai-wordmark.svg" width="420" alt="CoAI">
+</h1>
 
-This is the **CoAI** personal research repository ([GitHub](https://github.com/Rtwotwo/CoAI)) — a collection of deep learning model implementations from scratch across multiple domains, organized for learning and experimentation. There is no build system, test framework, or CI/CD; this is not a library or application. Each top-level directory is a Python package (contains `__init__.py`) representing a research domain:
+<p align="center">
+  <strong>Build a transformer. Change one mechanism. Measure what changed.</strong>
+</p>
 
-| Directory | Domain | Own-code highlights |
-|---|---|---|
-| `nlp/` | Natural Language Processing | Transformer, LSTM, ResNet, ViT from scratch |
-| `cv/` | Computer Vision | DINO v1/v2, activation functions, normalization layers, MLP |
-| `vlm/` | Vision-Language Models | CLIP from scratch (full implementation in `vlm/clip/`) |
-| `vla/` | Vision-Language-Action | Autonomous driving VLA models (early stage) |
-| `rl/` | Reinforcement Learning | PPO implementation (`rl/ppo/`) with custom buffers/policies |
-| `agc/` | Adaptive Generative Control | DiT (Diffusion Transformer) models |
-| `3d/` | 3D Vision | Placeholder |
-| `agent/` | AI Agents | Empty — planned for future work |
-| `leetcode/` | Algorithm Practice | Jupyter notebooks with classic algorithm problems |
+<p align="center">
+  A PyTorch library for language model architecture, efficient inference and post-training.<br>
+  Read the math in small modules, assemble a hybrid decoder, and compare it against a local baseline.
+</p>
 
-___Latest AI Papers___: A quick overview of the latest papers on artificial intelligence, which you can check out [Latest AI Papers](http://paperscope.ai/) to learn about cutting-edge artificial intelligence technologies.
+<p align="center">
+  <img alt="CoAI Core 0.4.0" src="https://img.shields.io/badge/CoAI_Core-0.4.0-244C66?style=flat-square">
+  <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white">
+  <img alt="PyTorch 2.2 or newer" src="https://img.shields.io/badge/PyTorch-2.2%2B-EE4C2C?style=flat-square&amp;logo=pytorch&amp;logoColor=white">
+  <img alt="MIT license" src="https://img.shields.io/badge/License-MIT-23856D?style=flat-square">
+</p>
+
+<p align="center">
+  <a href="#installation">📦 Installation</a> &nbsp;·&nbsp;
+  <a href="#quickstart">⚡ Quickstart</a> &nbsp;·&nbsp;
+  <a href="#model-families">🧩 Models</a> &nbsp;·&nbsp;
+  <a href="docs/harness.md">🧪 Harness</a> &nbsp;·&nbsp;
+  <a href="examples">💻 Examples</a> &nbsp;·&nbsp;
+  <a href="docs/quickstart.zh-CN.md">🇨🇳 中文入门</a>
+</p>
+
+---
+
+**CoAI** is for experiments where the implementation matters as much as the result.
+What does a windowed layer actually keep in its cache? Does a recurrent mixer
+produce the same state when a sequence is split into chunks? Can two requests
+share a prefix without sharing their next token?
+
+Start with a small model on CPU. Choose the token mixer independently for each
+layer, inspect the corresponding PyTorch operation, then compare full-sequence
+and incremental outputs on identical inputs. The examples use synthetic data.
+No account, pretrained checkpoint or dataset download is required.
+
+## Installation
+
+From the repository root, install the Python distribution `coai-core`. The
+import name is `coai`.
+
+```sh
+python -m pip install -e .
+python -m coai.harness
+```
+
+The second command evaluates a seeded, randomly initialized decoder. Its JSON
+report is a smoke check, **not** a model-quality benchmark. GPU kernels and
+multi-process examples have separate requirements.
+
+## Quickstart
+
+Build a four-layer decoder with a local window, gated memory, latent attention
+and a dense final layer. Change `patterns` to run another architecture without
+rewriting the training loop.
+
+```python
+import torch
+from coai import AutoModelForCausalLM, CoAIConfig
+
+torch.manual_seed(7)
+config = CoAIConfig(
+    vocab_size=256, dim=64, hidden_dim=128, layers=4,
+    heads=4, kv_heads=2, window=16, latent_rank=32,
+    patterns=("window", "kda", "mla", "dense"),
+)
+model = AutoModelForCausalLM.from_config(config)
+tokens = torch.randint(config.vocab_size, (2, 32))
+optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4)
+loss = model.loss(tokens)
+loss.backward()
+optimizer.step()
+
+model.eval()
+print(model.generate(tokens[:, :8], max_new_tokens=4).shape)  # torch.Size([2, 12])
+```
+
+Inputs are integer IDs of shape `[batch, time]`. Supply **unshifted** labels;
+use `-100` for ignored targets. Training accepts right padding. Generation
+expects unpadded prompts and returns prompt plus generated IDs.
+
+### Save and reload
+
+```python
+model.save_pretrained("runs/tiny-coai")
+restored = AutoModelForCausalLM.from_pretrained("runs/tiny-coai")
+torch.testing.assert_close(restored(tokens), model(tokens))
+```
+
+The local directory contains `config.json` and `model.pt`. Use the same task
+factory for saving and loading. The API follows the configuration, backbone
+and task-head separation of [🤗 Transformers](https://github.com/huggingface/transformers).
+CoAI is independent: it does not download Hub code or load arbitrary vendor checkpoints.
+
+## Model families
+
+| What you need | Public interface | Implementation |
+| --- | --- | --- |
+| Select a local architecture | `AutoConfig`, `AutoModel`, `AutoModelForCausalLM` | [🧭 Auto factories](src/coai/models/auto) |
+| Hidden states or causal token logits | `CoAIModel`, `CoAIForCausalLM` | [🧠 CoAI decoder](src/coai/models/coai) |
+| Bidirectional or source-conditioned states | `Encoder`, `Seq2SeqTransformer` | [🔀 Encoder](src/coai/models/encoder) |
+| Predict and verify a block of future tokens | `MultiTokenPredictor` | [⏩ Multi-token heads](src/coai/models/multi_token) |
+| Image features and classification | `AutoModelForImageClassification`, `ViTConfig`, `ResNetConfig` | [🖼️ ViT](src/coai/models/vit) · [🧱 ResNet](src/coai/models/resnet) |
+| Point-cloud or self-distilled features | `PointEncoder`, `DINOLoss` | [📷 Vision](src/coai/models/vision) |
+| Image-text alignment, captioning and offline imitation | `ContrastiveModel`, `VisionLanguageModel`, `ActionPredictor` | [🔗 Multimodal](src/coai/models/multimodal) |
+| Noise-conditioned patch generation | `DiffusionTransformer` | [🌫️ Diffusion](src/coai/models/diffusion) |
+| Gated recurrent baselines | `RecurrentEncoder` | [🔁 Sequence](src/coai/models/sequence) |
+
+The original `DecoderConfig` and `CausalLM` names remain available.
+Standalone backbones take family-specific inputs; only registered configurations
+participate in automatic model selection.
+
+## Explore the algorithms
+
+| Area | Mechanisms | Guide |
+| --- | --- | --- |
+| Attention | MHA, MQA, GQA, rotary positions, YaRN, ALiBi, local and routed sparsity, MLA | [🔍 Attention](docs/attention.md) |
+| Streaming | GLA, KDA, retention, selective state spaces, multi-stream residuals, n-gram memory | [🌊 Streaming](docs/streaming.md) |
+| Training | Grouped MoE, shared experts, AdamW, Lion, Muon, Adafactor, PPO and GRPO | [🏋️ Training](docs/training.md) |
+| Adaptation | LoRA, DoRA, weight-only quantization, DPO, IPO and SimPO | [🎛️ Tuning](docs/tuning.md) |
+| Systems | Paged KV, parallel layers, distributed optimizer state and numerical comparisons | [⚙️ Systems](docs/systems.md) |
+| Evaluation | Likelihood, multiple choice, exact match, baseline checks and bounded tool calls | [🧪 Harness](docs/harness.md) |
+| Development | Configuration, model registries, source layout and compatibility | [🗂️ Architecture](docs/architecture.md) |
+
+## Reproduce an experiment
+
+Run these scripts after installing the package. Each entry starts from a small
+local model and prints the quantities it measures.
+
+| Question | Runnable example |
+| --- | --- |
+| Which backbone or task head does a configuration create? | [🧩 auto_models.py](examples/auto_models.py) |
+| Does cached decoding agree with full causal attention? | [📐 compare_attention.py](examples/compare_attention.py) |
+| Which caches grow with the prefix? | [📏 streaming_decoder.py](examples/streaming_decoder.py) |
+| Can two requests branch from the same partial KV page? | [📄 paged_decode.py](examples/paged_decode.py) |
+| How does load correction affect router utilization? | [⚖️ train_moe.py](examples/train_moe.py) |
+| Do two CPU expert shards match an unsharded model? | [🔬 expert_parallel.py](examples/expert_parallel.py) |
+| How do tensor, context, pipeline and optimizer partitions compare? | [🖧 distributed_training.py](examples/distributed_training.py) |
+| How much error do AWQ, GPTQ and FP8 introduce? | [📊 calibration.py](examples/calibration.py) |
+| Can I check fused residual RMSNorm separately? | [🛠️ fused_norm.py](examples/fused_norm.py) |
+| How are prompt rewards converted into policy updates? | [🎯 train_policy.py](examples/train_policy.py) |
+| How do I train preference adapters on an INT4 base? | [🪶 preference_tuning.py](examples/preference_tuning.py) |
+| What happens when a requested tool is not authorized? | [🛡️ agent_harness.py](examples/agent_harness.py) |
+
+## Evaluation harness
+
+Use the same tokenized cases and a saved model to establish a baseline. The
+second command reports metric differences and returns a failing exit status
+if any metric regresses beyond the chosen tolerance.
+
+```sh
+coai-eval --model runs/tiny-coai --suite examples/suite.jsonl --output baseline.json
+coai-eval --model runs/tiny-coai --suite examples/suite.jsonl --baseline baseline.json
+```
+
+See [🧾 the case format](docs/harness.md) before evaluating your own data.
+The separate Agent Harness accepts explicitly registered Python callbacks.
+Its budgets limit the interaction loop; they do not sandbox untrusted code.
+
+## Scope and license
+
+These are readable research implementations, not production serving kernels.
+Logical cache bytes are not peak GPU memory. Numerical parity on CPU is not a
+GPU throughput result. Use the hardware-specific comparisons before drawing
+performance conclusions.
+
+Distributed under the [📜 MIT License](LICENSE).
 

@@ -1,0 +1,4 @@
+{"id":"continuation-1","kind":"likelihood","prompt":[1,2,3],"target":[4,5]}
+{"id":"continuation-2","kind":"likelihood","prompt":[7,8],"target":[9,10,11]}
+{"id":"choice-1","kind":"choice","prompt":[1,2],"choices":[[3],[4,5],[6,7,8]],"answer":0,"normalize":true}
+{"id":"generate-1","kind":"generate","prompt":[1,3,5],"target":[7,9]}
