@@ -2,9 +2,12 @@
 
 from .activations import QuickGELU, SquaredReLU, SwiGLU, activation_fn
 from .attention import (
+    AutoregressiveAttention, CausalAttention, GatedLoopAttention, MixtureLoopAttention,
+    PackedCausalAttention, PrefixLMAttention, grouped_attention,
     DifferentialAttention, DilatedAttention, LatentAttention, LoopAttention,
     NativeSparseAttention, PyramidAttention, RoutedAttention, SelfAttention, SparseAttention,
 )
+from .attention.sparse import CompressedAttention, IndexedLatentAttention, LightningIndexer, MaxBlockAttention
 from .cache import DecoderCache
 from .connections import HyperConnection, sinkhorn
 from .experts import MixtureOfExperts, RouterConfig, Routing, SlotRouting, SoftMoE, TopKRouter
@@ -20,6 +23,9 @@ from .recurrent import (
 )
 
 __all__ = [
+    "CompressedAttention", "IndexedLatentAttention", "LightningIndexer", "MaxBlockAttention",
+    "AutoregressiveAttention", "CausalAttention", "GatedLoopAttention", "MixtureLoopAttention",
+    "PackedCausalAttention", "PrefixLMAttention", "grouped_attention",
     "DilatedAttention", "PyramidAttention", "RelativePositionBias", "relative_position_bucket",
     "RWKVTimeMix", "SlotRouting", "SoftMoE", "WKVState", "wkv_scan",
     "HyperConnection", "NGramConfig", "NGramMemory", "sinkhorn",

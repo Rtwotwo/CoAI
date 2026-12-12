@@ -1,0 +1,56 @@
+# CoAI
+
+A PyTorch library for experimenting with language models, attention, routing,
+optimization and policy learning. The distribution is named **coai-core**.
+Import it as **coai**. Python 3.10 or later and PyTorch 2.2 or later are required.
+
+## Installation
+
+From a local checkout, run `python -m pip install .`.
+Once a release is available on the package index, use
+
+```sh
+python -m pip install coai-core
+```
+
+## Train a small decoder
+
+```python
+import torch
+from coai import AutoModelForCausalLM, CoAIConfig
+from coai.optim import build_optimizer
+
+model = AutoModelForCausalLM.from_config(CoAIConfig(
+    vocab_size=64, dim=32, heads=4, hidden_dim=64, layers=2,
+    patterns=("window", "dense"), window=8,
+))
+optimizer = build_optimizer(model, "adamw", lr=0.0003)
+tokens = torch.randint(64, (2, 12))
+loss = model.loss(tokens)
+loss.backward()
+optimizer.step()
+model.eval()
+print(model.generate(tokens[:, :4], max_new_tokens=3).shape)
+```
+
+## Choose a model
+
+- `CoAIConfig` and `GPT2Config` support autoregressive language modeling.
+- `BertConfig` supports masked tokens, token classification and sequence classification.
+- `T5Config` supports conditional generation with a separate source encoder.
+- `EncoderConfig`, `ViTConfig` and `ResNetConfig` provide feature backbones.
+- `MoonViTConfig` encodes images and masked video clips into visual tokens.
+
+Mix dense, compressed, block-sparse and recurrent layers with `CoAIConfig.patterns`.
+The post-training modules include PPO, grouped policy updates with dynamic
+sampling and pairwise preference losses. The evaluation CLI supports local
+scoring, explicit SGLang endpoints and comparisons against saved reports.
+
+The models use native CoAI configurations and local tensor checkpoints.
+Users supply token IDs or continuous inputs. The package contains no pretrained
+weights or tokenizers. A configuration initializes a model from scratch.
+
+See the [source code](https://github.com/Rtwotwo/CoAI),
+[runnable examples](https://github.com/Rtwotwo/CoAI/tree/main/examples) and
+[architecture guide](https://github.com/Rtwotwo/CoAI/blob/main/docs/architecture.md).
+The `coai-eval` command evaluates local tokenized JSONL tasks.

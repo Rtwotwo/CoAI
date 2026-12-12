@@ -1,41 +1,9 @@
-"""Bounded, auditable execution for caller-provided decision policies and tools."""
+"""Execute caller-provided policies with independent resource budgets."""
 
-import json
-from dataclasses import dataclass
 from typing import Callable, Mapping
 
-
-@dataclass(frozen=True)
-class Action:
-    """A named capability request. Arguments are a JSON object, not executable code."""
-
-    tool: str
-    arguments: dict
-
-
-@dataclass(frozen=True)
-class Event:
-    """Immutable trace entry returned to the policy after every tool decision."""
-
-    step: int
-    tool: str
-    arguments: str
-    outcome: str
-    observation: str
-
-
-@dataclass(frozen=True)
-class AgentResult:
-    """Stop reason, optional final answer, call count and complete visible trace."""
-
-    reason: str
-    answer: str | None
-    calls: int
-    events: tuple[Event, ...]
-
-
-Policy = Callable[[str, tuple[Event, ...]], Action | str]
-Tool = Callable[..., str]
+from .dispatch import dispatch, encode_action
+from .types import Action, AgentResult, Event, Policy, Tool
 
 
 class AgentHarness:
@@ -51,9 +19,12 @@ class AgentHarness:
         self, tools: Mapping[str, Tool] | None = None, *, max_steps: int = 8,
         max_calls: int = 4, max_chars: int = 4096,
         authorize: Callable[[Action], bool] | None = None,
+        on_event: Callable[[Event], None] | None = None,
+        on_finish: Callable[[AgentResult], None] | None = None,
     ):
         if min(max_steps, max_chars) <= 0 or max_calls < 0:
             raise ValueError("Invalid agent budgets")
+        self.on_event, self.on_finish = on_event, on_finish
         self.tools = dict(tools or {})
         if any(not isinstance(name, str) or not name or not callable(tool) for name, tool in self.tools.items()):
             raise ValueError("Each registered capability needs a nonempty name and callable")
@@ -62,6 +33,13 @@ class AgentHarness:
 
     def run(self, prompt: str, policy: Policy) -> AgentResult:
         """Start with an empty trace. No state or permissions are inferred from the prompt."""
+        result = self._execute(prompt, policy)
+        if self.on_finish is not None:
+            self.on_finish(result)
+        return result
+
+    def _execute(self, prompt: str, policy: Policy) -> AgentResult:
+        """Keep decision state local so separate runs do not share a transcript."""
         events = []
         calls = 0
         for step in range(1, self.max_steps + 1):
@@ -71,31 +49,19 @@ class AgentHarness:
             if not isinstance(decision, Action) or not isinstance(decision.tool, str):
                 return AgentResult("invalid_action", None, calls, tuple(events))
             try:
-                if not isinstance(decision.arguments, dict) or not all(
-                    isinstance(key, str) for key in decision.arguments
-                ):
-                    raise ValueError("Tool arguments must be a JSON object")
-                payload = json.dumps(decision.arguments, allow_nan=False, sort_keys=True)
+                payload = encode_action(decision)
             except (TypeError, ValueError, RecursionError):
                 return AgentResult("invalid_action", None, calls, tuple(events))
             if len(payload) > self.max_chars or len(decision.tool) > self.max_chars:
                 return AgentResult("input_limit", None, calls, tuple(events))
-            name = decision.tool
-            allowed = name in self.tools
-            if allowed and self.authorize is not None:
-                allowed = self.authorize(Action(name, json.loads(payload))) is True
-            if not allowed:
-                outcome, observation = "denied", "Capability not granted"
-            elif calls >= self.max_calls:
+            event = dispatch(
+                step, decision, payload, self.tools, authorize=self.authorize,
+                remaining=self.max_calls - calls, max_chars=self.max_chars,
+            )
+            if event is None:
                 return AgentResult("call_limit", None, calls, tuple(events))
-            else:
-                calls += 1
-                try:
-                    observation = self.tools[name](**json.loads(payload))
-                    if not isinstance(observation, str):
-                        raise TypeError("Tools must return strings")
-                    outcome = "truncated" if len(observation) > self.max_chars else "ok"
-                except Exception as error:
-                    outcome, observation = "error", type(error).__name__
-            events.append(Event(step, name, payload, outcome, observation[:self.max_chars]))
+            calls += int(event.outcome != "denied")
+            events.append(event)
+            if self.on_event is not None:
+                self.on_event(event)
         return AgentResult("step_limit", None, calls, tuple(events))

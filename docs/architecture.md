@@ -9,6 +9,8 @@ The implementation and local formats are CoAI-specific.
 src/coai/
   configuration_utils.py          Typed config serialization and family identifier
   modeling_utils.py               Local tensor checkpoint contract
+  cache_utils.py                  Request-local layer data and decoder snapshots
+  masking_utils.py                Causal, prefix and packed visibility
   models/
     auto/
       configuration_auto.py       model_type -> configuration class
@@ -16,6 +18,11 @@ src/coai/
     coai/
       configuration_coai.py       Decoder fields, mixer schedule, nested config options
       modeling_coai.py            Blocks, backbone and causal LM head
+      attention_factory.py        Pattern-specific mixer construction
+    gpt2/                         Learned positions and a cached causal LM
+    bert/                         Bidirectional text encoder and three task heads
+    t5/                           Shared embeddings, relative attention and cross-attention
+    moonvit/                      Spatial encoder, frame aggregation and patch merger
     encoder/
       configuration_encoder.py    Geometry shared by continuous-token encoders
       modeling_encoder.py         Encoder blocks and seq2seq model
@@ -28,10 +35,14 @@ src/coai/
     sequence/                     Gated recurrent baselines
   nn/                             Stateless layers and explicit request-local caches
     attention/                    Projections, windows, routing, latent keys and depth loops
+      causal/                     Full, packed and prefix-LM operations
+      autoregressive/             Projected KV suffix updates
+      loop/                       Fixed, gated and mixed-depth recurrence
+      sparse/                     Window, compression and index selection
     position/                     Rotary frequencies, ALiBi and bucketed bias
     recurrent/                    Delta rules, prefix scans, state spaces and WKV
     experts/                      Top-k dispatch, shared paths and bidirectional slots
-  generation/                     Sampling and generation mixin
+  generation/                     Configuration, prefill, sampling, beams and stopping
   inference/                      Request management and paged storage
   kernels/                        Optional native CUDA operators and references
   distributed/                    Explicit multi-process training primitives
@@ -41,6 +52,10 @@ src/coai/
     grouped/                      Group baselines and sequence importance ratios
     off_policy/                   V-trace targets and critic regression
   harness/                        Evaluation backends, reports and controlled tool loops
+    agent/                        Permissions, tool dispatch, plugins and replay
+    backends/                     Cached, full recomputation and SGLang scoring
+    tasks/                        Likelihood, choice, rolling and greedy generation
+    reports/                      Metrics, partition merging and regression checks
 ```
 
 ## Dispatch and checkpoints
@@ -51,13 +66,39 @@ The public imports from `coai.nn` stay stable. Older module paths such as
 `coai.nn.router` forward to the implementations in the family packages.
 Tests live under `tests/nn`, `tests/models` and `tests/rl`.
 
-A configuration is a frozen dataclass with a stable model type. The configuration
-registry recognizes `coai`, `coai_encoder`, `coai_vit` and `coai_resnet`.
-The backbone factory returns `CoAIModel`, `Encoder`, `ViTModel` or `ResNetModel`.
-Only the decoder has a registered causal LM head. ViT and ResNet also support
-`AutoModelForImageClassification`. See [auto_models.py](../examples/auto_models.py)
-for the seven registered construction and checkpoint round trips.
-The bidirectional encoder accepts continuous states rather than token IDs.
+A frozen configuration dataclass selects a local family. All eight registered
+types work with `AutoModel`. A task factory narrows the valid inputs.
+
+| Type | Input | Additional factory suffix after AutoModelFor |
+| --- | --- | --- |
+| `coai`, `coai_gpt2` | Unpadded token prompts for generation | CausalLM |
+| `coai_bert` | Token IDs and optional padding mask | MaskedLM, SequenceClassification, TokenClassification |
+| `coai_t5` | Source tokens and decoder inputs | Seq2SeqLM |
+| `coai_vit`, `coai_resnet` | Images | ImageClassification |
+| `coai_moonvit` | Images or video frames | Backbone only |
+| `coai_encoder` | Continuous token features | Backbone only |
+
+See [auto_models.py](../examples/auto_models.py),
+[text_families.py](../examples/text_families.py) and
+[frontier_models.py](../examples/frontier_models.py). T5 greedy decoding
+encodes the source once and recomputes the target prefix at each iteration.
+
+## Compare the source layouts
+
+Use the following map when reading [Hugging Face Transformers](https://github.com/huggingface/transformers)
+alongside CoAI. The APIs share conventions. Each project owns its configuration
+schema and tensor layout.
+
+| Responsibility | Transformers | CoAI |
+| --- | --- | --- |
+| Config dispatch | [configuration_auto.py](https://github.com/huggingface/transformers/blob/main/src/transformers/models/auto/configuration_auto.py) | [Local type registry](../src/coai/models/auto/configuration_auto.py) |
+| Task dispatch | [modeling_auto.py](https://github.com/huggingface/transformers/blob/main/src/transformers/models/auto/modeling_auto.py) | [Local task registries](../src/coai/models/auto/modeling_auto.py) |
+| Family boundaries | [BERT](https://github.com/huggingface/transformers/tree/main/src/transformers/models/bert) | [BERT configuration and modeling](../src/coai/models/bert) |
+| Request state | [cache_utils.py](https://github.com/huggingface/transformers/blob/main/src/transformers/cache_utils.py) | [Cache snapshots](../src/coai/cache_utils.py) |
+| Generation options | [configuration_utils.py](https://github.com/huggingface/transformers/blob/main/src/transformers/generation/configuration_utils.py) | [GenerationConfig](../src/coai/generation/configuration_utils.py) |
+| Generation loop | [generation](https://github.com/huggingface/transformers/tree/main/src/transformers/generation) | [GenerationMixin, score processors and stopping rules](../src/coai/generation) |
+
+## Persist a model
 
 `from_config` initializes new parameters. `save_pretrained` writes a plain
 `config.json` and a PyTorch tensor state dict in `model.pt`. Load a trusted local

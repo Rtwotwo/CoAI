@@ -1,0 +1,123 @@
+"""Verify source and wheel contents, then test a clean local wheel installation.
+
+Run with the target Python and PyTorch already installed. The check installs
+only the wheel into a temporary directory. Isolated subprocesses ignore an
+editable checkout on PYTHONPATH and verify the resolved module locations.
+"""
+
+import argparse
+from email.parser import BytesParser
+from pathlib import Path
+import subprocess
+import sys
+import tarfile
+from tempfile import TemporaryDirectory
+import zipfile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def payload(paths):
+    """Compare source files byte-for-byte up to newline conventions."""
+    return {name: data.replace(b"\r\n", b"\n") for name, data in paths}
+
+
+def compare(expected, actual, archive):
+    """Reject missing, stale and unexpected module files."""
+    if expected != actual:
+        changes = sorted(key for key in set(actual) | set(expected) if expected.get(key) != actual.get(key))
+        raise ValueError(f"Package files differ in {archive}: {changes}")
+
+
+def verify_archives(wheel: Path, sdist: Path) -> str:
+    """Check the exact Python and CUDA payload and the distribution metadata."""
+    source = ROOT / "src"
+    expected = payload(
+        (path.relative_to(source).as_posix(), path.read_bytes())
+        for path in (source / "coai").rglob("*") if path.suffix in (".py", ".cu")
+    )
+    with zipfile.ZipFile(wheel) as package:
+        files = payload(
+            (item.filename, package.read(item)) for item in package.infolist()
+            if item.filename.startswith("coai/") and not item.is_dir()
+        )
+        compare(expected, files, wheel)
+        metadata, = [name for name in package.namelist() if name.endswith(".dist-info/METADATA")]
+        info = BytesParser().parsebytes(package.read(metadata))
+        if info["Name"] != "coai-core" or not info["Version"]:
+            raise ValueError("Unexpected wheel identity")
+    with tarfile.open(sdist, mode="r:gz") as archive:
+        members = {member.name.partition("/")[2]: member for member in archive if member.isfile()}
+        files = payload(
+            (path.removeprefix("src/"), archive.extractfile(member).read())
+            for path, member in members.items() if path.startswith("src/coai/")
+        )
+        compare(expected, files, sdist)
+        for name in ("LICENSE", "docs/package.md", "pyproject.toml", "README.md"):
+            if name not in members:
+                raise ValueError(f"Missing sdist file {name}")
+        source_info = BytesParser().parsebytes(archive.extractfile(members["PKG-INFO"]).read())
+        if any(info[field] != source_info[field] for field in ("Name", "Version", "Requires-Python")):
+            raise ValueError("Inconsistent package metadata")
+    print(f"Verified {len(expected)} package files in both distributions.", flush=True)
+    return info["Version"]
+
+
+SMOKE = """
+import importlib
+import importlib.metadata
+from pathlib import Path
+import sys
+
+target = Path(sys.argv[1]).resolve()
+sys.path.insert(0, str(target))
+import coai
+import torch
+from coai import AutoModelForCausalLM, CoAIConfig
+
+dist = importlib.metadata.distribution('coai-core')
+if dist.version != sys.argv[2] or not Path(dist.locate_file('')).resolve().is_relative_to(target):
+    raise RuntimeError('Expected freshly installed distribution')
+for path in (target / 'coai').rglob('*.py'):
+    if path.name == '__main__.py':
+        continue
+    name = '.'.join(path.relative_to(target).with_suffix('').parts).removesuffix('.__init__')
+    module = importlib.import_module(name)
+    if not Path(module.__file__).resolve().is_relative_to(target):
+        raise RuntimeError(f'Unexpected module origin for {name}')
+torch.set_num_threads(1)
+config = CoAIConfig(32, dim=16, hidden_dim=32, heads=2, layers=1)
+model = AutoModelForCausalLM.from_config(config)
+tokens = torch.tensor([[1, 2, 3, 4]])
+model.loss(tokens).backward()
+model.eval()
+model.save_pretrained('model')
+restored = AutoModelForCausalLM.from_pretrained('model')
+torch.testing.assert_close(restored(tokens), model(tokens))
+entry, = [item for item in dist.entry_points if item.name == 'coai-eval']
+sys.argv = ['coai-eval', '--model', 'model', '--output', 'report.json']
+raise SystemExit(entry.load()())
+"""
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("wheel", type=Path)
+    parser.add_argument("sdist", type=Path)
+    args = parser.parse_args()
+    version = verify_archives(args.wheel, args.sdist)
+    with TemporaryDirectory(prefix="coai-check-") as cwd:
+        site = Path(cwd) / "site"
+        subprocess.run([
+            sys.executable, "-I", "-m", "pip", "install", "--no-index", "--no-deps",
+            "--target", str(site), str(args.wheel.resolve()),
+        ], cwd=cwd, check=True)
+        subprocess.run([sys.executable, "-I", "-c", SMOKE, str(site), version], cwd=cwd, check=True)
+        if not (Path(cwd) / "report.json").is_file():
+            raise RuntimeError("The installed CLI produced no report")
+    print(f"Verified coai-core {version} outside the source checkout.")
+
+
+if __name__ == "__main__":
+    main()

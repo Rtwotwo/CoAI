@@ -66,16 +66,20 @@ class RotaryEmbedding(nn.Module):
         # Integer indices survive model-wide casts to half precision.
         self.register_buffer("indices", torch.arange(0, dim, 2), persistent=False)
 
-    def forward(self, inputs: Tensor, offset: int = 0) -> Tensor:
+    def forward(self, inputs: Tensor, offset: int = 0, *, inverse: bool = False, stride: int = 1) -> Tensor:
         """Encode [..., time, channels] starting at an absolute token offset."""
         if inputs.size(-1) < self.dim:
             raise ValueError("Rotary width exceeds the head width")
-        positions = torch.arange(inputs.size(-2), device=inputs.device) + offset
+        if stride < 1:
+            raise ValueError("Rotary stride must be positive")
+        positions = torch.arange(inputs.size(-2), device=inputs.device) * stride + offset
         if self.yarn is None:
             frequencies, gain = self.base ** (-self.indices.float() / self.dim), 1.0
         else:
             frequencies, gain = self.yarn.frequencies(self.indices, self.base, self.dim)
         angles = (positions.float() / self.scale)[:, None] * frequencies
+        if inverse:
+            angles, gain = -angles, 1.0 / gain
         cosine = (angles.cos() * gain).to(inputs.dtype)
         sine = (angles.sin() * gain).to(inputs.dtype)
         even, odd = inputs[..., :self.dim].unflatten(-1, (-1, 2)).unbind(-1)

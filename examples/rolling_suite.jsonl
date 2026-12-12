@@ -1,0 +1,5 @@
+{"id":"a","kind":"likelihood","prompt":[1,3,5],"target":[2,4,6]}
+{"id":"b","kind":"rolling","prompt":[1,2],"target":[3,5,7,9,11,13,15,17,19,21],"context_size":5,"stride":2}
+{"id":"c","kind":"choice","prompt":[1,2,3],"choices":[[4],[5,6]],"answer":1,"normalize":true}
+{"id":"d","kind":"generate","prompt":[2,3],"target":[4,5,6]}
+{"id":"e","kind":"rolling","prompt":[7],"target":[8,9,10,11],"context_size":3}

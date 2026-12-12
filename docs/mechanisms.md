@@ -28,7 +28,7 @@ serves the dense and NoPE layouts.
 
 ## Dilated windows
 
-[The gather implementation](../src/coai/nn/attention/dilated.py) cycles
+[The gather implementation](../src/coai/nn/attention/sparse/dilated.py) cycles
 `dilation_rates` over the query heads. With rates (1, 3), a window of four
 and current position 10, the first head reads 10, 9, 8, 7. The second reads
 10, 7, 4, 1. Every query shifts both sets. Global strided landmarks would
@@ -41,7 +41,7 @@ of that span. Small gathers can still be slower than dense kernels.
 
 ## A dyadic prefix with an exact tail
 
-[The pyramid](../src/coai/nn/attention/pyramid.py) is a CoAI reference
+[The pyramid](../src/coai/nn/attention/sparse/pyramid.py) is a CoAI reference
 design. Suppose the sixteenth token just arrived and W is three. Positions
 13 through 15 are still exact at read time. The older thirteen rows form
 three intervals of lengths 8, 4 and 1. Each interval contributes its mean

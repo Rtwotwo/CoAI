@@ -1,7 +1,17 @@
 """Model configurations and reusable decoder architectures."""
 
 from ..generation import sample_next
-from .auto import AutoConfig, AutoModel, AutoModelForCausalLM, AutoModelForImageClassification
+from .auto import (
+    AutoConfig, AutoModel, AutoModelForCausalLM, AutoModelForImageClassification,
+    AutoModelForMaskedLM, AutoModelForSeq2SeqLM, AutoModelForSequenceClassification,
+    AutoModelForTokenClassification,
+)
+from .bert import (
+    BertConfig, BertForMaskedLM, BertForSequenceClassification, BertForTokenClassification, BertModel,
+)
+from .gpt2 import GPT2Config, GPT2ForCausalLM, GPT2Model
+from .moonvit import MoonViTConfig, MoonViTModel
+from .t5 import T5Config, T5ForConditionalGeneration, T5Model
 from .coai import CausalLM, CoAIConfig, CoAIForCausalLM, CoAIModel, DecoderBlock, DecoderConfig, build_attention
 from .diffusion import DiffusionTransformer
 from .encoder import Encoder, EncoderBlock, EncoderConfig, Seq2SeqTransformer
@@ -13,6 +23,11 @@ from .vit import ViTConfig, ViTForImageClassification, ViTModel
 from .vision import DINOLoss, PatchEmbedding, PointEncoder, ResNet, VisionTransformer, update_teacher
 
 __all__ = [
+    "MoonViTConfig", "MoonViTModel",
+    "AutoModelForMaskedLM", "AutoModelForSeq2SeqLM", "AutoModelForSequenceClassification",
+    "AutoModelForTokenClassification", "BertConfig", "BertForMaskedLM", "BertModel",
+    "BertForSequenceClassification", "BertForTokenClassification",
+    "GPT2Config", "GPT2Model", "GPT2ForCausalLM", "T5Config", "T5Model", "T5ForConditionalGeneration",
     "AutoModelForImageClassification", "ResNetConfig", "ResNetForImageClassification", "ResNetModel",
     "ViTConfig", "ViTForImageClassification", "ViTModel",
     "AutoConfig", "AutoModel", "AutoModelForCausalLM", "CoAIConfig", "CoAIForCausalLM", "CoAIModel",

@@ -23,6 +23,7 @@ PATTERNS = (
     "kda", "delta", "dsa", "block", "nsa", "csa", "csa_reuse", "hca",
     "alibi", "nope", "linear", "retention", "gla", "ssm",
     "dilated", "pyramid", "relative", "rwkv",
+    "v4_csa", "v4_hca", "indexed_mla", "indexed_mla_reuse", "msa2",
 )
 
 
@@ -93,10 +94,13 @@ def compare_cache() -> None:
         modes = PATTERNS if name == "hybrid" else (name,)
         if name == "csa_reuse":
             modes = ("csa", "csa_reuse")
+        elif name == "indexed_mla_reuse":
+            modes = ("indexed_mla", "indexed_mla_reuse")
         config = DecoderConfig(
             37, dim=32, hidden_dim=48, heads=4, kv_heads=2, layers=len(modes), patterns=modes,
             window=3, block_size=3, sinks=2, stride=3, top_k=2, depth_steps=2,
-            attention_steps=1 if "csa_reuse" in modes else 2, latent_rank=9,
+            attention_steps=1 if "csa_reuse" in modes or "indexed_mla_reuse" in modes else 2,
+            latent_rank=9, heavy_compression_rate=5, index_pool_size=1,
             delta_chunk_size=5, yarn=YaRN(16, 2), output_gate=True, qk_norm=True,
         )
         model = CausalLM(config).eval()

@@ -1,6 +1,6 @@
 """On-policy language model trainers with explicit sampling and update boundaries."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -9,7 +9,12 @@ from torch import Tensor, nn
 from torch.optim import Optimizer
 
 from ..models import CausalLM
-from .grouped import Baseline, gspo_loss, relative_advantages
+from .grouped import (
+    POLICY_LOSSES, Baseline, PolicyLoss, grouped_policy_loss, overlength_penalty, relative_advantages,
+)
+from .grouped.objectives import reduce_policy
+from .grouped.sampling import DynamicBatch, select_dynamic_groups
+from .grouped.vespo import VESPOConfig
 from .objectives import gae
 from .rollout import ActorCritic, Rollout, evaluate_actions, masked_mean, response_mask, whiten
 
@@ -76,9 +81,32 @@ class GRPOConfig(PolicyConfig):
     per_sequence: bool = True
     importance: Literal["token", "sequence"] = "token"
     baseline: Baseline = "standardize"
+    loss_type: PolicyLoss = "grpo"
+    tau_positive: float = 1.0
+    tau_negative: float = 1.05
+    importance_cap: float = 2.0
+    length_buffer: int = 0
+    vespo: VESPOConfig = VESPOConfig()
+
+    @property
+    def objective_name(self) -> PolicyLoss:
+        """Preserve the original sequence-importance option as a GSPO alias."""
+        if self.importance == "sequence" and self.loss_type == "grpo":
+            return "gspo"
+        return self.loss_type
 
     def __post_init__(self):
         super().__post_init__()
+        if self.loss_type not in POLICY_LOSSES or not 0 <= self.length_buffer <= self.max_new_tokens:
+            raise ValueError("Invalid policy method or length penalty buffer")
+        if self.importance == "sequence" and self.loss_type not in ("grpo", "gspo", "luspo"):
+            raise ValueError("Sequence clipping is reserved for GSPO and LUSPO")
+        if self.objective_name in ("gspo", "luspo") and not self.per_sequence:
+            raise ValueError("Sequence clipping requires response-level reduction")
+        if not isinstance(self.vespo, VESPOConfig):
+            raise TypeError("Expected VESPOConfig for the sequence weight parameters")
+        if not all(0 < x < float("inf") for x in (self.tau_positive, self.tau_negative, self.importance_cap)):
+            raise ValueError("Invalid soft temperatures or importance cap")
         if self.group_size < 2:
             raise ValueError("Relative rewards need at least two responses per prompt")
         if self.importance not in ("token", "sequence"):
@@ -138,7 +166,14 @@ class _PolicyTrainer:
         if self.reference is not None:
             baseline = evaluate_actions(self.reference, tokens, length, config.temperature)[0]
         if isinstance(config, GRPOConfig):
-            grouped = relative_advantages(rewards.reshape(-1, config.group_size), config.baseline)
+            if config.length_buffer:
+                rewards = rewards + overlength_penalty(mask.sum(1), config.max_new_tokens, config.length_buffer)
+            reward_baseline = config.baseline
+            if config.loss_type == "rloo":
+                reward_baseline = "leave_one_out"
+            elif config.loss_type == "dr_grpo":
+                reward_baseline = "center"
+            grouped = relative_advantages(rewards.reshape(-1, config.group_size), reward_baseline)
             advantages = grouped.flatten()[:, None].expand_as(previous).masked_fill(~mask, 0)
             return Rollout(tokens, length, mask, previous, advantages, rewards, baseline)
 
@@ -162,21 +197,24 @@ class _PolicyTrainer:
         per_sequence = isinstance(config, GRPOConfig) and config.per_sequence
 
         def reduce(items: Tensor) -> Tensor:
+            if isinstance(config, GRPOConfig):
+                return reduce_policy(items, batch.mask, config.objective_name,
+                                     config.max_new_tokens, per_sequence=per_sequence)
             return masked_mean(items, batch.mask, per_sequence=per_sequence)
 
         log_ratio = (current - batch.old_log_probs).masked_fill(~batch.mask, 0)
         ratio = log_ratio.exp()
         clipped = ratio.clamp(1 - config.clip_low, 1 + config.clip_high)
-        if isinstance(config, GRPOConfig) and config.importance == "sequence":
-            # Collection broadcasts one fixed advantage over each response.
-            # Recover it before reducing the surrogate over whole responses.
-            advantage = batch.advantages.masked_fill(~batch.mask, 0).sum(-1) / batch.mask.sum(-1)
-            sequence = gspo_loss(
-                current, batch.old_log_probs, advantage, batch.mask,
-                clip_low=config.clip_low, clip_high=config.clip_high,
+        if isinstance(config, GRPOConfig):
+            objective = grouped_policy_loss(
+                current, batch.old_log_probs, batch.advantages, batch.mask,
+                method=config.objective_name, clip_low=config.clip_low, clip_high=config.clip_high,
+                horizon=config.max_new_tokens, per_sequence=config.per_sequence,
+                tau_positive=config.tau_positive, tau_negative=config.tau_negative,
+                importance_cap=config.importance_cap, vespo=config.vespo,
             )
-            policy = sequence.loss
-            clip_fraction = sequence.clip_fraction
+            policy = objective.loss
+            clip_fraction = objective.clip_fraction
         else:
             policy = -reduce(torch.minimum(ratio * batch.advantages, clipped * batch.advantages))
             clip_fraction = reduce((ratio != clipped).float()).detach()
@@ -217,8 +255,11 @@ class _PolicyTrainer:
         totals: dict[str, float] = {}
         steps = 0
         stopped = False
-        for _ in range(self.config.epochs):
-            for batch in rollout.batches(self.config.batch_size, generator):
+        # The score-function estimator consumes one full, on-policy batch.
+        rloo = isinstance(self.config, GRPOConfig) and self.config.loss_type == "rloo"
+        batch_size = rollout.tokens.size(0) if rloo else self.config.batch_size
+        for _ in range(1 if rloo else self.config.epochs):
+            for batch in rollout.batches(batch_size, generator):
                 self.optimizer.zero_grad(set_to_none=True)
                 loss, stats = self.objective(batch)
                 if not loss.isfinite():
@@ -270,3 +311,21 @@ class GRPOTrainer(_PolicyTrainer):
         if not isinstance(policy, CausalLM) or not isinstance(config, GRPOConfig):
             raise TypeError("GRPO needs a CausalLM and GRPOConfig")
         super().__init__(policy, optimizer, config, reference)
+
+    def collect_dynamic(
+        self, prompt_batches: Iterable[Tensor], reward: Reward, *,
+        target_groups: int, max_batches: int, generator: torch.Generator | None = None,
+    ) -> DynamicBatch:
+        """Gather complete informative prompt groups without updating the policy.
+
+        Pass equally wide, unpadded batches of fresh prompts. Generation stops
+        at the first batch satisfying the quota. Inspect the returned counts,
+        then call update on the rollout before taking any further samples.
+        """
+        if self.config.objective_name != "dapo":
+            raise ValueError("Dynamic collection requires loss_type='dapo'")
+        stream = (self.collect(rows, reward, generator=generator) for rows in prompt_batches)
+        return select_dynamic_groups(
+            stream, group_size=self.config.group_size, target_groups=target_groups,
+            max_batches=max_batches,
+        )

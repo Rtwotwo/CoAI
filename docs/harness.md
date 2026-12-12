@@ -28,6 +28,7 @@ prompt of integer token IDs. See [the runnable suite](../examples/suite.jsonl).
 | likelihood | Nonempty target continuation | Token-weighted mean negative log likelihood and perplexity |
 | choice | At least two token arrays, zero-based answer, optional normalize | Accuracy; highest log probability wins, ties prefer earlier choices |
 | generate | Target IDs, optional eos | Greedy exact match over at most the target length, including EOS |
+| rolling | Target IDs, context_size, stride | Bounded-context token negative log likelihood and perplexity |
 
 Likelihood and choice exclude prompt tokens. The first completion token is
 scored using the final prompt state. Alternatives reuse the same prefix cache.
@@ -39,8 +40,8 @@ seed, library runtime, device, model settings and an optional checkpoint digest.
 A baseline must have the same ordered cases and schema. Lower NLL and perplexity
 are better. A negative signed improvement below the absolute tolerance marks
 a regression and the CLI exits with status 1. Configuration changes are allowed
-so that model variants can be compared on identical inputs. Each run is local;
-the report includes token predictions and should be treated as experiment data.
+so that model variants can be compared on identical inputs. The report includes
+token predictions and should be treated as experiment data.
 
 ### Python API
 
@@ -74,3 +75,69 @@ answer string or an Action naming a registered function and JSON arguments.
 
 Callbacks run synchronously in the current process. Only register trusted tools.
 This is not process isolation, a wall-clock timeout or a general security boundary.
+
+## Compare local execution paths
+
+`--backend cached` reuses prefix state. `--backend teacher` computes complete
+sequences and recomputes the growing prompt for greedy decoding. Run both
+with the same checkpoint or seed to expose position and cache discrepancies.
+The [partition example](../examples/evaluate_shards.py) also checks rolling
+likelihood. A rolling case supplies a prompt, a continuation, a context size
+and a stride. Every target token is scored exactly once.
+
+```sh
+coai-eval --suite examples/rolling_suite.jsonl --backend teacher --output full.json
+coai-eval --suite examples/rolling_suite.jsonl --shard-count 2 --shard-index 0 --output a.json
+coai-eval --suite examples/rolling_suite.jsonl --shard-count 2 --shard-index 1 --output b.json
+coai-eval --suite examples/rolling_suite.jsonl --merge b.json a.json --baseline full.json --tolerance 0.0001
+```
+
+Merge checks that all partitions cover the expected cases and rebuilds metrics
+from ordered per-case results. This preserves token weighting when partitions
+have unequal continuation lengths. Use new filenames for each run.
+
+## Use an SGLang endpoint
+
+Only the explicit `sglang` backend sends prompt and continuation IDs to a
+server. Run it against a trusted server with a matching vocabulary. Supply
+a stable revision name for reports. The CLI records this caller-provided
+identifier without querying the server's weights.
+
+```sh
+coai-eval --backend sglang --endpoint http://127.0.0.1:30000 --model-id local-revision-1 --suite examples/suite.jsonl
+```
+
+The [adapter](../src/coai/harness/backends/sglang.py) uses the native
+[SGLang endpoint](https://github.com/sgl-project/sglang/blob/main/python/sglang/lang/backend/runtime_endpoint.py).
+Likelihood uses `POST /generate` with zero new tokens and validates
+`meta_info.input_token_logprobs` against the continuation IDs. Generation
+reads `output_ids` and applies the suite EOS. A server returning text alone
+cannot fulfill this contract. The [protocol tests](../tests/harness/test_integrations.py)
+use deterministic fixtures. A real server must be checked separately.
+
+## Compose agent tools
+
+The [DeepSeek Harness extension design](https://github.com/deepseek-ai/deepseek-harness)
+inspired the local permission and event hooks. CoAI loads explicitly constructed
+Python plugins. It does not execute dsh extensions or provide a dsh protocol bridge.
+
+```python
+from coai.harness import Action, AgentPlugin, compose_agent, replay_trace
+
+math = AgentPlugin("math", tools={"square": lambda n: str(n * n)})
+bounds = AgentPlugin("bounds", before_tool=lambda action: 0 <= action.arguments["n"] <= 10)
+agent = compose_agent(math, bounds, max_calls=1)
+
+def policy(prompt, history):
+    if history:
+        return history[-1].observation
+    return Action("square", {"n": 4})
+
+result = agent.run("square four", policy)
+assert replay_trace("square four", policy, result) == "16"
+```
+
+Every permission hook must authorize the call. Plugin and tool names must
+be unique. `after_tool` observes events, including denials, and `on_finish`
+receives the result. Replay checks policy decisions against recorded
+observations without running the original tools again.

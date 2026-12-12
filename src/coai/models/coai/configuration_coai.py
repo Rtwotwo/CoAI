@@ -13,6 +13,7 @@ from ...nn.recurrent import MemoryPattern
 
 Mixer = Pattern | Route | MemoryPattern | Literal[
     "mla", "mla_nope", "kda", "delta", "csa_reuse", "diff", "nsa", "ssm", "rwkv",
+    "v4_csa", "v4_hca", "indexed_mla", "indexed_mla_reuse", "msa2",
 ]
 
 
@@ -68,8 +69,27 @@ class CoAIConfig(PretrainedConfig):
     relative_buckets: int = 32
     relative_max_distance: int = 128
     gate_shared_expert: bool = False
+    loop_mode: Literal["fixed", "gated", "mixture"] = "fixed"
+    index_heads: int = 4
+    index_pool_size: int = 2
+    index_lookahead: int = 2
+    output_groups: int = 1
+    compression_rate: int = 4
+    heavy_compression_rate: int = 128
 
     def __post_init__(self) -> None:
+        if min(self.index_heads, self.index_pool_size, self.output_groups, self.compression_rate,
+               self.heavy_compression_rate) < 1 or self.index_lookahead < 0:
+            raise ValueError("Invalid index, compression or output grouping geometry")
+        if "indexed_mla_reuse" in self.patterns and (
+            "indexed_mla" not in self.patterns or self.attention_steps != 1
+            or self.patterns.index("indexed_mla") > self.patterns.index("indexed_mla_reuse")
+        ):
+            raise ValueError("Index reuse requires an earlier indexed_mla and a single loop step")
+        if self.loop_mode not in ("fixed", "gated", "mixture"):
+            raise ValueError("Unknown attention loop mode")
+        if self.loop_mode == "mixture" and self.attention_steps < 2:
+            raise ValueError("Mixture loops require at least two attention steps")
         if self.gate_shared_expert and not self.shared_expert:
             raise ValueError("Enable shared_expert before gating it")
         if not self.dilation_rates or any(type(d) is not int or d < 1 for d in self.dilation_rates):

@@ -7,19 +7,9 @@ import torch
 from torch import Tensor, nn
 from torch.nn import functional as functional
 
+from ..masking_utils import causal_mask
+
 Backend = Literal["sdpa", "eager", "online", "flash"]
-
-
-def causal_mask(queries: int, keys: int, device: torch.device | str) -> Tensor:
-    """Return a lower-right aligned boolean mask for the suffix of a prefix.
-
-    A two-token append to a four-token prefix has shape [2, 6]. The first
-    query sees keys 0..4, not just key zero as in an upper-left triangle.
-    """
-    if not 0 < queries <= keys:
-        raise ValueError("Expected a nonempty query suffix of the key sequence")
-    columns = torch.arange(keys, device=device)
-    return columns[None, :] <= columns[-queries:, None]
 
 
 def _scores(query: Tensor, key: Tensor, mask: Tensor | None, scale: float) -> Tensor:

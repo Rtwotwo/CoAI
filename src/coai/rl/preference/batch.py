@@ -1,17 +1,12 @@
-"""Offline pairwise preference objectives on teacher-forced token sequences."""
+"""Strict response spans and detached pairwise diagnostics."""
 
 from dataclasses import dataclass
-import math
-from typing import Literal
 
 import torch
 from torch import Tensor
-from torch.nn import functional as functional
 
-from ..models import CausalLM
-from .objectives import token_log_probs
-
-Objective = Literal["dpo", "ipo", "simpo"]
+from ...models import CausalLM
+from ..objectives import token_log_probs
 
 
 @dataclass(frozen=True)
@@ -72,51 +67,3 @@ class PreferenceResult:
     def accuracy(self) -> Tensor:
         """Fraction whose implicit reward margin is positive."""
         return self.margin.gt(0).float().mean()
-
-
-def preference_loss(
-    policy: CausalLM,
-    batch: PreferenceBatch,
-    *,
-    method: Objective = "dpo",
-    reference: CausalLM | None = None,
-    beta: float = 0.1,
-    margin: float = 0.0,
-    smoothing: float = 0.0,
-) -> PreferenceResult:
-    """Compare two responses with DPO, IPO or a reference-free SimPO margin.
-
-    DPO uses summed log probabilities. IPO and SimPO length-normalize each
-    sequence independently. Only DPO accepts label noise; only SimPO accepts
-    an explicit target margin in scaled reward units. A reference policy
-    receives no gradients. Its tokenizer and vocabulary must match the actor.
-    """
-    if method not in ("dpo", "ipo", "simpo") or not math.isfinite(beta) or beta <= 0:
-        raise ValueError("Unknown preference rule or invalid temperature multiplier")
-    if not 0 <= smoothing < 0.5 or (smoothing and method != "dpo"):
-        raise ValueError("Label smoothing in [0, 0.5) applies to DPO only")
-    if not math.isfinite(margin) or margin < 0 or (margin and method != "simpo"):
-        raise ValueError("A nonnegative target margin applies to SimPO only")
-    if method == "simpo":
-        if reference is not None:
-            raise ValueError("SimPO uses no reference model")
-    elif reference is None or reference is policy:
-        raise ValueError("DPO and IPO require an independent reference model")
-    average = method != "dpo"
-    chosen, rejected = batch.scores(policy, average=average)
-    if reference is not None:
-        with torch.no_grad():
-            baseline_chosen, baseline_rejected = batch.scores(reference, average=average)
-        chosen = chosen - baseline_chosen
-        rejected = rejected - baseline_rejected
-    difference = chosen - rejected
-    scaled = beta * difference
-    if method == "ipo":
-        losses = (difference - 0.5 / beta).square()
-    elif method == "simpo":
-        losses = functional.softplus(margin - scaled)
-    else:
-        losses = (1 - smoothing) * functional.softplus(-scaled) + smoothing * functional.softplus(scaled)
-    return PreferenceResult(
-        losses.mean(), scaled.detach(), beta * chosen.detach(), beta * rejected.detach()
-    )

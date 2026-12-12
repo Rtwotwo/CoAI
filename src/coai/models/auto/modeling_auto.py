@@ -4,6 +4,12 @@ from pathlib import Path
 
 from ...configuration_utils import PretrainedConfig
 from ...modeling_utils import PreTrainedModel
+from ..bert import (
+    BertConfig, BertForMaskedLM, BertForSequenceClassification, BertForTokenClassification, BertModel,
+)
+from ..gpt2 import GPT2Config, GPT2ForCausalLM, GPT2Model
+from ..moonvit import MoonViTConfig, MoonViTModel
+from ..t5 import T5Config, T5ForConditionalGeneration, T5Model
 from ..coai import CoAIConfig, CoAIForCausalLM, CoAIModel
 from ..encoder import Encoder, EncoderConfig
 from ..resnet import ResNetConfig, ResNetForImageClassification, ResNetModel
@@ -46,13 +52,39 @@ class AutoModel(_AutoFactory):
 
     _registry = {
         CoAIConfig: CoAIModel, EncoderConfig: Encoder, ViTConfig: ViTModel, ResNetConfig: ResNetModel,
+        BertConfig: BertModel, GPT2Config: GPT2Model, T5Config: T5Model,
+        MoonViTConfig: MoonViTModel,
     }
 
 
 class AutoModelForCausalLM(_AutoFactory):
     """Autoregressive vocabulary models."""
 
-    _registry = {CoAIConfig: CoAIForCausalLM}
+    _registry = {CoAIConfig: CoAIForCausalLM, GPT2Config: GPT2ForCausalLM}
+
+
+class AutoModelForMaskedLM(_AutoFactory):
+    """Reconstruct labeled token positions from bidirectional context."""
+
+    _registry = {BertConfig: BertForMaskedLM}
+
+
+class AutoModelForSequenceClassification(_AutoFactory):
+    """Select a classification head producing one logit vector per sequence."""
+
+    _registry = {BertConfig: BertForSequenceClassification}
+
+
+class AutoModelForTokenClassification(_AutoFactory):
+    """Select a classification head producing one logit vector per token."""
+
+    _registry = {BertConfig: BertForTokenClassification}
+
+
+class AutoModelForSeq2SeqLM(_AutoFactory):
+    """Select an encoder-decoder vocabulary head for conditional generation."""
+
+    _registry = {T5Config: T5ForConditionalGeneration}
 
 
 class AutoModelForImageClassification(_AutoFactory):

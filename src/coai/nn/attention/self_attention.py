@@ -1,4 +1,4 @@
-"""Causal attention kernels, learned projections and depth recurrence."""
+"""Learned projections and output gating shared by independent attention cores."""
 
 from typing import Literal
 
@@ -6,13 +6,15 @@ import torch
 from torch import Tensor, nn
 
 from ..cache import LayerCache
-from ..functional import Backend, attend
+from ..functional import Backend
 from ..layers import RotaryEmbedding, YaRN
 from ..paged import PagedLayerCache
 from ..position import ALiBi, RelativePositionBias
-from .dilated import DilatedAttention
-from .pyramid import PyramidAttention
-from .window import SparseAttention
+from .autoregressive import AutoregressiveAttention
+from .causal import CausalAttention
+from .sparse.dilated import DilatedAttention
+from .sparse.pyramid import PyramidAttention
+from .sparse.window import SparseAttention
 
 Pattern = Literal[
     "dense", "window", "strided", "sink", "alibi", "nope", "relative", "dilated", "pyramid",
@@ -53,6 +55,8 @@ class SelfAttention(nn.Module):
         if pattern == "relative":
             self.bias = RelativePositionBias(heads, relative_buckets, relative_max_distance)
         self.backend = backend
+        self.causal = CausalAttention(backend)
+        self.autoregressive = AutoregressiveAttention(backend)
         self.qk_norm = qk_norm
         if backend == "flash" and pattern not in ("dense", "nope"):
             raise ValueError("Explicit Flash SDPA is reserved for dense attention")
@@ -86,23 +90,17 @@ class SelfAttention(nn.Module):
         if self.rope is not None:
             query, key = self.rope(query, offset), self.rope(key, offset)
         value = split_heads(self.value(inputs))
-        if isinstance(cache, PagedLayerCache):
-            if self.sparse is not None or self.bias is not None:
-                raise ValueError("Paged attention expects dense rotary or NoPE projections")
-            context = cache.attend(query, key, value, self.groups)
-        elif self.sparse is not None:
+        if self.sparse is not None:
+            if isinstance(cache, PagedLayerCache):
+                raise ValueError("Sparse attention owns its own cache layout")
             context = self.sparse(query, key, value, cache=cache, groups=self.groups)
+        elif cache is not None:
+            context = self.autoregressive(query, key, value, cache, bias=self.bias)
         else:
-            if cache is not None:
-                key = cache.append("key", key, axis=2)
-                value = cache.append("value", value, axis=2)
-            if self.groups > 1:
-                key = key.repeat_interleave(self.groups, dim=1)
-                value = value.repeat_interleave(self.groups, dim=1)
             mask = None
             if self.bias is not None:
                 mask = self.bias(query.size(-2), key.size(-2), dtype=query.dtype)
-            context = attend(query, key, value, causal=mask is None, mask=mask, backend=self.backend)
+            context = self.causal(query, key, value, mask=mask)
         mixed = context.transpose(1, 2).flatten(2)
         if self.gate is not None:
             mixed = mixed * self.gate(inputs).sigmoid()

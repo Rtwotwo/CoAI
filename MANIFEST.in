@@ -1,0 +1,6 @@
+include README.md LICENSE pyproject.toml
+recursive-include docs *.md *.svg *.png
+recursive-include tests *.py
+recursive-include examples *.py *.jsonl
+recursive-include tools *.py *.mjs
+global-exclude *.py[cod]

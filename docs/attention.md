@@ -31,8 +31,28 @@ builds two groups of three blocks without tying their parameters.
 | `pyramid` | Exact recent keys and a binary partition of older rows | `window` |
 | `relative` | Causal attention with a learned distance table per head | `relative_buckets`, `relative_max_distance` |
 | `rwkv` | Token shift and per-channel weighted key-value memory | `dim` |
+| `v4_csa` | Local shared KV with overlapping sparse summaries | `compression_rate`, `top_k`, `index_heads` |
+| `v4_hca` | Local shared KV with all completed high-compression summaries | `heavy_compression_rate`, `output_groups` |
+| `indexed_mla` | Multi-head retrieval into compact latent memory | `latent_rank`, `index_heads`, `top_k` |
+| `indexed_mla_reuse` | Leader positions with independent layer projections | Preceding leader, one attention step |
+| `msa2` | Current block and selected historical blocks | `index_pool_size`, `block_size`, `top_k` |
 
 See [the mechanism guide](mechanisms.md) for worked examples and cache bounds.
+The [sparse model guide](frontier.md) explains the index gradients and summary boundaries.
+
+### Separate visibility, time and depth
+
+- [Causal attention](../src/coai/nn/attention/causal) defines visible rows.
+  Packed and prefix-LM operations work on projected tensors. Their masks
+  are independent of the decoder pattern registry.
+- [Autoregressive attention](../src/coai/nn/attention/autoregressive) appends
+  projected keys and values at a logical offset. [Generation](../src/coai/generation)
+  selects output tokens and manages request branches.
+- [Loop attention](../src/coai/nn/attention/loop) reuses parameters across
+  depth. Set `attention_steps` and `loop_mode` to compare `fixed`, `gated`
+  and `mixture`. Every pass has its own cache state.
+
+Run [attention_paths.py](../examples/attention_paths.py) to compare the three paths.
 
 ## From raw attention to a decoder
 

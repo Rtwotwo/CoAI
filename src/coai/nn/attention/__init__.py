@@ -1,20 +1,21 @@
-"""Causal projections, static layouts, content routing and depth recurrence."""
+"""Causal reads, cached appends, sparse retrieval and recurrence over depth."""
 
-from .loop import LoopAttention
-from .dilated import DilatedAttention
-from .pyramid import PyramidAttention
-from .self_attention import Pattern, SelfAttention
-from .window import SparseAttention
-from .advanced import DifferentialAttention, NativeSparseAttention
+from .autoregressive import AutoregressiveAttention
+from .causal import CausalAttention, PackedCausalAttention, PrefixLMAttention
+from .heads import grouped_attention
+from .loop import GatedLoopAttention, LoopAttention, MixtureLoopAttention
+from .differential import DifferentialAttention
 from .latent import LatentAttention
-from .routing import Route, RoutedAttention
+from .self_attention import Pattern, SelfAttention
+from .sparse import DilatedAttention, NativeSparseAttention, PyramidAttention, Route, RoutedAttention, SparseAttention
 
 __all__ = [
-    "DilatedAttention", "PyramidAttention",
-    "LoopAttention",
-    "Pattern", "SelfAttention",
-    "SparseAttention",
-    "DifferentialAttention", "NativeSparseAttention",
+    "AutoregressiveAttention",
+    "CausalAttention", "PackedCausalAttention", "PrefixLMAttention",
+    "grouped_attention",
+    "GatedLoopAttention", "LoopAttention", "MixtureLoopAttention",
+    "DifferentialAttention",
     "LatentAttention",
-    "Route", "RoutedAttention",
+    "Pattern", "SelfAttention",
+    "DilatedAttention", "NativeSparseAttention", "PyramidAttention", "Route", "RoutedAttention", "SparseAttention",
 ]

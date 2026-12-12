@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="CoAI Core 0.5.0" src="https://img.shields.io/badge/CoAI_Core-0.5.0-244C66?style=flat-square">
+  <img alt="CoAI Core 0.6.0" src="https://img.shields.io/badge/CoAI_Core-0.6.0-244C66?style=flat-square">
   <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white">
   <img alt="PyTorch 2.2 or newer" src="https://img.shields.io/badge/PyTorch-2.2%2B-EE4C2C?style=flat-square&amp;logo=pytorch&amp;logoColor=white">
   <img alt="MIT license" src="https://img.shields.io/badge/License-MIT-23856D?style=flat-square">
@@ -23,6 +23,8 @@
   <a href="#quickstart">⚡ Quickstart</a> &nbsp;·&nbsp;
   <a href="#model-families">🧩 Models</a> &nbsp;·&nbsp;
   <a href="docs/mechanisms.md">🔬 Algorithms</a> &nbsp;·&nbsp;
+  <a href="docs/frontier.md">🌌 Sparse models</a> &nbsp;·&nbsp;
+  <a href="docs/policy.md">🎯 RL</a> &nbsp;·&nbsp;
   <a href="docs/harness.md">🧪 Harness</a> &nbsp;·&nbsp;
   <a href="examples">💻 Examples</a> &nbsp;·&nbsp;
   <a href="docs/quickstart.zh-CN.md">🇨🇳 中文入门</a>
@@ -53,6 +55,9 @@ python -m coai.harness
 The second command evaluates a seeded, randomly initialized decoder. Its JSON
 report is a smoke check, **not** a model-quality benchmark. GPU kernels and
 multi-process examples have separate requirements.
+
+For an ordinary local installation, run `python -m pip install .`. See the
+[📦 distribution guide](docs/release.md) to build and verify a wheel from source.
 
 ## Quickstart
 
@@ -96,7 +101,7 @@ torch.testing.assert_close(restored(tokens), model(tokens))
 The local directory contains `config.json` and `model.pt`. Use the same task
 factory for saving and loading. The API follows the configuration, backbone
 and task-head separation of [🤗 Transformers](https://github.com/huggingface/transformers).
-CoAI is independent: it does not download Hub code or load arbitrary vendor checkpoints.
+CoAI uses native checkpoints and local Python implementations.
 
 ## Model families
 
@@ -104,6 +109,10 @@ CoAI is independent: it does not download Hub code or load arbitrary vendor chec
 | --- | --- | --- |
 | Select a local architecture | `AutoConfig`, `AutoModel`, `AutoModelForCausalLM` | [🧭 Auto factories](src/coai/models/auto) |
 | Hidden states or causal token logits | `CoAIModel`, `CoAIForCausalLM` | [🧠 CoAI decoder](src/coai/models/coai) |
+| Learned absolute positions and cached generation | `GPT2Config`, `AutoModelForCausalLM` | [✍️ GPT-2](src/coai/models/gpt2) |
+| Masked tokens, sequence labels and token labels | `BertConfig`, `AutoModelForMaskedLM`, `AutoModelForSequenceClassification`, `AutoModelForTokenClassification` | [📖 BERT](src/coai/models/bert) |
+| Conditional generation with cross-attention | `T5Config`, `AutoModelForSeq2SeqLM` | [🔁 T5](src/coai/models/t5) |
+| Encode images or masked video frames into a visual prefix | `MoonViTConfig`, `AutoModel` | [🎞️ MoonViT](src/coai/models/moonvit) |
 | Bidirectional or source-conditioned states | `Encoder`, `Seq2SeqTransformer` | [🔀 Encoder](src/coai/models/encoder) |
 | Predict and verify a block of future tokens | `MultiTokenPredictor` | [⏩ Multi-token heads](src/coai/models/multi_token) |
 | Image features and classification | `AutoModelForImageClassification`, `ViTConfig`, `ResNetConfig` | [🖼️ ViT](src/coai/models/vit) · [🧱 ResNet](src/coai/models/resnet) |
@@ -123,12 +132,15 @@ participate in automatic model selection.
 | Attention | MHA, MQA, GQA, rotary positions, YaRN, ALiBi, local and routed sparsity, MLA | [🔍 Attention](docs/attention.md) |
 | Long context | Dilated windows, dyadic prefix summaries, bucketed relative bias, RWKV time mixing | [🌌 Mixer designs](docs/mechanisms.md) |
 | Expert routing | Gated shared experts in the decoder and soft slot routing in the encoder | [🧩 Expert modules](src/coai/nn/experts) |
-| Policy objectives | Sequence-level clipping, leave-one-out rewards and off-policy V-trace | [🎯 Policy mathematics](docs/policy.md) |
+| Sparse models | Overlapping and high compression, shared top-k indices, block retrieval and visual prefixes | [🌌 Design guide](docs/frontier.md) |
+| Online RL | PPO, GRPO, GSPO, Dr. GRPO, DAPO with dynamic sampling, SAPO, CISPO, RLOO, LUSPO, VESPO and V-trace | [🎯 Policy objectives](docs/policy.md) |
+| Offline alignment | DPO, IPO, SimPO, ORPO, CPO, hinge, NCA, APO and SPPO | [⚖️ Preference losses](src/coai/rl/preference) |
+| Optimization | Twelve update rules with parameter grouping and restart tests | [🛠️ Optimizers](src/coai/optim) |
 | Streaming | GLA, KDA, retention, selective state spaces, multi-stream residuals, n-gram memory | [🌊 Streaming](docs/streaming.md) |
 | Training | Grouped MoE, shared experts, AdamW, Lion, Muon, Adafactor, PPO and GRPO | [🏋️ Training](docs/training.md) |
 | Adaptation | LoRA, DoRA, weight-only quantization, DPO, IPO and SimPO | [🎛️ Tuning](docs/tuning.md) |
 | Systems | Paged KV, parallel layers, distributed optimizer state and numerical comparisons | [⚙️ Systems](docs/systems.md) |
-| Evaluation | Likelihood, multiple choice, exact match, baseline checks and bounded tool calls | [🧪 Harness](docs/harness.md) |
+| Evaluation | Cached and full scoring, rolling windows, SGLang, report merging, tool hooks and replay | [🧪 Harness](docs/harness.md) |
 | Development | Configuration, model registries, source layout and compatibility | [🗂️ Architecture](docs/architecture.md) |
 
 ## Reproduce an experiment
@@ -139,6 +151,11 @@ local model and prints the quantities it measures.
 | Question | Runnable example |
 | --- | --- |
 | Which backbone or task head does a configuration create? | [🧩 auto_models.py](examples/auto_models.py) |
+| How do I train GPT-2, BERT and T5 on token IDs? | [📚 text_families.py](examples/text_families.py) |
+| How do I train a sparse stack and attach video features? | [🎞️ frontier_models.py](examples/frontier_models.py) |
+| How do masks, incremental decoding and depth loops differ? | [🔭 attention_paths.py](examples/attention_paths.py) |
+| How can I compare group policy updates and preference losses? | [🎯 policy_objectives.py](examples/policy_objectives.py) |
+| Can I reproduce an evaluation from separate partitions? | [🔬 evaluate_shards.py](examples/evaluate_shards.py) |
 | Does cached decoding agree with full causal attention? | [📐 compare_attention.py](examples/compare_attention.py) |
 | How much state do four different mixers retain after 37 tokens? | [🌠 mixer_families.py](examples/mixer_families.py) |
 | How do I clip whole responses or bootstrap truncated trajectories? | [🎲 sequence_policy.py](examples/sequence_policy.py) |
@@ -179,7 +196,7 @@ python examples/compare_attention.py
 The [🧪 tests](tests) compare sparse outputs and gradients with independent
 references, check cache branches and checkpoint round trips, and exercise
 policy losses on hand-computed trajectories. The comparison script also
-runs each of the 25 decoder patterns and one mixed stack.
+runs each of the 30 decoder patterns and one mixed stack.
 
 The [✨ animated wordmark](docs/assets/coai-wordmark.svg) respects reduced
 motion preferences. A [🖼️ static PNG](docs/assets/coai-wordmark.png) is

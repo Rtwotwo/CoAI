@@ -1,17 +1,33 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "coai-core"
-version = "0.5.0"
+version = "0.6.0"
 description = "Transformer kernels, sparse experts, multimodal models and policy optimization in PyTorch"
-readme = "README.md"
+readme = "docs/package.md"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["pytorch", "transformer", "attention", "language-models", "reinforcement-learning"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 requires-python = ">=3.10"
 dependencies = ["torch>=2.2"]
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
+release = ["build>=1.2", "twine>=6"]
+
+[project.urls]
+Homepage = "https://github.com/Rtwotwo/CoAI"
+Repository = "https://github.com/Rtwotwo/CoAI"
+Documentation = "https://github.com/Rtwotwo/CoAI/tree/main/docs"
+Issues = "https://github.com/Rtwotwo/CoAI/issues"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
