@@ -141,6 +141,29 @@ def test_oss_import_handles_fused_qkv_and_cross_shard_scales(tmp_path, original,
         torch.testing.assert_close(model.state_dict()[k], v)
     ids = torch.randint(0, 23, (2, 8))
     torch.testing.assert_close(model(ids), source(ids))
+    if packed:
+        for backend in (["torch", "cuda"] if torch.cuda.is_available() else ["torch"]):
+            device = "cpu" if backend == "torch" else "cuda"
+            frozen = coai.GptOssForCausalLM.from_checkpoint(
+                tmp_path, dtype=torch.float32, device=device, packed_backend=backend, experts_per_read=2,
+            )
+            assert not any(p.requires_grad for p in frozen.parameters())
+            assert frozen.model.layers[0].mlp.experts.gate_up_proj_blocks.dtype == torch.uint8
+            routes = []
+            actual = frozen(ids.to(device), routes=routes)
+            assert len(routes) == 2
+            torch.testing.assert_close(actual.cpu(), model(ids), atol=3e-5, rtol=3e-5)
+            _, cache = frozen.prefill(ids[:, :5].to(device), chunk_size=2)
+            suffix, _ = frozen.decode(ids[:, 5:].to(device), cache)
+            torch.testing.assert_close(suffix, actual[:, 5:], atol=3e-5, rtol=3e-5)
+            if backend == "torch":
+                frozen.save_pretrained(tmp_path / "local")
+                restored = coai.GptOssForCausalLM.from_pretrained(tmp_path / "local").eval()
+                with torch.no_grad():
+                    torch.testing.assert_close(restored(ids), actual)
+    else:
+        with pytest.raises(ValueError, match="must be packed"):
+            coai.GptOssForCausalLM.from_checkpoint(tmp_path, packed_backend="torch")
     mapping[next(iter(first))] = "second.safetensors"
     index.write_text(json.dumps({"weight_map": mapping}))
     with pytest.raises(ValueError, match="index"):

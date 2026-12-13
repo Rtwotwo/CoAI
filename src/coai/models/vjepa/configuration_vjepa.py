@@ -32,8 +32,22 @@ class VJEPAConfig(PretrainedConfig):
     reference_vit: bool = False
     uniform_power: bool = False
     mask_tokens: int = 1
+    fixed_grid: tuple[int, int, int] | None = None
+
+    def to_dict(self):
+        """Keep legacy snapshots byte-for-byte compatible at the field level."""
+        values = super().to_dict()
+        if self.fixed_grid is None:
+            values.pop("fixed_grid")
+        return values
 
     def __post_init__(self):
+        if self.fixed_grid is not None:
+            if (self.model_type != "coai_vjepa" or not self.reference_vit
+                    or not isinstance(self.fixed_grid, (list, tuple)) or len(self.fixed_grid) != 3
+                    or any(type(v) is not int or v < 1 for v in self.fixed_grid)):
+                raise ValueError("A fixed video table requires a reference ViT and three grid dimensions")
+            object.__setattr__(self, "fixed_grid", tuple(self.fixed_grid))
         if type(self.mask_tokens) is not int or self.mask_tokens < 0:
             raise ValueError("Specify zero for diffused targets or a positive mask token count")
         if type(self.reference_vit) is not bool or type(self.uniform_power) is not bool:

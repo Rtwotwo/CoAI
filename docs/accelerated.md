@@ -10,6 +10,9 @@ python examples/algorithm_systems.py
 python examples/algorithm_systems.py --device cuda
 ```
 
+See [packed inference and reference-ViT training](packed.md) for the MXFP4
+format, Tensor Core dispatch, LayerNorm backward and offline SM120a checks.
+
 ## Select an execution path
 
 The default PyTorch path works on CPU. Native kernels require a CUDA build

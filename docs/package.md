@@ -13,6 +13,11 @@ Once a release is available on the package index, use
 python -m pip install coai-core
 ```
 
+The optional GPU paths include packed MXFP4 weights, routed GPT-OSS
+experts, affine LayerNorm and AdamW updates. See the
+[hardware and validation guide](https://github.com/Rtwotwo/CoAI/blob/main/docs/packed.md)
+for precision requirements, training examples and checkpoint coverage.
+
 ## Train a small decoder
 
 ```python

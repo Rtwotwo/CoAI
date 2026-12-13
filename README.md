@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="CoAI Core 0.13.0" src="https://img.shields.io/badge/CoAI_Core-0.13.0-244C66?style=flat-square">
+  <img alt="CoAI Core 0.14.0" src="https://img.shields.io/badge/CoAI_Core-0.14.0-244C66?style=flat-square">
   <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white">
   <img alt="PyTorch 2.2 or newer" src="https://img.shields.io/badge/PyTorch-2.2%2B-EE4C2C?style=flat-square&amp;logo=pytorch&amp;logoColor=white">
   <img alt="MIT license" src="https://img.shields.io/badge/License-MIT-23856D?style=flat-square">
@@ -24,6 +24,7 @@
   <a href="#model-families">🧩 Models</a> &nbsp;·&nbsp;
   <a href="docs/lineages.md">🧬 Lineages</a> &nbsp;·&nbsp;
   <a href="docs/accelerated.md">⚙️ CUDA &amp; training</a> &nbsp;·&nbsp;
+  <a href="docs/packed.md">🧮 MXFP4</a> &nbsp;·&nbsp;
   <a href="docs/modeling.md">🔎 Model internals</a> &nbsp;·&nbsp;
   <a href="docs/checkpoint_families.md">🧰 Checkpoints</a> &nbsp;·&nbsp;
   <a href="docs/mechanisms.md">🔬 Algorithms</a> &nbsp;·&nbsp;
@@ -126,6 +127,8 @@ coai-models --series attention --json
 See [🧭 visibility rules, JEPA, diffusion and policy updates](docs/research_updates.md)
 for the input formats and training boundaries. The [🔎 GPT and JEPA guide](docs/gpt_jepa.md)
 covers joint GPT fine-tuning, original checkpoint layouts and eight JEPA training paths.
+The [🧪 checkpoint and kernel guide](docs/packed.md) includes a packed GPT-OSS
+decoder, CUDA LayerNorm, reference-ViT training and reproducible weight checks.
 
 ## Model families
 

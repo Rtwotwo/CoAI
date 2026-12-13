@@ -1,4 +1,4 @@
-"""Stream SafeTensors archives into the CoAI floating-point GPT-OSS decoder.
+"""Stream SafeTensors archives into the CoAI GPT-OSS decoder.
 
 References:
     https://github.com/openai/gpt-oss/blob/main/gpt_oss/torch/model.py
@@ -8,11 +8,11 @@ References:
 The OpenAI original layout uses fused QKV and expert-major output rows.
 The Transformers layout uses separate Q/K/V and transposed floating experts.
 Both packed layouts keep adjacent nibbles on the projection input axis.
-Only the floating destination model is retained. This is an import path,
-not a packed arithmetic kernel.
+The optional frozen inference path keeps both expert projections packed.
+A floating-point meta model provides the schema for either destination.
 """
 
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 import json
 from pathlib import Path
 
@@ -29,6 +29,8 @@ def read_config(directory):
     if not isinstance(raw, dict) or raw.get("model_type", "gpt_oss") != "gpt_oss":
         raise ValueError("Expected a public GPT-OSS config")
     values = {item.name: raw[item.name] for item in fields(GptOssConfig) if item.name in raw}
+    # Do not accept backend selection from a third-party checkpoint.
+    values.pop("packed_backend", None)
     aliases = {
         "num_experts": "num_local_experts",
         "experts_per_token": "num_experts_per_tok",
@@ -186,13 +188,15 @@ def _plan(model, archive):
 
 
 @torch.no_grad()
-def load_checkpoint(cls, directory, *, device="cpu", dtype=torch.bfloat16, experts_per_read=1):
+def load_checkpoint(cls, directory, *, device="cpu", dtype=torch.bfloat16, experts_per_read=1,
+                    packed_backend=None):
     """Read an original or Transformers directory with bounded unpacking memory.
 
     Pass the directory containing config.json, for example the original/
-    subdirectory in an OpenAI release. Destination parameters require their
-    full floating-point size. Temporary unpacking uses at most the configured
-    number of experts. No random initialization or full source dict is needed.
+    subdirectory in an OpenAI release. By default the destination is trainable
+    and floating point. Specify packed_backend="cuda" for direct device
+    execution or "torch" for the reference path. Both require all expert
+    matrices to be MXFP4. No full source state dictionary is materialized.
     """
     if type(experts_per_read) is not int or experts_per_read <= 0:
         raise ValueError("Expected a positive number of experts per read")
@@ -203,12 +207,30 @@ def load_checkpoint(cls, directory, *, device="cpu", dtype=torch.bfloat16, exper
     with torch.device("meta"):
         model = cls(config).to(dtype=dtype)
     schedule = _plan(model, archive)
+    if packed_backend is not None:
+        if packed_backend == "cuda" and torch.device(device).type != "cuda":
+            raise ValueError("Select a CUDA device to load packed CUDA experts")
+        if sum(t.scales is not None for t in schedule) != config.num_hidden_layers * 2:
+            raise ValueError("All expert matrices must be packed for direct MXFP4 inference")
+        config = replace(config, packed_backend=packed_backend)
+        with torch.device("meta"):
+            model = cls(config).to(dtype=dtype)
+        model.requires_grad_(False)
     model.to_empty(device=device)
     # Rebuild nonpersistent integer buffers discarded by to_empty.
     for layer in model.model.layers:
         layer.self_attn.rotary.bands.copy_(torch.arange(config.head_dim // 2, device=device))
+    destination = model.state_dict(keep_vars=True)
     for task in schedule:
-        out = model.get_parameter(task.name)
+        if packed_backend is not None and task.scales is not None:
+            # On-disk rows already have the correct order for direct dot
+            # products. Keep the interleaved gate/up pairs byte-identical.
+            for i in range(0, config.num_local_experts, experts_per_read):
+                region = slice(i, i + experts_per_read)
+                destination[task.name + "_blocks"][region].copy_(archive.tensor(task.key, region))
+                destination[task.name + "_scales"][region].copy_(archive.tensor(task.scales, region))
+            continue
+        out = destination[task.name]
         if not task.transpose:
             out.copy_(archive.tensor(task.key, task.rows))
             continue
@@ -219,4 +241,7 @@ def load_checkpoint(cls, directory, *, device="cpu", dtype=torch.bfloat16, exper
                 scales = archive.tensor(task.scales, region)
                 data = unpack_mxfp4(data, scales, dtype=dtype)
             out[region].copy_(data.transpose(1, 2))
+    if packed_backend is not None:
+        for layer in model.model.layers:
+            layer.mlp.experts.validate()
     return model.eval()

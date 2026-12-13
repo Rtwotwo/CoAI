@@ -35,8 +35,8 @@ def _canonical(source):
     return data
 
 
-def _positions(config, grid, arrays, *, predictor=False):
-    """Reject incompatible absolute tables before replacing them with analytic positions."""
+def _positions(config, grid, arrays, *, predictor=False, teacher=False):
+    """Check analytic coordinates before optionally retaining the published FP32 values."""
     key = "predictor_pos_embed" if predictor else "pos_embed"
     if key not in arrays:
         raise ValueError(f"Missing fixed position table {key}")
@@ -51,14 +51,23 @@ def _positions(config, grid, arrays, *, predictor=False):
         expected = video_fourier_positions(grid, channels, supplied, uniform_power=config.uniform_power)
     else:
         expected = grid_positions(*grid, channels, supplied)
-    if expected.shape != supplied.shape[1:] or not torch.allclose(supplied[0], expected, atol=3e-5, rtol=3e-5):
+    fixed = video and config.fixed_grid is not None
+    if fixed and config.fixed_grid != tuple(grid):
+        raise ValueError("Declared grid differs from the checkpoint position grid")
+    # The released ViT-L/16 EMA table differs from its analytic coordinates
+    # by up to 6.73e-5. Allow that drift only when retaining the exact target
+    # values. Keep the existing stricter checks for recomputed positions.
+    # https://dl.fbaipublicfiles.com/jepa/vitl16/vitl16.pth.tar
+    tolerance = 8e-5 if fixed and teacher else 3e-5
+    if expected.shape != supplied.shape[1:] or not torch.allclose(supplied[0], expected, atol=tolerance, rtol=3e-5):
         raise ValueError("Fixed position table disagrees with the chosen grid or frequency allocation")
+    return supplied[0] if fixed else None
 
 
-def _encoder(config, tensors, grid):
+def _encoder(config, tensors, grid, *, teacher=False):
     data = _canonical(tensors)
-    _positions(config, grid, data)
-    result = {}
+    table = _positions(config, grid, data, teacher=teacher)
+    result = {} if table is None else {"position_table": table}
     for name, tensor in data.items():
         if type(config) is IJepaConfig:
             target = name.replace("patch_embed.proj.", "patch.projection.")
@@ -75,7 +84,7 @@ def _encoder(config, tensors, grid):
 
 def _predictor(config, tensors, grid):
     data = _canonical(tensors)
-    _positions(config, grid, data, predictor=True)
+    table = _positions(config, grid, data, predictor=True)
     image = type(config) is IJepaConfig
     prefixes = {
         "predictor_embed": "predictor.input" if image else "project",
@@ -83,7 +92,7 @@ def _predictor(config, tensors, grid):
         "predictor_blocks": "predictor.layers" if image else "predictor.blocks",
         "predictor_norm": "predictor.norm",
     }
-    result = {}
+    result = {} if table is None else {"predictor_positions": table}
     if image:
         if "mask_token" not in data:
             raise ValueError("Expected a learned image mask token")
@@ -125,7 +134,7 @@ def load_meta_jepa(config, encoder, *, grid, target_encoder=None, predictor=None
         cls = IJepaModel if image else VJEPAModel
     else:
         cls = IJepaForPreTraining if image else VJEPAForPreTraining
-        teacher = _encoder(config, target_encoder, grid)
+        teacher = _encoder(config, target_encoder, grid, teacher=True)
         state = {"online." + name: value for name, value in state.items()}
         state.update({"teacher." + name: value for name, value in teacher.items()})
         state.update(_predictor(config, predictor, grid))

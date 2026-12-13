@@ -1,4 +1,4 @@
-"""GPT-OSS floating-point geometry and released model presets."""
+"""GPT-OSS decoder geometry and released model presets."""
 # gpt-oss reference: https://github.com/openai/gpt-oss
 
 from dataclasses import dataclass
@@ -32,6 +32,7 @@ class GptOssConfig(PretrainedConfig):
     swiglu_limit: float = 7.0
     attention_dropout: float = 0.0
     initializer_range: float = 0.02
+    packed_backend: str | None = None
 
     def __post_init__(self):
         sizes = (self.vocab_size, self.hidden_size, self.intermediate_size, self.num_hidden_layers,
@@ -40,6 +41,11 @@ class GptOssConfig(PretrainedConfig):
                  self.initial_context_length)
         if any(type(x) is not int or x < 1 for x in sizes):
             raise ValueError("All layer dimensions and budgets must be positive integers")
+        if self.packed_backend is not None:
+            if self.packed_backend not in ("torch", "cuda"):
+                raise ValueError("Expected an explicit torch or cuda packed expert backend")
+            if self.hidden_size % 32 or self.intermediate_size % 32:
+                raise ValueError("Packed expert input widths must be divisible by 32")
         if self.num_attention_heads % self.num_key_value_heads or self.head_dim % 2:
             raise ValueError("Expected grouped heads and pairwise rotary channels")
         if self.num_experts_per_tok > self.num_local_experts:

@@ -58,10 +58,11 @@ SafeTensors layouts. Select exactly one directory containing config.json.
 Unpacking follows [OpenAI's weight layout](https://github.com/openai/gpt-oss/blob/main/gpt_oss/torch/weights.py).
 The reader checks the archive before allocating the destination. It can
 read a block tensor and its scale from different files. The expert chunk
-size bounds transient unpacking, while **all expanded parameters remain
-resident**. Plan for the full BF16 or FP32 model, including inactive experts.
-Native packed MXFP4 multiplication, distributed inference, tokenization
-and Harmony message formatting are outside this loader.
+size bounds transient unpacking. By default all expanded parameters remain
+resident. Use [packed_backend="cuda"](packed.md) for frozen inference with
+resident packed experts. All layers must fit on the target device in both
+modes. Distributed inference, tokenization and Harmony message formatting
+remain outside this loader.
 
 ## Training JEPA families
 

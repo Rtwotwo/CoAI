@@ -1,8 +1,8 @@
 """GPT-OSS decoder with alternating GQA windows, softmax sinks and sparse experts.
 
-The execution path uses ordinary PyTorch tensors. Parameters are laid out
-like the unquantized Transformers GPT-OSS state dict. Expert weights can
-be expanded offline from packed MXFP4 using the adjacent conversion module.
+The trainable path follows the floating-point Transformers layout. An
+explicit packed_backend keeps the experts in MXFP4 for frozen inference.
+The CUDA router fuses gate activation and weighted output reduction.
 """
 # gpt-oss reference: https://github.com/openai/gpt-oss
 
@@ -13,6 +13,7 @@ import torch
 from torch import Tensor, nn
 from torch.nn import functional as F
 
+from ...kernels.mxfp4 import PackedExperts
 from ...modeling_causal import CausalBackbone, CausalLanguageModel, history, validate_suffix, visibility
 from ...nn.layers import RMSNorm
 from .configuration_gpt_oss import GptOssConfig
@@ -148,12 +149,23 @@ class GptOssMoE(nn.Module):
     def __init__(self, config):
         super().__init__()
         self.router = nn.Linear(config.hidden_size, config.num_local_experts)
-        self.experts = GptOssExperts(config)
+        if config.packed_backend is None:
+            self.experts = GptOssExperts(config)
+        else:
+            self.experts = PackedExperts(
+                config.num_local_experts, config.hidden_size, config.intermediate_size,
+                limit=config.swiglu_limit, backend=config.packed_backend,
+            )
         self.active = config.num_experts_per_tok
 
     def forward(self, x, routes=None):
         tokens = x.flatten(0, 1)
         logits = self.router(tokens)
+        if isinstance(self.experts, PackedExperts):
+            result, indices, weights = self.experts.from_topk(tokens, logits, self.active)
+            if routes is not None:
+                routes.append(ExpertRoute(logits, indices, weights))
+            return result.view_as(x)
         selected, indices = logits.topk(self.active, dim=1)
         route = ExpertRoute(logits, indices, selected.float().softmax(1))
         if routes is not None:

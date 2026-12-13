@@ -593,6 +593,12 @@ class VJEPAModel(PreTrainedModel):
         super().__init__(config)
         shape = (config.tubelet_size, config.patch_size, config.patch_size)
         self.patch = nn.Conv3d(config.channels, config.dim, kernel_size=shape, stride=shape)
+        if config.fixed_grid is not None:
+            # Archive tables are independent for the student and EMA target.
+            # See https://github.com/facebookresearch/jepa/blob/main/src/models/vision_transformer.py
+            self.register_buffer("position_table", video_fourier_positions(
+                config.fixed_grid, config.dim, self.patch.weight, uniform_power=config.uniform_power,
+            ))
         if config.reference_vit:
             self.encoder = VideoViTStack(config.dim, config.heads, config.hidden_dim, config.layers)
         else:
@@ -614,7 +620,10 @@ class VJEPAModel(PreTrainedModel):
         step, side = self.config.tubelet_size, self.config.patch_size
         if time % step or height % side or width % side:
             raise ValueError("Video dimensions must tile into complete tubelets")
-        return time // step, height // side, width // side
+        grid = time // step, height // side, width // side
+        if self.config.fixed_grid is not None and grid != self.config.fixed_grid:
+            raise ValueError("Clip geometry does not match the checkpoint position grid")
+        return grid
 
     def forward(self, clip: Tensor, context: Tensor | None = None) -> Tensor:
         """Extract dense video features or encode a selected context only."""
@@ -622,7 +631,10 @@ class VJEPAModel(PreTrainedModel):
         if clip.ndim == 4:
             clip = clip.unsqueeze(1)
         features = self.patch(clip.transpose(1, 2)).flatten(2).transpose(1, 2)
-        tokens = features + self.positions(grid, self.config.dim, features)
+        if self.config.fixed_grid is None:
+            tokens = features + self.positions(grid, self.config.dim, features)
+        else:
+            tokens = features + self.position_table.to(features.dtype)
         if context is not None:
             if (context.ndim != 2 or context.size(0) != clip.size(0) or context.dtype != torch.long
                     or not context.numel() or context.device != clip.device
@@ -648,6 +660,10 @@ class VJEPAForPreTraining(PreTrainedModel):
         else:
             self.register_parameter("mask_token", None)
         self.project = nn.Linear(config.dim, config.predictor_dim)
+        if config.fixed_grid is not None:
+            self.register_buffer("predictor_positions", video_fourier_positions(
+                config.fixed_grid, config.predictor_dim, self.project.weight, uniform_power=config.uniform_power,
+            ))
         if config.reference_vit:
             self.predictor = VideoViTStack(config.predictor_dim, config.predictor_heads,
                                            4 * config.predictor_dim, config.predictor_layers)
@@ -671,6 +687,8 @@ class VJEPAForPreTraining(PreTrainedModel):
             raise ValueError("Momentum must lie in [0,1]")
         for teacher, online in zip(self.teacher.parameters(), self.online.parameters(), strict=True):
             teacher.lerp_(online, 1 - rate)
+        if self.config.fixed_grid is not None:
+            self.teacher.position_table.lerp_(self.online.position_table, 1 - rate)
 
     def predict(self, clip: Tensor, mask: VideoMask, *, mask_index=0, generator=None, teacher_features=None) -> Tensor:
         """Use a learned mask token or explicitly diffused, detached target features."""
@@ -678,7 +696,10 @@ class VJEPAForPreTraining(PreTrainedModel):
         size = grid[0] * grid[1] * grid[2]
         mask.validate(clip.size(0), size, clip.device)
         context = self.project(self.online(clip, mask.context))
-        position = self.online.positions(grid, self.config.predictor_dim, context)
+        if self.config.fixed_grid is None:
+            position = self.online.positions(grid, self.config.predictor_dim, context)
+        else:
+            position = self.predictor_positions.to(context.dtype)
         visible = context + position[mask.context]
         if self.mask_token is None:
             with torch.no_grad():

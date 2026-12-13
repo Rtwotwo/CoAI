@@ -5,6 +5,7 @@ driver and compiler, then builds one module per device context and scalar
 format. The public operators validate shapes and dtypes before this boundary.
 """
 
+from contextlib import contextmanager
 import ctypes as ct
 from functools import lru_cache
 from pathlib import Path
@@ -50,14 +51,21 @@ def _check(status, operation):
 
 def _compile(compiler, architecture: str, scalar: int) -> bytes:
     root = Path(__file__).parent
-    sources = ("primitives.cu", "training.cu", "attention.cu", "optimizer.cu", "delta.cu")
+    sources = ("primitives.cu", "training.cu", "attention.cu", "optimizer.cu", "delta.cu", "mxfp4.cu",
+               "layer_norm.cu")
+    # Architecture-specific instructions are built in an isolated module.
+    # Request a CUBIN so that ptxas validates the inline assembly at build time.
+    native = architecture == "120a"
+    if native:
+        sources = ("mxfp4_sm120.cu",)
     text = "\n".join((root / part).read_text(encoding="utf-8") for part in sources)
     program = _POINTER()
     _check(compiler.nvrtcCreateProgram(
         ct.byref(program), text.encode(), b"coai.cu", 0, None, None,
     ), "nvrtcCreateProgram")
     try:
-        flags = ("--std=c++17", f"--gpu-architecture=compute_{architecture}", f"-DCOAI_TYPE={scalar}")
+        target = "sm" if native else "compute"
+        flags = ("--std=c++17", f"--gpu-architecture={target}_{architecture}", f"-DCOAI_TYPE={scalar}")
         options = (ct.c_char_p * len(flags))(*(flag.encode() for flag in flags))
         status = compiler.nvrtcCompileProgram(program, len(flags), options)
         size = ct.c_size_t()
@@ -66,6 +74,11 @@ def _compile(compiler, architecture: str, scalar: int) -> bytes:
             log = ct.create_string_buffer(size.value)
             _check(compiler.nvrtcGetProgramLog(program, log), "nvrtcGetProgramLog")
             raise RuntimeError(f"NVRTC compilation failed ({status})\n{log.value.decode(errors='replace')}")
+        if native:
+            _check(compiler.nvrtcGetCUBINSize(program, ct.byref(size)), "nvrtcGetCUBINSize")
+            code = ct.create_string_buffer(size.value)
+            _check(compiler.nvrtcGetCUBIN(program, code), "nvrtcGetCUBIN")
+            return code.raw
         _check(compiler.nvrtcGetPTXSize(program, ct.byref(size)), "nvrtcGetPTXSize")
         code = ct.create_string_buffer(size.value)
         _check(compiler.nvrtcGetPTX(program, code), "nvrtcGetPTX")
@@ -101,6 +114,31 @@ def _function(context: int, architecture: str, scalar: int, name: str):
         return function
 
 
+@contextmanager
+def _active_context(api, device):
+    """Bind the PyTorch primary context on a fresh autograd worker thread.
+
+    cuCtxGetCurrent may return NULL even inside torch.cuda.device when
+    the runtime already considers the requested device current. Never
+    overwrite an existing caller context or leak a retained reference.
+    """
+    context = _POINTER()
+    _check(api.cuCtxGetCurrent(ct.byref(context)), "cuCtxGetCurrent")
+    if context.value:
+        yield context
+        return
+    _check(api.cuDevicePrimaryCtxRetain(ct.byref(context), device), "cuDevicePrimaryCtxRetain")
+    try:
+        _check(api.cuCtxPushCurrent_v2(context), "cuCtxPushCurrent")
+        try:
+            yield context
+        finally:
+            previous = _POINTER()
+            _check(api.cuCtxPopCurrent_v2(ct.byref(previous)), "cuCtxPopCurrent")
+    finally:
+        _check(api.cuDevicePrimaryCtxRelease_v2(device), "cuDevicePrimaryCtxRelease")
+
+
 def launch(name: str, reference: Tensor, blocks: int, threads: int, *args) -> None:
     """Pass tensor addresses and 32-bit scalar arguments by value.
 
@@ -112,13 +150,12 @@ def launch(name: str, reference: Tensor, blocks: int, threads: int, *args) -> No
         raise RuntimeError("Expected CUDA FP32, FP16 or BF16 tensors on NVIDIA hardware")
     if not 0 < blocks < 2**31 or not 0 < threads <= 1024:
         raise ValueError("Invalid launch dimensions")
-    with torch.cuda.device(reference.device):
+    api = _driver()
+    with torch.cuda.device(reference.device), _active_context(api, reference.device.index) as context:
         stream = torch.cuda.current_stream()
         major, minor = torch.cuda.get_device_capability(reference.device)
-        context = _POINTER()
-        api = _driver()
-        _check(api.cuCtxGetCurrent(ct.byref(context)), "cuCtxGetCurrent")
-        function = _function(context.value, f"{major}{minor}", _FORMATS[reference.dtype], name)
+        arch = "120a" if name == "mx_native_sm120" else f"{major}{minor}"
+        function = _function(context.value, arch, _FORMATS[reference.dtype], name)
         values = []
         for arg in args:
             if isinstance(arg, Tensor):

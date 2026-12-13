@@ -112,7 +112,8 @@ The [offline reference tests](../tests/reference/test_gpt_series_reference.py)
 use Transformers 4.57.3 and tiny randomly initialized tensors. The original
 GPT and floating-point gpt-oss tests check outputs and gradients with shared
 weights. [MXFP4 unpacking](../src/coai/models/gpt_oss/conversion.py) expands
-packed expert tensors. It does not execute packed matrix multiplication.
+packed expert tensors. [Direct execution](packed.md) covers floating input
+against packed weights and a separate SM120a kernel for two packed operands.
 The released geometry presets are metadata for large-scale systems. Use
 the small configurations in the example for local tests.
 
