@@ -513,3 +513,110 @@ class VJEPAForPreTraining(PreTrainedModel):
 
     def loss(self, clip: Tensor, mask: VideoMask | None = None, **kwargs) -> Tensor:
         return self(clip, mask, **kwargs).loss
+
+
+class ActionPrediction(NamedTuple):
+    """An action-conditioned trajectory and distance to its target features."""
+
+    loss: Tensor
+    predicted: Tensor
+    target: Tensor
+
+
+class ActionConditionedPredictor(nn.Module):
+    """Predict the next tubelet features from observations and continuous actions.
+
+    This small reference uses the action-conditioned latent prediction
+    objective of V-JEPA 2. Each timestep consists of an action token and a
+    full grid of visual tokens. Block-causal attention allows all patches
+    at the same timestep to interact. Later actions and frames remain
+    invisible to earlier queries. Feature extraction runs on one tubelet
+    at a time to avoid future leakage from a bidirectional video encoder.
+    """
+
+    def __init__(self, config: VJEPAConfig, action_dim: int):
+        super().__init__()
+        if type(action_dim) is not int or action_dim < 1:
+            raise ValueError("The action width must be a positive integer")
+        self.config = config
+        self.action_dim = action_dim
+        self.action = nn.Linear(action_dim, config.predictor_dim)
+        self.visual = nn.Linear(config.dim, config.predictor_dim)
+        self.action_type = nn.Parameter(torch.zeros(config.predictor_dim))
+        self.layers = nn.ModuleList(
+            EncoderBlock(EncoderConfig(
+                dim=config.predictor_dim, heads=config.predictor_heads, layers=1,
+                hidden_dim=4 * config.predictor_dim,
+            )) for _ in range(config.predictor_layers)
+        )
+        self.norm = nn.LayerNorm(config.predictor_dim)
+        self.output = nn.Linear(config.predictor_dim, config.dim)
+
+    @torch.no_grad()
+    def encode(self, backbone: VJEPAModel, clip: Tensor) -> Tensor:
+        """Encode independent tubelets [B,T,C,H,W] into [B,time,patch,dim]."""
+        if clip.ndim != 5 or backbone.config != self.config:
+            raise ValueError("Expected a video clip and a matching V-JEPA backbone")
+        time, rows, cols = backbone.grid(clip)
+        windows = clip.reshape(-1, self.config.tubelet_size, *clip.shape[2:])
+        features = backbone(windows)
+        return features.view(clip.size(0), time, rows * cols, self.config.dim)
+
+    def forward(self, features: Tensor, actions: Tensor) -> Tensor:
+        """Predict all next representations in a teacher-forced parallel pass."""
+        if features.ndim != 4 or features.size(-1) != self.config.dim or not features.numel():
+            raise ValueError("Expected [batch, time, patches, dim] features")
+        batch, time, patches, _ = features.shape
+        if actions.shape != (batch, time, self.action_dim) or actions.device != features.device:
+            raise ValueError("Expected exactly one action vector per observed tubelet")
+        visual = self.visual(features)
+        # Patch geometry is already encoded by the frozen backbone. Add
+        # temporal phase to both modalities before the causal predictor.
+        phase = _positions((time, 1, 1), self.config.predictor_dim, visual)
+        action = self.action(actions) + self.action_type
+        sequence = torch.cat((action.unsqueeze(2), visual), dim=2)
+        sequence = (sequence + phase[None, :, None]).flatten(1, 2)
+        ticks = torch.arange(time, device=features.device).repeat_interleave(patches + 1)
+        mask = (ticks[:, None] >= ticks[None, :])[None, None]
+        for layer in self.layers:
+            sequence = layer(sequence, mask=mask)
+        visual = sequence.unflatten(1, (time, patches + 1))[:, :, 1:]
+        return self.output(self.norm(visual))
+
+    def objective(self, backbone: VJEPAModel, clip: Tensor, actions: Tensor) -> ActionPrediction:
+        """Compare each predicted next state with the corresponding frozen feature."""
+        features = self.encode(backbone, clip)
+        if features.size(1) < 2:
+            raise ValueError("At least two observations are required")
+        predicted = self(features[:, :-1], actions)
+        expected = features[:, 1:]
+        return ActionPrediction(F.l1_loss(predicted.float(), expected.float()), predicted, expected)
+
+    def rollout(self, initial: Tensor, actions: Tensor) -> Tensor:
+        """Autoregressively imagine a trajectory, retaining gradients to candidate actions."""
+        if (initial.ndim != 3 or actions.ndim != 3 or not actions.size(1)
+                or initial.size(0) != actions.size(0)):
+            raise ValueError("Expected initial [batch,patches,dim] and a nonempty action sequence")
+        history = [initial]
+        for end in range(1, actions.size(1) + 1):
+            sequence = torch.stack(history, 1)
+            history.append(self(sequence, actions[:, :end])[:, -1])
+        return torch.stack(history[1:], 1)
+
+    @torch.no_grad()
+    def rank_actions(self, initial: Tensor, goal: Tensor, candidates: Tensor, *, chunk_size=16):
+        """Rank [batch,candidate,horizon,action] plans by terminal feature distance."""
+        if (goal.shape != initial.shape or initial.ndim != 3 or candidates.ndim != 4
+                or candidates.size(0) != initial.size(0) or not candidates.numel()
+                or type(chunk_size) is not int or chunk_size < 1):
+            raise ValueError("Invalid planning inputs")
+        costs = []
+        for group in candidates.split(chunk_size, dim=1):
+            count = group.size(1)
+            repeated = initial.repeat_interleave(count, 0)
+            terminal = self.rollout(repeated, group.flatten(0, 1))[:, -1]
+            target = goal.repeat_interleave(count, 0)
+            error = (terminal.float() - target.float()).abs().mean((1, 2))
+            costs.append(error.unflatten(0, (initial.size(0), count)))
+        distance = torch.cat(costs, dim=1)
+        return distance.argsort(dim=1, stable=True), distance

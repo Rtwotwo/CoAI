@@ -120,7 +120,8 @@ class LlamaAttention(nn.Module):
         self.query_heads = config.num_attention_heads
         self.kv_heads = config.num_key_value_heads
         self.groups = self.query_heads // self.kv_heads
-        self.scaling = self.head_dim ** -0.5
+        self.scaling = getattr(config, "query_pre_attn_scalar", self.head_dim) ** -0.5
+        self.softcap = getattr(config, "attn_logit_softcapping", None)
         self.dropout = config.attention_dropout
         kind = config.layer_types[index]
         self.window = config.sliding_window if kind == "sliding_attention" else None
@@ -183,19 +184,32 @@ class LlamaAttention(nn.Module):
                 raise ValueError("Missing prefix at a nonzero decoder offset")
             k, v = self._append(k, v, prefix, offset)
         cache = self._snapshot(k, v) if use_cache else {}
+        if self.backend == "cuda":
+            from ...kernels import grouped_causal_attention
+
+            if self.training or output_attentions:
+                raise RuntimeError("CUDA attention requires eval mode without attention diagnostics")
+            mask = None if attention_mask is None else attention_mask[:, -k.size(2):].bool()
+            mixed = grouped_causal_attention(
+                q, k, v, key_mask=mask, window=self.window, scale=self.scaling,
+                softcap=self.softcap, backend="cuda",
+            )
+            return AttentionResult(self.o_proj(mixed.transpose(1, 2).flatten(2)), cache, None)
         visible = decoder_mask(q.size(2), k.size(2), q.device, self.window, attention_mask)
         if self.groups > 1:
             k = k.repeat_interleave(self.groups, dim=1)
             v = v.repeat_interleave(self.groups, dim=1)
         # The explicit path supports inspecting the normalized score matrices.
         # Keys are repeated only after taking the grouped cache snapshot.
-        if self.backend == "sdpa" and not output_attentions:
+        if self.backend == "sdpa" and not output_attentions and self.softcap is None:
             mixed = F.scaled_dot_product_attention(
                 q, k, v, attn_mask=visible, dropout_p=self.dropout if self.training else 0.,
                 scale=self.scaling,
             )
             return AttentionResult(self.o_proj(mixed.transpose(1, 2).flatten(2)), cache, None)
         scores = (q @ k.transpose(-2, -1)) * self.scaling
+        if self.softcap is not None:
+            scores = (scores / self.softcap).tanh() * self.softcap
         scores = scores.masked_fill(~visible, torch.finfo(scores.dtype).min)
         probabilities = scores.float().softmax(-1).to(q.dtype).masked_fill(~visible, 0.)
         probabilities = F.dropout(probabilities, p=self.dropout, training=self.training)
@@ -209,7 +223,7 @@ def _activate(name: str, x: Tensor) -> Tensor:
         return F.silu(x)
     if name == "relu":
         return F.relu(x)
-    if name == "gelu_new":
+    if name in ("gelu_new", "gelu_pytorch_tanh"):
         return F.gelu(x, approximate="tanh")
     return F.gelu(x)
 
@@ -224,8 +238,14 @@ class LlamaMLP(nn.Module):
         self.up_proj = nn.Linear(config.dim, width, bias=config.mlp_bias)
         self.down_proj = nn.Linear(width, config.dim, bias=config.mlp_bias)
         self.activation = config.hidden_act
+        self.fused = config.attention_backend == "cuda" and self.activation in ("silu", "gelu_pytorch_tanh")
 
     def forward(self, x: Tensor) -> Tensor:
+        if self.fused:
+            from ...kernels import gated_activation
+
+            mode = "silu" if self.activation == "silu" else "gelu_tanh"
+            return self.down_proj(gated_activation(self.gate_proj(x), self.up_proj(x), activation=mode, backend="cuda"))
         gate = _activate(self.activation, self.gate_proj(x))
         return self.down_proj(gate * self.up_proj(x))
 
@@ -404,6 +424,8 @@ class LlamaModel(LlamaPreTrainedModel):
               or position_ids.device != states.device or position_ids.dtype not in (torch.int32, torch.long)):
             raise ValueError("Expected one integer position ID per input token")
         phases = self.rotary_emb(position_ids, states.dtype)
+        if self.config.scale_embeddings:
+            states = states * states.new_tensor(self.config.dim ** 0.5)
         recompute = self.gradient_checkpointing and self.training and torch.is_grad_enabled()
         if recompute and (use_cache or past_key_values is not None):
             raise ValueError("Activation recomputation requires a cache-free training pass")

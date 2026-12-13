@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="CoAI Core 0.9.0" src="https://img.shields.io/badge/CoAI_Core-0.9.0-244C66?style=flat-square">
+  <img alt="CoAI Core 0.10.0" src="https://img.shields.io/badge/CoAI_Core-0.10.0-244C66?style=flat-square">
   <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white">
   <img alt="PyTorch 2.2 or newer" src="https://img.shields.io/badge/PyTorch-2.2%2B-EE4C2C?style=flat-square&amp;logo=pytorch&amp;logoColor=white">
   <img alt="MIT license" src="https://img.shields.io/badge/License-MIT-23856D?style=flat-square">
@@ -22,12 +22,13 @@
   <a href="#installation">📦 Installation</a> &nbsp;·&nbsp;
   <a href="#quickstart">⚡ Quickstart</a> &nbsp;·&nbsp;
   <a href="#model-families">🧩 Models</a> &nbsp;·&nbsp;
+  <a href="docs/accelerated.md">⚙️ CUDA &amp; training</a> &nbsp;·&nbsp;
   <a href="docs/modeling.md">🔎 Model internals</a> &nbsp;·&nbsp;
   <a href="docs/checkpoint_families.md">🧰 Checkpoints</a> &nbsp;·&nbsp;
   <a href="docs/mechanisms.md">🔬 Algorithms</a> &nbsp;·&nbsp;
   <a href="docs/frontier.md">🌌 Sparse models</a> &nbsp;·&nbsp;
+  <a href="src/coai/nn/attention/README.md">🔬 Attention families</a> &nbsp;·&nbsp;
   <a href="docs/policy.md">🎯 RL</a> &nbsp;·&nbsp;
-  <a href="docs/diamond.md">💎 DIAMOND</a> &nbsp;·&nbsp;
   <a href="docs/harness.md">🧪 Harness</a> &nbsp;·&nbsp;
   <a href="examples">💻 Examples</a> &nbsp;·&nbsp;
   <a href="docs/quickstart.zh-CN.md">🇨🇳 中文入门</a>
@@ -104,16 +105,16 @@ torch.testing.assert_close(restored(tokens), model(tokens))
 The local directory contains `config.json` and `model.pt`. Use the same task
 factory for saving and loading. The API follows the configuration, backbone
 and task-head separation of [🤗 Transformers](https://github.com/huggingface/transformers).
-CoAI also reads and writes single-file and sharded SafeTensors for seven
+CoAI also reads and writes single-file and sharded SafeTensors for nine
 decoder families. See the [🧰 compatibility guide](docs/checkpoint_families.md)
 for supported configurations and the [🧪 upstream comparisons](tests/reference).
 
 ## Model families
 
-Discover **20 registered model families** without initializing weights.
+Discover **23 registered model families** without initializing weights.
 Filter by task, modality, mechanism or checkpoint format. The
 [🔎 implementation guide](docs/modeling.md) maps every family to its
-executable model file and explains how to run ten families in isolation.
+executable model file and explains how to run twelve families in isolation.
 
 ```sh
 python -m coai.models --json
@@ -128,6 +129,7 @@ coai-models --mechanism ssd
 | --- | --- | --- |
 | GPT-2 | Conv1D projections, learned positions, causal and cross-attention | [✍️ GPT-2](src/coai/models/gpt2/modeling_gpt2.py) |
 | DeepSeek-V3 | MLA, YaRN, group-limited routing and shared experts | [🐋 DeepSeek-V3](src/coai/models/deepseek_v3) |
+| Gemma and Gemma 2 | Scaled embeddings, gated GELU, alternating windows and soft-capped logits | [💠 Gemma](src/coai/models/gemma) · [💎 Gemma 2](src/coai/models/gemma2) |
 | Llama | GQA, gated MLP and Llama 3 rotary scaling | [🦙 Llama](src/coai/models/llama) |
 | Mistral and Mixtral | Local attention, sparse experts and router balancing | [🌬️ Mistral](src/coai/models/mistral) · [🧭 Mixtral](src/coai/models/mixtral) |
 | Qwen2 and dense Qwen3 | Mixed windows, projection biases and per-head QK normalization | [🌐 Qwen2](src/coai/models/qwen2) · [💠 Qwen3](src/coai/models/qwen3) |
@@ -148,6 +150,8 @@ checkpoints, quantized variants and tokenizers are outside that test scope.
 | Select a local architecture | `AutoConfig`, `AutoModel`, `AutoModelForCausalLM` | [🧭 Auto factories](src/coai/models/auto) |
 | Recurrent SSD or hybrid attention and experts | `Mamba2Config`, `JambaConfig` | [🐍 Mamba-2](src/coai/models/mamba2) · [🧬 Jamba](src/coai/models/jamba) |
 | Fill arbitrary token spans | `LLaDAConfig`, `AutoModelForMaskedLM` | [📝 LLaDA](src/coai/models/llada) |
+| Train a masked image encoder | `IJepaConfig`, `AutoModelForPreTraining` | [🖼️ I-JEPA](src/coai/models/ijepa) |
+| Denoise images and sample flow trajectories | `DiTConfig`, `AutoModelForImageGeneration` | [🎨 DiT](src/coai/models/dit) |
 | Predict masked video tubelets | `VJEPAConfig`, `AutoModelForPreTraining` | [📹 V-JEPA](src/coai/models/vjepa) |
 | Learn and imagine categorical world states | `DreamerConfig`, `AutoModelForWorldModeling` | [🌙 Dreamer](src/coai/models/dreamer) |
 | Hidden states or causal token logits | `CoAIModel`, `CoAIForCausalLM` | [🧠 CoAI decoder](src/coai/models/coai) |
@@ -161,7 +165,6 @@ checkpoints, quantized variants and tokenizers are outside that test scope.
 | Point-cloud or self-distilled features | `PointEncoder`, `DINOLoss` | [📷 Vision](src/coai/components/vision) |
 | Image-text alignment, captioning and offline imitation | `ContrastiveModel`, `VisionLanguageModel`, `ActionPredictor` | [🔗 Multimodal](src/coai/components/multimodal) |
 | Noise-conditioned patch generation | `DiffusionTransformer` | [🌫️ Diffusion](src/coai/components/diffusion) |
-| Predict environment dynamics and train an agent in imagination | `DiamondConfig`, `AutoModelForWorldModeling` | [💎 DIAMOND](src/coai/models/diamond) |
 | Gated recurrent baselines | `RecurrentEncoder` | [🔁 Sequence](src/coai/components/sequence) |
 
 The original `DecoderConfig` and `CausalLM` names remain available.
@@ -170,29 +173,20 @@ participate in automatic model selection.
 
 ## Explore the algorithms
 
-### Learn a world from pixels
-
-The [💎 DIAMOND guide](docs/diamond.md) follows one action from the current
-observation through next-frame prediction, reward and termination estimates,
-then into a recurrent policy update. Switch the image backbone and training
-objective independently. The example uses local synthetic episodes.
-
-```sh
-python examples/diamond.py --backbone unet --objective edm
-python examples/diamond.py --backbone dit --objective flow
-```
-
 ### Mechanism index
 
 | Area | Mechanisms | Guide |
 | --- | --- | --- |
 | Attention | MHA, MQA, GQA, rotary positions, YaRN, ALiBi, local and routed sparsity, MLA | [🔍 Attention](docs/attention.md) |
+| Linear and sparse attention | Kimi Linear and K3 KDA, Qwen Gated DeltaNet, MiniMax Lightning and MSA2, DeepSeek CSA2 | [🔬 Implementation map](src/coai/nn/attention/README.md) |
 | Long context | Dilated windows, dyadic prefix summaries, bucketed relative bias, RWKV time mixing | [🌌 Mixer designs](docs/mechanisms.md) |
 | Expert routing | Gated shared experts in the decoder and soft slot routing in the encoder | [🧩 Expert modules](src/coai/nn/experts) |
 | Sparse models | Overlapping and high compression, shared top-k indices, block retrieval and visual prefixes | [🌌 Design guide](docs/frontier.md) |
-| Online RL | PPO, GRPO, GSPO, Dr. GRPO, DAPO with dynamic sampling, SAPO, CISPO, RLOO, LUSPO, VESPO and V-trace | [🎯 Policy objectives](docs/policy.md) |
+| CUDA | GQA, paged and block-sparse reads, RMSNorm, RoPE, gated MLP, cross entropy and AdamW | [⚙️ Device code](src/coai/kernels/cuda) |
+| Continuous control | SAC, TD3, TD3+BC, IQL, n-step returns and prioritized replay | [🎮 Control trainers](src/coai/rl/control) |
+| Online RL | PPO, Dual-Clip PPO, GRPO, GSPO, Dr. GRPO, DAPO with dynamic sampling, SAPO, CISPO, RLOO, LUSPO, VESPO and V-trace | [🎯 Policy objectives](docs/policy.md) |
 | Offline alignment | DPO, IPO, SimPO, ORPO, CPO, hinge, NCA, APO and SPPO | [⚖️ Preference losses](src/coai/rl/preference) |
-| Optimization | Twelve update rules with parameter grouping and restart tests | [🛠️ Optimizers](src/coai/optim) |
+| Optimization | Sixteen update rules with parameter grouping and restart tests | [🛠️ Optimizers](src/coai/optim) |
 | Streaming | GLA, KDA, retention, selective state spaces, multi-stream residuals, n-gram memory | [🌊 Streaming](docs/streaming.md) |
 | Training | Grouped MoE, shared experts, AdamW, Lion, Muon, Adafactor, PPO and GRPO | [🏋️ Training](docs/training.md) |
 | Adaptation | LoRA, DoRA, weight-only quantization, DPO, IPO and SimPO | [🎛️ Tuning](docs/tuning.md) |
@@ -215,8 +209,8 @@ local model and prints the quantities it measures.
 | How do I train GPT-2, BERT and T5 on token IDs? | [📚 text_families.py](examples/text_families.py) |
 | How do I train a sparse stack and attach video features? | [🎞️ frontier_models.py](examples/frontier_models.py) |
 | How do masks, incremental decoding and depth loops differ? | [🔭 attention_paths.py](examples/attention_paths.py) |
+| How do I train and check seven attention schedules? | [🔬 attention_families.py](examples/attention_families.py) |
 | How can I compare group policy updates and preference losses? | [🎯 policy_objectives.py](examples/policy_objectives.py) |
-| Can I fit a pixel world, resume training and plan actions? | [💎 diamond.py](examples/diamond.py) |
 | Can I reproduce an evaluation from separate partitions? | [🔬 evaluate_shards.py](examples/evaluate_shards.py) |
 | Does cached decoding agree with full causal attention? | [📐 compare_attention.py](examples/compare_attention.py) |
 | How much state do four different mixers retain after 37 tokens? | [🌠 mixer_families.py](examples/mixer_families.py) |
@@ -232,6 +226,18 @@ local model and prints the quantities it measures.
 | How do I train preference adapters on an INT4 base? | [🪶 preference_tuning.py](examples/preference_tuning.py) |
 | What happens when a requested tool is not authorized? | [🛡️ agent_harness.py](examples/agent_harness.py) |
 
+## CUDA and training
+
+The [⚙️ runtime guide](docs/accelerated.md) covers device requirements, precision,
+measurement scope and gradient support. Run the [🧪 offline example](examples/algorithm_systems.py)
+on CPU first. Select CUDA explicitly on an NVIDIA system with CUDA PyTorch and NVRTC.
+
+```sh
+python examples/algorithm_systems.py
+python examples/algorithm_systems.py --device cuda
+coai-bench --device cuda --dtype float16 --length 256 --width 64 --repeats 30 --output kernels.json
+```
+
 ## Evaluation harness
 
 Use the same tokenized cases and a saved model to establish a baseline. The
@@ -242,6 +248,9 @@ if any metric regresses beyond the chosen tolerance.
 coai-eval --model runs/tiny-coai --suite examples/suite.jsonl --output baseline.json
 coai-eval --model runs/tiny-coai --suite examples/suite.jsonl --baseline baseline.json
 ```
+
+Use `coai-eval --backend checked` to compare every cached score and generated
+token with a full forward pass before producing aggregate metrics.
 
 See [🧾 the case format](docs/harness.md) before evaluating your own data.
 The separate Agent Harness accepts explicitly registered Python callbacks.

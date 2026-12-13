@@ -8,6 +8,20 @@ from ..deepseek_v3 import (
     DeepseekV3Config, DeepseekV3Model, DeepseekV3ForCausalLM,
     DeepseekV3ForSequenceClassification, DeepseekV3ForTokenClassification,
 )
+from ..gemma import (
+    GemmaConfig,
+    GemmaModel,
+    GemmaForCausalLM,
+    GemmaForSequenceClassification,
+    GemmaForTokenClassification,
+)
+from ..gemma2 import (
+    Gemma2Config,
+    Gemma2Model,
+    Gemma2ForCausalLM,
+    Gemma2ForSequenceClassification,
+    Gemma2ForTokenClassification,
+)
 from ..llama import (
     LlamaConfig, LlamaModel, LlamaForCausalLM,
     LlamaForSequenceClassification, LlamaForTokenClassification,
@@ -33,7 +47,8 @@ from ..jamba import JambaConfig, JambaForCausalLM, JambaModel
 from ..llada import LLaDAConfig, LLaDAForMaskedLM, LLaDAModel
 from ..mamba2 import Mamba2Config, Mamba2ForCausalLM, Mamba2Model
 from ..vjepa import VJEPAConfig, VJEPAForPreTraining, VJEPAModel
-from ..diamond import DiamondConfig, DiamondModel
+from ..dit import DiTConfig, DiTForImageGeneration, DiTModel
+from ..ijepa import IJepaConfig, IJepaForPreTraining, IJepaModel
 from ..bert import (
     BertForPreTraining, BertForQuestionAnswering, BertForMultipleChoice,
     BertConfig, BertForMaskedLM, BertForSequenceClassification, BertForTokenClassification, BertModel,
@@ -86,8 +101,9 @@ class AutoModel(_AutoFactory):
     """Select the native backbone or integrated world model for each family."""
 
     _registry = {
-        DiamondConfig: DiamondModel,
+        DiTConfig: DiTModel, IJepaConfig: IJepaModel,
         DeepseekV3Config: DeepseekV3Model,
+        GemmaConfig: GemmaModel, Gemma2Config: Gemma2Model,
         LlamaConfig: LlamaModel, MistralConfig: MistralModel, MixtralConfig: MixtralModel,
         Qwen2Config: Qwen2Model, Qwen3Config: Qwen3Model,
         DreamerConfig: DreamerModel, JambaConfig: JambaModel, Mamba2Config: Mamba2Model,
@@ -101,13 +117,13 @@ class AutoModel(_AutoFactory):
 class AutoModelForWorldModeling(_AutoFactory):
     """Select an action-conditioned simulator with a trainable policy."""
 
-    _registry = {DiamondConfig: DiamondModel, DreamerConfig: DreamerModel}
+    _registry = {DreamerConfig: DreamerModel}
 
 
 class AutoModelForPreTraining(_AutoFactory):
     """Select a native self-supervised predictive model and its training head."""
 
-    _registry = {VJEPAConfig: VJEPAForPreTraining, BertConfig: BertForPreTraining}
+    _registry = {IJepaConfig: IJepaForPreTraining, VJEPAConfig: VJEPAForPreTraining, BertConfig: BertForPreTraining}
 
 
 class AutoModelForCausalLM(_AutoFactory):
@@ -116,6 +132,7 @@ class AutoModelForCausalLM(_AutoFactory):
     _registry = {
         CoAIConfig: CoAIForCausalLM, GPT2Config: GPT2ForCausalLM,
         DeepseekV3Config: DeepseekV3ForCausalLM,
+        GemmaConfig: GemmaForCausalLM, Gemma2Config: Gemma2ForCausalLM,
         LlamaConfig: LlamaForCausalLM,
         MistralConfig: MistralForCausalLM,
         MixtralConfig: MixtralForCausalLM,
@@ -137,6 +154,7 @@ class AutoModelForSequenceClassification(_AutoFactory):
     _registry = {
         BertConfig: BertForSequenceClassification,
         GPT2Config: GPT2ForSequenceClassification,
+        GemmaConfig: GemmaForSequenceClassification, Gemma2Config: Gemma2ForSequenceClassification,
         LlamaConfig: LlamaForSequenceClassification,
         MistralConfig: MistralForSequenceClassification,
         MixtralConfig: MixtralForSequenceClassification,
@@ -152,6 +170,7 @@ class AutoModelForTokenClassification(_AutoFactory):
     _registry = {
         BertConfig: BertForTokenClassification,
         GPT2Config: GPT2ForTokenClassification,
+        GemmaConfig: GemmaForTokenClassification, Gemma2Config: Gemma2ForTokenClassification,
         LlamaConfig: LlamaForTokenClassification,
         MistralConfig: MistralForTokenClassification,
         MixtralConfig: MixtralForTokenClassification,
@@ -177,6 +196,12 @@ class AutoModelForSeq2SeqLM(_AutoFactory):
     """Select an encoder-decoder vocabulary head for conditional generation."""
 
     _registry = {T5Config: T5ForConditionalGeneration}
+
+
+class AutoModelForImageGeneration(_AutoFactory):
+    """Select a model with a training objective and reverse image sampler."""
+
+    _registry = {DiTConfig: DiTForImageGeneration}
 
 
 class AutoModelForImageClassification(_AutoFactory):

@@ -21,6 +21,8 @@ def demo_config(family: str):
             family, vocab_size=97, dim=32, heads=4, layers=2, hidden_dim=48, max_positions=64,
         )
     settings = {
+        "gemma": dict(),
+        "gemma2": dict(sliding_window=6, query_pre_attn_scalar=8),
         "llama": dict(tie_word_embeddings=True),
         "mistral": dict(sliding_window=6),
         "mixtral": dict(num_local_experts=4, num_experts_per_tok=2, output_router_logits=True),

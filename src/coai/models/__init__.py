@@ -17,6 +17,7 @@ from .auto import (
     AutoConfig,
     AutoModel,
     AutoModelForCausalLM,
+    AutoModelForImageGeneration,
     AutoModelForImageClassification,
     AutoModelForMaskedLM,
     AutoModelForMultipleChoice,
@@ -54,7 +55,8 @@ from .deepseek_v3 import (
     DeepseekV3ForTokenClassification,
     DeepseekV3Model,
 )
-from .diamond import DiamondBatch, DiamondConfig, DiamondModel, DiamondPlanner
+from .dit import DiTConfig, DiTForImageGeneration, DiTModel
+from .ijepa import IJepaConfig, IJepaForPreTraining, IJepaModel
 from .dreamer import DreamerConfig, DreamerModel
 from .encoder import Encoder, EncoderBlock, EncoderConfig, Seq2SeqTransformer
 from .gpt2 import (
@@ -69,6 +71,20 @@ from .gpt2 import (
 )
 from .jamba import JambaConfig, JambaForCausalLM, JambaModel
 from .llada import LLaDAConfig, LLaDAForMaskedLM, LLaDAModel
+from .gemma import (
+    GemmaConfig,
+    GemmaModel,
+    GemmaForCausalLM,
+    GemmaForSequenceClassification,
+    GemmaForTokenClassification,
+)
+from .gemma2 import (
+    Gemma2Config,
+    Gemma2Model,
+    Gemma2ForCausalLM,
+    Gemma2ForSequenceClassification,
+    Gemma2ForTokenClassification,
+)
 from .llama import (
     LlamaConfig,
     LlamaForCausalLM,
@@ -122,6 +138,7 @@ __all__ = [
     "AutoConfig",
     "AutoModel",
     "AutoModelForCausalLM",
+    "AutoModelForImageGeneration",
     "AutoModelForImageClassification",
     "AutoModelForMaskedLM",
     "AutoModelForMultipleChoice",
@@ -152,10 +169,12 @@ __all__ = [
     "DeepseekV3ForSequenceClassification",
     "DeepseekV3ForTokenClassification",
     "DeepseekV3Model",
-    "DiamondBatch",
-    "DiamondConfig",
-    "DiamondModel",
-    "DiamondPlanner",
+    "DiTConfig",
+    "DiTForImageGeneration",
+    "DiTModel",
+    "IJepaConfig",
+    "IJepaForPreTraining",
+    "IJepaModel",
     "DiffusionTransformer",
     "DraftResult",
     "DreamerConfig",
@@ -163,6 +182,16 @@ __all__ = [
     "Encoder",
     "EncoderBlock",
     "EncoderConfig",
+    "GemmaConfig",
+    "GemmaModel",
+    "GemmaForCausalLM",
+    "GemmaForSequenceClassification",
+    "GemmaForTokenClassification",
+    "Gemma2Config",
+    "Gemma2Model",
+    "Gemma2ForCausalLM",
+    "Gemma2ForSequenceClassification",
+    "Gemma2ForTokenClassification",
     "GPT2Config",
     "GPT2DoubleHeadsModel",
     "GPT2ForCausalLM",

@@ -2,6 +2,9 @@
 
 from .activations import QuickGELU, SquaredReLU, SwiGLU, activation_fn
 from .attention import (
+    CSA2Context, DeepSeekCSA2, GatedLatentAttention, KimiDeltaAttention,
+    MiniMaxLightningAttention, MiniMaxSparseAttention2, QwenGatedDeltaNet, lightning_attention,
+    BlockSparseAttention, SinkCache, SinkWindowAttention,
     AutoregressiveAttention, CausalAttention, GatedLoopAttention, MixtureLoopAttention,
     PackedCausalAttention, PrefixLMAttention, grouped_attention,
     DifferentialAttention, DilatedAttention, LatentAttention, LoopAttention,
@@ -23,6 +26,9 @@ from .recurrent import (
 )
 
 __all__ = [
+    "CSA2Context", "DeepSeekCSA2", "GatedLatentAttention", "KimiDeltaAttention",
+    "MiniMaxLightningAttention", "MiniMaxSparseAttention2", "QwenGatedDeltaNet", "lightning_attention",
+    "BlockSparseAttention", "SinkCache", "SinkWindowAttention",
     "CompressedAttention", "IndexedLatentAttention", "LightningIndexer", "MaxBlockAttention",
     "AutoregressiveAttention", "CausalAttention", "GatedLoopAttention", "MixtureLoopAttention",
     "PackedCausalAttention", "PrefixLMAttention", "grouped_attention",

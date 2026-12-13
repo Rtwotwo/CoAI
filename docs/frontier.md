@@ -1,5 +1,8 @@
 # Sparse attention and visual prefixes
 
+[Shared CSA2, MSA2 and linear mixers](../src/coai/nn/attention/README.md)
+are covered separately with links to the original model releases.
+
 Run [frontier_models.py](../examples/frontier_models.py) on CPU. It updates
 a decoder, crosses compression boundaries with uneven suffixes, and then
 places a video prefix ahead of text tokens. The dimensions and token

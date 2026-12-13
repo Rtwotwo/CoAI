@@ -10,6 +10,7 @@ from . import (
     AutoConfig,
     AutoModel,
     AutoModelForCausalLM,
+    AutoModelForImageGeneration,
     AutoModelForImageClassification,
     AutoModelForMaskedLM,
     AutoModelForPreTraining,
@@ -29,6 +30,7 @@ TASKS = {
     "seq2seq_lm": AutoModelForSeq2SeqLM,
     "sequence_classification": AutoModelForSequenceClassification,
     "token_classification": AutoModelForTokenClassification,
+    "image_generation": AutoModelForImageGeneration,
     "image_classification": AutoModelForImageClassification,
     "pretraining": AutoModelForPreTraining,
     "world_modeling": AutoModelForWorldModeling,
@@ -38,6 +40,8 @@ TASKS = {
 # Actual task availability is always taken from the live factory mappings.
 _TAGS = {
     "deepseek_v3": ("text", "attention mla moe rotary yarn"),
+    "gemma": ("text", "attention gqa rotary geglu"),
+    "gemma2": ("text", "attention gqa rotary geglu softcap sliding_window"),
     "llama": ("text", "attention gqa rotary"),
     "mistral": ("text", "attention gqa rotary sliding_window"),
     "mixtral": ("text", "attention gqa rotary moe"),
@@ -45,7 +49,8 @@ _TAGS = {
     "qwen3": ("text", "attention gqa rotary qk_norm sliding_window"),
     "coai": ("text", "attention sparse mla moe ssd recurrence"),
     "coai_bert": ("text", "attention bidirectional encoder"),
-    "coai_diamond": ("image action", "diffusion flow unet dit planning recurrence"),
+    "coai_dit": ("image", "diffusion flow dit conditioning"),
+    "coai_ijepa": ("image", "encoder patches ema masked_prediction jepa"),
     "coai_dreamer": ("image vector action", "rssm latent imagination recurrence"),
     "coai_encoder": ("features", "attention encoder soft_moe"),
     "coai_gpt2": ("text", "attention absolute_position cross_attention sdpa"),
@@ -56,7 +61,7 @@ _TAGS = {
     "coai_resnet": ("image", "convolution residual"),
     "coai_t5": ("text", "attention encoder cross_attention relative_position"),
     "coai_vit": ("image", "attention encoder patches"),
-    "coai_vjepa": ("image video", "attention encoder tubelets ema masked_prediction"),
+    "coai_vjepa": ("image video", "attention encoder tubelets ema masked_prediction jepa"),
 }
 
 

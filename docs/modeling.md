@@ -62,22 +62,24 @@ Each link opens a family's executable model file. The configuration and
 public exports live alongside it. The [auto registry](../src/coai/models/auto)
 is responsible for dispatch and discovery.
 
-The two counts below are a 0.9.0 snapshot in physical Python lines,
+The two counts below are a 0.10.0 snapshot in physical Python lines,
 including blank lines and comments. Directory totals include configuration,
-exports, generated code and, for ten families, portable runtime dependencies.
+exports, generated code and, for twelve families, portable runtime dependencies.
 Directory sizes count shared definitions separately for each family.
 
 | Family | Modeling file | Directory | Where to start |
 | --- | ---: | ---: | --- |
 | [GPT-2](../src/coai/models/gpt2/modeling_gpt2.py) | 1074 | 1282 | Conv1D, learned positions, conditional attention and task heads |
-| [Llama](../src/coai/models/llama/modeling_llama.py) | 1002 | 1045 | Grouped queries and rotary frequency scaling |
-| [Mistral](../src/coai/models/mistral/modeling_mistral.py) | 1002 | 1051 | Windowed attention and prefix eviction |
-| [Mixtral](../src/coai/models/mixtral/modeling_mixtral.py) | 1053 | 1108 | Sparse experts, top-k routing and balancing |
-| [Qwen2](../src/coai/models/qwen2/modeling_qwen2.py) | 1002 | 1052 | Biased projections and mixed attention windows |
-| [Qwen3](../src/coai/models/qwen3/modeling_qwen3.py) | 1002 | 1053 | Per-head normalization and independent head width |
-| [DeepSeek-V3](../src/coai/models/deepseek_v3/modeling_deepseek_v3.py) | 1137 | 1260 | Latent projections, shared experts and group routing |
-| [CoAI](../src/coai/models/coai/modeling_coai.py) | 1008 | 1239 | Mixer schedule, repeated depth and expert dispatch |
-| [Jamba](../src/coai/models/jamba/modeling_jamba.py) | 1052 | 1103 | Interleaved SSD, attention and expert schedules |
+| [Gemma](../src/coai/models/gemma/modeling_gemma.py) | 1024 | 1076 | Scaled embeddings and offset normalization |
+| [Gemma 2](../src/coai/models/gemma2/modeling_gemma2.py) | 1040 | 1114 | Alternating windows and logit soft caps |
+| [Llama](../src/coai/models/llama/modeling_llama.py) | 1024 | 1067 | Grouped queries and rotary frequency scaling |
+| [Mistral](../src/coai/models/mistral/modeling_mistral.py) | 1024 | 1073 | Windowed attention and prefix eviction |
+| [Mixtral](../src/coai/models/mixtral/modeling_mixtral.py) | 1069 | 1124 | Sparse experts, top-k routing and balancing |
+| [Qwen2](../src/coai/models/qwen2/modeling_qwen2.py) | 1024 | 1074 | Biased projections and mixed attention windows |
+| [Qwen3](../src/coai/models/qwen3/modeling_qwen3.py) | 1024 | 1075 | Per-head normalization and independent head width |
+| [DeepSeek-V3](../src/coai/models/deepseek_v3/modeling_deepseek_v3.py) | 1145 | 1268 | Latent projections, shared experts and group routing |
+| [CoAI](../src/coai/models/coai/modeling_coai.py) | 1055 | 1349 | Mixer schedule, repeated depth and expert dispatch |
+| [Jamba](../src/coai/models/jamba/modeling_jamba.py) | 1099 | 1150 | Interleaved SSD, attention and expert schedules |
 | [Mamba-2](../src/coai/models/mamba2/modeling_mamba2.py) | 425 | 1631 | Chunked and recurrent SSD, packed document boundaries |
 | [BERT](../src/coai/models/bert/modeling_bert.py) | 568 | 1376 | Bidirectional attention, joint pretraining, span and choice heads |
 | [T5](../src/coai/models/t5/modeling_t5.py) | 625 | 1436 | Relative bias, cached conditional decoding and beam search |
@@ -86,9 +88,10 @@ Directory sizes count shared definitions separately for each family.
 | [ViT](../src/coai/models/vit/modeling_vit.py) | 399 | 1393 | Patches, interpolated spatial embeddings and classification |
 | [MoonViT](../src/coai/models/moonvit/modeling_moonvit.py) | 289 | 1106 | Axial rotation, temporal pooling and variable-grid prompt assembly |
 | [ResNet](../src/coai/models/resnet/modeling_resnet.py) | 338 | 1142 | Residual stages, bottlenecks, feature maps and inference folding |
-| [V-JEPA](../src/coai/models/vjepa/modeling_vjepa.py) | 515 | 1526 | Context-only video encoding, prediction and teacher update |
+| [DiT](../src/coai/models/dit/modeling_dit.py) | 457 | 1243 | Adaptive normalization, classifier-free guidance and reverse sampling |
+| [I-JEPA](../src/coai/models/ijepa/modeling_ijepa.py) | 263 | 1054 | Multi-block image prediction and EMA |
+| [V-JEPA](../src/coai/models/vjepa/modeling_vjepa.py) | 622 | 1635 | Context-only video encoding, prediction and teacher update |
 | [Dreamer](../src/coai/models/dreamer/modeling_dreamer.py) | 538 | 1357 | Categorical latent dynamics and imagination |
-| [DIAMOND](../src/coai/models/diamond/modeling_diamond.py) | 2009 | 2121 | Conditional denoising, world dynamics, policy and planning |
 
 ## Train on multiple documents
 
@@ -115,7 +118,7 @@ changing just one document. This implementation reads offsets on the host.
 
 ## Use a portable family
 
-BERT, Dreamer, Encoder, LLaDA, Mamba-2, MoonViT, ResNet, T5, ViT and V-JEPA
+BERT, DiT, Dreamer, Encoder, I-JEPA, LLaDA, Mamba-2, MoonViT, ResNet, T5, ViT and V-JEPA
 support copying the entire family directory into another Python project.
 Keep its `__init__.py`, configuration, modeling and `_standalone.py` files
 together. With the copied `bert/` directory on the import path, use
@@ -154,7 +157,7 @@ A small set of source definitions generates readable, checked-in model code.
 The wheel imports the resulting definitions directly. No source generator
 runs during normal loading or training.
 
-- Maintain the six rotary decoders in [rotary_decoder.py](../src/coai/nn/rotary_decoder.py)
+- Maintain the eight rotary decoders in [rotary_decoder.py](../src/coai/nn/rotary_decoder.py)
   and the family-specific sections of their modeling files. The generator
   resolves family options such as QK normalization, biased projections and
   expert routing before writing the classes.

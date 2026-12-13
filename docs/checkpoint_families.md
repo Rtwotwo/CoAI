@@ -2,7 +2,7 @@
 
 [📦 Installation](../README.md#installation) · [🗂️ Source layout](architecture.md) · [🧪 Reference tests](../tests/reference)
 
-CoAI implements the seven decoder families below in PyTorch. Their configuration
+CoAI implements the nine decoder families below in PyTorch. Their configuration
 fields, tensor names and operator order target the **Transformers 4.57.3**
 text backbones and causal language heads. The runtime imports PyTorch and,
 for SafeTensors files, the optional `safetensors` package. All loading is local.
@@ -11,6 +11,8 @@ for SafeTensors files, the optional `safetensors` package. All loading is local.
 | --- | --- | --- |
 | `coai_gpt2` (alias `gpt2`) | [GPT-2](../src/coai/models/gpt2/modeling_gpt2.py) | Learned positions, Conv1D, optional cross-attention, head masking and task projections |
 | `deepseek_v3` | [DeepSeek-V3](../src/coai/models/deepseek_v3/modeling_deepseek_v3.py) | Direct or low-rank queries, decoupled positional keys, YaRN, dense prefix, group-limited sigmoid routing and shared experts |
+| `gemma` | [Gemma](../src/coai/models/gemma) | Scaled embeddings, offset RMSNorm gains, gated tanh GELU |
+| `gemma2` | [Gemma 2](../src/coai/models/gemma2) | Four branch norms, query temperature, local and global attention, attention and logit soft caps |
 | `llama` | [Llama](../src/coai/models/llama) | Configurable attention and MLP biases, tied embeddings, Llama 3 frequency scaling |
 | `mistral` | [Mistral](../src/coai/models/mistral) | Grouped KV heads, uniform sliding windows and chunked continuation |
 | `mixtral` | [Mixtral](../src/coai/models/mixtral) | Sparse gated experts, top-k mixing, auxiliary load balancing and router logits |
@@ -18,7 +20,7 @@ for SafeTensors files, the optional `safetensors` package. All loading is local.
 | `qwen3` | [Qwen3](../src/coai/models/qwen3) | Dense decoder, query and key normalization, independent head width and linear RoPE |
 
 The [model files](modeling.md) contain the executed attention, MLP and block
-definitions. Six rotary families specialize a [common source](../src/coai/nn/rotary_decoder.py)
+definitions. Eight rotary families specialize a [common source](../src/coai/nn/rotary_decoder.py)
 during development. GPT-2 implements its own projection and position layout.
 The [upstream source tree](https://github.com/huggingface/transformers/tree/v4.57.3/src/transformers/models)
 is the versioned reference for these contracts.

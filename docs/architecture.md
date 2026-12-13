@@ -23,6 +23,8 @@ src/coai/
       modeling_coai.py            Blocks, backbone and causal LM head
       attention_factory.py        Pattern-specific mixer construction
     deepseek_v3/                  Low-rank latent attention and group-limited experts
+    gemma/                        Scaled embeddings and zero-centered normalization gains
+    gemma2/                       Interleaved windows and bounded attention and vocabulary scores
     llama/                        Llama checkpoint configuration and decoder
     mistral/                      Global sliding-window policy
     mixtral/                      Routed gated experts and auxiliary balancing
@@ -31,13 +33,14 @@ src/coai/
     mamba2/                       Structured state space duality
     jamba/                        Hybrid SSD, attention and sparse experts
     llada/                        Masked token diffusion
+    dit/                          Conditional denoising and flow training
+    ijepa/                        Image embedding prediction with disjoint target blocks
     vjepa/                        Masked latent video prediction
     dreamer/                      Latent dynamics and imagined behavior
     gpt2/                         Conv1D, self/cross-attention, caches and supervised heads
     bert/                         Bidirectional text encoder, joint pretraining and task heads
     t5/                           Shared embeddings, relative attention and cross-attention
     moonvit/                      Spatial encoder, frame aggregation and patch merger
-    diamond/                      Pixel dynamics, recurrent policies and action planning
     encoder/
       configuration_encoder.py    Geometry shared by continuous-token encoders
       modeling_encoder.py         Encoder blocks and seq2seq model
@@ -56,9 +59,10 @@ src/coai/
       causal/                     Full, packed and prefix-LM operations
       autoregressive/             Projected KV suffix updates
       loop/                       Fixed, gated and mixed-depth recurrence
-      sparse/                     Window, compression and index selection
+      linear/                     KDA, Gated DeltaNet, Lightning, feature maps and scans
+      sparse/                     Windows, CSA, HCA, shared CSA2 retrieval and MSA2
     position/                     Rotary frequencies, ALiBi and bucketed bias
-    recurrent/                    Delta rules, prefix scans, state spaces and WKV
+    recurrent/                    State spaces, WKV and legacy linear imports
     experts/                      Top-k dispatch, shared paths and bidirectional slots
   generation/                     Configuration, prefill, sampling, beams and stopping
   inference/                      Request management and paged storage
@@ -67,11 +71,13 @@ src/coai/
   optim/                          Optimization algorithms and schedules
   tuning/                         Weight conversion and trainable adapters
   rl/                             Policy and preference optimization
-    diamond.py                    Episode replay, world and policy optimizers, training snapshots
+    control/                      SAC, IQL, TD3, TD3+BC and replay
     dreamer.py                    World and behavior updates with resumable optimizer state
     grouped/                      Group baselines and sequence importance ratios
     off_policy/                   V-trace targets and critic regression
   harness/                        Evaluation backends, reports and controlled tool loops
+    benchmark/                    Kernel latency distributions and cache checks
+    jepa.py                       Teacher updates and checkpointed mask sampling
     agent/                        Permissions, tool dispatch, plugins and replay
     backends/                     Cached, full recomputation and SGLang scoring
     tasks/                        Likelihood, choice, rolling and greedy generation
@@ -86,23 +92,24 @@ The public imports from `coai.nn` stay stable. Older module paths such as
 `coai.nn.router` forward to the implementations in the family packages.
 Tests live under `tests/nn`, `tests/models` and `tests/rl`.
 
-A frozen configuration dataclass selects a local family. All 20 registered
+A frozen configuration dataclass selects a local family. All 23 registered
 types work with `AutoModel`. A task factory narrows the valid inputs.
 
 | Type | Input | Additional factory suffix after AutoModelFor |
 | --- | --- | --- |
 | `coai` | Unpadded token prompts for generation | CausalLM |
 | `coai_gpt2` | IDs or embeddings, optional encoder memory | CausalLM, SequenceClassification, TokenClassification, QuestionAnswering, MultipleChoice |
-| `deepseek_v3`, `llama`, `mistral`, `mixtral`, `qwen2`, `qwen3` | Token IDs or input embeddings | CausalLM, SequenceClassification, TokenClassification |
+| `deepseek_v3`, `gemma`, `gemma2`, `llama`, `mistral`, `mixtral`, `qwen2`, `qwen3` | Token IDs or input embeddings | CausalLM, SequenceClassification, TokenClassification |
 | `coai_mamba2`, `coai_jamba` | Token IDs and optional prefix state | CausalLM |
 | `coai_llada` | Masked token IDs | MaskedLM |
+| `coai_ijepa` | Images with optional disjoint masks | PreTraining |
+| `coai_dit` | Images or latent grids, times and optional class indices | ImageGeneration |
 | `coai_vjepa` | Video and optional context and target indices | PreTraining |
 | `coai_dreamer` | Vector or image observations and discrete actions | WorldModeling |
 | `coai_bert` | Token IDs and optional padding mask | MaskedLM, SequenceClassification, TokenClassification, PreTraining, QuestionAnswering, MultipleChoice |
 | `coai_t5` | Source tokens and decoder inputs | Seq2SeqLM |
 | `coai_vit`, `coai_resnet` | Images | ImageClassification |
 | `coai_moonvit` | Images or video frames | Backbone only |
-| `coai_diamond` | Frame history, actions, noisy successor and level | WorldModeling |
 | `coai_encoder` | Continuous token features | Backbone only |
 
 See [auto_models.py](../examples/auto_models.py),
@@ -117,7 +124,7 @@ the source of generated regions and the standalone directory workflow.
 ## Compare the source layouts
 
 Use the following map when reading [Hugging Face Transformers](https://github.com/huggingface/transformers)
-alongside CoAI. Seven decoder families support upstream tensor layouts for
+alongside CoAI. Nine decoder families support upstream tensor layouts for
 the [documented text configurations](checkpoint_families.md).
 
 | Responsibility | Transformers | CoAI |

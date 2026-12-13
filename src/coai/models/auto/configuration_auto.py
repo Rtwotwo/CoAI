@@ -5,6 +5,8 @@ from pathlib import Path
 
 from ...configuration_utils import PretrainedConfig
 from ..deepseek_v3.configuration_deepseek_v3 import DeepseekV3Config
+from ..gemma.configuration_gemma import GemmaConfig
+from ..gemma2.configuration_gemma2 import Gemma2Config
 from ..llama.configuration_llama import LlamaConfig
 from ..mistral.configuration_mistral import MistralConfig
 from ..mixtral.configuration_mixtral import MixtralConfig
@@ -15,7 +17,8 @@ from ..jamba.configuration_jamba import JambaConfig
 from ..llada.configuration_llada import LLaDAConfig
 from ..mamba2.configuration_mamba2 import Mamba2Config
 from ..vjepa.configuration_vjepa import VJEPAConfig
-from ..diamond.configuration_diamond import DiamondConfig
+from ..dit.configuration_dit import DiTConfig
+from ..ijepa.configuration_ijepa import IJepaConfig
 from ..bert.configuration_bert import BertConfig
 from ..gpt2.configuration_gpt2 import GPT2Config
 from ..moonvit.configuration_moonvit import MoonViTConfig
@@ -30,7 +33,8 @@ class AutoConfig:
     """Resolve only built-in or explicitly registered configuration classes."""
 
     _registry = {config.model_type: config for config in (
-        DiamondConfig,
+        GemmaConfig, Gemma2Config,
+        DiTConfig, IJepaConfig,
         DeepseekV3Config,
         LlamaConfig, MistralConfig, MixtralConfig, Qwen2Config, Qwen3Config,
         DreamerConfig, JambaConfig, LLaDAConfig, Mamba2Config, VJEPAConfig,

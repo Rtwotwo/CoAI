@@ -5,6 +5,9 @@ import math
 from torch import nn
 from torch.optim import Optimizer
 
+from .adaptive.belief import AdaBelief, Yogi
+from .adaptive.lamb import LAMB
+from .matrix.shampoo import Shampoo
 from .adaptive import Adadelta, Adafactor, Adagrad, Adam, Adamax, AdamW, NAdam, RAdam, RMSprop
 from .matrix import Muon
 from .momentum import SGD
@@ -12,6 +15,10 @@ from .sign import Lion
 
 
 OPTIMIZERS = {
+    "adabelief": AdaBelief,
+    "lamb": LAMB,
+    "shampoo": Shampoo,
+    "yogi": Yogi,
     "adadelta": Adadelta,
     "adafactor": Adafactor,
     "adagrad": Adagrad,

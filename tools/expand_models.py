@@ -19,6 +19,8 @@ import re
 PACKAGE = Path(__file__).resolve().parents[1] / "src" / "coai"
 MODELS = PACKAGE / "models"
 ROTARY = {
+    "gemma": "Gemma",
+    "gemma2": "Gemma2",
     "llama": "Llama",
     "mistral": "Mistral",
     "mixtral": "Mixtral",
@@ -42,6 +44,8 @@ REGIONS = {
     "moonvit": ("positions",),
     "t5": ("norm", "buckets", "kernels"),
     "vit": ("norm", "feedforward", "attention", "video_encoder"),
+    "ijepa": ("spatial",),
+    "dit": ("spatial", "diffusion"),
     "vjepa": ("norm", "feedforward", "attention", "video_encoder"),
 }
 
@@ -114,6 +118,8 @@ def rotary(family, region):
     }
     if region == "projections":
         keys = ["DecoderRMSNorm", "DecoderRotary", "AttentionResult", "decoder_mask"]
+        if family in ("gemma", "gemma2"):
+            keys.remove("DecoderRMSNorm")
         if not mla:
             keys.append("RotarySelfAttention")
         keys.append("_activate")
@@ -121,13 +127,14 @@ def rotary(family, region):
             keys.extend(["SparseExpert", "SparseMoE", "routing_loss"])
         else:
             keys.append("GatedMLP")
-        if not mla:
+        if not mla and family != "gemma2":
             keys.append("RotaryDecoderLayer")
         text = definitions(template, *keys)
         if not mla:
             text = choose(text, "config.normalize_qk", family == "qwen3")
-            text = choose(text, "config.sparse", moe)
-            text = choose(text, "self.sparse", moe)
+            if family != "gemma2":
+                text = choose(text, "config.sparse", moe)
+                text = choose(text, "self.sparse", moe)
             text = text.replace("        self.sparse = config.sparse\n", "")
             if family == "qwen2":
                 text = text.replace("config.force_qkv_bias or config.attention_bias", "True")
@@ -150,15 +157,28 @@ def rotary(family, region):
             text = choose(text, "result.router_logits", False)
         if mla:
             text = text.replace("rotary_class = DecoderRotary", "rotary_class = DeepseekV3RotaryEmbedding")
+        if family == "gemma2":
+            text = text.replace("self.lm_head = nn.Linear(", "self.lm_head = Gemma2Logits(config, ")
+            text = text.replace("head = nn.Linear(\n", "head = Gemma2Logits(updated,\n")
     else:
         raise ValueError(region)
-    return renamed(text, names)
+    # Kernel imports in the template originate in coai.nn. Generated modules
+    # are one package level deeper than that source.
+    return renamed(text.replace("from ..kernels import", "from ...kernels import"), names)
 
 
 def component(family, region):
     """Resolve a bounded set of family-local numerical building blocks."""
     if region in ("projections", "decoder"):
         return rotary(family, region)
+    if region == "spatial":
+        return primitive("spatial.py", "grid_positions", "PatchProjection", "SpatialAttention", "SpatialMLP")
+    if region == "diffusion":
+        return definitions(
+            read(PACKAGE / "components" / "diffusion" / "schedules.py"),
+            "Prediction", "ReverseStep", "beta_schedule", "_noise", "_match",
+            "GaussianDiffusion", "RectifiedFlow",
+        )
     if region == "norm":
         return primitive("layers.py", "RMSNorm")
     if region == "feedforward":
@@ -238,7 +258,7 @@ def expand(path, original):
     return source
 
 
-NATIVE = ("bert", "dreamer", "encoder", "llada", "mamba2", "moonvit", "resnet", "t5", "vit", "vjepa")
+NATIVE = ("bert", "dit", "ijepa", "dreamer", "encoder", "llada", "mamba2", "moonvit", "resnet", "t5", "vit", "vjepa")
 
 
 def standalone(family):

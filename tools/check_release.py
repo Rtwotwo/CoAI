@@ -101,7 +101,7 @@ sys.argv = ['coai-models', '--checkpoint-format', 'safetensors']
 if catalog.load()() != 0:
     raise RuntimeError('Catalog CLI failed')
 families = {item.model_type for item in list_architectures(checkpoint_format='safetensors')}
-if not {'coai_gpt2', 'deepseek_v3', 'llama', 'mistral', 'mixtral', 'qwen2', 'qwen3'} <= families:
+if not {'coai_gpt2', 'deepseek_v3', 'gemma', 'gemma2', 'llama', 'mistral', 'mixtral', 'qwen2', 'qwen3'} <= families:
     raise RuntimeError('A required checkpoint family is missing')
 cfg = AutoConfig.for_model(
     'qwen3', vocab_size=32, hidden_size=16, intermediate_size=32, num_hidden_layers=1,
@@ -111,8 +111,12 @@ decoder = AutoModelForCausalLM.from_config(cfg).eval()
 initial, prefix = decoder.decode(tokens[:, :2])
 suffix, _ = decoder.decode(tokens[:, 2:], prefix)
 torch.testing.assert_close(decoder(tokens), torch.cat((initial, suffix), dim=1))
+benchmark, = [item for item in dist.entry_points if item.name == 'coai-bench']
+sys.argv = ['coai-bench', '--length', '8', '--width', '8', '--warmup', '0', '--repeats', '2']
+if benchmark.load()() != 0:
+    raise RuntimeError('Benchmark CLI failed')
 entry, = [item for item in dist.entry_points if item.name == 'coai-eval']
-sys.argv = ['coai-eval', '--model', 'model', '--output', 'report.json']
+sys.argv = ['coai-eval', '--model', 'model', '--backend', 'checked', '--output', 'report.json']
 raise SystemExit(entry.load()())
 """
 

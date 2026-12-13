@@ -1,6 +1,8 @@
 """On-policy language model trainers with explicit sampling and update boundaries."""
 
 from collections.abc import Callable, Iterable
+from functools import wraps
+import math
 from dataclasses import dataclass
 from typing import Literal
 
@@ -8,7 +10,8 @@ import torch
 from torch import Tensor, nn
 from torch.optim import Optimizer
 
-from ..models import CausalLM
+from ..models import AutoModelForCausalLM
+from ..generation import GenerationMixin
 from .grouped import (
     POLICY_LOSSES, Baseline, PolicyLoss, grouped_policy_loss, overlength_penalty, relative_advantages,
 )
@@ -19,6 +22,27 @@ from .objectives import gae
 from .rollout import ActorCritic, Rollout, evaluate_actions, masked_mean, response_mask, whiten
 
 Reward = Callable[[Tensor, Tensor, Tensor], Tensor]
+
+
+def _policy_scoring(method):
+    """Disable dropout during both sampling and rescoring without disabling autograd.
+
+    The same behavior probability must be recovered before the first
+    optimizer step. Preserve mixed submodule modes even when rewards fail.
+    """
+    @wraps(method)
+    def run(self, *args, **kwargs):
+        models = (self.actor,) if self.reference is None else (self.actor, self.reference)
+        flags = {part: part.training for model in models for part in model.modules()}
+        try:
+            for model in models:
+                model.eval()
+            return method(self, *args, **kwargs)
+        finally:
+            for module, training in flags.items():
+                module.training = training
+
+    return run
 
 
 @dataclass(frozen=True)
@@ -64,6 +88,7 @@ class PPOConfig(PolicyConfig):
     value_coef: float = 0.5
     value_clip: float | None = 0.2
     normalize_advantages: bool = True
+    dual_clip: float | None = None
 
     def __post_init__(self):
         super().__post_init__()
@@ -71,6 +96,8 @@ class PPOConfig(PolicyConfig):
             raise ValueError("Discount and trace factors must lie in [0, 1]")
         if self.value_coef < 0 or (self.value_clip is not None and self.value_clip < 0):
             raise ValueError("Value clipping and weighting must be nonnegative")
+        if self.dual_clip is not None and not 1 < self.dual_clip < float("inf"):
+            raise ValueError("Dual clipping requires a finite coefficient above one")
 
 
 @dataclass(frozen=True)
@@ -121,11 +148,19 @@ class _PolicyTrainer:
     """Keep behavior scores fixed across minibatches and optimizer epochs."""
 
     def __init__(
-        self, actor: CausalLM | ActorCritic, optimizer: Optimizer, config: PolicyConfig,
-        reference: CausalLM | None,
+        self, actor: GenerationMixin | ActorCritic, optimizer: Optimizer, config: PolicyConfig,
+        reference: GenerationMixin | None,
     ):
         self.actor, self.optimizer, self.config = actor, optimizer, config
         self.policy = actor.policy if isinstance(actor, ActorCritic) else actor
+        supported = tuple(AutoModelForCausalLM._registry.values())
+        if not isinstance(self.policy, supported):
+            raise TypeError("Policy updates require a registered autoregressive language model")
+        if getattr(self.policy.config, "attention_backend", None) == "cuda":
+            raise ValueError("Use eager or sdpa attention for policy gradients")
+        if reference is not None and (not isinstance(reference, supported)
+                                      or reference.config.vocab_size != self.policy.config.vocab_size):
+            raise ValueError("The reference must be a registered decoder with the same vocabulary size")
         self.reference = reference
         if config.kl_coef and reference is None:
             raise ValueError("KL regularization requires an independent reference policy")
@@ -138,6 +173,7 @@ class _PolicyTrainer:
             raise ValueError("Include all trainable policy and critic parameters in the optimizer")
 
     @torch.no_grad()
+    @_policy_scoring
     def collect(
         self, prompts: Tensor, reward: Reward, *, generator: torch.Generator | None = None,
     ) -> Rollout:
@@ -188,6 +224,7 @@ class _PolicyTrainer:
             advantages = whiten(advantages, mask)
         return Rollout(tokens, length, mask, previous, advantages, rewards, baseline, values, returns)
 
+    @_policy_scoring
     def objective(self, batch: Rollout) -> tuple[Tensor, dict[str, Tensor]]:
         """Compute clipped policy, optional clipped value, entropy and reference KL terms."""
         config = self.config
@@ -203,7 +240,9 @@ class _PolicyTrainer:
             return masked_mean(items, batch.mask, per_sequence=per_sequence)
 
         log_ratio = (current - batch.old_log_probs).masked_fill(~batch.mask, 0)
-        ratio = log_ratio.exp()
+        # The diagnostic ratio is detached. Avoid overflow on extreme
+        # off-policy batches, including when the clipped loss is finite.
+        ratio = log_ratio.detach().clamp_max(60).exp()
         clipped = ratio.clamp(1 - config.clip_low, 1 + config.clip_high)
         if isinstance(config, GRPOConfig):
             objective = grouped_policy_loss(
@@ -216,7 +255,14 @@ class _PolicyTrainer:
             policy = objective.loss
             clip_fraction = objective.clip_fraction
         else:
-            policy = -reduce(torch.minimum(ratio * batch.advantages, clipped * batch.advantages))
+            # Select the active PPO branch in log space before exponentiation.
+            upper = math.log1p(config.clip_high)
+            lower = math.log1p(-config.clip_low)
+            negative = log_ratio.clamp_min(lower)
+            if config.dual_clip is not None:
+                negative = negative.clamp_max(math.log(config.dual_clip))
+            effective = torch.where(batch.advantages >= 0, log_ratio.clamp_max(upper), negative)
+            policy = -reduce(effective.exp() * batch.advantages)
             clip_fraction = reduce((ratio != clipped).float()).detach()
         value_loss = policy.new_zeros(())
         if isinstance(config, PPOConfig):
@@ -294,7 +340,7 @@ class PPOTrainer(_PolicyTrainer):
 
     def __init__(
         self, actor: ActorCritic, optimizer: Optimizer, config: PPOConfig = PPOConfig(),
-        *, reference: CausalLM | None = None,
+        *, reference: GenerationMixin | None = None,
     ):
         if not isinstance(actor, ActorCritic) or not isinstance(config, PPOConfig):
             raise TypeError("PPO needs an ActorCritic and PPOConfig")
@@ -305,11 +351,11 @@ class GRPOTrainer(_PolicyTrainer):
     """Critic-free grouped policy optimization on sampled completions."""
 
     def __init__(
-        self, policy: CausalLM, optimizer: Optimizer, config: GRPOConfig = GRPOConfig(),
-        *, reference: CausalLM | None = None,
+        self, policy: GenerationMixin, optimizer: Optimizer, config: GRPOConfig = GRPOConfig(),
+        *, reference: GenerationMixin | None = None,
     ):
-        if not isinstance(policy, CausalLM) or not isinstance(config, GRPOConfig):
-            raise TypeError("GRPO needs a CausalLM and GRPOConfig")
+        if not isinstance(policy, GenerationMixin) or not isinstance(config, GRPOConfig):
+            raise TypeError("GRPO needs a causal language model and GRPOConfig")
         super().__init__(policy, optimizer, config, reference)
 
     def collect_dynamic(

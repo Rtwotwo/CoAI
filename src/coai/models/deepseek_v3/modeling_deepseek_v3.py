@@ -115,7 +115,7 @@ def _activate(name: str, x: Tensor) -> Tensor:
         return F.silu(x)
     if name == "relu":
         return F.relu(x)
-    if name == "gelu_new":
+    if name in ("gelu_new", "gelu_pytorch_tanh"):
         return F.gelu(x, approximate="tanh")
     return F.gelu(x)
 
@@ -130,8 +130,14 @@ class DeepseekV3MLP(nn.Module):
         self.up_proj = nn.Linear(config.dim, width, bias=config.mlp_bias)
         self.down_proj = nn.Linear(width, config.dim, bias=config.mlp_bias)
         self.activation = config.hidden_act
+        self.fused = config.attention_backend == "cuda" and self.activation in ("silu", "gelu_pytorch_tanh")
 
     def forward(self, x: Tensor) -> Tensor:
+        if self.fused:
+            from ...kernels import gated_activation
+
+            mode = "silu" if self.activation == "silu" else "gelu_tanh"
+            return self.down_proj(gated_activation(self.gate_proj(x), self.up_proj(x), activation=mode, backend="cuda"))
         gate = _activate(self.activation, self.gate_proj(x))
         return self.down_proj(gate * self.up_proj(x))
 
@@ -539,6 +545,8 @@ class DeepseekV3Model(DeepseekV3PreTrainedModel):
               or position_ids.device != states.device or position_ids.dtype not in (torch.int32, torch.long)):
             raise ValueError("Expected one integer position ID per input token")
         phases = self.rotary_emb(position_ids, states.dtype)
+        if self.config.scale_embeddings:
+            states = states * states.new_tensor(self.config.dim ** 0.5)
         recompute = self.gradient_checkpointing and self.training and torch.is_grad_enabled()
         if recompute and (use_cache or past_key_values is not None):
             raise ValueError("Activation recomputation requires a cache-free training pass")

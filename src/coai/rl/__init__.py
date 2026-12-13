@@ -1,6 +1,6 @@
 """Reinforcement learning objectives and rollout estimators."""
 
-from .diamond import DiamondReplay, DiamondTrainer, DiamondTrainingConfig, Episode
+from .control import ControlConfig, ControlTrainer, PrioritizedReplay, TransitionBatch, multi_step_batch
 from .dreamer import DreamerTrainer, DreamerTrainingConfig
 
 from .grouped import SequenceObjective, gspo_loss, relative_advantages, sequence_log_ratio
@@ -14,8 +14,8 @@ from .rollout import ActorCritic, Rollout, response_mask
 from .trainers import GRPOConfig, GRPOTrainer, PPOConfig, PPOTrainer
 
 __all__ = [
+    "ControlConfig", "ControlTrainer", "PrioritizedReplay", "TransitionBatch", "multi_step_batch",
     "DreamerTrainer", "DreamerTrainingConfig",
-    "DiamondReplay", "DiamondTrainer", "DiamondTrainingConfig", "Episode",
     "DynamicBatch", "select_dynamic_groups",
     "VESPOConfig", "vespo_weights",
     "POLICY_LOSSES", "PolicyObjective", "grouped_policy_loss", "overlength_penalty",

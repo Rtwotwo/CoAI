@@ -17,6 +17,7 @@ from ...nn import (
     NativeSparseAttention, RoutedAttention, RWKVTimeMix, SelectiveStateSpace, SelfAttention,
 )
 from ...nn.activations import Activation, GATES, activation_fn
+from ...nn.attention import CSA2Context
 from ...nn.attention.sparse import CompressedAttention, IndexedLatentAttention, MaxBlockAttention
 from ...nn.experts.router import RouterConfig, Routing
 from ...nn.memory import NGramConfig
@@ -224,6 +225,45 @@ class Mamba2Mixer(nn.Module):
 
 def build_attention(config: CoAIConfig, pattern: Mixer, index: int = 0) -> nn.Module:
     """Dispatch by algorithm family rather than by checkpoint vendor."""
+    # Local imports also work when this function is expanded into a family file.
+    from ...nn.attention import (
+        DeepSeekCSA2, GatedLatentAttention, KimiDeltaAttention,
+        MiniMaxLightningAttention, QwenGatedDeltaNet,
+    )
+
+    if pattern in ("kimi_linear", "kimi_k3"):
+        return KimiDeltaAttention(
+            config.dim, config.heads, kernel_size=config.linear_kernel_size,
+            chunk_size=config.delta_chunk_size, full_rank_gate=pattern == "kimi_k3",
+            lower_bound=-5.0 if pattern == "kimi_k3" else None,
+            backend=config.delta_backend,
+        )
+    if pattern == "qwen_gdn":
+        return QwenGatedDeltaNet(
+            config.dim, config.heads, key_heads=config.linear_key_heads,
+            key_dim=config.linear_key_dim, value_dim=config.linear_value_dim,
+            kernel_size=config.linear_kernel_size, chunk_size=config.delta_chunk_size,
+            backend=config.delta_backend,
+        )
+    if pattern == "lightning":
+        return MiniMaxLightningAttention(
+            config.dim, config.heads, layer_index=index, layers=config.layers, block_size=config.block_size,
+        )
+    if pattern == "gated_mla":
+        return GatedLatentAttention(
+            config.dim, config.heads, rank=config.latent_rank,
+            shared_dim=max(1, config.dim // config.heads // 2),
+        )
+    if pattern in ("csa2", "csa2_refine", "csa2_reuse"):
+        rotary = config.rotary_dim if config.rotary_dim is not None else 2 * max(1, config.dim // config.heads // 4)
+        return DeepSeekCSA2(
+            config.dim, config.heads, rank=config.latent_rank, rotary_dim=rotary,
+            window=config.window, rate=config.compression_rate, top_k=config.top_k,
+            index_heads=config.index_heads, groups=config.output_groups,
+            candidate_blocks=config.candidate_blocks, candidate_block_size=config.candidate_block_size,
+            role={"csa2": "source", "csa2_refine": "refine", "csa2_reuse": "reuse"}[pattern],
+            base=config.rope_base, scale=config.rope_scale, yarn=config.yarn,
+        )
     if pattern in ("v4_csa", "v4_hca", "indexed_mla", "indexed_mla_reuse", "msa2"):
         width = config.dim // config.heads
         rotary = config.rotary_dim if config.rotary_dim is not None else 2 * max(1, width // 4)
@@ -812,9 +852,12 @@ class DecoderBlock(nn.Module):
                 caches: list[LayerCache] | None = None,
                 diagnostics: list[Routing] | None = None, *,
                 earlier: list[Tensor] | None = None,
+                compressed: CSA2Context | None = None,
                 index_losses: list[Tensor] | None = None) -> Tensor:
         """Mix tokens before applying the token-wise residual update."""
         options = {"routes": routes} if self.share_routes else {}
+        if self.pattern.startswith("csa2"):
+            options.update(context=compressed, index_losses=index_losses)
         if self.pattern in ("v4_csa", "v4_hca", "indexed_mla", "indexed_mla_reuse", "msa2"):
             options["index_losses"] = index_losses
         if self.pattern == "msa2" and earlier is not None and len(earlier) >= self.lookahead:
@@ -883,11 +926,15 @@ class CoAIModel(PreTrainedModel):
         for _ in range(self.config.depth_steps):
             routes = [] if "csa_reuse" in self.config.patterns else None
             indices = [] if "indexed_mla_reuse" in self.config.patterns else None
+            compressed = CSA2Context() if "csa2" in self.config.patterns else None
             earlier = [] if "msa2" in self.config.patterns and self.config.index_lookahead else None
             for block in self.blocks:
                 active = None if caches is None else caches[index:index + steps]
                 shared = indices if block.pattern.startswith("indexed_mla") else routes
-                states = block(states, shared, active, diagnostics, earlier=earlier, index_losses=index_losses)
+                states = block(
+                    states, shared, active, diagnostics, earlier=earlier,
+                    index_losses=index_losses, compressed=compressed,
+                )
                 index += steps
         if streams > 1:
             states = states.mean(-2)

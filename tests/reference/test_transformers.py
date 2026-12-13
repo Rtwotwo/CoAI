@@ -16,6 +16,9 @@ if hf.__version__ != "4.57.3":
 
 
 CASES = [
+    ("Gemma", dict(head_dim=12, hidden_act="gelu_pytorch_tanh")),
+    ("Gemma2", dict(head_dim=8, sliding_window=4, query_pre_attn_scalar=16,
+                    attn_logit_softcapping=1.3, final_logit_softcapping=0.7)),
     ("DeepseekV3", dict(
         first_k_dense_replace=1, n_routed_experts=8, n_shared_experts=2, n_group=4, topk_group=2,
         num_experts_per_tok=2, moe_intermediate_size=12, kv_lora_rank=12, q_lora_rank=16,

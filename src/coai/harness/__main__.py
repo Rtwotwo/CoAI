@@ -11,7 +11,7 @@ import torch
 from ..models import AutoConfig, AutoModelForCausalLM, DecoderConfig, GPT2Config, JambaConfig, Mamba2Config
 from ..checkpoint_utils import checkpoint_files
 from ..nn.rotary_decoder import RotaryDecoderConfig
-from .backends import DecoderBackend, SGLangBackend, TeacherForcingBackend
+from .backends import CheckedBackend, DecoderBackend, SGLangBackend, TeacherForcingBackend
 from .evaluation import EvaluationHarness
 from .reports import compare_reports, merge_shards
 from .tasks import Case, read_cases
@@ -56,7 +56,7 @@ def evaluate(args: argparse.Namespace, cases: list[Case]) -> dict:
         if args.weights:
             model.load_state_dict(torch.load(args.weights, map_location="cpu", weights_only=True), strict=True)
         model.to(args.device)
-    backend = DecoderBackend if args.backend == "cached" else TeacherForcingBackend
+    backend = {"cached": DecoderBackend, "teacher": TeacherForcingBackend, "checked": CheckedBackend}[args.backend]
     report = EvaluationHarness(backend(model)).run(
         cases, shard_index=args.shard_index, shard_count=args.shard_count,
     )
@@ -81,7 +81,7 @@ def main() -> int:
     parser.add_argument("--baseline", type=Path)
     parser.add_argument("--tolerance", type=float, default=0.0)
     parser.add_argument("--output", type=Path, help="New report file; existing files are never overwritten")
-    parser.add_argument("--backend", choices=("cached", "teacher", "sglang"), default="cached")
+    parser.add_argument("--backend", choices=("cached", "teacher", "checked", "sglang"), default="cached")
     parser.add_argument("--shard-count", type=int, default=1)
     parser.add_argument("--shard-index", type=int, default=0)
     parser.add_argument("--merge", type=Path, nargs="+", help="Combine complete partitions without loading weights")

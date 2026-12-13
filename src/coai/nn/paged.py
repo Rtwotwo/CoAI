@@ -16,9 +16,11 @@ class PagedLayerCache(LayerCache):
 
     def __init__(
         self, previous: dict[str, Tensor], offset: int, storage: Tensor, pages: tuple[int, ...],
+        backend: str = "torch",
     ):
         super().__init__(previous, offset)
         self.storage, self.pages = storage, pages
+        self.backend = backend
         self.page_size = storage.size(-2)
 
     def _write(self, key: Tensor, value: Tensor) -> None:
@@ -43,6 +45,11 @@ class PagedLayerCache(LayerCache):
         if query.size(0) != 1 or key.size(2) != query.size(2):
             raise ValueError("Paged attention expects a single aligned suffix")
         self._write(key, value)
+        if self.backend == "cuda":
+            from ..kernels import paged_causal_attention
+
+            table = torch.tensor([self.pages], dtype=torch.int32, device=query.device)
+            return paged_causal_attention(query, self.storage, table, self.offset + key.size(2), backend="cuda")
         outputs = []
         dtype = torch.float64 if query.dtype == torch.float64 else torch.float32
         for start in range(0, query.size(2), self.page_size):

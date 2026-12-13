@@ -1,0 +1,37 @@
+"""Run correctness-gated kernel measurements and compare a compatible baseline."""
+
+import argparse
+import json
+from pathlib import Path
+
+from .benchmark import BenchmarkConfig, KernelHarness, compare_latency
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--device", default="cpu")
+    parser.add_argument("--dtype", default="float32", choices=("float32", "float16", "bfloat16"))
+    for name in ("length", "width", "repeats", "warmup", "seed"):
+        parser.add_argument("--" + name, type=int, default=getattr(BenchmarkConfig, name))
+    parser.add_argument("--operators", choices=KernelHarness.names, nargs="+")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--baseline", type=Path)
+    parser.add_argument("--limit", type=float, default=0.15)
+    args = parser.parse_args()
+    if args.output and args.output.exists():
+        parser.error("Choose a new output file")
+    settings = BenchmarkConfig(**{k: getattr(args, k) for k in BenchmarkConfig.__annotations__})
+    report = KernelHarness(settings).run(args.operators)
+    if args.baseline:
+        previous = json.loads(args.baseline.read_text(encoding="utf-8"))
+        report["comparison"] = compare_latency(report, previous, limit=args.limit)
+    data = json.dumps(report, indent=2, allow_nan=False)
+    if args.output:
+        with args.output.open("x", encoding="utf-8") as stream:
+            stream.write(data + "\n")
+    print(data)
+    return 1 if report.get("comparison", {}).get("regressions") else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

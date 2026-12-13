@@ -1,6 +1,10 @@
 # Attention implementation guide
 
-Choose `DecoderConfig.patterns` by mechanism, not model name. The tuple cycles over
+Use the [implementation map](../src/coai/nn/attention/README.md) to compare the
+published projection layouts, memory rules and numerical tests. The
+[attention example](../examples/attention_families.py) runs seven tiny schedules.
+
+The tuple in `DecoderConfig.patterns` cycles over
 independent blocks. For example, `layers=6, patterns=("kda", "kda", "mla_nope")`
 builds two groups of three blocks without tying their parameters.
 
@@ -14,6 +18,11 @@ builds two groups of three blocks without tying their parameters.
 | `mla_nope` | Full latent attention without positional channels | `latent_rank` |
 | `delta` | Delta memory with scalar decay per head | `heads` |
 | `kda` | Delta memory with independent decay per key channel | `heads` |
+| `kimi_linear`, `kimi_k3` | Channel delta rule with low-rank time steps and separate readout gates | `linear_kernel_size`, `delta_chunk_size`, `delta_backend` |
+| `gated_mla` | NoPE latent KV and a sigmoid output gate | `latent_rank` |
+| `qwen_gdn` | Per-head delta rule with grouped QK and independent value widths | `linear_key_heads`, `linear_key_dim`, `linear_value_dim` |
+| `lightning` | Geometric decay and blockwise linear reads | `block_size`, layer depth |
+| `csa2`, `csa2_refine`, `csa2_reuse` | Shared compressed memory, block shortlist and per-token reranking | `compression_rate`, `candidate_blocks`, `candidate_block_size`, `top_k` |
 | `dsa` | Local tokens plus top-k historical tokens | `window`, `top_k` |
 | `block` | Local tokens plus raw tokens from top-k historical blocks | `block_size`, `window`, `top_k` |
 | `csa` | Local tokens plus top-k learned compressed summaries | `block_size`, `window`, `top_k` |
@@ -159,8 +168,8 @@ No claim of vendor parity, long-context speedup or production readiness is made.
 - [KDA](https://github.com/fla-org/flash-linear-attention/blob/main/fla/layers/kda.py) and [rotary scaling](https://github.com/huggingface/transformers/blob/main/src/transformers/modeling_rope_utils.py)
 - [SDPA backend selection](https://docs.pytorch.org/docs/stable/generated/torch.nn.attention.sdpa_kernel.html) and [Triton fused attention](https://triton-lang.org/main/getting-started/tutorials/06-fused-attention.html)
 
-- [DeepSeek V4.1 model card](https://huggingface.co/deepseek-ai/DeepSeek-V4.1): compressed attention and index reuse.
-- [MiniMax M4 technical report](https://arxiv.org/abs/2612.07395): block routing.
+- [DeepSeek V4.1 reference implementation](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/main/inference/model.py) for shared compressed retrieval.
+- [MiniMax MSA2 technical report](https://arxiv.org/abs/2612.07395) for block routing.
 - [MiMo V2 Flash](https://huggingface.co/XiaomiMiMo/MiMo-V2-Flash): hybrid windows and sinks.
 - [Kimi Linear](https://github.com/MoonshotAI/Kimi-Linear): KDA and NoPE latent attention.
 - [GLM-5](https://huggingface.co/zai-org/GLM-5): dynamic sparse attention.

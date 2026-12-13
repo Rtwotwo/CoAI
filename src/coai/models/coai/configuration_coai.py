@@ -9,9 +9,11 @@ from ...nn.functional import Backend
 from ...nn.layers import Activation, YaRN
 from ...nn.memory import NGramConfig
 from ...nn.experts import RouterConfig
-from ...nn.recurrent import MemoryPattern
+from ...nn.attention.linear import MemoryPattern
 
 Mixer = Pattern | Route | MemoryPattern | Literal[
+    "kimi_linear", "kimi_k3", "gated_mla", "qwen_gdn", "lightning",
+    "csa2", "csa2_refine", "csa2_reuse",
     "mla", "mla_nope", "kda", "delta", "csa_reuse", "diff", "nsa", "ssm", "rwkv",
     "v4_csa", "v4_hca", "indexed_mla", "indexed_mla_reuse", "msa2", "mamba2",
 ]
@@ -78,12 +80,34 @@ class CoAIConfig(PretrainedConfig):
     heavy_compression_rate: int = 128
     ssd_groups: int = 1
     ssd_kernel_size: int = 4
+    linear_key_heads: int | None = None
+    linear_key_dim: int | None = None
+    linear_value_dim: int | None = None
+    linear_kernel_size: int = 4
+    delta_backend: Literal["torch", "cuda"] = "torch"
+    candidate_blocks: int = 4
+    candidate_block_size: int = 16
 
     def uses_experts(self, index: int) -> bool:
         """Return whether the given zero-based block routes to sparse experts."""
         return self.experts > 1 and index >= self.dense_layers
 
     def __post_init__(self) -> None:
+        if self.delta_backend not in ("torch", "cuda"):
+            raise ValueError("Expected torch or cuda for the delta backend")
+        if min(self.linear_kernel_size, self.candidate_blocks, self.candidate_block_size) < 1:
+            raise ValueError("Expected positive linear convolution and CSA2 candidate dimensions")
+        for size in (self.linear_key_heads, self.linear_key_dim, self.linear_value_dim):
+            if size is not None and size < 1:
+                raise ValueError("Linear dimensions must be positive")
+        if self.linear_key_heads is not None and self.heads % self.linear_key_heads:
+            raise ValueError("Linear key heads must divide the value head count")
+        for role in ("csa2_refine", "csa2_reuse"):
+            if role in self.patterns and (
+                "csa2" not in self.patterns or self.patterns.index("csa2") > self.patterns.index(role)
+                or self.attention_steps != 1
+            ):
+                raise ValueError("Shared CSA2 needs a preceding csa2 source and one attention step")
         if min(self.index_heads, self.index_pool_size, self.output_groups, self.compression_rate,
                self.heavy_compression_rate) < 1 or self.index_lookahead < 0:
             raise ValueError("Invalid index, compression or output grouping geometry")

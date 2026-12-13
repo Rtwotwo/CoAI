@@ -25,8 +25,11 @@ class PagedDecoder:
     asynchronous multi-request scheduling is provided.
     """
 
-    def __init__(self, model: CausalLM, *, page_size: int = 16, capacity: int = 128):
+    def __init__(self, model: CausalLM, *, page_size: int = 16, capacity: int = 128, backend="torch"):
         config = model.config
+        if backend not in ("torch", "cuda") or (backend == "cuda" and not model.embedding.weight.is_cuda):
+            raise ValueError("Use torch or select cuda with a CUDA model")
+        self.backend = backend
         if min(capacity, page_size) < 1:
             raise ValueError("Page size and capacity must be positive")
         if any(pattern not in ("dense", "nope") for pattern in config.patterns):
@@ -108,7 +111,7 @@ class PagedDecoder:
             pages.extend(reserved[int(shared):])
             table = tuple(pages)
             caches = [
-                PagedLayerCache(before.metadata[index], before.length, self.storage[index], table)
+                PagedLayerCache(before.metadata[index], before.length, self.storage[index], table, self.backend)
                 for index in range(layers)
             ]
             embedded = self.model.embed_tokens(tokens, caches[0])

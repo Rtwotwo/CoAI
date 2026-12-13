@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor, nn
 
-from ..models import CausalLM
+from ..generation import GenerationMixin
 
 
 @dataclass(frozen=True)
@@ -58,7 +58,7 @@ class Rollout:
 class ActorCritic(nn.Module):
     """Share one decoder trunk for next-token logits and a scalar pre-action value."""
 
-    def __init__(self, policy: CausalLM):
+    def __init__(self, policy: GenerationMixin):
         super().__init__()
         self.policy = policy
         self.value = nn.Linear(policy.config.dim, 1, device=policy.embedding.weight.device,
@@ -81,7 +81,7 @@ def response_mask(responses: Tensor, eos_token_id: int | None) -> Tensor:
 
 
 def evaluate_actions(
-    actor: ActorCritic | CausalLM,
+    actor: ActorCritic | GenerationMixin,
     tokens: Tensor,
     prompt_length: int,
     temperature: float,

@@ -17,6 +17,12 @@ def fixtures():
     text = dict(dim=24, heads=4, layers=2, hidden_dim=48)
     ids = torch.randint(1, 31, (2, 7))
     pixels = torch.randn(2, 3, 16, 16)
+    yield "ijepa", coai.IJepaModel(coai.IJepaConfig(
+        **text, patch_size=4, predictor_dim=12, predictor_heads=2, target_blocks=2,
+    )), (pixels,)
+    yield "dit", coai.DiTForImageGeneration(coai.DiTConfig(
+        **text, patch_size=4, channels=3, steps=12,
+    )), (pixels, torch.tensor([1, 7]))
     yield "bert", coai.BertForMaskedLM(coai.BertConfig(32, **text)), (ids,)
     yield "llada", coai.LLaDAForMaskedLM(coai.LLaDAConfig(32, 31, **text)), (ids,)
     yield "mamba2", coai.Mamba2ForCausalLM(coai.Mamba2Config(

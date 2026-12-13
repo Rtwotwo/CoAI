@@ -1,15 +1,30 @@
 """Causal reads, cached appends, sparse retrieval and recurrence over depth."""
 
+from .streaming import BlockSparseAttention, SinkCache, SinkWindowAttention
 from .autoregressive import AutoregressiveAttention
 from .causal import CausalAttention, PackedCausalAttention, PrefixLMAttention
 from .heads import grouped_attention
 from .loop import GatedLoopAttention, LoopAttention, MixtureLoopAttention
 from .differential import DifferentialAttention
 from .latent import LatentAttention
+from .gated_mla import GatedLatentAttention
+from .linear import (
+    DeltaAttention, KimiDeltaAttention, LinearAttention, MiniMaxLightningAttention,
+    QwenGatedDeltaNet, chunk_delta_scan, delta_scan, lightning_attention, linear_attention,
+)
+from .sparse import (
+    CSA2Context, CompressedAttention, DeepSeekCSA2, IndexedLatentAttention,
+    LightningIndexer, MiniMaxSparseAttention2,
+)
 from .self_attention import Pattern, SelfAttention
 from .sparse import DilatedAttention, NativeSparseAttention, PyramidAttention, Route, RoutedAttention, SparseAttention
 
 __all__ = [
+    "CSA2Context", "CompressedAttention", "DeepSeekCSA2", "IndexedLatentAttention",
+    "LightningIndexer", "MiniMaxSparseAttention2", "GatedLatentAttention",
+    "DeltaAttention", "KimiDeltaAttention", "LinearAttention", "MiniMaxLightningAttention",
+    "QwenGatedDeltaNet", "chunk_delta_scan", "delta_scan", "lightning_attention", "linear_attention",
+    "BlockSparseAttention", "SinkCache", "SinkWindowAttention",
     "AutoregressiveAttention",
     "CausalAttention", "PackedCausalAttention", "PrefixLMAttention",
     "grouped_attention",

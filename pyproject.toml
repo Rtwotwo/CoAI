@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "coai-core"
-version = "0.9.0"
+version = "0.10.0"
 description = "Transformer kernels, sparse experts, multimodal models and policy optimization in PyTorch"
 readme = "docs/package.md"
 license = "MIT"
@@ -36,6 +36,7 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 
 [project.scripts]
+coai-bench = "coai.harness.bench:main"
 coai-eval = "coai.harness.__main__:main"
 coai-models = "coai.models.__main__:main"
 

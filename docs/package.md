@@ -37,24 +37,24 @@ print(model.generate(tokens[:, :4], max_new_tokens=3).shape)
 
 Use `coai-models --json` to inspect installed architectures. The
 [checkpoint guide](https://github.com/Rtwotwo/CoAI/blob/main/docs/checkpoint_families.md)
-lists the tested text configurations for GPT-2, DeepSeek-V3, Llama, Mistral,
+lists the tested text configurations for GPT-2, DeepSeek-V3, Gemma, Gemma 2, Llama, Mistral,
 Mixtral, Qwen2 and dense Qwen3. Install the `weights` extra for both
 single-file and sharded SafeTensors. Run
 `coai-models --checkpoint-format safetensors` to list compatible families.
-Use `coai-models --checkpoint-format native_safetensors` to find the ten
+Use `coai-models --checkpoint-format native_safetensors` to find the twelve
 [portable families](https://github.com/Rtwotwo/CoAI/blob/main/docs/modeling.md)
 with CoAI tensor names.
 
 - `CoAIConfig` and `GPT2Config` support autoregressive language modeling.
 - `Mamba2Config` and `JambaConfig` provide recurrent and hybrid language models.
 - `LLaDAConfig` supports iterative text infilling.
+- `IJepaConfig` and `VJEPAConfig` support masked feature prediction with EMA teachers.
+- `DiTConfig` supports image diffusion and rectified flow training.
 - `VJEPAConfig` and `DreamerConfig` support video prediction and latent world modeling.
 - `BertConfig` supports joint pretraining, classification, span extraction and multiple choice.
 - `T5Config` supports conditional generation with a separate source encoder.
 - `EncoderConfig`, `ViTConfig` and `ResNetConfig` provide feature backbones.
 - `MoonViTConfig` encodes images and masked video clips into visual tokens.
-- `DiamondConfig` combines conditional frame generation, recurrent policy
-  learning and discrete planning. See the [world model guide](https://github.com/Rtwotwo/CoAI/blob/main/docs/diamond.md).
 
 Mix dense, compressed, block-sparse and recurrent layers with `CoAIConfig.patterns`.
 The post-training modules include PPO, grouped policy updates with dynamic
@@ -68,4 +68,7 @@ weights or tokenizers. A configuration initializes a model from scratch.
 See the [source code](https://github.com/Rtwotwo/CoAI),
 [runnable examples](https://github.com/Rtwotwo/CoAI/tree/main/examples) and
 [architecture guide](https://github.com/Rtwotwo/CoAI/blob/main/docs/architecture.md).
-The `coai-eval` command evaluates local tokenized JSONL tasks.
+The `coai-eval` command evaluates local tokenized JSONL tasks. The
+`coai-bench` command runs CPU references and optional CUDA kernel comparisons.
+See the [runtime and training guide](https://github.com/Rtwotwo/CoAI/blob/main/docs/accelerated.md)
+for NVRTC requirements, supported dtypes and continuous-control examples.
