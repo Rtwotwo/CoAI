@@ -6,8 +6,8 @@ import torch
 from torch import Tensor, nn
 from torch.nn import functional as functional
 
-from ..coai import CausalLM
-from ..encoder import EncoderBlock, EncoderConfig
+from ...models.coai import CausalLM
+from ...models.encoder import EncoderBlock, EncoderConfig
 from ..vision import VisionTransformer
 
 

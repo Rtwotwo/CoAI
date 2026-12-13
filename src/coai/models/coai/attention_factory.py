@@ -8,6 +8,7 @@ from ...nn import (
 )
 from ...nn.attention.sparse import CompressedAttention, IndexedLatentAttention, MaxBlockAttention
 from .configuration_coai import CoAIConfig, Mixer
+from ...nn.recurrent.mamba2 import Mamba2Mixer
 
 
 def build_attention(config: CoAIConfig, pattern: Mixer, index: int = 0) -> nn.Module:
@@ -31,6 +32,11 @@ def build_attention(config: CoAIConfig, pattern: Mixer, index: int = 0) -> nn.Mo
         )
     if pattern == "rwkv":
         return RWKVTimeMix(config.dim)
+    if pattern == "mamba2":
+        return Mamba2Mixer(
+            config.dim, config.heads, config.state_dim, config.state_expansion,
+            config.ssd_groups, config.ssd_kernel_size, config.scan_chunk_size,
+        )
     if pattern == "ssm":
         return SelectiveStateSpace(
             config.dim, config.state_dim, config.state_expansion, chunk_size=config.scan_chunk_size,

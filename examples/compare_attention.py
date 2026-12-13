@@ -21,7 +21,7 @@ from coai.nn import (
 PATTERNS = (
     "dense", "window", "strided", "sink", "diff", "mla", "mla_nope",
     "kda", "delta", "dsa", "block", "nsa", "csa", "csa_reuse", "hca",
-    "alibi", "nope", "linear", "retention", "gla", "ssm",
+    "alibi", "nope", "linear", "retention", "gla", "ssm", "mamba2",
     "dilated", "pyramid", "relative", "rwkv",
     "v4_csa", "v4_hca", "indexed_mla", "indexed_mla_reuse", "msa2",
 )

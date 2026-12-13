@@ -5,12 +5,15 @@ from contextlib import contextmanager
 import torch
 from torch import Tensor
 
-from ...models import CausalLM, GPT2ForCausalLM
+from ...models import CausalLM, GPT2ForCausalLM, JambaForCausalLM, Mamba2ForCausalLM
+from ...nn.rotary_decoder import RotaryForCausalLM
 from ..tasks.cases import Tokens
+
+Decoder = CausalLM | GPT2ForCausalLM | Mamba2ForCausalLM | JambaForCausalLM | RotaryForCausalLM
 
 
 @contextmanager
-def evaluation_mode(model: CausalLM | GPT2ForCausalLM):
+def evaluation_mode(model: Decoder):
     """Preserve mixed training/evaluation flags, including on inference failure."""
     modes = [(module, module.training) for module in model.modules()]
     try:
@@ -25,7 +28,7 @@ def evaluation_mode(model: CausalLM | GPT2ForCausalLM):
 class DecoderBackend:
     """Reuse a single prefill for alternative completions of a shared prompt."""
 
-    def __init__(self, model: CausalLM | GPT2ForCausalLM):
+    def __init__(self, model: Decoder):
         self.model = model
 
     def _tensor(self, values: Tokens) -> Tensor:

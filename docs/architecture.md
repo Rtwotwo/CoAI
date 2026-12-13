@@ -3,7 +3,7 @@
 CoAI uses the separation of configuration, model family, task and generation
 described in the [Transformers custom model guide](https://huggingface.co/docs/transformers/en/custom_models)
 and [Auto classes](https://huggingface.co/docs/transformers/en/model_doc/auto).
-The implementation and local formats are CoAI-specific.
+The [checkpoint guide](checkpoint_families.md) describes the subset of families with upstream tensor interchange.
 
 ```text
 src/coai/
@@ -15,10 +15,22 @@ src/coai/
     auto/
       configuration_auto.py       model_type -> configuration class
       modeling_auto.py            configuration class -> task model
+      catalog.py                  Query tasks, modalities, mechanisms and checkpoint formats
     coai/
       configuration_coai.py       Decoder fields, mixer schedule, nested config options
       modeling_coai.py            Blocks, backbone and causal LM head
       attention_factory.py        Pattern-specific mixer construction
+    deepseek_v3/                  Low-rank latent attention and group-limited experts
+    llama/                        Llama checkpoint configuration and decoder
+    mistral/                      Global sliding-window policy
+    mixtral/                      Routed gated experts and auxiliary balancing
+    qwen2/                        QKV biases and per-layer window policy
+    qwen3/                        Independent head dimensions and QK normalization
+    mamba2/                       Structured state space duality
+    jamba/                        Hybrid SSD, attention and sparse experts
+    llada/                        Masked token diffusion
+    vjepa/                        Masked latent video prediction
+    dreamer/                      Latent dynamics and imagined behavior
     gpt2/                         Learned positions and a cached causal LM
     bert/                         Bidirectional text encoder and three task heads
     t5/                           Shared embeddings, relative attention and cross-attention
@@ -29,12 +41,15 @@ src/coai/
       modeling_encoder.py         Encoder blocks and seq2seq model
     vit/                          Transformer image backbone and classifier
     resnet/                       Convolutional image backbone and classifier
+  compat/                         Historical decoder, sampling and component import paths
+  components/                     Reusable heads and standalone modules without an AutoConfig
     vision/                       Point-cloud, distillation and compatibility exports
     multimodal/                   Image-text, query bridge and action heads
     multi_token/                  Future-token objectives and verification
     diffusion/                    Conditional diffusion transformer
     sequence/                     Gated recurrent baselines
   nn/                             Stateless layers and explicit request-local caches
+    rotary_decoder.py             Shared decoder math, weight exchange and metadata checks
     attention/                    Projections, windows, routing, latent keys and depth loops
       causal/                     Full, packed and prefix-LM operations
       autoregressive/             Projected KV suffix updates
@@ -51,6 +66,7 @@ src/coai/
   tuning/                         Weight conversion and trainable adapters
   rl/                             Policy and preference optimization
     diamond.py                    Episode replay, world and policy optimizers, training snapshots
+    dreamer.py                    World and behavior updates with resumable optimizer state
     grouped/                      Group baselines and sequence importance ratios
     off_policy/                   V-trace targets and critic regression
   harness/                        Evaluation backends, reports and controlled tool loops
@@ -68,12 +84,17 @@ The public imports from `coai.nn` stay stable. Older module paths such as
 `coai.nn.router` forward to the implementations in the family packages.
 Tests live under `tests/nn`, `tests/models` and `tests/rl`.
 
-A frozen configuration dataclass selects a local family. All nine registered
+A frozen configuration dataclass selects a local family. All 20 registered
 types work with `AutoModel`. A task factory narrows the valid inputs.
 
 | Type | Input | Additional factory suffix after AutoModelFor |
 | --- | --- | --- |
 | `coai`, `coai_gpt2` | Unpadded token prompts for generation | CausalLM |
+| `deepseek_v3`, `llama`, `mistral`, `mixtral`, `qwen2`, `qwen3` | Token IDs or input embeddings | CausalLM |
+| `coai_mamba2`, `coai_jamba` | Token IDs and optional prefix state | CausalLM |
+| `coai_llada` | Masked token IDs | MaskedLM |
+| `coai_vjepa` | Video and optional context and target indices | PreTraining |
+| `coai_dreamer` | Vector or image observations and discrete actions | WorldModeling |
 | `coai_bert` | Token IDs and optional padding mask | MaskedLM, SequenceClassification, TokenClassification |
 | `coai_t5` | Source tokens and decoder inputs | Seq2SeqLM |
 | `coai_vit`, `coai_resnet` | Images | ImageClassification |
@@ -89,8 +110,8 @@ encodes the source once and recomputes the target prefix at each iteration.
 ## Compare the source layouts
 
 Use the following map when reading [Hugging Face Transformers](https://github.com/huggingface/transformers)
-alongside CoAI. The APIs share conventions. Each project owns its configuration
-schema and tensor layout.
+alongside CoAI. Six decoder families support upstream tensor layouts for
+the [documented text configurations](checkpoint_families.md).
 
 | Responsibility | Transformers | CoAI |
 | --- | --- | --- |
@@ -110,10 +131,15 @@ unexpected keys. The directory does not contain a tokenizer, optimizer state,
 custom model conversion recipe or distributed shards. Use standard, unmodified
 models for this format. Current model constructors default to FP32.
 
-The decoder backbone and LM head share the original flat weight names. The
+The original CoAI decoder and its LM head retain flat weight names. The
 legacy `coai.models.decoder` and `coai.models.sampling` imports are forwarding
 modules, not duplicate implementations. The decoder returns tensors by default;
 CoAI does not require the Transformers library or emulate its complete API.
+
+Only registered model families and the auto factory live in `models/`.
+`components/` owns independent heads and reusable modules. Existing imports
+such as `coai.models.vision` resolve to the same module objects as their
+new counterparts. Use `coai.components.vision` in new code.
 
 ## Adding a family
 

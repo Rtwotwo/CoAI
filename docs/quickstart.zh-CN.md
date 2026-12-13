@@ -23,6 +23,24 @@ python examples/diamond.py --backbone dit --objective flow
 第一条命令安装本地开发版。第二条使用随机初始化的小模型输出 JSON 报告，
 用于确认流程可以运行，不代表真实模型水平。第三条对照分支请求和完整前向的结果。
 
+## 查找模型和加载本地权重
+
+使用以下命令查看 20 个已注册家族，再筛选支持 SafeTensors 的模型。
+示例会用随机权重完成训练、分片保存、重新加载和增量解码。
+
+```powershell
+python -m pip install -e ".[weights]"
+coai-models --json
+coai-models --task causal_lm --checkpoint-format safetensors
+python examples/checkpoint_families.py --family deepseek_v3 --output runs/tiny
+python examples/checkpoint_families.py --inspect runs/tiny/deepseek_v3
+```
+
+DeepSeek-V3、Llama、Mistral、Mixtral、Qwen2 和稠密 Qwen3 已用
+Transformers 4.57.3 生成的小模型做过双向权重对照。真实模型需要自行准备
+匹配的本地权重和分词器。默认参数规模很大，CPU 试跑请使用示例中的小配置。
+详见[🧰 权重兼容范围](checkpoint_families.md)。
+
 ## 按目的阅读
 
 | 想做什么 | 从这里开始 |

@@ -95,6 +95,22 @@ model.eval()
 model.save_pretrained('model')
 restored = AutoModelForCausalLM.from_pretrained('model')
 torch.testing.assert_close(restored(tokens), model(tokens))
+from coai import AutoConfig, list_architectures
+catalog, = [item for item in dist.entry_points if item.name == 'coai-models']
+sys.argv = ['coai-models', '--checkpoint-format', 'safetensors']
+if catalog.load()() != 0:
+    raise RuntimeError('Catalog CLI failed')
+families = {item.model_type for item in list_architectures(checkpoint_format='safetensors')}
+if not {'deepseek_v3', 'llama', 'mistral', 'mixtral', 'qwen2', 'qwen3'} <= families:
+    raise RuntimeError('A required checkpoint family is missing')
+cfg = AutoConfig.for_model(
+    'qwen3', vocab_size=32, hidden_size=16, intermediate_size=32, num_hidden_layers=1,
+    num_attention_heads=2, num_key_value_heads=1, head_dim=8,
+)
+decoder = AutoModelForCausalLM.from_config(cfg).eval()
+initial, prefix = decoder.decode(tokens[:, :2])
+suffix, _ = decoder.decode(tokens[:, 2:], prefix)
+torch.testing.assert_close(decoder(tokens), torch.cat((initial, suffix), dim=1))
 entry, = [item for item in dist.entry_points if item.name == 'coai-eval']
 sys.argv = ['coai-eval', '--model', 'model', '--output', 'report.json']
 raise SystemExit(entry.load()())

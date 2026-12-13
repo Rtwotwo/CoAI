@@ -13,7 +13,7 @@ from ...nn.recurrent import MemoryPattern
 
 Mixer = Pattern | Route | MemoryPattern | Literal[
     "mla", "mla_nope", "kda", "delta", "csa_reuse", "diff", "nsa", "ssm", "rwkv",
-    "v4_csa", "v4_hca", "indexed_mla", "indexed_mla_reuse", "msa2",
+    "v4_csa", "v4_hca", "indexed_mla", "indexed_mla_reuse", "msa2", "mamba2",
 ]
 
 
@@ -76,6 +76,12 @@ class CoAIConfig(PretrainedConfig):
     output_groups: int = 1
     compression_rate: int = 4
     heavy_compression_rate: int = 128
+    ssd_groups: int = 1
+    ssd_kernel_size: int = 4
+
+    def uses_experts(self, index: int) -> bool:
+        """Return whether the given zero-based block routes to sparse experts."""
+        return self.experts > 1 and index >= self.dense_layers
 
     def __post_init__(self) -> None:
         if min(self.index_heads, self.index_pool_size, self.output_groups, self.compression_rate,

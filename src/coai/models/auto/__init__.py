@@ -2,12 +2,14 @@
 
 from .configuration_auto import AutoConfig
 from .modeling_auto import (
+    AutoModelForPreTraining,
     AutoModelForWorldModeling,
     AutoModel, AutoModelForCausalLM, AutoModelForImageClassification, AutoModelForMaskedLM,
     AutoModelForSeq2SeqLM, AutoModelForSequenceClassification, AutoModelForTokenClassification,
 )
 
 __all__ = [
+    "AutoModelForPreTraining",
     "AutoModelForWorldModeling",
     "AutoConfig", "AutoModel", "AutoModelForCausalLM", "AutoModelForImageClassification",
     "AutoModelForMaskedLM", "AutoModelForSeq2SeqLM", "AutoModelForSequenceClassification",

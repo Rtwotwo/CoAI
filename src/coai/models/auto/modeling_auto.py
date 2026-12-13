@@ -4,6 +4,17 @@ from pathlib import Path
 
 from ...configuration_utils import PretrainedConfig
 from ...modeling_utils import PreTrainedModel
+from ..deepseek_v3 import DeepseekV3Config, DeepseekV3Model, DeepseekV3ForCausalLM
+from ..llama import LlamaConfig, LlamaModel, LlamaForCausalLM
+from ..mistral import MistralConfig, MistralModel, MistralForCausalLM
+from ..mixtral import MixtralConfig, MixtralModel, MixtralForCausalLM
+from ..qwen2 import Qwen2Config, Qwen2Model, Qwen2ForCausalLM
+from ..qwen3 import Qwen3Config, Qwen3Model, Qwen3ForCausalLM
+from ..dreamer import DreamerConfig, DreamerModel
+from ..jamba import JambaConfig, JambaForCausalLM, JambaModel
+from ..llada import LLaDAConfig, LLaDAForMaskedLM, LLaDAModel
+from ..mamba2 import Mamba2Config, Mamba2ForCausalLM, Mamba2Model
+from ..vjepa import VJEPAConfig, VJEPAForPreTraining, VJEPAModel
 from ..diamond import DiamondConfig, DiamondModel
 from ..bert import (
     BertConfig, BertForMaskedLM, BertForSequenceClassification, BertForTokenClassification, BertModel,
@@ -53,6 +64,11 @@ class AutoModel(_AutoFactory):
 
     _registry = {
         DiamondConfig: DiamondModel,
+        DeepseekV3Config: DeepseekV3Model,
+        LlamaConfig: LlamaModel, MistralConfig: MistralModel, MixtralConfig: MixtralModel,
+        Qwen2Config: Qwen2Model, Qwen3Config: Qwen3Model,
+        DreamerConfig: DreamerModel, JambaConfig: JambaModel, Mamba2Config: Mamba2Model,
+        LLaDAConfig: LLaDAModel, VJEPAConfig: VJEPAModel,
         CoAIConfig: CoAIModel, EncoderConfig: Encoder, ViTConfig: ViTModel, ResNetConfig: ResNetModel,
         BertConfig: BertModel, GPT2Config: GPT2Model, T5Config: T5Model,
         MoonViTConfig: MoonViTModel,
@@ -62,19 +78,34 @@ class AutoModel(_AutoFactory):
 class AutoModelForWorldModeling(_AutoFactory):
     """Select an action-conditioned simulator with a trainable policy."""
 
-    _registry = {DiamondConfig: DiamondModel}
+    _registry = {DiamondConfig: DiamondModel, DreamerConfig: DreamerModel}
+
+
+class AutoModelForPreTraining(_AutoFactory):
+    """Select a native self-supervised predictive model and its training head."""
+
+    _registry = {VJEPAConfig: VJEPAForPreTraining}
 
 
 class AutoModelForCausalLM(_AutoFactory):
     """Autoregressive vocabulary models."""
 
-    _registry = {CoAIConfig: CoAIForCausalLM, GPT2Config: GPT2ForCausalLM}
+    _registry = {
+        CoAIConfig: CoAIForCausalLM, GPT2Config: GPT2ForCausalLM,
+        DeepseekV3Config: DeepseekV3ForCausalLM,
+        LlamaConfig: LlamaForCausalLM,
+        MistralConfig: MistralForCausalLM,
+        MixtralConfig: MixtralForCausalLM,
+        Qwen2Config: Qwen2ForCausalLM,
+        Qwen3Config: Qwen3ForCausalLM,
+        Mamba2Config: Mamba2ForCausalLM, JambaConfig: JambaForCausalLM,
+    }
 
 
 class AutoModelForMaskedLM(_AutoFactory):
     """Reconstruct labeled token positions from bidirectional context."""
 
-    _registry = {BertConfig: BertForMaskedLM}
+    _registry = {BertConfig: BertForMaskedLM, LLaDAConfig: LLaDAForMaskedLM}
 
 
 class AutoModelForSequenceClassification(_AutoFactory):

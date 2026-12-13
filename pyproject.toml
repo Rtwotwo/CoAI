@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "coai-core"
-version = "0.7.0"
+version = "0.8.0"
 description = "Transformer kernels, sparse experts, multimodal models and policy optimization in PyTorch"
 readme = "docs/package.md"
 license = "MIT"
@@ -20,6 +20,8 @@ requires-python = ">=3.10"
 dependencies = ["torch>=2.2"]
 
 [project.optional-dependencies]
+weights = ["safetensors>=0.4.3"]
+reference = ["transformers==4.57.3", "safetensors>=0.4.3", "pytest>=7"]
 test = ["pytest>=7"]
 release = ["build>=1.2", "twine>=6"]
 
@@ -35,6 +37,7 @@ pythonpath = ["src"]
 
 [project.scripts]
 coai-eval = "coai.harness.__main__:main"
+coai-models = "coai.models.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

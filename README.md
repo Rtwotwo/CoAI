@@ -8,11 +8,11 @@
 
 <p align="center">
   A PyTorch library for language model architecture, efficient inference and post-training.<br>
-  Read the math in small modules, assemble a hybrid decoder, and compare it against a local baseline.
+  Load local checkpoints, inspect each layer and compare training or decoding against a reproducible baseline.
 </p>
 
 <p align="center">
-  <img alt="CoAI Core 0.7.0" src="https://img.shields.io/badge/CoAI_Core-0.7.0-244C66?style=flat-square">
+  <img alt="CoAI Core 0.8.0" src="https://img.shields.io/badge/CoAI_Core-0.8.0-244C66?style=flat-square">
   <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white">
   <img alt="PyTorch 2.2 or newer" src="https://img.shields.io/badge/PyTorch-2.2%2B-EE4C2C?style=flat-square&amp;logo=pytorch&amp;logoColor=white">
   <img alt="MIT license" src="https://img.shields.io/badge/License-MIT-23856D?style=flat-square">
@@ -22,6 +22,7 @@
   <a href="#installation">📦 Installation</a> &nbsp;·&nbsp;
   <a href="#quickstart">⚡ Quickstart</a> &nbsp;·&nbsp;
   <a href="#model-families">🧩 Models</a> &nbsp;·&nbsp;
+  <a href="docs/checkpoint_families.md">🧰 Checkpoints</a> &nbsp;·&nbsp;
   <a href="docs/mechanisms.md">🔬 Algorithms</a> &nbsp;·&nbsp;
   <a href="docs/frontier.md">🌌 Sparse models</a> &nbsp;·&nbsp;
   <a href="docs/policy.md">🎯 RL</a> &nbsp;·&nbsp;
@@ -102,26 +103,61 @@ torch.testing.assert_close(restored(tokens), model(tokens))
 The local directory contains `config.json` and `model.pt`. Use the same task
 factory for saving and loading. The API follows the configuration, backbone
 and task-head separation of [🤗 Transformers](https://github.com/huggingface/transformers).
-CoAI uses native checkpoints and local Python implementations.
+CoAI also reads and writes single-file and sharded SafeTensors for six
+decoder families. See the [🧰 compatibility guide](docs/checkpoint_families.md)
+for supported configurations and the [🧪 upstream comparisons](tests/reference/test_transformers.py).
 
 ## Model families
+
+Discover **20 registered model families** without initializing weights.
+Filter by task, modality, mechanism or checkpoint format.
+
+```sh
+python -m coai.models --json
+coai-models --task causal_lm --checkpoint-format safetensors
+coai-models --mechanism ssd
+```
+
+### Weights tested with Transformers 4.57.3
+
+| Architecture | Core mechanisms | Source |
+| --- | --- | --- |
+| DeepSeek-V3 | MLA, YaRN, group-limited routing and shared experts | [🐋 DeepSeek-V3](src/coai/models/deepseek_v3) |
+| Llama | GQA, gated MLP and Llama 3 rotary scaling | [🦙 Llama](src/coai/models/llama) |
+| Mistral and Mixtral | Local attention, sparse experts and router balancing | [🌬️ Mistral](src/coai/models/mistral) · [🧭 Mixtral](src/coai/models/mixtral) |
+| Qwen2 and dense Qwen3 | Mixed windows, projection biases and per-head QK normalization | [🌐 Qwen2](src/coai/models/qwen2) · [💠 Qwen3](src/coai/models/qwen3) |
+
+```sh
+python -m pip install -e ".[weights]"
+python examples/checkpoint_families.py --family deepseek_v3
+```
+
+The example uses a tiny model with random weights. The reference suite checks
+the configured text architectures in both directions on CPU. Full-size public
+checkpoints, quantized variants and tokenizers are outside that test scope.
+
+### CoAI research models and reusable components
 
 | What you need | Public interface | Implementation |
 | --- | --- | --- |
 | Select a local architecture | `AutoConfig`, `AutoModel`, `AutoModelForCausalLM` | [🧭 Auto factories](src/coai/models/auto) |
+| Recurrent SSD or hybrid attention and experts | `Mamba2Config`, `JambaConfig` | [🐍 Mamba-2](src/coai/models/mamba2) · [🧬 Jamba](src/coai/models/jamba) |
+| Fill arbitrary token spans | `LLaDAConfig`, `AutoModelForMaskedLM` | [📝 LLaDA](src/coai/models/llada) |
+| Predict masked video tubelets | `VJEPAConfig`, `AutoModelForPreTraining` | [📹 V-JEPA](src/coai/models/vjepa) |
+| Learn and imagine categorical world states | `DreamerConfig`, `AutoModelForWorldModeling` | [🌙 Dreamer](src/coai/models/dreamer) |
 | Hidden states or causal token logits | `CoAIModel`, `CoAIForCausalLM` | [🧠 CoAI decoder](src/coai/models/coai) |
 | Learned absolute positions and cached generation | `GPT2Config`, `AutoModelForCausalLM` | [✍️ GPT-2](src/coai/models/gpt2) |
 | Masked tokens, sequence labels and token labels | `BertConfig`, `AutoModelForMaskedLM`, `AutoModelForSequenceClassification`, `AutoModelForTokenClassification` | [📖 BERT](src/coai/models/bert) |
 | Conditional generation with cross-attention | `T5Config`, `AutoModelForSeq2SeqLM` | [🔁 T5](src/coai/models/t5) |
 | Encode images or masked video frames into a visual prefix | `MoonViTConfig`, `AutoModel` | [🎞️ MoonViT](src/coai/models/moonvit) |
 | Bidirectional or source-conditioned states | `Encoder`, `Seq2SeqTransformer` | [🔀 Encoder](src/coai/models/encoder) |
-| Predict and verify a block of future tokens | `MultiTokenPredictor` | [⏩ Multi-token heads](src/coai/models/multi_token) |
+| Predict and verify a block of future tokens | `MultiTokenPredictor` | [⏩ Multi-token heads](src/coai/components/multi_token) |
 | Image features and classification | `AutoModelForImageClassification`, `ViTConfig`, `ResNetConfig` | [🖼️ ViT](src/coai/models/vit) · [🧱 ResNet](src/coai/models/resnet) |
-| Point-cloud or self-distilled features | `PointEncoder`, `DINOLoss` | [📷 Vision](src/coai/models/vision) |
-| Image-text alignment, captioning and offline imitation | `ContrastiveModel`, `VisionLanguageModel`, `ActionPredictor` | [🔗 Multimodal](src/coai/models/multimodal) |
-| Noise-conditioned patch generation | `DiffusionTransformer` | [🌫️ Diffusion](src/coai/models/diffusion) |
+| Point-cloud or self-distilled features | `PointEncoder`, `DINOLoss` | [📷 Vision](src/coai/components/vision) |
+| Image-text alignment, captioning and offline imitation | `ContrastiveModel`, `VisionLanguageModel`, `ActionPredictor` | [🔗 Multimodal](src/coai/components/multimodal) |
+| Noise-conditioned patch generation | `DiffusionTransformer` | [🌫️ Diffusion](src/coai/components/diffusion) |
 | Predict environment dynamics and train an agent in imagination | `DiamondConfig`, `AutoModelForWorldModeling` | [💎 DIAMOND](src/coai/models/diamond) |
-| Gated recurrent baselines | `RecurrentEncoder` | [🔁 Sequence](src/coai/models/sequence) |
+| Gated recurrent baselines | `RecurrentEncoder` | [🔁 Sequence](src/coai/components/sequence) |
 
 The original `DecoderConfig` and `CausalLM` names remain available.
 Standalone backbones take family-specific inputs; only registered configurations
@@ -167,6 +203,9 @@ local model and prints the quantities it measures.
 | Question | Runnable example |
 | --- | --- |
 | Which backbone or task head does a configuration create? | [🧩 auto_models.py](examples/auto_models.py) |
+| How do I exchange sharded model weights? | [🧰 checkpoint_families.py](examples/checkpoint_families.py) |
+| How do recurrent decoding and masked diffusion differ? | [🔍 architecture_collection.py](examples/architecture_collection.py) |
+| How do I train video and latent dynamics models? | [📹 vjepa.py](examples/vjepa.py) · [🌙 dreamer.py](examples/dreamer.py) |
 | How do I train GPT-2, BERT and T5 on token IDs? | [📚 text_families.py](examples/text_families.py) |
 | How do I train a sparse stack and attach video features? | [🎞️ frontier_models.py](examples/frontier_models.py) |
 | How do masks, incremental decoding and depth loops differ? | [🔭 attention_paths.py](examples/attention_paths.py) |
@@ -213,7 +252,7 @@ python examples/compare_attention.py
 The [🧪 tests](tests) compare sparse outputs and gradients with independent
 references, check cache branches and checkpoint round trips, and exercise
 policy losses on hand-computed trajectories. The comparison script also
-runs each of the 30 decoder patterns and one mixed stack.
+runs each of the 31 decoder patterns and one mixed stack.
 
 The [✨ animated wordmark](docs/assets/coai-wordmark.svg) respects reduced
 motion preferences. A [🖼️ static PNG](docs/assets/coai-wordmark.png) is

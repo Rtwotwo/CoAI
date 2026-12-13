@@ -1,7 +1,7 @@
 # Build and check a CoAI release
 
 The distribution name is `coai-core`, the module is `coai` and the installed
-console command is `coai-eval`. The source checkout and the wheel work
+console commands are `coai-eval` and `coai-models`. The checkout and wheel work
 without a package-index release. The project currently requires Python
 3.10+ and PyTorch 2.2+. Use a Python version supported by the selected
 PyTorch wheel.
@@ -16,8 +16,8 @@ checked. Keep old files in `dist/` out of release commands.
 python -m pip install -e ".[test,release]"
 python -m pytest -q
 python -m build
-python -m twine check --strict dist/coai_core-0.7.0.tar.gz dist/coai_core-0.7.0-py3-none-any.whl
-python tools/check_release.py dist/coai_core-0.7.0-py3-none-any.whl dist/coai_core-0.7.0.tar.gz
+python -m twine check --strict dist/coai_core-0.8.0.tar.gz dist/coai_core-0.8.0-py3-none-any.whl
+python tools/check_release.py dist/coai_core-0.8.0-py3-none-any.whl dist/coai_core-0.8.0.tar.gz
 ```
 
 The default build creates a source distribution first and builds the wheel
@@ -32,8 +32,17 @@ minimum supported versions and each supported device.
 For local use with standard dependency resolution, install one wheel.
 
 ```sh
-python -m pip install dist/coai_core-0.7.0-py3-none-any.whl
+python -m pip install dist/coai_core-0.8.0-py3-none-any.whl
 python -m coai.harness
+```
+
+For the separate upstream compatibility suite, install the reference extra
+in a clean environment and check that all reference cases run.
+
+```sh
+python -m pip install -e ".[reference]"
+python -m pytest -q -s tests/reference
+python examples/checkpoint_families.py
 ```
 
 ## Before publishing

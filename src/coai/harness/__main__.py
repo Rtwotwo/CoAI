@@ -8,14 +8,15 @@ from pathlib import Path
 
 import torch
 
-from ..models import AutoConfig, AutoModelForCausalLM, DecoderConfig, GPT2Config
+from ..models import AutoConfig, AutoModelForCausalLM, DecoderConfig, GPT2Config, JambaConfig, Mamba2Config
+from ..nn.rotary_decoder import RotaryDecoderConfig, checkpoint_files
 from .backends import DecoderBackend, SGLangBackend, TeacherForcingBackend
 from .evaluation import EvaluationHarness
 from .reports import compare_reports, merge_shards
 from .tasks import Case, read_cases
 
 
-def load_config(path: Path) -> DecoderConfig | GPT2Config:
+def load_config(path: Path) -> DecoderConfig | GPT2Config | Mamba2Config | JambaConfig | RotaryDecoderConfig:
     """Resolve a local causal model, retaining support for legacy untyped CoAI JSON."""
     options = json.loads(path.read_text(encoding="utf-8-sig"))
     options.setdefault("model_type", "coai")
@@ -44,7 +45,8 @@ def evaluate(args: argparse.Namespace, cases: list[Case]) -> dict:
     if args.model:
         model = AutoModelForCausalLM.from_pretrained(args.model, device=args.device)
         config = model.config
-        args.weights = args.model / "model.pt"
+        files = checkpoint_files(args.model)
+        args.weights = files[0]
     else:
         config = load_config(args.config) if args.config else DecoderConfig(
             32, dim=32, hidden_dim=64, heads=4, layers=2, patterns=("window", "gla"), window=8
@@ -62,6 +64,8 @@ def evaluate(args: argparse.Namespace, cases: list[Case]) -> dict:
         "device": args.device, "weights_sha256": fingerprint(args.weights) if args.weights else None,
         "random_initialization": args.weights is None, "demo_suite": args.suite is None,
     }
+    if args.model and len(files) > 1:
+        report["run"]["shards_sha256"] = {f.name: fingerprint(f) for f in files[1:]}
     return report
 
 

@@ -38,7 +38,7 @@ class DecoderBlock(nn.Module):
             self.attention = LoopAttention(*arguments)
         self.ffn_connection = connection()
         self.norm = RMSNorm(config.dim)
-        if config.experts == 1 or index < config.dense_layers:
+        if not config.uses_experts(index):
             self.ffn = FeedForward(config.dim, config.hidden_dim, config.activation)
         else:
             self.ffn = MixtureOfExperts(

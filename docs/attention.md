@@ -27,6 +27,7 @@ builds two groups of three blocks without tying their parameters.
 | `retention` | Multi-scale decayed key-value memory with RoPE | `scan_chunk_size`, `heads` |
 | `gla` | Learned channelwise decay | `scan_chunk_size`, `heads` |
 | `ssm` | Selective diagonal state space with a causal convolution | `scan_chunk_size`, `state_dim`, `state_expansion` |
+| `mamba2` | Grouped SSD with a chunked scan, causal convolution and recurrent decoding | `scan_chunk_size`, `state_dim`, `ssd_groups`, `ssd_kernel_size` |
 | `dilated` | A fixed number of past positions at head-specific intervals | `window`, `dilation_rates`, `block_size` |
 | `pyramid` | Exact recent keys and a binary partition of older rows | `window` |
 | `relative` | Causal attention with a learned distance table per head | `relative_buckets`, `relative_max_distance` |
