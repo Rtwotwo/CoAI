@@ -10,7 +10,7 @@ from .auto.catalog import TASKS, list_architectures
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--task", choices=sorted(TASKS))
-    parser.add_argument("--checkpoint-format", choices=["model.pt", "safetensors"])
+    parser.add_argument("--checkpoint-format", choices=["model.pt", "safetensors", "native_safetensors"])
     parser.add_argument("--modality", help="Input tag such as text, image, video or vector")
     parser.add_argument("--mechanism", help="Mechanism tag such as ssd, moe or diffusion")
     parser.add_argument("--json", action="store_true", help="Print full machine-readable records")

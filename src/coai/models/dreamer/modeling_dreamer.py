@@ -17,7 +17,12 @@ import torch
 from torch import Tensor, nn
 from torch.nn import functional as F
 
-from ...modeling_utils import PreTrainedModel
+if __package__.startswith("coai.models."):
+    from ...native_modeling import NativeModel as PreTrainedModel
+else:
+    from ._standalone import (
+        NativeModel as PreTrainedModel,
+    )
 from .configuration_dreamer import DreamerConfig
 
 

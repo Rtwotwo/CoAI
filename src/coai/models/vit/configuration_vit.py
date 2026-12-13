@@ -2,7 +2,12 @@
 
 from dataclasses import dataclass
 
-from ..encoder import EncoderConfig
+if __package__.startswith("coai.models."):
+    from ..encoder import EncoderConfig
+else:
+    from ._standalone import (
+        EncoderConfig,
+    )
 
 
 @dataclass(frozen=True)

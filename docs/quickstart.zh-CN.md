@@ -14,6 +14,7 @@ python -m pip install -e .
 python -m coai.harness --suite examples/suite.jsonl
 python examples/paged_decode.py
 python examples/text_families.py
+python examples/gpt2_family.py
 python examples/frontier_models.py
 python examples/policy_objectives.py
 python examples/evaluate_shards.py
@@ -25,7 +26,7 @@ python examples/diamond.py --backbone dit --objective flow
 
 ## 查找模型和加载本地权重
 
-使用以下命令查看 20 个已注册家族，再筛选支持 SafeTensors 的模型。
+使用以下命令查看 20 个已注册家族，再筛选支持上游权重交换的模型。
 示例会用随机权重完成训练、分片保存、重新加载和增量解码。
 
 ```powershell
@@ -36,10 +37,24 @@ python examples/checkpoint_families.py --family deepseek_v3 --output runs/tiny
 python examples/checkpoint_families.py --inspect runs/tiny/deepseek_v3
 ```
 
-DeepSeek-V3、Llama、Mistral、Mixtral、Qwen2 和稠密 Qwen3 已用
+GPT-2、DeepSeek-V3、Llama、Mistral、Mixtral、Qwen2 和稠密 Qwen3 已用
 Transformers 4.57.3 生成的小模型做过双向权重对照。真实模型需要自行准备
 匹配的本地权重和分词器。默认参数规模很大，CPU 试跑请使用示例中的小配置。
 详见[🧰 权重兼容范围](checkpoint_families.md)。
+
+## 从模型实现开始读
+
+打开 [GPT-2 主文件](../src/coai/models/gpt2/modeling_gpt2.py)，按
+`GPT2Conv1D`、`GPT2Attention`、`GPT2Block`、`GPT2Model`、
+`GPT2ForCausalLM` 的顺序可以跟完一次前向计算。
+[对应示例](../examples/gpt2_family.py) 训练一步后，对照两条共享前缀的分支，
+再迁移骨干权重做问答。
+
+[家族源码导航](modeling.md) 列出了 20 个模型目录。修改带有
+`BEGIN GENERATED` 标记的公共层时，请编辑生成源，再运行
+`python tools/expand_models.py` 和 `python tools/expand_models.py --check`。
+另外 10 个家族支持单独复制目录，使用 `coai-models --checkpoint-format native_safetensors`
+可以查询。它们的分片文件保留 CoAI 参数名。
 
 ## 按目的阅读
 

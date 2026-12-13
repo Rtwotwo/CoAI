@@ -16,6 +16,10 @@ from coai.nn.rotary_decoder import inspect_checkpoint
 
 def demo_config(family: str):
     """Create a two-layer test configuration with no implicit large dimensions."""
+    if family == "coai_gpt2":
+        return AutoConfig.for_model(
+            family, vocab_size=97, dim=32, heads=4, layers=2, hidden_dim=48, max_positions=64,
+        )
     settings = {
         "llama": dict(tie_word_embeddings=True),
         "mistral": dict(sliding_window=6),

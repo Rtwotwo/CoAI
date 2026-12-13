@@ -37,16 +37,19 @@ print(model.generate(tokens[:, :4], max_new_tokens=3).shape)
 
 Use `coai-models --json` to inspect installed architectures. The
 [checkpoint guide](https://github.com/Rtwotwo/CoAI/blob/main/docs/checkpoint_families.md)
-lists the tested text configurations for DeepSeek-V3, Llama, Mistral,
+lists the tested text configurations for GPT-2, DeepSeek-V3, Llama, Mistral,
 Mixtral, Qwen2 and dense Qwen3. Install the `weights` extra for both
 single-file and sharded SafeTensors. Run
 `coai-models --checkpoint-format safetensors` to list compatible families.
+Use `coai-models --checkpoint-format native_safetensors` to find the ten
+[portable families](https://github.com/Rtwotwo/CoAI/blob/main/docs/modeling.md)
+with CoAI tensor names.
 
 - `CoAIConfig` and `GPT2Config` support autoregressive language modeling.
 - `Mamba2Config` and `JambaConfig` provide recurrent and hybrid language models.
 - `LLaDAConfig` supports iterative text infilling.
 - `VJEPAConfig` and `DreamerConfig` support video prediction and latent world modeling.
-- `BertConfig` supports masked tokens, token classification and sequence classification.
+- `BertConfig` supports joint pretraining, classification, span extraction and multiple choice.
 - `T5Config` supports conditional generation with a separate source encoder.
 - `EncoderConfig`, `ViTConfig` and `ResNetConfig` provide feature backbones.
 - `MoonViTConfig` encodes images and masked video clips into visual tokens.

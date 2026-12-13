@@ -6,10 +6,17 @@ import torch
 from torch import Tensor
 
 from ...models import CausalLM, GPT2ForCausalLM, JambaForCausalLM, Mamba2ForCausalLM
-from ...nn.rotary_decoder import RotaryForCausalLM
+from ...models import (
+    DeepseekV3ForCausalLM, LlamaForCausalLM, MistralForCausalLM,
+    MixtralForCausalLM, Qwen2ForCausalLM, Qwen3ForCausalLM,
+)
 from ..tasks.cases import Tokens
 
-Decoder = CausalLM | GPT2ForCausalLM | Mamba2ForCausalLM | JambaForCausalLM | RotaryForCausalLM
+Decoder = (
+    CausalLM | GPT2ForCausalLM | Mamba2ForCausalLM | JambaForCausalLM
+    | DeepseekV3ForCausalLM | LlamaForCausalLM | MistralForCausalLM | MixtralForCausalLM
+    | Qwen2ForCausalLM | Qwen3ForCausalLM
+)
 
 
 @contextmanager

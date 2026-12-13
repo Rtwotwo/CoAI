@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="CoAI Core 0.8.0" src="https://img.shields.io/badge/CoAI_Core-0.8.0-244C66?style=flat-square">
+  <img alt="CoAI Core 0.9.0" src="https://img.shields.io/badge/CoAI_Core-0.9.0-244C66?style=flat-square">
   <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white">
   <img alt="PyTorch 2.2 or newer" src="https://img.shields.io/badge/PyTorch-2.2%2B-EE4C2C?style=flat-square&amp;logo=pytorch&amp;logoColor=white">
   <img alt="MIT license" src="https://img.shields.io/badge/License-MIT-23856D?style=flat-square">
@@ -22,6 +22,7 @@
   <a href="#installation">📦 Installation</a> &nbsp;·&nbsp;
   <a href="#quickstart">⚡ Quickstart</a> &nbsp;·&nbsp;
   <a href="#model-families">🧩 Models</a> &nbsp;·&nbsp;
+  <a href="docs/modeling.md">🔎 Model internals</a> &nbsp;·&nbsp;
   <a href="docs/checkpoint_families.md">🧰 Checkpoints</a> &nbsp;·&nbsp;
   <a href="docs/mechanisms.md">🔬 Algorithms</a> &nbsp;·&nbsp;
   <a href="docs/frontier.md">🌌 Sparse models</a> &nbsp;·&nbsp;
@@ -103,18 +104,21 @@ torch.testing.assert_close(restored(tokens), model(tokens))
 The local directory contains `config.json` and `model.pt`. Use the same task
 factory for saving and loading. The API follows the configuration, backbone
 and task-head separation of [🤗 Transformers](https://github.com/huggingface/transformers).
-CoAI also reads and writes single-file and sharded SafeTensors for six
+CoAI also reads and writes single-file and sharded SafeTensors for seven
 decoder families. See the [🧰 compatibility guide](docs/checkpoint_families.md)
-for supported configurations and the [🧪 upstream comparisons](tests/reference/test_transformers.py).
+for supported configurations and the [🧪 upstream comparisons](tests/reference).
 
 ## Model families
 
 Discover **20 registered model families** without initializing weights.
-Filter by task, modality, mechanism or checkpoint format.
+Filter by task, modality, mechanism or checkpoint format. The
+[🔎 implementation guide](docs/modeling.md) maps every family to its
+executable model file and explains how to run ten families in isolation.
 
 ```sh
 python -m coai.models --json
 coai-models --task causal_lm --checkpoint-format safetensors
+coai-models --checkpoint-format native_safetensors
 coai-models --mechanism ssd
 ```
 
@@ -122,6 +126,7 @@ coai-models --mechanism ssd
 
 | Architecture | Core mechanisms | Source |
 | --- | --- | --- |
+| GPT-2 | Conv1D projections, learned positions, causal and cross-attention | [✍️ GPT-2](src/coai/models/gpt2/modeling_gpt2.py) |
 | DeepSeek-V3 | MLA, YaRN, group-limited routing and shared experts | [🐋 DeepSeek-V3](src/coai/models/deepseek_v3) |
 | Llama | GQA, gated MLP and Llama 3 rotary scaling | [🦙 Llama](src/coai/models/llama) |
 | Mistral and Mixtral | Local attention, sparse experts and router balancing | [🌬️ Mistral](src/coai/models/mistral) · [🧭 Mixtral](src/coai/models/mixtral) |
@@ -146,9 +151,9 @@ checkpoints, quantized variants and tokenizers are outside that test scope.
 | Predict masked video tubelets | `VJEPAConfig`, `AutoModelForPreTraining` | [📹 V-JEPA](src/coai/models/vjepa) |
 | Learn and imagine categorical world states | `DreamerConfig`, `AutoModelForWorldModeling` | [🌙 Dreamer](src/coai/models/dreamer) |
 | Hidden states or causal token logits | `CoAIModel`, `CoAIForCausalLM` | [🧠 CoAI decoder](src/coai/models/coai) |
-| Learned absolute positions and cached generation | `GPT2Config`, `AutoModelForCausalLM` | [✍️ GPT-2](src/coai/models/gpt2) |
-| Masked tokens, sequence labels and token labels | `BertConfig`, `AutoModelForMaskedLM`, `AutoModelForSequenceClassification`, `AutoModelForTokenClassification` | [📖 BERT](src/coai/models/bert) |
-| Conditional generation with cross-attention | `T5Config`, `AutoModelForSeq2SeqLM` | [🔁 T5](src/coai/models/t5) |
+| Span extraction and multiple-choice scoring | `AutoModelForQuestionAnswering`, `AutoModelForMultipleChoice` | [✍️ GPT-2](src/coai/models/gpt2) · [📖 BERT](src/coai/models/bert) |
+| Joint masked-token and sentence pretraining, sequence and token labels | `BertConfig`, `AutoModelForPreTraining`, `AutoModelForMaskedLM`, `AutoModelForSequenceClassification`, `AutoModelForTokenClassification` | [📖 BERT](src/coai/models/bert) |
+| Cached encoder-decoder generation and beam search | `T5Config`, `AutoModelForSeq2SeqLM` | [🔁 T5](src/coai/models/t5) |
 | Encode images or masked video frames into a visual prefix | `MoonViTConfig`, `AutoModel` | [🎞️ MoonViT](src/coai/models/moonvit) |
 | Bidirectional or source-conditioned states | `Encoder`, `Seq2SeqTransformer` | [🔀 Encoder](src/coai/models/encoder) |
 | Predict and verify a block of future tokens | `MultiTokenPredictor` | [⏩ Multi-token heads](src/coai/components/multi_token) |
@@ -206,6 +211,7 @@ local model and prints the quantities it measures.
 | How do I exchange sharded model weights? | [🧰 checkpoint_families.py](examples/checkpoint_families.py) |
 | How do recurrent decoding and masked diffusion differ? | [🔍 architecture_collection.py](examples/architecture_collection.py) |
 | How do I train video and latent dynamics models? | [📹 vjepa.py](examples/vjepa.py) · [🌙 dreamer.py](examples/dreamer.py) |
+| How do I inspect attention and reuse a prefix across two requests? | [🔍 gpt2_family.py](examples/gpt2_family.py) |
 | How do I train GPT-2, BERT and T5 on token IDs? | [📚 text_families.py](examples/text_families.py) |
 | How do I train a sparse stack and attach video features? | [🎞️ frontier_models.py](examples/frontier_models.py) |
 | How do masks, incremental decoding and depth loops differ? | [🔭 attention_paths.py](examples/attention_paths.py) |

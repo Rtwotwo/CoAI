@@ -1,14 +1,15 @@
 # Local checkpoint interchange
 
-[📦 Installation](../README.md#installation) · [🗂️ Source layout](architecture.md) · [🧪 Reference tests](../tests/reference/test_transformers.py)
+[📦 Installation](../README.md#installation) · [🗂️ Source layout](architecture.md) · [🧪 Reference tests](../tests/reference)
 
-CoAI implements the six decoder families below in PyTorch. Their configuration
+CoAI implements the seven decoder families below in PyTorch. Their configuration
 fields, tensor names and operator order target the **Transformers 4.57.3**
 text backbones and causal language heads. The runtime imports PyTorch and,
 for SafeTensors files, the optional `safetensors` package. All loading is local.
 
 | Identifier | Implementation | Contract tested against upstream |
 | --- | --- | --- |
+| `coai_gpt2` (alias `gpt2`) | [GPT-2](../src/coai/models/gpt2/modeling_gpt2.py) | Learned positions, Conv1D, optional cross-attention, head masking and task projections |
 | `deepseek_v3` | [DeepSeek-V3](../src/coai/models/deepseek_v3/modeling_deepseek_v3.py) | Direct or low-rank queries, decoupled positional keys, YaRN, dense prefix, group-limited sigmoid routing and shared experts |
 | `llama` | [Llama](../src/coai/models/llama) | Configurable attention and MLP biases, tied embeddings, Llama 3 frequency scaling |
 | `mistral` | [Mistral](../src/coai/models/mistral) | Grouped KV heads, uniform sliding windows and chunked continuation |
@@ -16,10 +17,10 @@ for SafeTensors files, the optional `safetensors` package. All loading is local.
 | `qwen2` | [Qwen2](../src/coai/models/qwen2) | Biased query, key and value projections, global and local layer schedules |
 | `qwen3` | [Qwen3](../src/coai/models/qwen3) | Dense decoder, query and key normalization, independent head width and linear RoPE |
 
-The [shared decoder](../src/coai/nn/rotary_decoder.py) contains normalization,
-position encoding, attention, dense and sparse layers, input validation, cache
-management, training losses and weight I/O. A family binds its configuration,
-layer class and backbone once. The [upstream source tree](https://github.com/huggingface/transformers/tree/v4.57.3/src/transformers/models)
+The [model files](modeling.md) contain the executed attention, MLP and block
+definitions. Six rotary families specialize a [common source](../src/coai/nn/rotary_decoder.py)
+during development. GPT-2 implements its own projection and position layout.
+The [upstream source tree](https://github.com/huggingface/transformers/tree/v4.57.3/src/transformers/models)
 is the versioned reference for these contracts.
 
 ## Run without downloading a model
@@ -77,7 +78,7 @@ labels excludes their language loss and retains the router objective.
 
 ```python
 from coai import AutoModelForCausalLM, Qwen3ForCausalLM
-from coai.nn.rotary_decoder import inspect_checkpoint
+from coai.checkpoint_utils import inspect_checkpoint
 
 report = inspect_checkpoint("runs/qwen3", Qwen3ForCausalLM)
 if not report.compatible:
@@ -134,6 +135,18 @@ support for arbitrary derivatives, FP8 or other quantized weights, custom
 remote code, tokenizers, optimizer states, extra MTP heads, official
 large-scale training recipes or accelerated kernels. Check each model's
 license before using its weights. The CoAI distribution contains no weights.
+
+## GPT-2 and native archives
+
+`GPT2LMHeadModel` and `GPT2ForCausalLM` expose the same head. Use
+`GPT2Config.from_dict` with upstream field names. A native CoAI 0.8 GPT-2
+archive used linear projections. Its loader translates the old keys and
+transposes projection weights, including square matrices. New upstream
+exports keep the GPT-2 Conv1D layout. See the [GPT-2 tests](../tests/reference/test_gpt2.py).
+
+For the separate native format, run `coai-models --checkpoint-format native_safetensors`.
+Use `model.save_pretrained(path, safe_serialization=True, max_shard_bytes=1048576)`
+and reload with the same class. These files retain CoAI tensor names.
 
 ## Other registered research models
 

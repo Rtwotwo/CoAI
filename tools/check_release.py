@@ -101,7 +101,7 @@ sys.argv = ['coai-models', '--checkpoint-format', 'safetensors']
 if catalog.load()() != 0:
     raise RuntimeError('Catalog CLI failed')
 families = {item.model_type for item in list_architectures(checkpoint_format='safetensors')}
-if not {'deepseek_v3', 'llama', 'mistral', 'mixtral', 'qwen2', 'qwen3'} <= families:
+if not {'coai_gpt2', 'deepseek_v3', 'llama', 'mistral', 'mixtral', 'qwen2', 'qwen3'} <= families:
     raise RuntimeError('A required checkpoint family is missing')
 cfg = AutoConfig.for_model(
     'qwen3', vocab_size=32, hidden_size=16, intermediate_size=32, num_hidden_layers=1,
@@ -122,6 +122,7 @@ def main():
     parser.add_argument("wheel", type=Path)
     parser.add_argument("sdist", type=Path)
     args = parser.parse_args()
+    subprocess.run([sys.executable, str(ROOT / "tools" / "expand_models.py"), "--check"], check=True)
     version = verify_archives(args.wheel, args.sdist)
     with TemporaryDirectory(prefix="coai-check-") as cwd:
         site = Path(cwd) / "site"

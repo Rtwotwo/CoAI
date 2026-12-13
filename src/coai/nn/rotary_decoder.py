@@ -14,7 +14,6 @@ reference implementations and numerical comparison instructions.
 """
 
 from dataclasses import dataclass, fields
-import json
 import math
 from pathlib import Path
 from typing import ClassVar, NamedTuple
@@ -24,6 +23,7 @@ from torch import Tensor, nn
 from torch.nn import functional as F
 
 from ..cache_utils import DecoderCache
+from ..checkpoint_utils import CheckpointReport, checkpoint_files, inspect_checkpoint, read_weights, save_weights
 from ..configuration_utils import PretrainedConfig
 from ..generation import GenerationMixin
 from ..modeling_utils import PreTrainedModel
@@ -72,6 +72,10 @@ class RotaryDecoderConfig(PretrainedConfig):
     router_jitter_noise: float = 0.0
     router_aux_loss_coef: float = 0.001
     output_router_logits: bool = False
+    attention_backend: str = "eager"
+    gradient_checkpointing: bool = False
+    num_labels: int = 2
+    classifier_dropout: float = 0.1
 
     normalize_qk: ClassVar[bool] = False
     force_qkv_bias: ClassVar[bool] = False
@@ -88,6 +92,10 @@ class RotaryDecoderConfig(PretrainedConfig):
         return self.num_hidden_layers
 
     def __post_init__(self):
+        if self.attention_backend not in ("eager", "sdpa"):
+            raise ValueError("Expected the eager or sdpa backend")
+        if type(self.num_labels) is not int or self.num_labels < 1 or not 0 <= self.classifier_dropout < 1:
+            raise ValueError("Invalid classifier dimensions or dropout")
         sizes = (
             self.vocab_size, self.hidden_size, self.intermediate_size,
             self.num_hidden_layers, self.num_attention_heads, self.max_position_embeddings,
@@ -188,6 +196,10 @@ class RotaryDecoderConfig(PretrainedConfig):
         if values.get("pretraining_tp", 1) != 1 or values.get("attention_chunk_size"):
             raise ValueError("Unsupported checkpoint partition or attention setting")
         names = {field.name for field in fields(cls)}
+        if "id2label" in values and "num_labels" not in values:
+            values = {**values, "num_labels": len(values["id2label"])}
+        if "classifier_dropout" in values and values["classifier_dropout"] is None:
+            values = {**values, "classifier_dropout": 0.1}
         # CoAI's research decoders use shorter option names. Silently dropping
         # those would turn a tiny test model into a multi-billion parameter one.
         aliases = {"dim", "hidden_dim", "layers", "heads", "kv_heads", "patterns"} & values.keys()
@@ -296,6 +308,7 @@ class RotarySelfAttention(nn.Module):
     def __init__(self, config: RotaryDecoderConfig, index: int):
         super().__init__()
         self.head_dim = config.head_dim
+        self.backend = config.attention_backend
         self.query_heads = config.num_attention_heads
         self.kv_heads = config.num_key_value_heads
         self.groups = self.query_heads // self.kv_heads
@@ -372,9 +385,15 @@ class RotarySelfAttention(nn.Module):
             v = v.repeat_interleave(self.groups, dim=1)
         # The explicit path supports inspecting the normalized score matrices.
         # Keys are repeated only after taking the grouped cache snapshot.
+        if self.backend == "sdpa" and not output_attentions:
+            mixed = F.scaled_dot_product_attention(
+                q, k, v, attn_mask=visible, dropout_p=self.dropout if self.training else 0.,
+                scale=self.scaling,
+            )
+            return AttentionResult(self.o_proj(mixed.transpose(1, 2).flatten(2)), cache, None)
         scores = (q @ k.transpose(-2, -1)) * self.scaling
         scores = scores.masked_fill(~visible, torch.finfo(scores.dtype).min)
-        probabilities = scores.float().softmax(-1).to(q.dtype)
+        probabilities = scores.float().softmax(-1).to(q.dtype).masked_fill(~visible, 0.)
         probabilities = F.dropout(probabilities, p=self.dropout, training=self.training)
         output = probabilities @ v
         output = self.o_proj(output.transpose(1, 2).flatten(2))
@@ -498,72 +517,6 @@ class RotaryDecoderLayer(nn.Module):
 # ---------------------------------------------------------------------------
 
 
-def _safetensors():
-    """Import the optional dependency only for upstream checkpoint I/O."""
-    try:
-        from safetensors import safe_open
-        from safetensors.torch import save_file
-    except ImportError as exc:
-        raise ImportError("Install coai-core[weights] for SafeTensors checkpoints") from exc
-    return safe_open, save_file
-
-
-def checkpoint_files(directory: str | Path) -> tuple[Path, ...]:
-    """Resolve one unambiguous local checkpoint and validate all shard paths.
-
-    A native archive, a single SafeTensors file and an index are mutually
-    exclusive. A stale file from a previous export must not silently win.
-    """
-    root = Path(directory).resolve()
-    choices = ("model.pt", "model.safetensors", "model.safetensors.index.json")
-    found = [root / name for name in choices if (root / name).is_file()]
-    if not found:
-        raise FileNotFoundError(f"No supported local tensor checkpoint at {root}")
-    if len(found) != 1:
-        raise ValueError("Multiple weight formats in the same directory")
-    entry = found[0]
-    if entry.resolve().parent != root:
-        raise ValueError("Expected local weight files")
-    if entry.suffix != ".json":
-        return (entry,)
-    weights = json.loads(entry.read_text(encoding="utf-8")).get("weight_map")
-    if not isinstance(weights, dict) or not weights:
-        raise ValueError("Missing SafeTensors weight_map")
-    paths = set()
-    for filename in weights.values():
-        if (not isinstance(filename, str) or not filename.endswith(".safetensors")
-                or "/" in filename or "\\" in filename or ":" in filename or not filename):
-            raise ValueError("Each shard must be a local SafeTensors filename")
-        path = root / filename
-        if path.resolve().parent != root or not path.is_file():
-            raise ValueError("Missing or nonlocal weight shard")
-        paths.add(path)
-    return (entry, *sorted(paths))
-
-
-def _read_weights(files: tuple[Path, ...]) -> dict[str, Tensor]:
-    """Read CPU tensors, checking both directions of a sharded index mapping."""
-    if files[0].suffix == ".pt":
-        return torch.load(files[0], map_location="cpu", weights_only=True)
-    safe_open, _ = _safetensors()
-    index = None
-    if files[0].suffix == ".json":
-        index = json.loads(files[0].read_text(encoding="utf-8"))["weight_map"]
-        files = files[1:]
-    weights = {}
-    for path in files:
-        with safe_open(str(path), framework="pt", device="cpu") as handle:
-            for name in handle.keys():
-                if name in weights:
-                    raise ValueError(f"Repeated tensor {name}")
-                if index is not None and index.get(name) != path.name:
-                    raise ValueError(f"Incorrect shard mapping for {name}")
-                weights[name] = handle.get_tensor(name)
-    if index is not None and weights.keys() != index.keys():
-        raise ValueError("Indexed tensors are missing from the selected shards")
-    return weights
-
-
 class CheckpointDecoder(PreTrainedModel):
     """Strict import/export for unquantized PyTorch and SafeTensors weights.
 
@@ -587,7 +540,7 @@ class CheckpointDecoder(PreTrainedModel):
     def from_pretrained(cls, directory: str | Path, *, device="cpu"):
         """Load a task-matched local checkpoint with original tensor precision."""
         config = cls.config_class.from_pretrained(directory)
-        weights = _read_weights(checkpoint_files(directory))
+        weights = read_weights(checkpoint_files(directory))
         return cls.from_state_dict(config, weights, device=device)
 
     @classmethod
@@ -614,7 +567,7 @@ class CheckpointDecoder(PreTrainedModel):
         with torch.device("meta"):
             model = cls(config)
         model.load_state_dict(state, strict=True, assign=True)
-        backbone = model.model if cls.has_lm_head else model
+        backbone = getattr(model, "model", model)
         backbone.rotary_emb = backbone.rotary_class(config)
         if cls.has_lm_head and config.tie_word_embeddings:
             model.lm_head.weight = backbone.embed_tokens.weight
@@ -623,75 +576,11 @@ class CheckpointDecoder(PreTrainedModel):
     def save_safetensors(
         self, directory: str | Path, *, max_shard_bytes: int | None = None,
     ) -> None:
-        """Export a fresh local configuration and floating-point SafeTensors.
-
-        Parameters
-        ----------
-        directory
-            A dedicated output directory. Existing checkpoint files are
-            preserved by rejecting collisions before the first write.
-        max_shard_bytes
-            Optional payload budget in bytes. Tensors never span multiple
-            files. A single oversized tensor occupies a shard on its own.
-            Headers add a small amount to the final size on disk.
-
-        Notes
-        -----
-        The shared LM projection is represented by the embedding parameter.
-        The index maps each remaining tensor to exactly one file. Only the
-        current shard is copied to CPU at a time. Tokenizers are separate.
-        """
-        if max_shard_bytes is not None and (type(max_shard_bytes) is not int or max_shard_bytes < 1):
-            raise ValueError("max_shard_bytes must be a positive integer")
-        _, save_file = _safetensors()
-        directory = Path(directory)
-        directory.mkdir(parents=True, exist_ok=True)
-        state = self.state_dict()
-        if self.has_lm_head and self.config.tie_word_embeddings:
-            del state["lm_head.weight"]
-
-        # Split in state_dict order for reproducible file boundaries.
-        groups = [[]]
-        current_size = total_size = 0
-        for name, value in state.items():
-            size = value.numel() * value.element_size()
-            if max_shard_bytes and groups[-1] and current_size + size > max_shard_bytes:
-                groups.append([])
-                current_size = 0
-            groups[-1].append(name)
-            current_size += size
-            total_size += size
-
-        count = len(groups)
-        filenames = ["model.safetensors"] if count == 1 else [
-            f"model-{number:05d}-of-{count:05d}.safetensors" for number in range(1, count + 1)
-        ]
-        reserved = {"model.pt", "model.safetensors", "model.safetensors.index.json", "config.json"}
-        for name in sorted(reserved.union(filenames)):
-            path = directory / name
-            if path.exists() or path.is_symlink():
-                raise FileExistsError(f"Choose a fresh export location, found {name}")
+        """Export floating tensors in the upstream decoder namespace."""
         metadata = self.config.to_dict()
-        # A global Mistral window is represented by sliding_window alone.
         if not self.config.per_layer_window:
             metadata.pop("layer_types", None)
-        metadata["architectures"] = [type(self).__name__]
-        metadata["dtype"] = str(self.embedding.weight.dtype).split(".")[-1]
-        payload = json.dumps(metadata, indent=2, allow_nan=False)
-
-        mapping = {}
-        for filename, group in zip(filenames, groups, strict=True):
-            tensors = {key: state[key].detach().contiguous().cpu() for key in group}
-            save_file(tensors, str(directory / filename), metadata={"format": "pt"})
-            mapping.update(dict.fromkeys(group, filename))
-            del tensors
-        if count > 1:
-            index = {"metadata": {"total_size": total_size}, "weight_map": mapping}
-            (directory / "model.safetensors.index.json").write_text(
-                json.dumps(index, indent=2, sort_keys=True) + "\n", encoding="utf-8",
-            )
-        # A partially written export has no config for the auto loader.
-        (directory / "config.json").write_text(payload + "\n", encoding="utf-8")
+        save_weights(self, directory, metadata, max_shard_bytes=max_shard_bytes)
 
 
 # ---------------------------------------------------------------------------
@@ -722,6 +611,7 @@ class RotaryDecoderModel(CheckpointDecoder):
     def __init__(self, config: RotaryDecoderConfig):
         super().__init__(config)
         self._cache_owner = object()
+        self.gradient_checkpointing = config.gradient_checkpointing
         self.embed_tokens = nn.Embedding(config.vocab_size, config.dim, padding_idx=config.pad_token_id)
         self.layers = nn.ModuleList(self.layer_class(config, i) for i in range(config.layers))
         self.norm = DecoderRMSNorm(config.dim, config.rms_norm_eps)
@@ -783,20 +673,29 @@ class RotaryDecoderModel(CheckpointDecoder):
               or position_ids.device != states.device or position_ids.dtype not in (torch.int32, torch.long)):
             raise ValueError("Expected one integer position ID per input token")
         phases = self.rotary_emb(position_ids, states.dtype)
+        recompute = self.gradient_checkpointing and self.training and torch.is_grad_enabled()
+        if recompute and (use_cache or past_key_values is not None):
+            raise ValueError("Activation recomputation requires a cache-free training pass")
         history, probabilities, routers, snapshots = [], [], [], []
         for index, layer in enumerate(self.layers):
             if output_hidden_states:
                 history.append(states)
             prefix = None if past_key_values is None else past_key_values.layers[index]
-            states, snapshot, weights, logits = layer(
-                states,
-                phases,
+            options = dict(
                 offset=offset,
                 prefix=prefix,
                 attention_mask=attention_mask,
                 use_cache=use_cache,
                 output_attentions=output_attentions,
             )
+            if recompute:
+                from torch.utils.checkpoint import checkpoint
+
+                states, snapshot, weights, logits = checkpoint(
+                    layer, states, phases, use_reentrant=False, **options,
+                )
+            else:
+                states, snapshot, weights, logits = layer(states, phases, **options)
             if use_cache:
                 snapshots.append(snapshot)
             if output_attentions:
@@ -1003,75 +902,379 @@ class RotaryForCausalLM(GenerationMixin, CheckpointDecoder):
         )
         return self.lm_head(hidden), snapshot
 
+    def get_input_embeddings(self) -> nn.Embedding:
+        """Return the actual lookup table registered in the state dictionary."""
+        return self.embedding
 
-# ---------------------------------------------------------------------------
-# Allocation-free preflight for large checkpoints
-# ---------------------------------------------------------------------------
+    def get_output_embeddings(self) -> nn.Linear:
+        """Return the vocabulary projection, including tied weights."""
+        return self.lm_head
+
+    def gradient_checkpointing_enable(self) -> None:
+        """Recompute the residual stack during the backward pass."""
+        self.model.gradient_checkpointing = True
+
+    def gradient_checkpointing_disable(self) -> None:
+        """Resume standard activation retention for training."""
+        self.model.gradient_checkpointing = False
+
+    @torch.no_grad()
+    def resize_token_embeddings(
+        self,
+        new_size: int,
+        *,
+        pad_to_multiple_of: int | None = None,
+        mean_resizing: bool = False,
+    ) -> nn.Embedding:
+        """Resize vocabulary rows while retaining old IDs and weight sharing.
+
+        The input and output projections are replaced together. Existing
+        optimizers reference the old parameter objects, so resize before
+        creating an optimizer. A resize invalidates outstanding caches.
+
+        Args:
+            new_size: Minimum requested vocabulary size.
+            pad_to_multiple_of: Optional alignment for the final row count.
+            mean_resizing: Initialize additional rows to the old row mean.
+        """
+        from dataclasses import replace
+
+        if type(new_size) is not int or new_size < 1:
+            raise ValueError("Expected a positive integer vocabulary size")
+        if pad_to_multiple_of is not None:
+            if type(pad_to_multiple_of) is not int or pad_to_multiple_of < 1:
+                raise ValueError("Invalid vocabulary alignment")
+            blocks = (new_size + pad_to_multiple_of - 1) // pad_to_multiple_of
+            new_size = blocks * pad_to_multiple_of
+        if new_size == self.config.vocab_size:
+            return self.embedding
+        for token in (self.config.pad_token_id, self.config.bos_token_id, self.config.eos_token_id):
+            ids = token if isinstance(token, list) else [token]
+            if any(item is not None and item >= new_size for item in ids):
+                raise ValueError("Resizing would remove a configured special token")
+        if not isinstance(self.lm_head, nn.Linear) or not isinstance(self.embedding, nn.Embedding):
+            raise TypeError("Resize the floating-point base model before adapting it")
+        updated = replace(self.config, vocab_size=new_size)
+        old_input = self.embedding.weight
+        old_output = self.lm_head.weight
+        table = nn.Embedding(
+            new_size, updated.dim, padding_idx=updated.pad_token_id,
+            device=old_input.device, dtype=old_input.dtype,
+        )
+        head = nn.Linear(
+            updated.dim, new_size, bias=False,
+            device=old_output.device, dtype=old_output.dtype,
+        )
+
+        def transfer(target: nn.Parameter, previous: nn.Parameter) -> None:
+            keep = min(new_size, previous.size(0))
+            target[:keep].copy_(previous[:keep])
+            if new_size > keep:
+                if mean_resizing:
+                    target[keep:].copy_(previous.float().mean(0).to(previous.dtype))
+                else:
+                    nn.init.normal_(target[keep:], std=updated.initializer_range)
+            target.requires_grad_(previous.requires_grad)
+
+        transfer(table.weight, old_input)
+        if updated.tie_word_embeddings:
+            head.weight = table.weight
+        else:
+            transfer(head.weight, old_output)
+        table.train(self.embedding.training)
+        head.train(self.lm_head.training)
+        self.model.embed_tokens = table
+        self.lm_head = head
+        self.config = updated
+        self.model.config = updated
+        self.model._cache_owner = object()
+        return table
+
+    @staticmethod
+    def position_ids_from_mask(mask: Tensor) -> Tensor:
+        """Assign zero-based positions to real tokens in a padded batch.
+
+        Absolute cache offsets count physical slots. Logical token positions
+        can differ between rows after left padding, which requires explicit
+        rotary positions when generating a continuation.
+        """
+        if mask.ndim != 2 or not mask.numel() or not ((mask == 0) | (mask == 1)).all():
+            raise ValueError("Expected a binary [batch,time] attention mask")
+        return (mask.long().cumsum(dim=1) - 1).masked_fill(~mask.bool(), 0)
+
+    def prepare_inputs_for_generation(
+        self,
+        input_ids: Tensor,
+        *,
+        past_key_values: DecoderCache | None = None,
+        attention_mask: Tensor | None = None,
+        position_ids: Tensor | None = None,
+    ) -> dict:
+        """Slice the unprocessed suffix from a *complete* prompt history.
+
+        Supply the original prefix and all new tokens here. Use decode
+        directly when the caller already owns a suffix-only token tensor.
+        """
+        if input_ids.ndim != 2 or not input_ids.numel():
+            raise ValueError("Expected a nonempty matrix of generation inputs")
+        length = self.model._offset(input_ids.size(0), past_key_values)
+        if input_ids.size(1) <= length:
+            raise ValueError("No unprocessed tokens follow the supplied cache")
+        if attention_mask is not None:
+            if attention_mask.shape != input_ids.shape:
+                raise ValueError("Generation masks must describe the complete history")
+            if position_ids is None:
+                position_ids = self.position_ids_from_mask(attention_mask)
+        if position_ids is not None:
+            if position_ids.shape not in (input_ids.shape, (1, input_ids.size(1))):
+                raise ValueError("Expected complete token positions")
+            position_ids = position_ids[:, length:]
+        return {
+            "input_ids": input_ids[:, length:],
+            "attention_mask": attention_mask,
+            "position_ids": position_ids,
+            "past_key_values": past_key_values,
+            "use_cache": True,
+            "logits_to_keep": 1,
+        }
+
+    @torch.no_grad()
+    def prefill(
+        self,
+        input_ids: Tensor,
+        *,
+        chunk_size: int | None = None,
+        attention_mask: Tensor | None = None,
+        position_ids: Tensor | None = None,
+    ) -> tuple[Tensor, DecoderCache]:
+        """Build a reusable prompt snapshot and return final real-token logits.
+
+        Query tiles bound temporary score storage. The vocabulary projection
+        is evaluated once per row even when the last visible token occurs in
+        an earlier tile. Cache length includes all physical padding slots.
+        """
+        if self.training:
+            raise RuntimeError("Call eval() before prefilling a reusable prefix")
+        if input_ids.ndim != 2 or not input_ids.numel():
+            raise ValueError("Expected prompt token IDs [batch,time]")
+        batch, length = input_ids.shape
+        if chunk_size is None:
+            chunk_size = length
+        if type(chunk_size) is not int or chunk_size <= 0:
+            raise ValueError("Invalid prefill chunk size")
+        if attention_mask is None:
+            last = input_ids.new_full((batch,), length - 1, dtype=torch.long)
+        else:
+            if attention_mask.shape != input_ids.shape or not attention_mask.bool().any(-1).all():
+                raise ValueError("Every prompt must have at least one visible token")
+            if position_ids is None:
+                position_ids = self.position_ids_from_mask(attention_mask)
+            columns = torch.arange(length, device=input_ids.device)
+            last = columns.expand_as(input_ids).masked_fill(~attention_mask.bool(), -1).amax(dim=1)
+        if position_ids is not None and position_ids.shape not in ((1, length), input_ids.shape):
+            raise ValueError("Expected a complete position row for each prompt")
+        cache = None
+        selected = None
+        for start in range(0, length, chunk_size):
+            stop = min(length, start + chunk_size)
+            tiles, cache = self.decode_hidden(
+                input_ids[:, start:stop],
+                cache,
+                attention_mask=None if attention_mask is None else attention_mask[:, :stop],
+                position_ids=None if position_ids is None else position_ids[:, start:stop],
+            )
+            if selected is None:
+                selected = tiles.new_zeros(batch, self.config.dim)
+            rows = torch.where((last >= start) & (last < stop))[0]
+            selected[rows] = tiles[rows, last[rows] - start]
+        return self.lm_head(selected), cache
+
+    @torch.no_grad()
+    def score_continuations(
+        self,
+        prompts: Tensor,
+        continuations: Tensor,
+        *,
+        prompt_mask: Tensor | None = None,
+        continuation_mask: Tensor | None = None,
+        chunk_size: int | None = None,
+        normalize: bool = False,
+    ) -> Tensor:
+        """Score multiple alternatives with one prefill per prompt.
+
+        Args:
+            prompts: IDs of shape [batch,prompt_time].
+            continuations: Candidate IDs [batch,choices,answer_time].
+            prompt_mask: Optional visibility mask matching prompts.
+            continuation_mask: Right-padded binary mask matching candidates.
+            chunk_size: Maximum prefill query tile length.
+            normalize: Divide by the number of real answer tokens.
+
+        Returns:
+            One conditional log probability or mean log probability per
+            candidate. The first answer is scored from the last prompt
+            hidden state, so the target never appears in its own history.
+        """
+        if continuations.ndim != 3 or not continuations.numel():
+            raise ValueError("Expected nonempty [batch,choices,answer_time] IDs")
+        batch, choices, length = continuations.shape
+        if prompts.ndim != 2 or prompts.size(0) != batch or continuations.device != prompts.device:
+            raise ValueError("Prompts and candidates need matching rows and devices")
+        if continuations.dtype != torch.long:
+            raise ValueError("Candidate IDs must be int64")
+        if continuation_mask is None:
+            continuation_mask = torch.ones_like(continuations, dtype=torch.bool)
+        if (continuation_mask.shape != continuations.shape or continuation_mask.device != prompts.device
+                or not ((continuation_mask == 0) | (continuation_mask == 1)).all()):
+            raise ValueError("Expected a binary mask matching the candidates")
+        visible = continuation_mask.bool().flatten(0, 1)
+        if not visible[:, 0].all() or (visible[:, 1:] & ~visible[:, :-1]).any():
+            raise ValueError("Each candidate must be nonempty with right padding only")
+        answers = continuations.flatten(0, 1).masked_fill(~visible, 0)
+        if ((answers < 0) | (answers >= self.config.vocab_size)).any():
+            raise ValueError("Candidate IDs outside the vocabulary")
+        if prompt_mask is not None:
+            prompts, prompt_mask = self._align_prompts(prompts, prompt_mask)
+        first, cache = self.prefill(prompts, chunk_size=chunk_size, attention_mask=prompt_mask)
+        rows = torch.arange(batch, device=prompts.device).repeat_interleave(choices)
+        first_scores = first.float().log_softmax(-1)
+        totals = first_scores[rows, answers[:, 0]]
+        if length > 1:
+            extended = None
+            positions = None
+            if prompt_mask is not None:
+                extended = torch.cat((prompt_mask.bool()[rows], visible[:, :-1]), dim=-1)
+                positions = self.position_ids_from_mask(extended)[:, cache.length:]
+            logits, _ = self.decode(
+                answers[:, :-1], cache.select(rows),
+                attention_mask=extended, position_ids=positions,
+            )
+            logprobs = logits.float().log_softmax(-1)
+            tail = logprobs.gather(-1, answers[:, 1:, None]).squeeze(-1)
+            totals = totals + tail.masked_fill(~visible[:, 1:], 0.).sum(-1)
+        if normalize:
+            totals = totals / visible.sum(-1)
+        return totals.view(batch, choices)
+
+    @staticmethod
+    def _align_prompts(prompts: Tensor, mask: Tensor) -> tuple[Tensor, Tensor]:
+        """Move each prompt's active tokens next to the first candidate.
+
+        Windowed attention evicts physical KV slots. A padding gap after
+        the last prompt token would evict useful history before the first
+        candidate is consumed. Preserve relative token order, compact gaps,
+        and keep the shape unchanged for shared batched prefilling.
+        """
+        if mask.shape != prompts.shape or mask.device != prompts.device:
+            raise ValueError("Prompt masks must align with the input IDs")
+        if not ((mask == 0) | (mask == 1)).all():
+            raise ValueError("Expected a binary prompt mask")
+        valid = mask.bool()
+        if not valid.any(-1).all():
+            raise ValueError("Every prompt must have at least one active token")
+        order = valid.to(torch.long).argsort(dim=1, stable=True)
+        aligned = valid.gather(1, order)
+        tokens = prompts.gather(1, order).masked_fill(~aligned, 0)
+        return tokens, aligned
 
 
-@dataclass(frozen=True)
-class CheckpointReport:
-    """Metadata-only agreement between a local SafeTensors archive and a model."""
+class RotaryForSequenceClassification(CheckpointDecoder):
+    """Pool a decoder sequence for categorical, binary or regression targets.
 
-    parameter_count: int
-    stored_tensors: int
-    missing: tuple[str, ...]
-    unexpected: tuple[str, ...]
-    mismatched: tuple[str, ...]
+    The final visible query summarizes its causal history. Explicit masks
+    allow left and right padding with a shared end-of-text token.
+    """
+
+    backbone_class: type[RotaryDecoderModel]
+
+    def __init__(self, config: RotaryDecoderConfig):
+        super().__init__(config)
+        self.model = self.backbone_class(config)
+        self.score = nn.Linear(config.dim, config.num_labels, bias=False)
+        self._initialize(self.score)
 
     @property
-    def compatible(self) -> bool:
-        """True when tensor names and shapes agree, independently of tensor values."""
-        return not (self.missing or self.unexpected or self.mismatched)
+    def embedding(self) -> nn.Embedding:
+        return self.model.embed_tokens
+
+    def forward(
+        self,
+        input_ids: Tensor | None = None,
+        *,
+        inputs_embeds: Tensor | None = None,
+        attention_mask: Tensor | None = None,
+        position_ids: Tensor | None = None,
+    ) -> Tensor:
+        """Select the last real token without assuming right padding."""
+        states = self.model(
+            input_ids, inputs_embeds=inputs_embeds, attention_mask=attention_mask, position_ids=position_ids,
+        )
+        if attention_mask is None and input_ids is not None and self.config.pad_token_id is not None:
+            attention_mask = input_ids.ne(self.config.pad_token_id)
+        if attention_mask is None:
+            return self.score(states[:, -1])
+        visible = attention_mask.bool()
+        if not visible.any(dim=-1).all():
+            raise ValueError("Cannot pool an empty sequence")
+        columns = torch.arange(states.size(1), device=states.device)
+        last = columns.expand_as(visible).masked_fill(~visible, -1).amax(-1)
+        rows = torch.arange(states.size(0), device=states.device)
+        return self.score(states[rows, last])
+
+    def loss(self, input_ids: Tensor, labels: Tensor, **options) -> Tensor:
+        """Compute a regression or classification loss from unpooled token IDs."""
+        scores = self(input_ids, **options).float()
+        if self.config.num_labels == 1:
+            if labels.shape == scores.shape[:1]:
+                labels = labels.unsqueeze(-1)
+            if labels.shape != scores.shape:
+                raise ValueError("Expected one regression target per input")
+            return F.mse_loss(scores, labels.float())
+        if labels.is_floating_point():
+            if labels.shape != scores.shape:
+                raise ValueError("Multi-label targets must match the classifier output")
+            return F.binary_cross_entropy_with_logits(scores, labels.float())
+        if labels.shape != scores.shape[:1] or labels.dtype != torch.long:
+            raise ValueError("Expected one integer class per input")
+        total = F.cross_entropy(scores, labels, reduction="sum", ignore_index=-100)
+        return total / labels.ne(-100).sum().clamp_min(1)
 
 
-def inspect_checkpoint(
-    directory: str | Path,
-    model_class: type[CheckpointDecoder],
-) -> CheckpointReport:
-    """Compare a SafeTensors header to a model constructed on the meta device.
+class RotaryForTokenClassification(CheckpointDecoder):
+    """Tag every visible token without shifting the target positions."""
 
-    No value tensors are copied to a CPU or GPU. Shared embedding parameters
-    are counted once. A positive report checks the structural contract only.
-    The weight loader separately verifies tensor types and tied values.
-    """
-    config = model_class.config_class.from_pretrained(directory)
-    files = checkpoint_files(directory)
-    if files[0].suffix == ".pt":
-        raise ValueError("Metadata inspection requires SafeTensors")
-    with torch.device("meta"):
-        model = model_class(config)
-    expected = {name: tuple(value.shape) for name, value in model.state_dict().items()}
-    count = sum(parameter.numel() for parameter in model.parameters())
-    safe_open, _ = _safetensors()
-    index = None
-    if files[0].suffix == ".json":
-        index = json.loads(files[0].read_text(encoding="utf-8"))["weight_map"]
-        files = files[1:]
-    observed = {}
-    for path in files:
-        with safe_open(str(path), framework="pt", device="cpu") as handle:
-            for name in handle.keys():
-                if name in observed:
-                    raise ValueError(f"Duplicate parameter {name}")
-                if index is not None and index.get(name) != path.name:
-                    raise ValueError(f"Shard index disagrees for {name}")
-                observed[name] = tuple(handle.get_slice(name).get_shape())
-    if index is not None and index.keys() != observed.keys():
-        raise ValueError("Incomplete shard index")
-    missing = expected.keys() - observed.keys()
-    if config.tie_word_embeddings and model_class.has_lm_head:
-        aliases = {"model.embed_tokens.weight", "lm_head.weight"}
-        if aliases.intersection(observed):
-            missing.difference_update(aliases)
-    mismatch = {
-        key for key in expected.keys() & observed.keys()
-        if expected[key] != observed[key]
-    }
-    return CheckpointReport(
-        count,
-        len(observed),
-        tuple(sorted(missing)),
-        tuple(sorted(observed.keys() - expected.keys())),
-        tuple(sorted(mismatch)),
-    )
+    backbone_class: type[RotaryDecoderModel]
+
+    def __init__(self, config: RotaryDecoderConfig):
+        super().__init__(config)
+        self.model = self.backbone_class(config)
+        self.dropout = nn.Dropout(config.classifier_dropout)
+        self.score = nn.Linear(config.dim, config.num_labels)
+        self._initialize(self.score)
+
+    @property
+    def embedding(self) -> nn.Embedding:
+        return self.model.embed_tokens
+
+    def forward(
+        self,
+        input_ids: Tensor | None = None,
+        *,
+        inputs_embeds: Tensor | None = None,
+        attention_mask: Tensor | None = None,
+        position_ids: Tensor | None = None,
+    ) -> Tensor:
+        """Produce [batch,time,classes] logits including padded positions."""
+        states = self.model(
+            input_ids, inputs_embeds=inputs_embeds, attention_mask=attention_mask, position_ids=position_ids,
+        )
+        return self.score(self.dropout(states))
+
+    def loss(self, input_ids: Tensor, labels: Tensor, **options) -> Tensor:
+        """Exclude ignored tokens from both the numerator and denominator."""
+        if labels.shape != input_ids.shape or labels.dtype != torch.long:
+            raise ValueError("Expected an integer label for every token")
+        logits = self(input_ids, **options).float().flatten(0, 1)
+        targets = labels.flatten()
+        total = F.cross_entropy(logits, targets, reduction="sum", ignore_index=-100)
+        return total / targets.ne(-100).sum().clamp_min(1)

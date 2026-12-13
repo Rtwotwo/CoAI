@@ -2,7 +2,11 @@
 
 from dataclasses import dataclass, fields, MISSING
 
+from ...native_modeling import NativeModel
+
 from . import (
+    AutoModelForQuestionAnswering,
+    AutoModelForMultipleChoice,
     AutoConfig,
     AutoModel,
     AutoModelForCausalLM,
@@ -17,6 +21,8 @@ from . import (
 
 
 TASKS = {
+    "question_answering": AutoModelForQuestionAnswering,
+    "multiple_choice": AutoModelForMultipleChoice,
     "backbone": AutoModel,
     "causal_lm": AutoModelForCausalLM,
     "masked_lm": AutoModelForMaskedLM,
@@ -42,7 +48,7 @@ _TAGS = {
     "coai_diamond": ("image action", "diffusion flow unet dit planning recurrence"),
     "coai_dreamer": ("image vector action", "rssm latent imagination recurrence"),
     "coai_encoder": ("features", "attention encoder soft_moe"),
-    "coai_gpt2": ("text", "attention absolute_position"),
+    "coai_gpt2": ("text", "attention absolute_position cross_attention sdpa"),
     "coai_jamba": ("text", "attention gqa ssd moe recurrence"),
     "coai_llada": ("text", "diffusion bidirectional gqa infilling"),
     "coai_mamba2": ("text", "ssd recurrence convolution"),
@@ -104,6 +110,8 @@ def list_architectures(
         formats = ("model.pt",)
         if all(hasattr(cls, "save_safetensors") for cls in selected):
             formats += ("safetensors",)
+        elif all(issubclass(cls, NativeModel) for cls in selected):
+            formats += ("native_safetensors",)
         if checkpoint_format is not None and checkpoint_format not in formats:
             continue
         required = tuple(

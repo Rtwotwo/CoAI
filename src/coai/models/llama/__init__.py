@@ -1,10 +1,25 @@
-"""Public configuration and model classes for llama."""
+"""Public Llama layers, backbone and task heads."""
 
 from .configuration_llama import LlamaConfig
 from .modeling_llama import (
-    LlamaModel, LlamaForCausalLM,
+    LlamaModel,
+    LlamaForCausalLM,
+    LlamaAttention,
+    LlamaDecoderLayer,
+    LlamaRMSNorm,
+    LlamaForSequenceClassification,
+    LlamaForTokenClassification,
+    LlamaMLP,
 )
 
 __all__ = [
-    "LlamaConfig", "LlamaModel", "LlamaForCausalLM",
+    "LlamaConfig",
+    "LlamaModel",
+    "LlamaForCausalLM",
+    "LlamaAttention",
+    "LlamaDecoderLayer",
+    "LlamaRMSNorm",
+    "LlamaForSequenceClassification",
+    "LlamaForTokenClassification",
+    "LlamaMLP",
 ]

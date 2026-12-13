@@ -2,8 +2,14 @@
 
 from dataclasses import dataclass, field
 
-from ...configuration_utils import PretrainedConfig
-from ...nn.activations import Activation
+if __package__.startswith("coai.models."):
+    from ...configuration_utils import PretrainedConfig
+    from ...nn.activations import Activation
+else:
+    from ._standalone import (
+        Activation,
+        PretrainedConfig,
+    )
 
 
 @dataclass(frozen=True)

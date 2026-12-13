@@ -9,6 +9,8 @@ The [checkpoint guide](checkpoint_families.md) describes the subset of families 
 src/coai/
   configuration_utils.py          Typed config serialization and family identifier
   modeling_utils.py               Local tensor checkpoint contract
+  native_modeling.py              Native export, tuning and parameter groups
+  checkpoint_utils.py             Shards, metadata preflight and strict tensor checks
   cache_utils.py                  Request-local layer data and decoder snapshots
   masking_utils.py                Causal, prefix and packed visibility
   models/
@@ -31,8 +33,8 @@ src/coai/
     llada/                        Masked token diffusion
     vjepa/                        Masked latent video prediction
     dreamer/                      Latent dynamics and imagined behavior
-    gpt2/                         Learned positions and a cached causal LM
-    bert/                         Bidirectional text encoder and three task heads
+    gpt2/                         Conv1D, self/cross-attention, caches and supervised heads
+    bert/                         Bidirectional text encoder, joint pretraining and task heads
     t5/                           Shared embeddings, relative attention and cross-attention
     moonvit/                      Spatial encoder, frame aggregation and patch merger
     diamond/                      Pixel dynamics, recurrent policies and action planning
@@ -49,7 +51,7 @@ src/coai/
     diffusion/                    Conditional diffusion transformer
     sequence/                     Gated recurrent baselines
   nn/                             Stateless layers and explicit request-local caches
-    rotary_decoder.py             Shared decoder math, weight exchange and metadata checks
+    rotary_decoder.py             Source for specialized rotary model implementations
     attention/                    Projections, windows, routing, latent keys and depth loops
       causal/                     Full, packed and prefix-LM operations
       autoregressive/             Projected KV suffix updates
@@ -89,13 +91,14 @@ types work with `AutoModel`. A task factory narrows the valid inputs.
 
 | Type | Input | Additional factory suffix after AutoModelFor |
 | --- | --- | --- |
-| `coai`, `coai_gpt2` | Unpadded token prompts for generation | CausalLM |
-| `deepseek_v3`, `llama`, `mistral`, `mixtral`, `qwen2`, `qwen3` | Token IDs or input embeddings | CausalLM |
+| `coai` | Unpadded token prompts for generation | CausalLM |
+| `coai_gpt2` | IDs or embeddings, optional encoder memory | CausalLM, SequenceClassification, TokenClassification, QuestionAnswering, MultipleChoice |
+| `deepseek_v3`, `llama`, `mistral`, `mixtral`, `qwen2`, `qwen3` | Token IDs or input embeddings | CausalLM, SequenceClassification, TokenClassification |
 | `coai_mamba2`, `coai_jamba` | Token IDs and optional prefix state | CausalLM |
 | `coai_llada` | Masked token IDs | MaskedLM |
 | `coai_vjepa` | Video and optional context and target indices | PreTraining |
 | `coai_dreamer` | Vector or image observations and discrete actions | WorldModeling |
-| `coai_bert` | Token IDs and optional padding mask | MaskedLM, SequenceClassification, TokenClassification |
+| `coai_bert` | Token IDs and optional padding mask | MaskedLM, SequenceClassification, TokenClassification, PreTraining, QuestionAnswering, MultipleChoice |
 | `coai_t5` | Source tokens and decoder inputs | Seq2SeqLM |
 | `coai_vit`, `coai_resnet` | Images | ImageClassification |
 | `coai_moonvit` | Images or video frames | Backbone only |
@@ -105,12 +108,16 @@ types work with `AutoModel`. A task factory narrows the valid inputs.
 See [auto_models.py](../examples/auto_models.py),
 [text_families.py](../examples/text_families.py) and
 [frontier_models.py](../examples/frontier_models.py). T5 greedy decoding
-encodes the source once and recomputes the target prefix at each iteration.
+encodes the source once and reuses self-attention and cross-attention state
+during evaluation. Set `use_cache=False` for full-prefix recomputation.
+
+See [model internals](modeling.md) for the implementation of each family,
+the source of generated regions and the standalone directory workflow.
 
 ## Compare the source layouts
 
 Use the following map when reading [Hugging Face Transformers](https://github.com/huggingface/transformers)
-alongside CoAI. Six decoder families support upstream tensor layouts for
+alongside CoAI. Seven decoder families support upstream tensor layouts for
 the [documented text configurations](checkpoint_families.md).
 
 | Responsibility | Transformers | CoAI |

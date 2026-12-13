@@ -2,7 +2,12 @@
 
 from dataclasses import dataclass
 
-from ...configuration_utils import PretrainedConfig
+if __package__.startswith("coai.models."):
+    from ...configuration_utils import PretrainedConfig
+else:
+    from ._standalone import (
+        PretrainedConfig,
+    )
 
 
 @dataclass(frozen=True)

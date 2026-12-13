@@ -9,7 +9,8 @@ from pathlib import Path
 import torch
 
 from ..models import AutoConfig, AutoModelForCausalLM, DecoderConfig, GPT2Config, JambaConfig, Mamba2Config
-from ..nn.rotary_decoder import RotaryDecoderConfig, checkpoint_files
+from ..checkpoint_utils import checkpoint_files
+from ..nn.rotary_decoder import RotaryDecoderConfig
 from .backends import DecoderBackend, SGLangBackend, TeacherForcingBackend
 from .evaluation import EvaluationHarness
 from .reports import compare_reports, merge_shards

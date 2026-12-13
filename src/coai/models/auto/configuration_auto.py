@@ -47,6 +47,8 @@ class AutoConfig:
 
     @classmethod
     def for_model(cls, model_type: str, **options):
+        if model_type == "gpt2":
+            return GPT2Config.from_dict({"model_type": model_type, **options})
         if model_type not in cls._registry:
             raise ValueError(f"Unknown local model type: {model_type}")
         return cls._registry[model_type].from_dict(options)

@@ -4,12 +4,30 @@ from pathlib import Path
 
 from ...configuration_utils import PretrainedConfig
 from ...modeling_utils import PreTrainedModel
-from ..deepseek_v3 import DeepseekV3Config, DeepseekV3Model, DeepseekV3ForCausalLM
-from ..llama import LlamaConfig, LlamaModel, LlamaForCausalLM
-from ..mistral import MistralConfig, MistralModel, MistralForCausalLM
-from ..mixtral import MixtralConfig, MixtralModel, MixtralForCausalLM
-from ..qwen2 import Qwen2Config, Qwen2Model, Qwen2ForCausalLM
-from ..qwen3 import Qwen3Config, Qwen3Model, Qwen3ForCausalLM
+from ..deepseek_v3 import (
+    DeepseekV3Config, DeepseekV3Model, DeepseekV3ForCausalLM,
+    DeepseekV3ForSequenceClassification, DeepseekV3ForTokenClassification,
+)
+from ..llama import (
+    LlamaConfig, LlamaModel, LlamaForCausalLM,
+    LlamaForSequenceClassification, LlamaForTokenClassification,
+)
+from ..mistral import (
+    MistralConfig, MistralModel, MistralForCausalLM,
+    MistralForSequenceClassification, MistralForTokenClassification,
+)
+from ..mixtral import (
+    MixtralConfig, MixtralModel, MixtralForCausalLM,
+    MixtralForSequenceClassification, MixtralForTokenClassification,
+)
+from ..qwen2 import (
+    Qwen2Config, Qwen2Model, Qwen2ForCausalLM,
+    Qwen2ForSequenceClassification, Qwen2ForTokenClassification,
+)
+from ..qwen3 import (
+    Qwen3Config, Qwen3Model, Qwen3ForCausalLM,
+    Qwen3ForSequenceClassification, Qwen3ForTokenClassification,
+)
 from ..dreamer import DreamerConfig, DreamerModel
 from ..jamba import JambaConfig, JambaForCausalLM, JambaModel
 from ..llada import LLaDAConfig, LLaDAForMaskedLM, LLaDAModel
@@ -17,9 +35,14 @@ from ..mamba2 import Mamba2Config, Mamba2ForCausalLM, Mamba2Model
 from ..vjepa import VJEPAConfig, VJEPAForPreTraining, VJEPAModel
 from ..diamond import DiamondConfig, DiamondModel
 from ..bert import (
+    BertForPreTraining, BertForQuestionAnswering, BertForMultipleChoice,
     BertConfig, BertForMaskedLM, BertForSequenceClassification, BertForTokenClassification, BertModel,
 )
 from ..gpt2 import GPT2Config, GPT2ForCausalLM, GPT2Model
+from ..gpt2 import (
+    GPT2DoubleHeadsModel, GPT2ForQuestionAnswering,
+    GPT2ForSequenceClassification, GPT2ForTokenClassification,
+)
 from ..moonvit import MoonViTConfig, MoonViTModel
 from ..t5 import T5Config, T5ForConditionalGeneration, T5Model
 from ..coai import CoAIConfig, CoAIForCausalLM, CoAIModel
@@ -84,7 +107,7 @@ class AutoModelForWorldModeling(_AutoFactory):
 class AutoModelForPreTraining(_AutoFactory):
     """Select a native self-supervised predictive model and its training head."""
 
-    _registry = {VJEPAConfig: VJEPAForPreTraining}
+    _registry = {VJEPAConfig: VJEPAForPreTraining, BertConfig: BertForPreTraining}
 
 
 class AutoModelForCausalLM(_AutoFactory):
@@ -111,13 +134,43 @@ class AutoModelForMaskedLM(_AutoFactory):
 class AutoModelForSequenceClassification(_AutoFactory):
     """Select a classification head producing one logit vector per sequence."""
 
-    _registry = {BertConfig: BertForSequenceClassification}
+    _registry = {
+        BertConfig: BertForSequenceClassification,
+        GPT2Config: GPT2ForSequenceClassification,
+        LlamaConfig: LlamaForSequenceClassification,
+        MistralConfig: MistralForSequenceClassification,
+        MixtralConfig: MixtralForSequenceClassification,
+        Qwen2Config: Qwen2ForSequenceClassification,
+        Qwen3Config: Qwen3ForSequenceClassification,
+        DeepseekV3Config: DeepseekV3ForSequenceClassification,
+    }
 
 
 class AutoModelForTokenClassification(_AutoFactory):
     """Select a classification head producing one logit vector per token."""
 
-    _registry = {BertConfig: BertForTokenClassification}
+    _registry = {
+        BertConfig: BertForTokenClassification,
+        GPT2Config: GPT2ForTokenClassification,
+        LlamaConfig: LlamaForTokenClassification,
+        MistralConfig: MistralForTokenClassification,
+        MixtralConfig: MixtralForTokenClassification,
+        Qwen2Config: Qwen2ForTokenClassification,
+        Qwen3Config: Qwen3ForTokenClassification,
+        DeepseekV3Config: DeepseekV3ForTokenClassification,
+    }
+
+
+class AutoModelForQuestionAnswering(_AutoFactory):
+    """Select a model predicting the endpoints of an extractive span."""
+
+    _registry = {GPT2Config: GPT2ForQuestionAnswering, BertConfig: BertForQuestionAnswering}
+
+
+class AutoModelForMultipleChoice(_AutoFactory):
+    """Select a model ranking independently encoded alternatives."""
+
+    _registry = {GPT2Config: GPT2DoubleHeadsModel, BertConfig: BertForMultipleChoice}
 
 
 class AutoModelForSeq2SeqLM(_AutoFactory):
