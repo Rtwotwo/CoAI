@@ -126,7 +126,7 @@ from .resnet import ResNetConfig, ResNetForImageClassification, ResNetModel
 from .t5 import T5Config, T5ForConditionalGeneration, T5Model
 from .vit import ViTConfig, ViTForImageClassification, ViTModel
 from .vjepa import VJEPAConfig, VJEPAForPreTraining, VJEPAModel
-from .gpt1 import GPT1Config, GPT1Model, GPT1ForCausalLM
+from .gpt1 import GPT1Config, GPT1Model, GPT1ForCausalLM, GPT1DoubleHeadsModel
 from .bd3lm import BD3LMConfig, BD3LMModel, BD3LMForMaskedLM
 from .modernbert import ModernBertConfig, ModernBertModel, ModernBertForMaskedLM
 from .mjepa import MJEPAConfig, MJEPAModel, MJEPAForPreTraining
@@ -281,6 +281,7 @@ __all__ = [
     "GPT1Config",
     "GPT1Model",
     "GPT1ForCausalLM",
+    "GPT1DoubleHeadsModel",
     "GPT3Config",
     "GPT3Model",
     "GPT3ForCausalLM",

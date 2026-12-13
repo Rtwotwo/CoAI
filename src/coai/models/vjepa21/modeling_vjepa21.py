@@ -9,7 +9,7 @@ from torch import Tensor, nn
 from torch.nn import functional as F
 
 from ...modeling_utils import PreTrainedModel
-from ..vjepa import VideoMask, VideoPrediction, sample_tube_mask
+from ..vjepa import VideoMask, VideoPrediction, sample_tube_mask, sample_multiblock_video_mask
 from ..vjepa.modeling_vjepa import Encoder, EncoderConfig, _gather, _positions
 from .configuration_vjepa21 import VJEPA21Config
 
@@ -158,6 +158,12 @@ class VJEPA21ForPreTraining(PreTrainedModel):
         visible = (error[:, :n] * context_weights(grid, mask)).mean()
         loss = error[:, n:].mean() + coefficient * visible
         return VideoPrediction(loss, prediction, target, mask)
+
+    def multiblock(self, x, *, generator=None, **options):
+        """Preserve the complete partition required by dense context supervision."""
+        mask = sample_multiblock_video_mask(len(x), self.online.grid(x), dense=True,
+                                            device=x.device, generator=generator, **options)
+        return self(x, mask)
 
     def loss(self, x, **kwargs):
         return self(x, **kwargs).loss

@@ -209,3 +209,38 @@ class MJEPAForPreTraining(PreTrainedModel):
 
     def loss(self, audio=None, video=None, **options):
         return self(audio, video, **options).loss
+
+    def structured_masks(self, audio, video, *, audio_block, video_block, generator=None):
+        """Place a rectangular spectrogram mask and a spacetime tube independently.
+
+        MJEPA, https://arxiv.org/abs/2606.25225. These masks are specified in
+        patch units. Both streams use their native flattening order. The
+        fused input concatenates the same masks, so a hidden token cannot
+        re-enter the context through another view of its own modality.
+        """
+        from ..vjepa import sample_tube_mask
+
+        cfg = self.config
+        if audio.ndim != 4 or video.ndim != 5 or len(audio) != len(video) or audio.device != video.device:
+            raise ValueError("Expected paired spectrograms and video clips on one device")
+        if len(audio_block) != 2 or len(video_block) != 3:
+            raise ValueError("Use [frequency,time] and [time,row,column] blocks")
+        if (any(d % cfg.audio_patch for d in audio.shape[-2:]) or video.size(1) % cfg.tubelet
+                or any(d % cfg.video_patch for d in video.shape[-2:])):
+            raise ValueError("Inputs must tile into complete patches")
+
+        def rectangle(grid, shape):
+            ids = sample_tube_mask(len(audio), grid, shape, device=audio.device, generator=generator)
+            bits = torch.zeros(len(audio), ids.context.size(1) + ids.target.size(1),
+                               device=audio.device, dtype=torch.bool)
+            return bits.scatter_(1, ids.target, True)
+
+        a_grid = (1, audio.size(-2) // cfg.audio_patch, audio.size(-1) // cfg.audio_patch)
+        v_grid = (video.size(1) // cfg.tubelet, video.size(-2) // cfg.video_patch, video.size(-1) // cfg.video_patch)
+        return rectangle(a_grid, (1, *audio_block)), rectangle(v_grid, tuple(video_block))
+
+    def multiblock(self, audio, video, *, audio_block, video_block, generator=None):
+        """Evaluate all nine objectives with explicit time-frequency and video holes."""
+        a, v = self.structured_masks(audio, video, audio_block=audio_block, video_block=video_block,
+                                     generator=generator)
+        return self(audio, video, audio_mask=a, video_mask=v)

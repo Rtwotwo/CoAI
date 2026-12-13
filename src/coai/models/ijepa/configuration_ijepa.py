@@ -28,8 +28,11 @@ class IJepaConfig(PretrainedConfig):
     target_width: int = 2
     context_fraction: float = 0.75
     momentum: float = 0.996
+    reference_vit: bool = False
 
     def __post_init__(self):
+        if type(self.reference_vit) is not bool:
+            raise ValueError("Expected a boolean ViT layout flag")
         sizes = (
             self.channels, self.patch_size, self.dim, self.heads, self.layers, self.hidden_dim,
             self.predictor_dim, self.predictor_heads, self.predictor_layers,

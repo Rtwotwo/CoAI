@@ -1,4 +1,9 @@
-"""Resumable momentum-teacher training for image and video JEPA models."""
+"""Resumable JEPA optimization for image, video, audio and action sequences.
+
+EMA training reference: https://github.com/facebookresearch/ijepa
+Cross-modal targets: https://arxiv.org/abs/2606.25225 and https://arxiv.org/abs/2512.10942
+Teacher-free statistics: https://arxiv.org/abs/2511.08544
+"""
 
 from copy import deepcopy
 from dataclasses import asdict, dataclass
@@ -8,6 +13,11 @@ import torch
 from torch import Tensor, nn
 
 from ..models import IJepaForPreTraining, VJEPAForPreTraining
+from ..models.hjepa import HJEPAModel
+from ..models.lejepa import LeJEPAForPreTraining
+from ..models.mjepa import MJEPAForPreTraining
+from ..models.pjepa import PJEPAForPreTraining
+from ..models.vljepa import VLJEPAForPreTraining
 from ..models.vjepa21 import VJEPA21ForPreTraining
 
 
@@ -49,12 +59,15 @@ class JEPAHarness:
     """
 
     def __init__(self, model, optimizer, settings: JEPASettings):
-        if not isinstance(model, (IJepaForPreTraining, VJEPAForPreTraining, VJEPA21ForPreTraining)):
-            raise TypeError("Use an image or video JEPA pretraining model")
+        teacher_models = (IJepaForPreTraining, VJEPAForPreTraining, VJEPA21ForPreTraining,
+                          MJEPAForPreTraining, PJEPAForPreTraining)
+        self.has_teacher = isinstance(model, teacher_models)
+        if not self.has_teacher and not isinstance(model, (LeJEPAForPreTraining, VLJEPAForPreTraining, HJEPAModel)):
+            raise TypeError("Expected a supported JEPA pretraining or hierarchical model")
         optimized = {id(p) for group in optimizer.param_groups for p in group["params"]}
         if any(id(p) not in optimized for p in model.parameters() if p.requires_grad):
             raise ValueError("The optimizer must include every trainable JEPA parameter")
-        if any(p.requires_grad for p in model.teacher.parameters()):
+        if self.has_teacher and any(p.requires_grad for p in model.teacher.parameters()):
             raise ValueError("The teacher must be frozen")
         self.model, self.optimizer = model, optimizer
         self.settings = settings
@@ -62,34 +75,114 @@ class JEPAHarness:
         self.device = next(model.parameters()).device
         self.generator = torch.Generator(device=self.device).manual_seed(settings.seed)
 
-    def step(self, batches):
-        """Weight gradients by image count and update the teacher exactly once."""
+    def _batch_size(self, batch):
+        """Require aligned leading axes before modifying any gradients or RNG."""
+        if isinstance(batch, Tensor):
+            if batch.ndim < 4:
+                raise ValueError("Use a tensor for images, video or multiple image views")
+            values = [batch]
+        elif isinstance(batch, dict) and batch:
+            if "generator" in batch or "mask_options" in batch:
+                raise ValueError("The harness owns sampling options")
+            values = []
+            for key, item in batch.items():
+                if key == "views" and isinstance(item, (list, tuple)):
+                    values.extend(item)
+                elif item is not None:
+                    values.append(item)
+        else:
+            raise ValueError("Supply a tensor or a mapping of named model inputs")
+        if not values or any(not isinstance(x, Tensor) or not x.ndim or not x.numel()
+                             or x.device != self.device for x in values):
+            raise ValueError("Expected nonempty tensors on the model device")
+        if any(len(x) != len(values[0]) for x in values):
+            raise ValueError("Aligned modalities and masks must share the batch axis")
+        return len(values[0])
+
+    def _reports(self, batches, counts, mask_options):
+        """Yield a scalar loss, prediction rows, optional target rows and relative weight.
+
+        Global statistics and contrastive negatives must span all microbatches.
+        A list of crops is passed as a named views field to avoid confusing it
+        with a sequence of independent microbatches.
+        """
+        model = self.model
+        if mask_options is not None and not hasattr(model, "multiblock"):
+            raise ValueError("This family has no block mask sampler")
+        if isinstance(model, LeJEPAForPreTraining):
+            views = [x["views"] if isinstance(x, dict) else x for x in batches]
+            result = model.population(views, generator=self.generator)
+            yield result.loss, result.embeddings, result.centroid.expand_as(result.embeddings), 1.
+            return
+        if isinstance(model, VLJEPAForPreTraining):
+            # Preserve negatives across variable sequence lengths and singleton shards.
+            predictions, targets = [], []
+            for x in batches:
+                if not isinstance(x, dict) or not {"pixels", "query", "answers"} <= x.keys():
+                    raise ValueError("VL-JEPA requires pixels, query and answers")
+                if x.keys() - {"pixels", "query", "answers", "query_valid", "answer_valid"}:
+                    raise ValueError("Unknown vision-language input")
+                predictions.append(model.model(x["pixels"], x["query"], x.get("query_valid")))
+                targets.append(model.encode_text(x["answers"], x.get("answer_valid")))
+            predicted, target = torch.cat(predictions), torch.cat(targets)
+            if len(predicted) < 2:
+                raise ValueError("Contrastive learning requires at least two pairs")
+            logits = predicted @ target.T / model.config.temperature
+            labels = torch.arange(len(logits), device=self.device)
+            loss = .5 * (nn.functional.cross_entropy(logits, labels) +
+                         nn.functional.cross_entropy(logits.T, labels))
+            yield loss, predicted, target, 1.
+            return
+        size = sum(counts)
+        for batch, count in zip(batches, counts, strict=True):
+            args, kw = ((), batch) if isinstance(batch, dict) else ((batch,), {})
+            if mask_options is None:
+                output = model(*args, **kw, generator=self.generator)
+            else:
+                output = model.multiblock(*args, **kw, generator=self.generator, **mask_options)
+            if isinstance(model, PJEPAForPreTraining):
+                predicted, target = output.predictions[output.mask], output.targets[output.mask]
+            elif isinstance(model, MJEPAForPreTraining):
+                # Pooled context vectors have no single paired target across nine losses.
+                predicted = torch.cat(tuple(output.representations.values()))
+                target = None
+            elif isinstance(model, HJEPAModel):
+                predicted = torch.cat([level.predicted.flatten(0, 1) for level in output.levels])
+                target = torch.cat([level.trajectory.states[:, 1:].flatten(0, 1) for level in output.levels])
+            else:
+                _, predicted, target, _ = output
+            yield output.loss, predicted, target, count / size
+
+    def step(self, batches, *, mask_options=None):
+        """Train once from a tensor, named input mapping or iterable of either.
+
+        The generator is restored if forward, backward or gradient checks
+        fail. The optimizer and teacher advance once per successful update.
+        No teacher is created for the teacher-free objectives.
+        """
         rate = self.settings.momentum(self.updates)
-        batches = [batches] if isinstance(batches, Tensor) else list(batches)
-        if not batches or any(
-            not isinstance(x, Tensor) or x.ndim < 4 or not x.numel() or x.device != self.device for x in batches
-        ):
-            raise ValueError("Expected one or more nonempty image or video microbatches on the model device")
-        size = sum(len(x) for x in batches)
+        batches = [batches] if isinstance(batches, (Tensor, dict)) else list(batches)
+        if not batches:
+            raise ValueError("Empty logical batch")
+        counts = [self._batch_size(x) for x in batches]
         self.model.train()
         self.optimizer.zero_grad(set_to_none=True)
         before = self.generator.get_state()
         losses, cosine = 0., 0.
         total = squares = None
-        items = 0
+        items = matched = 0
         try:
-            for images in batches:
-                output = self.model(images, generator=self.generator)
-                fraction = len(images) / size
-                if not torch.isfinite(output.loss):
+            for loss, prediction, target, fraction in self._reports(batches, counts, mask_options):
+                if not torch.isfinite(loss):
                     raise FloatingPointError("Nonfinite prediction loss")
-                (output.loss * fraction).backward()
-                losses += output.loss.detach().item() * fraction
+                (loss * fraction).backward()
+                losses += loss.detach().item() * fraction
                 with torch.no_grad():
-                    _, prediction, target, _ = output
                     features = prediction.float().flatten(0, -2)
-                    match = nn.functional.cosine_similarity(features, target.float().reshape_as(features))
-                    cosine += match.sum().item()
+                    if target is not None:
+                        match = nn.functional.cosine_similarity(features, target.float().reshape_as(features))
+                        cosine += match.sum().item()
+                        matched += len(features)
                     items += len(features)
                     first = features.sum(0)
                     second = features.square().sum(0)
@@ -101,11 +194,13 @@ class JEPAHarness:
             self.optimizer.zero_grad(set_to_none=True)
             raise
         self.optimizer.step()
-        self.model.update_teacher(rate)
+        if self.has_teacher:
+            self.model.update_teacher(rate)
         self.updates += 1
         variance = (squares / items - (total / items).square()).clamp_min(0)
-        return dict(update=self.updates, loss=losses, momentum=rate, gradient_norm=norm.item(),
-                    target_count=items, cosine=cosine / items, feature_std=variance.sqrt().mean().item())
+        return dict(update=self.updates, loss=losses, momentum=rate if self.has_teacher else None,
+                    gradient_norm=norm.item(), target_count=matched, feature_count=items,
+                    cosine=cosine / matched if matched else None, feature_std=variance.sqrt().mean().item())
 
     def state_dict(self):
         """Return a self-contained snapshot suitable for torch.save."""

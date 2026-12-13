@@ -1,10 +1,10 @@
-"""Image joint embedding prediction with disjoint context and multi-block targets.
+"""Image joint embedding prediction with independent multi-block targets.
 
 CoAI's implementation follows the I-JEPA objective. Each target block is
 predicted separately from the same context. The frozen teacher processes
 the complete image. A rectangular patch lattice supports non-square crops.
 """
-# I-JEPA reference: https://github.com/facebookresearch/ijepa
+# I-JEPA reference: https://github.com/facebookresearch/ijepa/blob/main/src/models/vision_transformer.py
 
 from copy import deepcopy
 import math
@@ -107,6 +107,87 @@ class ImageMask(NamedTuple):
             raise ValueError("Context and all target blocks must be disjoint")
 
 
+class MultiBlockImageMask(NamedTuple):
+    """Independent target rectangles with one shared, target-free context.
+
+    I-JEPA samples each target independently. Two targets may intersect.
+    A context token can never be a target. Repeated positions within one
+    target would reweight that token and are rejected.
+    """
+
+    context: Tensor
+    targets: Tensor
+
+    def validate(self, batch, size, device):
+        if self.context.ndim != 2 or self.targets.ndim != 3:
+            raise ValueError("Expected [B,C] context and [B,K,A] target indices")
+        for ids in self:
+            if (ids.dtype != torch.long or ids.device != device or ids.size(0) != batch
+                    or not ids.numel() or ((ids < 0) | (ids >= size)).any()):
+                raise ValueError("Invalid patch geometry")
+            if (ids.sort(-1).values.diff(dim=-1) == 0).any():
+                raise ValueError("Repeated patch in a single rectangle or context")
+        occupied = torch.zeros(batch, size, dtype=torch.bool, device=device)
+        occupied.scatter_(1, self.context, True)
+        if occupied.gather(1, self.targets.flatten(1)).any():
+            raise ValueError("Student context contains a hidden patch")
+
+
+def sample_multiblock_image_mask(
+    batch, grid, *, blocks=4, target_scale=(.15, .2), context_scale=(.85, 1.),
+    aspect_ratio=(.75, 1.5), min_context=1, attempts=64, device="cpu", generator=None,
+):
+    """Draw an image context crop and multiple independently placed targets.
+
+    Reference: https://github.com/facebookresearch/ijepa/blob/main/src/masks/multiblock.py
+    One geometry is shared across the minibatch. Context crops lose every
+    patch covered by any target. A bounded retry budget protects tiny grids
+    without relaxing the exclusion constraint. Batch rows are truncated to
+    the shortest surviving context, as in the reference collator.
+    """
+    if len(grid) != 2 or any(type(n) is not int or n < 1 for n in (*grid, batch, blocks, min_context, attempts)):
+        raise ValueError("Expected positive image sampling dimensions")
+    for interval in (target_scale, context_scale, aspect_ratio):
+        if len(interval) != 2 or not 0 < interval[0] <= interval[1] < math.inf:
+            raise ValueError("Invalid scale or aspect ratio interval")
+    h, w = grid
+    if max(target_scale[1], context_scale[1]) > 1 or min_context >= h * w:
+        raise ValueError("Insufficient space for context and target")
+
+    def extent(scale, ratio):
+        r = torch.rand((), generator=generator, device=device).item()
+        area = max(1, int((scale[0] + r * (scale[1] - scale[0])) * h * w))
+        aspect = ratio[0] + r * (ratio[1] - ratio[0])
+        return (max(1, min(h - 1, round(math.sqrt(area * aspect)))),
+                max(1, min(w - 1, round(math.sqrt(area / aspect)))))
+
+    def draw(shape, number):
+        height, width = shape
+        top = torch.randint(h - height + 1, (number,), device=device, generator=generator)
+        left = torch.randint(w - width + 1, (number,), device=device, generator=generator)
+        offsets = torch.arange(height, device=device)[:, None] * w + torch.arange(width, device=device)
+        return (top * w + left)[:, None] + offsets.flatten()
+
+    target_shape = extent(target_scale, aspect_ratio)
+    crop_shape = extent(context_scale, (1., 1.))
+    contexts, targets = [], []
+    for _ in range(batch):
+        for _ in range(attempts):
+            rectangles = draw(target_shape, blocks)
+            occupied = torch.zeros(h * w, device=device, dtype=torch.bool)
+            occupied[rectangles.flatten()] = True
+            crop = draw(crop_shape, 1).flatten()
+            keep = crop[~occupied[crop]]
+            if keep.numel() >= min_context:
+                contexts.append(keep)
+                targets.append(rectangles)
+                break
+        else:
+            raise ValueError("No target-free context found within the retry budget")
+    common = min(map(len, contexts))
+    return MultiBlockImageMask(torch.stack([x[:common] for x in contexts]), torch.stack(targets))
+
+
 def sample_image_mask(config, batch, grid, *, device, generator=None):
     """Sample distinct target rectangles using a randomly shifted block lattice.
 
@@ -139,7 +220,7 @@ class ImagePrediction(NamedTuple):
     loss: Tensor
     predictions: Tensor
     targets: Tensor
-    mask: ImageMask
+    mask: ImageMask | MultiBlockImageMask
 
 
 def _select(features, indices):
@@ -150,8 +231,9 @@ def _select(features, indices):
 class IJepaLayer(nn.Module):
     """A pre-normalized image transformer layer shared by encoder and predictor."""
 
-    def __init__(self, dim, heads, hidden_dim):
+    def __init__(self, dim, heads, hidden_dim, *, exact=False):
         super().__init__()
+        self.exact = exact
         self.norm1 = nn.LayerNorm(dim, eps=1e-6)
         self.attention = SpatialAttention(dim, heads)
         self.norm2 = nn.LayerNorm(dim, eps=1e-6)
@@ -159,7 +241,12 @@ class IJepaLayer(nn.Module):
 
     def forward(self, features):
         features = features + self.attention(self.norm1(features))
-        return features + self.mlp(self.norm2(features))
+        normalized = self.norm2(features)
+        # Meta's ViT uses the exact GELU. Preserve the historical activation
+        # for existing CoAI checkpoints with the default configuration.
+        if self.exact:
+            return features + self.mlp.fc2(F.gelu(self.mlp.fc1(normalized)))
+        return features + self.mlp(normalized)
 
 
 class IJepaModel(NativeModel):
@@ -171,7 +258,7 @@ class IJepaModel(NativeModel):
         super().__init__(config)
         self.patch = PatchProjection(config.channels, config.patch_size, config.dim)
         self.layers = nn.ModuleList(
-            IJepaLayer(config.dim, config.heads, config.hidden_dim) for _ in range(config.layers)
+            IJepaLayer(config.dim, config.heads, config.hidden_dim, exact=config.reference_vit) for _ in range(config.layers)
         )
         self.norm = nn.LayerNorm(config.dim, eps=1e-6)
 
@@ -197,10 +284,11 @@ class IJepaPredictor(nn.Module):
         self.mask_token = nn.Parameter(torch.empty(1, 1, config.predictor_dim))
         nn.init.trunc_normal_(self.mask_token, std=0.02)
         self.layers = nn.ModuleList(
-            IJepaLayer(config.predictor_dim, config.predictor_heads, 4 * config.predictor_dim)
+            IJepaLayer(config.predictor_dim, config.predictor_heads, 4 * config.predictor_dim,
+                       exact=config.reference_vit)
             for _ in range(config.predictor_layers)
         )
-        self.norm = nn.LayerNorm(config.predictor_dim)
+        self.norm = nn.LayerNorm(config.predictor_dim, eps=1e-6 if config.reference_vit else 1e-5)
         self.output = nn.Linear(config.predictor_dim, config.dim)
 
     def forward(self, encoded, mask, grid):
@@ -243,12 +331,12 @@ class IJepaForPreTraining(NativeModel):
         for teacher, student in zip(self.teacher.parameters(), self.online.parameters(), strict=True):
             teacher.lerp_(student, 1 - rate)
 
-    def predict(self, images: Tensor, mask: ImageMask) -> Tensor:
+    def predict(self, images: Tensor, mask: ImageMask | MultiBlockImageMask) -> Tensor:
         grid = self.online.patch.grid(images)
         mask.validate(images.size(0), math.prod(grid), images.device)
         return self.predictor(self.online(images, mask.context), mask, grid)
 
-    def forward(self, images: Tensor, mask: ImageMask | None = None, *, generator=None):
+    def forward(self, images: Tensor, mask: ImageMask | MultiBlockImageMask | None = None, *, generator=None):
         if mask is None:
             mask = sample_image_mask(self.config, images.size(0), self.online.patch.grid(images),
                                      device=images.device, generator=generator)
@@ -260,5 +348,13 @@ class IJepaForPreTraining(NativeModel):
         loss = F.smooth_l1_loss(predicted.float(), targets)
         return ImagePrediction(loss, predicted, targets, mask)
 
-    def loss(self, images: Tensor, mask: ImageMask | None = None, **kwargs):
+    def multiblock(self, images: Tensor, *, generator=None, **options):
+        """Predict independently sampled rectangles, excluding their entire union."""
+        grid = self.online.patch.grid(images)
+        options.setdefault("blocks", self.config.target_blocks)
+        mask = sample_multiblock_image_mask(len(images), grid, device=images.device,
+                                            generator=generator, **options)
+        return self(images, mask)
+
+    def loss(self, images: Tensor, mask: ImageMask | MultiBlockImageMask | None = None, **kwargs):
         return self(images, mask, **kwargs).loss

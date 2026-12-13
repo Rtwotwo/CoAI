@@ -24,31 +24,57 @@ def sigreg(
     regularizer deterministic. Use bounded projection tiles to avoid one
     large allocation for every frequency and projection pair.
     """
-    if embeddings.ndim < 2 or not embeddings.numel() or not embeddings.is_floating_point():
+    return sigreg_batches((embeddings,), projections, generator=generator, directions=directions,
+                           points=points, chunk_size=chunk_size)
+
+
+def sigreg_batches(
+    batches: Sequence[Tensor], projections=128, *, directions=None, generator=None,
+    points=17, chunk_size=64,
+):
+    """Evaluate one SIGReg population distributed over uneven microbatches.
+
+    Reference statistic: https://arxiv.org/abs/2511.08544
+    The characteristic function must be averaged before squaring. Averaging
+    the penalties from different minibatches gives a different estimator.
+    This implementation accumulates sufficient statistics per projection
+    tile without materializing a concatenated feature or phase tensor.
+    """
+    batches = tuple(batches)
+    if not batches:
+        raise ValueError("Expected one or more populations")
+    x = batches[0]
+    if x.ndim < 2 or not x.is_floating_point() or not x.numel():
         raise ValueError("Expected floating-point samples with a channel axis")
-    if min(projections, chunk_size) < 1 or points < 3 or points % 2 == 0:
-        raise ValueError("Expected positive projection counts and an odd quadrature size >= 3")
-    width = embeddings.size(-1)
-    dtype = torch.float64 if embeddings.dtype == torch.float64 else torch.float32
-    with torch.autocast(embeddings.device.type, enabled=False):
-        x = embeddings.to(dtype)
+    if any(item.shape[:-2] != x.shape[:-2] or item.shape[-1:] != x.shape[-1:] or item.ndim != x.ndim
+           or item.dtype != x.dtype or item.device != x.device or not item.numel() for item in batches):
+        raise ValueError("Only the sample dimension can differ across batches")
+    if (any(type(v) is not int or v < 1 for v in (projections, chunk_size, points))
+            or points < 3 or points % 2 == 0):
+        raise ValueError("Expected positive projection counts and odd quadrature size >= 3")
+    width = x.size(-1)
+    dtype = torch.float64 if x.dtype == torch.float64 else torch.float32
+    count = sum(item.size(-2) for item in batches)
+    with torch.autocast(x.device.type, enabled=False):
         if directions is None:
-            directions = torch.randn(width, projections, generator=generator, device=x.device, dtype=dtype)
-        elif (directions.ndim != 2 or directions.size(0) != width or not directions.size(1)
-              or directions.device != x.device or not directions.is_floating_point()
-              or not directions.isfinite().all() or (directions.norm(dim=0) == 0).any()):
-            raise ValueError("Expected nonzero finite directions on the embedding device")
-        unit = F.normalize(directions.to(dtype), dim=0)
-        frequencies = torch.linspace(-5.0, 5.0, points, device=x.device, dtype=dtype)
-        gaussian = (-0.5 * frequencies.square()).exp()
-        total = x.new_zeros(x.shape[:-2])
-        for basis in unit.split(chunk_size, dim=1):
-            phase = (x @ basis).unsqueeze(-1) * frequencies
-            real = phase.cos().mean(-3) - gaussian
-            imag = phase.sin().mean(-3)
-            error = (real.square() + imag.square()) * gaussian
-            total = total + torch.trapezoid(error, frequencies, dim=-1).sum(-1)
-        return total * (x.size(-2) / unit.size(1))
+            directions = torch.randn(width, projections, device=x.device, dtype=dtype, generator=generator)
+        if (directions.ndim != 2 or directions.size(0) != width or not directions.size(1)
+                or directions.device != x.device or not directions.is_floating_point()
+                or not directions.isfinite().all() or (directions.norm(dim=0) == 0).any()):
+            raise ValueError("Expected finite nonzero directions on the feature device")
+        basis = F.normalize(directions.to(dtype), dim=0)
+        frequencies = torch.linspace(-5., 5., points, device=x.device, dtype=dtype)
+        gaussian = (-.5 * frequencies.square()).exp()
+        result = torch.zeros(x.shape[:-2], device=x.device, dtype=dtype)
+        for tile in basis.split(chunk_size, 1):
+            real, imaginary = 0., 0.
+            for item in batches:
+                phase = (item.to(dtype) @ tile).unsqueeze(-1) * frequencies
+                real = real + phase.cos().sum(-3)
+                imaginary = imaginary + phase.sin().sum(-3)
+            deviation = (real / count - gaussian).square() + (imaginary / count).square()
+            result = result + torch.trapezoid(deviation * gaussian, frequencies, dim=-1).sum(-1)
+        return result * (count / basis.size(1))
 
 
 class ViewPrediction(NamedTuple):
@@ -89,7 +115,7 @@ class LeJEPAForPreTraining(PreTrainedModel):
             nn.GELU(), nn.Linear(config.hidden_dim, config.projection_dim),
         )
 
-    def forward(self, views: Sequence[Tensor] | Tensor, *, generator=None) -> ViewPrediction:
+    def project_views(self, views: Sequence[Tensor] | Tensor) -> Tensor:
         """Accept [B,V,C,H,W] or a list of differently sized global and local crops."""
         if isinstance(views, Tensor):
             if views.ndim != 5:
@@ -100,10 +126,21 @@ class LeJEPAForPreTraining(PreTrainedModel):
         if any(view.ndim != 4 or len(view) != len(views[0]) for view in views):
             raise ValueError("View batches must be aligned")
         features = torch.stack([self.backbone(view) for view in views], dim=1)
-        embeddings = self.projector(features)
+        return self.projector(features)
+
+    def forward(self, views: Sequence[Tensor] | Tensor, *, generator=None) -> ViewPrediction:
+        return self.population((views,), generator=generator)
+
+    def population(self, batches, *, generator=None):
+        """Train one global statistic over crops encoded in unequal batches."""
+        parts = [self.project_views(views) for views in batches]
+        if not parts or any(item.size(1) != parts[0].size(1) for item in parts):
+            raise ValueError("Every microbatch needs the same number of crops")
+        embeddings = torch.cat(parts, 0)
         centroid = embeddings[:, :self.config.global_views].mean(1, keepdim=True)
         regression = (embeddings.float() - centroid.float()).square().mean()
-        statistic = sigreg(embeddings.transpose(0, 1), self.config.projections, generator=generator).mean()
+        statistic = sigreg_batches([part.transpose(0, 1) for part in parts], self.config.projections,
+                                   generator=generator).mean()
         return ViewPrediction(regression + self.config.sigreg_weight * statistic, embeddings,
                               centroid, regression, statistic)
 

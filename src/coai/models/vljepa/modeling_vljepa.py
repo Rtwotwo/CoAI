@@ -139,3 +139,54 @@ class VLJEPAForPreTraining(PreTrainedModel):
             raise ValueError("Invalid answer bank shape or retrieval count")
         scores = self.model(pixels, query, query_valid) @ F.normalize(bank.float(), dim=-1).T
         return scores.topk(top_k, dim=-1)
+
+    @torch.no_grad()
+    def selective_decode(self, pixels, query, decoder, *, threshold, window=1, chunk_size=16, query_valid=None):
+        """Apply a user-provided text decoder only to selected frame embeddings.
+
+        VL-JEPA selective decoding: https://arxiv.org/abs/2512.10942
+        Each image in [B,T,C,H,W] is encoded with the same query for its
+        video. The decoder receives [selected, embedding_dim] vectors in
+        batch-major order. Its output may contain token IDs or strings.
+        Return the event coordinates so callers can reconstruct timestamps.
+        """
+        if pixels.ndim != 5 or not pixels.numel() or query.ndim != 2 or len(query) != len(pixels):
+            raise ValueError("Supply one query for each nonempty video")
+        if type(chunk_size) is not int or chunk_size < 1 or not callable(decoder):
+            raise ValueError("Expected a callable decoder and positive chunk size")
+        if query_valid is not None and query_valid.shape != query.shape:
+            raise ValueError("Query mask must align with token IDs")
+        batch, steps = pixels.shape[:2]
+        source = pixels.flatten(0, 1)
+        vectors = []
+        for start in range(0, len(source), chunk_size):
+            frames = source[start:start + chunk_size]
+            row = torch.arange(start, start + len(frames), device=pixels.device) // steps
+            keep = None if query_valid is None else query_valid[row]
+            vectors.append(self.model(frames, query[row], keep))
+        stream = torch.cat(vectors).view(batch, steps, -1)
+        events = select_changes(stream, threshold, window=window)
+        return events.nonzero(), decoder(stream[events])
+
+    @torch.no_grad()
+    def retrieve_chunked(self, pixels, query, bank, *, top_k=1, chunk_size=1024, query_valid=None):
+        """Search large answer banks without allocating a batch-by-bank matrix.
+
+        The bank may remain on CPU during GPU inference. Equal scores prefer
+        earlier rows, independent of the partition size.
+        """
+        if (bank.ndim != 2 or bank.size(-1) != self.config.embedding_dim or type(top_k) is not int
+                or not 0 < top_k <= len(bank) or type(chunk_size) is not int or chunk_size < 1):
+            raise ValueError("Invalid answer bank, chunk size or retrieval budget")
+        q = self.model(pixels, query, query_valid)
+        scores = q.new_empty(len(q), 0)
+        indices = torch.empty(len(q), 0, device=q.device, dtype=torch.long)
+        for start in range(0, len(bank), chunk_size):
+            part = F.normalize(bank[start:start + chunk_size].to(q), dim=-1)
+            ids = torch.arange(start, start + len(part), device=q.device)
+            merged = torch.cat((scores, q @ part.T), -1)
+            rows = torch.cat((indices, ids.expand(len(q), -1)), -1)
+            selected = merged.argsort(dim=-1, descending=True, stable=True)[:, :top_k]
+            scores = merged.gather(1, selected)
+            indices = rows.gather(1, selected)
+        return scores, indices

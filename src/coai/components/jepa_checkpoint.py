@@ -1,0 +1,144 @@
+"""Strict tensor interchange for Meta's image and video JEPA ViTs.
+
+Layout references:
+https://github.com/facebookresearch/ijepa/blob/main/src/models/vision_transformer.py
+https://github.com/facebookresearch/jepa/blob/main/src/models/vision_transformer.py
+https://github.com/facebookresearch/jepa/blob/main/src/models/predictor.py
+
+Callers pass tensor mappings. No Python objects from external checkpoints
+are unpickled here. Head counts, input grid and tubelet size come from the
+caller because weight shapes alone cannot disambiguate these settings.
+"""
+
+from collections.abc import Mapping
+
+import torch
+
+from ..models.ijepa import IJepaConfig, IJepaModel, IJepaForPreTraining
+from ..models.ijepa.modeling_ijepa import grid_positions
+from ..models.vjepa import VJEPAConfig, VJEPAModel, VJEPAForPreTraining, video_fourier_positions
+
+
+def _canonical(source):
+    """Remove common wrapper prefixes, rejecting aliases instead of overwriting."""
+    if not isinstance(source, Mapping) or not source:
+        raise ValueError("Expected a nonempty tensor mapping")
+    data = {}
+    for name, value in source.items():
+        if not isinstance(name, str) or not isinstance(value, torch.Tensor) or not value.is_floating_point():
+            raise ValueError("Expected named floating-point model tensors")
+        while name.startswith(("module.", "backbone.")):
+            name = name.partition(".")[2]
+        if name in data:
+            raise ValueError(f"Duplicate normalized tensor {name}")
+        data[name] = value
+    return data
+
+
+def _positions(config, grid, arrays, *, predictor=False):
+    """Reject incompatible absolute tables before replacing them with analytic positions."""
+    key = "predictor_pos_embed" if predictor else "pos_embed"
+    if key not in arrays:
+        raise ValueError(f"Missing fixed position table {key}")
+    supplied = arrays.pop(key).detach().float()
+    channels = config.predictor_dim if predictor else config.dim
+    video = type(config) is VJEPAConfig
+    if len(grid) != (3 if video else 2) or any(type(n) is not int or n < 1 for n in grid):
+        raise ValueError("Provide a positive patch grid in row-major order")
+    if supplied.ndim != 3 or supplied.size(0) != 1 or supplied.size(-1) != channels:
+        raise ValueError("Invalid fixed position matrix")
+    if video:
+        expected = video_fourier_positions(grid, channels, supplied, uniform_power=config.uniform_power)
+    else:
+        expected = grid_positions(*grid, channels, supplied)
+    if expected.shape != supplied.shape[1:] or not torch.allclose(supplied[0], expected, atol=3e-5, rtol=3e-5):
+        raise ValueError("Fixed position table disagrees with the chosen grid or frequency allocation")
+
+
+def _encoder(config, tensors, grid):
+    data = _canonical(tensors)
+    _positions(config, grid, data)
+    result = {}
+    for name, tensor in data.items():
+        if type(config) is IJepaConfig:
+            target = name.replace("patch_embed.proj.", "patch.projection.")
+            target = target.replace("blocks.", "layers.").replace(".attn.", ".attention.")
+        elif name.startswith("patch_embed.proj."):
+            target = "patch." + name.removeprefix("patch_embed.proj.")
+        else:
+            target = "encoder." + name
+        if target in result:
+            raise ValueError(f"Ambiguous encoder parameter {target}")
+        result[target] = tensor
+    return result
+
+
+def _predictor(config, tensors, grid):
+    data = _canonical(tensors)
+    _positions(config, grid, data, predictor=True)
+    image = type(config) is IJepaConfig
+    prefixes = {
+        "predictor_embed": "predictor.input" if image else "project",
+        "predictor_proj": "predictor.output" if image else "output",
+        "predictor_blocks": "predictor.layers" if image else "predictor.blocks",
+        "predictor_norm": "predictor.norm",
+    }
+    result = {}
+    if image:
+        if "mask_token" not in data:
+            raise ValueError("Expected a learned image mask token")
+        result["predictor.mask_token"] = data.pop("mask_token")
+    elif config.mask_tokens:
+        names = [f"mask_tokens.{index}" for index in range(config.mask_tokens)]
+        if any(name not in data or data[name].shape != (1, 1, config.predictor_dim) for name in names):
+            raise ValueError("Missing or invalid video mask token bank")
+        result["mask_token"] = torch.cat([data.pop(name) for name in names])
+    for name, tensor in data.items():
+        first, _, suffix = name.partition(".")
+        if first not in prefixes:
+            raise ValueError(f"Unknown predictor parameter {name}")
+        if image:
+            suffix = suffix.replace(".attn.", ".attention.")
+        key = prefixes[first] + "." + suffix
+        if key in result:
+            raise ValueError(f"Ambiguous predictor parameter {name}")
+        result[key] = tensor
+    return result
+
+
+def load_meta_jepa(config, encoder, *, grid, target_encoder=None, predictor=None, device="cpu"):
+    """Build a reference ViT or an entire pretraining model from external state dicts.
+
+    For probing, pass just one encoder state (either online or target).
+    For training, supply both encoders and the predictor. The method never
+    fills missing teacher or predictor parameters with random values.
+    Source tensors are copied, allowing training to start without mutation
+    of the caller's checkpoint. Optimizer state is outside this interface.
+    """
+    if type(config) not in (IJepaConfig, VJEPAConfig) or not config.reference_vit:
+        raise ValueError("Use an original I-JEPA or V-JEPA config with reference_vit=True")
+    if (target_encoder is None) != (predictor is None):
+        raise ValueError("Full pretraining import requires both target_encoder and predictor")
+    image = type(config) is IJepaConfig
+    state = _encoder(config, encoder, grid)
+    if predictor is None:
+        cls = IJepaModel if image else VJEPAModel
+    else:
+        cls = IJepaForPreTraining if image else VJEPAForPreTraining
+        teacher = _encoder(config, target_encoder, grid)
+        state = {"online." + name: value for name, value in state.items()}
+        state.update({"teacher." + name: value for name, value in teacher.items()})
+        state.update(_predictor(config, predictor, grid))
+    with torch.device("meta"):
+        model = cls(config)
+    expected = model.state_dict()
+    if set(expected) != set(state):
+        missing = sorted(expected.keys() - state.keys())
+        extra = sorted(state.keys() - expected.keys())
+        raise ValueError(f"JEPA checkpoint mismatch, missing {missing[:3]}, unexpected {extra[:3]}")
+    for name, tensor in state.items():
+        if tensor.shape != expected[name].shape:
+            raise ValueError(f"Shape mismatch for {name}")
+    model.to_empty(device=device)
+    model.load_state_dict(state, strict=True)
+    return model.eval()

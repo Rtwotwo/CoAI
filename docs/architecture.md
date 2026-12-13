@@ -41,7 +41,7 @@ src/coai/
     jit/                          Pixel denoising and interval velocity
     llada/                        Masked token diffusion
     dit/                          Conditional denoising and flow training
-    ijepa/                        Image embedding prediction with disjoint target blocks
+    ijepa/                        Image prediction with independent target rectangles
     vjepa/                        Masked latent video prediction
     vjepa21/                      Dense prediction and multi-depth targets
     lejepa/                       Multi-view learning and SIGReg
@@ -49,9 +49,9 @@ src/coai/
     hjepa/                        Multilevel prediction, episode data and planning
     dreamer/                      Latent dynamics and imagined behavior
     gpt2/                         Conv1D, self/cross-attention, caches and supervised heads
-    gpt1/                         Post-normalized learned-position decoder
+    gpt1/                         Post-normalized decoder, joint classifier and NumPy import
     gpt3/                         Configurable global and banded attention
-    gpt_oss/                      Sparse experts, attention sinks, YaRN and unpacking
+    gpt_oss/                      GQA, sparse experts and dual-layout SafeTensors import
     bert/                         Bidirectional text encoder, joint pretraining and task heads
     t5/                           Shared embeddings, relative attention and cross-attention
     moonvit/                      Spatial encoder, frame aggregation and patch merger
@@ -68,6 +68,8 @@ src/coai/
     diffusion/                    Conditional diffusion transformer
     sequence/                     Gated recurrent baselines
     cpc.py                        Contrastive prediction across horizons
+    jepa.py                       Learned attention pooling and frozen probes
+    jepa_checkpoint.py            Image and video ViT tensor conversion
     llm_jepa.py                   Paired text views and shared predictor tokens
   nn/                             Stateless layers and explicit request-local caches
     rotary_decoder.py             Source for specialized rotary model implementations
@@ -93,7 +95,7 @@ src/coai/
     off_policy/                   V-trace targets and critic regression
   harness/                        Evaluation backends, reports and controlled tool loops
     benchmark/                    Kernel latency distributions and cache checks
-    jepa.py                       Teacher updates and checkpointed mask sampling
+    jepa.py                       Eight JEPA training paths and checkpointed sampling
     agent/                        Permissions, tool dispatch, plugins and replay
     backends/                     Cached, full recomputation and SGLang scoring
     tasks/                        Likelihood, choice, rolling and greedy generation
@@ -114,6 +116,8 @@ types work with `AutoModel`. A task factory narrows the valid inputs.
 | Type | Input | Additional factory suffix after AutoModelFor |
 | --- | --- | --- |
 | `coai` | Unpadded token prompts for generation | CausalLM |
+| `coai_gpt1` | Token IDs or multiple-choice sequences | CausalLM, MultipleChoice |
+| `coai_gpt_oss` | Token IDs | CausalLM |
 | `coai_gpt2` | IDs or embeddings, optional encoder memory | CausalLM, SequenceClassification, TokenClassification, QuestionAnswering, MultipleChoice |
 | `deepseek_v3`, `gemma`, `gemma2`, `llama`, `mistral`, `mixtral`, `qwen2`, `qwen3` | Token IDs or input embeddings | CausalLM, SequenceClassification, TokenClassification |
 | `coai_mamba2`, `coai_jamba` | Token IDs and optional prefix state | CausalLM |

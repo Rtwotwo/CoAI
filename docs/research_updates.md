@@ -65,8 +65,8 @@ Public checkpoints and benchmark scores have not been validated for these famili
 For JEPA training, call `update_teacher()` after a successful optimizer step.
 Pass explicit masks for structured MJEPA targets. Inputs must be synchronized
 before patching. P-JEPA accepts precomputed features and requires known clip
-boundaries. Its spatial mean is parameter-free. Training a supervised action
-pooler and extracting video features are separate preprocessing tasks.
+boundaries. Its spatial mean is parameter-free. An optional supervised
+[ActionPooler](gpt_jepa.md) learns the frame features from patch windows.
 
 ## Diffusion conventions
 

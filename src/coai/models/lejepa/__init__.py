@@ -6,6 +6,7 @@ from .modeling_lejepa import (
     LeJEPAForPreTraining,
     ViewPrediction,
     sigreg,
+    sigreg_batches,
 )
 
 __all__ = [
@@ -14,4 +15,5 @@ __all__ = [
     "LeJEPAForPreTraining",
     "ViewPrediction",
     "sigreg",
+    "sigreg_batches",
 ]

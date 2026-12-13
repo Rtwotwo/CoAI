@@ -47,7 +47,12 @@ does not imply compatibility with a vendor's weights, data or training recipe.
 | [VL-JEPA](https://arxiv.org/abs/2512.10942) | [Vision-language prediction](../src/coai/models/vljepa) | Contrastive answer embeddings, retrieval and change detection. No free-form text decoder |
 | [LeWorldModel](https://arxiv.org/abs/2603.19312) | [Single-level configuration](../src/coai/models/hjepa/configuration_hjepa.py) | Set `strides=(), windows=()` to disable the macro hierarchy |
 | [V-JEPA 2.1](https://arxiv.org/abs/2603.14482) | [Dense prediction](../src/coai/models/vjepa21) | Image and video stems, depth supervision and distance-weighted context prediction |
+| [MJEPA](https://arxiv.org/abs/2606.25225) | [Audio and video](../src/coai/models/mjepa) | Structured spectrogram and video masking, nine prediction tasks |
+| [P-JEPA](https://arxiv.org/abs/2606.23256) | [Procedural learning](../src/coai/models/pjepa) | Action pooling and clip-causal representations |
 | [H-JEPA](https://arxiv.org/abs/2610.06805) | [Hierarchical dynamics](../src/coai/models/hjepa) | Trainable state and action abstractions, finite-history prediction and top-down planning |
+
+See the [GPT and JEPA guide](gpt_jepa.md) for the eight-family harness,
+Meta ViT mappings, attention probes and synthetic checkpoint tests.
 
 ### Train and evaluate H-JEPA
 
@@ -97,7 +102,7 @@ print(plan.actions.shape)
 
 | Source | Entry point | Scope |
 | --- | --- | --- |
-| [Original GPT](https://github.com/openai/finetune-transformer-lm) | [GPT1ForCausalLM](../src/coai/models/gpt1) | Post-normalized blocks, tied embeddings and learned positions |
+| [Original GPT](https://github.com/openai/finetune-transformer-lm) | [GPT1ForCausalLM](../src/coai/models/gpt1) | Learned positions, tied embeddings, original NumPy imports and story classification |
 | [GPT-2](https://github.com/openai/gpt-2) | [GPT2ForCausalLM](../src/coai/models/gpt2) | Pre-normalization, task heads and checkpoint interchange |
 | [GPT-3, section 2.1](https://arxiv.org/abs/2005.14165) | [GPT3ForCausalLM](../src/coai/models/gpt3) | Alternating dense and local layers. Width, tiling and starting layer are configurable research choices |
 | [InstructGPT](https://arxiv.org/abs/2203.02155) | [PPOTrainer](../src/coai/rl/trainers.py) | Policy optimization stage only |

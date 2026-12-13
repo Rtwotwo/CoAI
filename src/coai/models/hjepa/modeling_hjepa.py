@@ -266,3 +266,23 @@ class HJEPAModel(PreTrainedModel):
         from .planning import hierarchical_plan
 
         return hierarchical_plan(self, initial, goal, **kwargs)
+
+    def rollout_errors(self, observations: Tensor, actions: Tensor, *, horizon: int, detach_targets=True):
+        """Report free-running prediction error at each depth and local horizon.
+
+        This CoAI diagnostic applies the learned H-JEPA predictors to their
+        corresponding macro actions. Each level starts from its own observed
+        first latent and then conditions exclusively on predicted states.
+        One macro step can cover several primitive transitions.
+        """
+        if type(horizon) is not int or horizon <= 0:
+            raise ValueError("Expected a positive prediction horizon")
+        traces = []
+        for predictor, stream in zip(self.predictors, self.encode(observations, actions), strict=True):
+            count = min(horizon, stream.actions.size(1))
+            predictions = predictor.rollout(stream.states[:, 0], stream.actions[:, :count])
+            target = stream.states[:, 1:count + 1]
+            if detach_targets:
+                target = target.detach()
+            traces.append((predictions.float() - target.float()).square().mean(-1))
+        return tuple(traces)

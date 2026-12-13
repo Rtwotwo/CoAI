@@ -358,6 +358,76 @@ class VideoPrediction(NamedTuple):
     mask: VideoMask
 
 
+def sample_multiblock_video_mask(
+    batch, grid, *, blocks=2, spatial_scale=(.15, .2), temporal_scale=(1., 1.),
+    aspect_ratio=(.75, 1.5), max_context_fraction=1., max_keep=None,
+    dense=False, attempts=64, device="cpu", generator=None,
+):
+    """Union random spacetime cuboids with an optional temporal context cutoff.
+
+    Reference: https://github.com/facebookresearch/jepa/blob/main/src/masks/multiblock3d.py
+    Spatial and temporal dimensions are sampled once per batch. Context
+    and target lengths are clipped independently for the sparse objective.
+    Dense V-JEPA 2.1 requires a partition. In dense mode the smallest common
+    target budget is retained and unused positions return to the context.
+    """
+    if len(grid) != 3 or any(type(i) is not int or i < 1 for i in (*grid, batch, blocks, attempts)):
+        raise ValueError("Expected positive spacetime dimensions")
+    for bounds in (spatial_scale, temporal_scale, aspect_ratio):
+        if len(bounds) != 2 or not 0 < bounds[0] <= bounds[1] < float("inf"):
+            raise ValueError("Invalid block geometry range")
+    if max(spatial_scale[1], temporal_scale[1]) > 1 or not 0 < max_context_fraction <= 1:
+        raise ValueError("Sampling fractions must lie in (0, 1]")
+    if max_keep is not None and (type(max_keep) is not int or max_keep < 1):
+        raise ValueError("Expected a positive context limit")
+    if dense and (max_keep is not None or max_context_fraction != 1):
+        raise ValueError("A dense partition cannot discard visible tokens")
+    t, h, w = grid
+
+    def draw(bounds):
+        u = torch.rand((), device=device, generator=generator).item()
+        return bounds[0] + u * (bounds[1] - bounds[0])
+
+    dt = max(1, int(t * draw(temporal_scale)))
+    spatial = max(1, int(h * w * draw(spatial_scale)))
+    ratio = draw(aspect_ratio)
+    dh = min(h, max(1, round(sqrt(spatial * ratio))))
+    dw = min(w, max(1, round(sqrt(spatial / ratio))))
+    if (dt, dh, dw) == tuple(grid):
+        raise ValueError("A full-volume block leaves no visible tokens")
+    offsets = (torch.arange(dt, device=device)[:, None, None] * h * w
+               + torch.arange(dh, device=device)[:, None] * w + torch.arange(dw, device=device)).flatten()
+    keep_frames = max(1, int(max_context_fraction * t))
+    ids = torch.arange(t * h * w, device=device)
+    contexts, targets = [], []
+    for _ in range(batch):
+        for _ in range(attempts):
+            start = torch.randint(t - dt + 1, (blocks,), generator=generator, device=device)
+            row = torch.randint(h - dh + 1, (blocks,), generator=generator, device=device)
+            column = torch.randint(w - dw + 1, (blocks,), generator=generator, device=device)
+            origin = (start * h + row) * w + column
+            covered = ids >= keep_frames * h * w
+            covered[(origin[:, None] + offsets).flatten()] = True
+            if not covered.all():
+                contexts.append(ids[~covered])
+                targets.append(ids[covered])
+                break
+        else:
+            raise ValueError("Unable to retain a visible tubelet under the requested masks")
+    count = min(map(len, targets))
+    target = torch.stack([tube[:count] for tube in targets])
+    if dense:
+        visible = torch.ones(batch, ids.numel(), device=device, dtype=torch.bool)
+        visible.scatter_(1, target, False)
+        context = ids.expand(batch, -1)[visible].view(batch, -1)
+    else:
+        length = min(map(len, contexts))
+        if max_keep is not None:
+            length = min(length, max_keep)
+        context = torch.stack([tube[:length] for tube in contexts])
+    return VideoMask(context, target)
+
+
 def sample_tube_mask(
     batch: int,
     grid: tuple[int, int, int],
@@ -405,6 +475,115 @@ def _gather(sequence: Tensor, ids: Tensor) -> Tensor:
     return sequence.gather(1, ids[..., None].expand(-1, -1, sequence.size(-1)))
 
 
+def video_fourier_positions(grid, dim, reference, *, uniform_power=False):
+    """Build time-major 3D sinusoidal positions for the Meta video ViT.
+
+    https://github.com/facebookresearch/jepa/blob/main/src/models/utils/pos_embs.py
+    Half the channels encode time in the default scheme. Uniform power
+    rounds each axis width to an even number before clipping the result.
+    """
+    if dim % 8 and not uniform_power:
+        raise ValueError("Half/quarter/quarter frequency pairs require a multiple of eight")
+    widths = (2 * ((dim + 5) // 6),) * 3 if uniform_power else (dim // 2, dim // 4, dim // 4)
+    axes = [torch.arange(n, device=reference.device) for n in grid]
+    parts = []
+    for coordinate, width in zip(torch.meshgrid(*axes, indexing="ij"), widths, strict=True):
+        k = torch.arange(width // 2, device=reference.device, dtype=torch.float32)
+        phase = coordinate.reshape(-1, 1) * (10000. ** (-2 * k / width))
+        parts.extend((phase.sin(), phase.cos()))
+    return torch.cat(parts, 1)[:, :dim].to(reference.dtype)
+
+
+class VideoViTAttention(nn.Module):
+    """Biased fused QKV attention on visible patch tokens."""
+
+    def __init__(self, width, heads):
+        super().__init__()
+        self.heads = heads
+        self.qkv = nn.Linear(width, 3 * width)
+        self.proj = nn.Linear(width, width)
+
+    def forward(self, tokens):
+        packed = self.qkv(tokens).unflatten(-1, (3, self.heads, -1))
+        q, k, v = packed.permute(2, 0, 3, 1, 4)
+        read = F.scaled_dot_product_attention(q, k, v)
+        return self.proj(read.transpose(1, 2).flatten(2))
+
+
+class VideoViTMLP(nn.Module):
+    """Full GELU applied between the two dense projections."""
+
+    def __init__(self, width, hidden):
+        super().__init__()
+        self.fc1 = nn.Linear(width, hidden)
+        self.fc2 = nn.Linear(hidden, width)
+
+    def forward(self, x):
+        return self.fc2(F.gelu(self.fc1(x)))
+
+
+class VideoViTBlock(nn.Module):
+    """Layer-normalized residual branches used in both JEPA transformer stacks."""
+
+    def __init__(self, width, heads, hidden):
+        super().__init__()
+        self.norm1 = nn.LayerNorm(width, eps=1e-6)
+        self.attn = VideoViTAttention(width, heads)
+        self.norm2 = nn.LayerNorm(width, eps=1e-6)
+        self.mlp = VideoViTMLP(width, hidden)
+
+    def forward(self, x):
+        x = x + self.attn(self.norm1(x))
+        return x + self.mlp(self.norm2(x))
+
+
+class VideoViTStack(nn.Module):
+    """Reference ViT layout from https://github.com/facebookresearch/jepa/blob/main/src/models/vision_transformer.py."""
+
+    def __init__(self, width, heads, hidden, layers):
+        super().__init__()
+        self.blocks = nn.ModuleList(VideoViTBlock(width, heads, hidden) for _ in range(layers))
+        self.norm = nn.LayerNorm(width, eps=1e-6)
+        for module in self.modules():
+            if isinstance(module, nn.Linear):
+                nn.init.trunc_normal_(module.weight, std=.02)
+                nn.init.zeros_(module.bias)
+        with torch.no_grad():
+            for index, block in enumerate(self.blocks, 1):
+                block.attn.proj.weight.div_(sqrt(2 * index))
+                block.mlp.fc2.weight.div_(sqrt(2 * index))
+
+    def forward(self, x):
+        for block in self.blocks:
+            x = block(x)
+        return self.norm(x)
+
+
+def diffuse_target_tokens(projected, *, generator=None, steps=1000, time=None, noise=None):
+    """Apply target corruption for the V-JEPA predictor without mask tokens.
+
+    Reference: https://github.com/facebookresearch/jepa/blob/main/src/models/predictor.py
+    The beta ramp starts at one half and excludes its right endpoint.
+    Each item draws a single noise level shared across its target patches.
+    """
+    if projected.ndim != 3 or not projected.numel() or type(steps) is not int or steps < 1:
+        raise ValueError("Invalid predictor target geometry or diffusion length")
+    device = projected.device
+    if time is None:
+        time = torch.randint(steps, (len(projected),), generator=generator, device=device)
+    if (time.shape != projected.shape[:1] or time.dtype != torch.long or time.device != device
+            or ((time < 0) | (time >= steps)).any()):
+        raise ValueError("Expected one in-range diffusion step per clip")
+    if noise is None:
+        noise = torch.randn(projected.shape, device=device, generator=generator, dtype=torch.float32)
+    if noise.shape != projected.shape or noise.device != device:
+        raise ValueError("Noise must align with the predictor targets")
+    beta = .5 + .5 * torch.arange(steps, dtype=torch.float32, device=device) / steps
+    alpha = (1 - beta).cumprod(0)[time, None, None]
+    normalized = F.layer_norm(projected.float(), (projected.size(-1),))
+    return (normalized * alpha.sqrt() + noise.float() * (1 - alpha).sqrt()).to(projected.dtype)
+
+
 class VJEPAModel(PreTrainedModel):
     """Video backbone. A single image is supported when tubelet_size is one."""
 
@@ -414,9 +593,17 @@ class VJEPAModel(PreTrainedModel):
         super().__init__(config)
         shape = (config.tubelet_size, config.patch_size, config.patch_size)
         self.patch = nn.Conv3d(config.channels, config.dim, kernel_size=shape, stride=shape)
-        self.encoder = Encoder(EncoderConfig(
-            dim=config.dim, heads=config.heads, layers=config.layers, hidden_dim=config.hidden_dim,
-        ))
+        if config.reference_vit:
+            self.encoder = VideoViTStack(config.dim, config.heads, config.hidden_dim, config.layers)
+        else:
+            self.encoder = Encoder(EncoderConfig(
+                dim=config.dim, heads=config.heads, layers=config.layers, hidden_dim=config.hidden_dim,
+            ))
+
+    def positions(self, grid, width, features):
+        if self.config.reference_vit:
+            return video_fourier_positions(grid, width, features, uniform_power=self.config.uniform_power)
+        return _positions(grid, width, features)
 
     def grid(self, clip: Tensor) -> tuple[int, int, int]:
         if clip.ndim == 4:
@@ -435,7 +622,7 @@ class VJEPAModel(PreTrainedModel):
         if clip.ndim == 4:
             clip = clip.unsqueeze(1)
         features = self.patch(clip.transpose(1, 2)).flatten(2).transpose(1, 2)
-        tokens = features + _positions(grid, self.config.dim, features)
+        tokens = features + self.positions(grid, self.config.dim, features)
         if context is not None:
             if (context.ndim != 2 or context.size(0) != clip.size(0) or context.dtype != torch.long
                     or not context.numel() or context.device != clip.device
@@ -455,13 +642,20 @@ class VJEPAForPreTraining(PreTrainedModel):
         super().__init__(config)
         self.online = VJEPAModel(config)
         self.teacher = deepcopy(self.online).requires_grad_(False).eval()
-        self.mask_token = nn.Parameter(torch.empty(1, 1, config.predictor_dim))
-        nn.init.normal_(self.mask_token, std=0.02)
+        if config.mask_tokens:
+            self.mask_token = nn.Parameter(torch.empty(config.mask_tokens, 1, config.predictor_dim))
+            nn.init.normal_(self.mask_token, std=0.02)
+        else:
+            self.register_parameter("mask_token", None)
         self.project = nn.Linear(config.dim, config.predictor_dim)
-        self.predictor = Encoder(EncoderConfig(
-            dim=config.predictor_dim, heads=config.predictor_heads,
-            layers=config.predictor_layers, hidden_dim=4 * config.predictor_dim,
-        ))
+        if config.reference_vit:
+            self.predictor = VideoViTStack(config.predictor_dim, config.predictor_heads,
+                                           4 * config.predictor_dim, config.predictor_layers)
+        else:
+            self.predictor = Encoder(EncoderConfig(
+                dim=config.predictor_dim, heads=config.predictor_heads,
+                layers=config.predictor_layers, hidden_dim=4 * config.predictor_dim,
+            ))
         self.output = nn.Linear(config.predictor_dim, config.dim)
 
     def train(self, mode: bool = True):
@@ -478,15 +672,25 @@ class VJEPAForPreTraining(PreTrainedModel):
         for teacher, online in zip(self.teacher.parameters(), self.online.parameters(), strict=True):
             teacher.lerp_(online, 1 - rate)
 
-    def predict(self, clip: Tensor, mask: VideoMask) -> Tensor:
-        """Predict masked feature vectors without consulting the full-view teacher."""
+    def predict(self, clip: Tensor, mask: VideoMask, *, mask_index=0, generator=None, teacher_features=None) -> Tensor:
+        """Use a learned mask token or explicitly diffused, detached target features."""
         grid = self.online.grid(clip)
         size = grid[0] * grid[1] * grid[2]
         mask.validate(clip.size(0), size, clip.device)
         context = self.project(self.online(clip, mask.context))
-        position = _positions(grid, self.config.predictor_dim, context)
+        position = self.online.positions(grid, self.config.predictor_dim, context)
         visible = context + position[mask.context]
-        queries = self.mask_token.to(context.dtype) + position[mask.target]
+        if self.mask_token is None:
+            with torch.no_grad():
+                if teacher_features is None:
+                    teacher_features = self.teacher(clip)
+                targets = _gather(teacher_features, mask.target)
+            queries = diffuse_target_tokens(self.project(targets.detach()), generator=generator)
+        else:
+            if type(mask_index) is not int or mask_index < 0:
+                raise ValueError("Expected a nonnegative strategy index")
+            queries = self.mask_token[mask_index % self.config.mask_tokens].to(context.dtype)
+        queries = queries + position[mask.target]
         tokens = self.predictor(torch.cat((visible, queries), dim=1))
         return self.output(tokens[:, mask.context.size(1):])
 
@@ -506,12 +710,40 @@ class VJEPAForPreTraining(PreTrainedModel):
             if block is None:
                 block = tuple(max(1, n // 2) for n in grid)
             mask = sample_tube_mask(clip.size(0), grid, block, device=clip.device, generator=generator)
-        predicted = self.predict(clip, mask)
         with torch.no_grad():
-            targets = _gather(self.teacher(clip), mask.target)
+            full = self.teacher(clip)
+        predicted = self.predict(clip, mask, generator=generator, teacher_features=full)
+        with torch.no_grad():
+            targets = _gather(full, mask.target)
             targets = F.layer_norm(targets.float(), (self.config.dim,))
         error = F.l1_loss(predicted.float(), targets)
         return VideoPrediction(error, predicted, targets, mask)
+
+    def multiblock(self, clip, *, generator=None, **options):
+        """Sample the union of independently placed cuboids."""
+        mask = sample_multiblock_video_mask(len(clip), self.online.grid(clip), device=clip.device,
+                                            generator=generator, **options)
+        return self(clip, mask, generator=generator)
+
+    def multiscale_loss(self, clip, strategies, *, generator=None):
+        """Compute equally weighted losses for several masking scales.
+
+        The teacher sees the full clip just once. Each prediction gets its
+        own context, with no keys shared between strategies.
+        """
+        if not strategies:
+            raise ValueError("Supply at least one masking strategy")
+        grid = self.online.grid(clip)
+        with torch.no_grad():
+            full = self.teacher(clip)
+            target = F.layer_norm(full.float(), (self.config.dim,))
+        losses = []
+        for i, options in enumerate(strategies):
+            mask = sample_multiblock_video_mask(len(clip), grid, generator=generator,
+                                                device=clip.device, **options)
+            prediction = self.predict(clip, mask, mask_index=i, generator=generator, teacher_features=full)
+            losses.append(F.l1_loss(prediction.float(), _gather(target, mask.target)))
+        return torch.stack(losses).mean()
 
     def loss(self, clip: Tensor, mask: VideoMask | None = None, **kwargs) -> Tensor:
         return self(clip, mask, **kwargs).loss

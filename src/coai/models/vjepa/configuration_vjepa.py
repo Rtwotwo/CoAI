@@ -28,8 +28,22 @@ class VJEPAConfig(PretrainedConfig):
     predictor_layers: int = 2
     predictor_heads: int = 3
     momentum: float = 0.996
+    # Keep the earlier parameter layout available for existing checkpoints.
+    reference_vit: bool = False
+    uniform_power: bool = False
+    mask_tokens: int = 1
 
     def __post_init__(self):
+        if type(self.mask_tokens) is not int or self.mask_tokens < 0:
+            raise ValueError("Specify zero for diffused targets or a positive mask token count")
+        if type(self.reference_vit) is not bool or type(self.uniform_power) is not bool:
+            raise ValueError("Expected boolean layout and frequency flags")
+        if self.model_type != "coai_vjepa" and (self.reference_vit or self.uniform_power or self.mask_tokens != 1):
+            raise ValueError("Video ViT reference options apply only to the original V-JEPA family")
+        if self.uniform_power and not self.reference_vit:
+            raise ValueError("Uniform frequency allocation requires the reference ViT")
+        if self.reference_vit and not self.uniform_power and (self.dim % 8 or self.predictor_dim % 8):
+            raise ValueError("Default 3D position allocation needs widths divisible by eight")
         sizes = (
             self.channels, self.patch_size, self.tubelet_size, self.dim, self.layers,
             self.heads, self.hidden_dim, self.predictor_dim, self.predictor_layers, self.predictor_heads,

@@ -47,7 +47,7 @@ from ..jamba import JambaConfig, JambaForCausalLM, JambaModel
 from ..llada import LLaDAConfig, LLaDAForMaskedLM, LLaDAModel
 from ..mamba2 import Mamba2Config, Mamba2ForCausalLM, Mamba2Model
 from ..vjepa import VJEPAConfig, VJEPAForPreTraining, VJEPAModel
-from ..gpt1 import GPT1Config, GPT1Model, GPT1ForCausalLM
+from ..gpt1 import GPT1Config, GPT1Model, GPT1ForCausalLM, GPT1DoubleHeadsModel
 from ..gpt3 import GPT3Config, GPT3Model, GPT3ForCausalLM
 from ..gpt_oss import GptOssConfig, GptOssModel, GptOssForCausalLM
 from ..hjepa import HJEPAConfig, HJEPAModel
@@ -220,7 +220,11 @@ class AutoModelForQuestionAnswering(_AutoFactory):
 class AutoModelForMultipleChoice(_AutoFactory):
     """Select a model ranking independently encoded alternatives."""
 
-    _registry = {GPT2Config: GPT2DoubleHeadsModel, BertConfig: BertForMultipleChoice}
+    _registry = {
+        GPT1Config: GPT1DoubleHeadsModel,
+        GPT2Config: GPT2DoubleHeadsModel,
+        BertConfig: BertForMultipleChoice,
+    }
 
 
 class AutoModelForSeq2SeqLM(_AutoFactory):

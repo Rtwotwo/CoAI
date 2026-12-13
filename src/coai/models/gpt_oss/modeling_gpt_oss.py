@@ -233,6 +233,13 @@ class GptOssForCausalLM(CausalLanguageModel):
     def backbone(self):
         return self.model
 
+    @classmethod
+    def from_checkpoint(cls, directory, **options):
+        """Load OpenAI or Transformers local SafeTensors shards, including MXFP4."""
+        from .checkpoint import load_checkpoint
+
+        return load_checkpoint(cls, directory, **options)
+
     def forward(self, tokens, *, routes=None):
         """Pass an empty list to receive per-layer routing tensors for auxiliary losses."""
         return self.lm_head(self.model.run(tokens, 0, None, routes))

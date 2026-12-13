@@ -1,5 +1,7 @@
 """Unpack GPT-OSS MXFP4 expert projections for floating-point reference runs."""
 
+# Reference: https://github.com/openai/gpt-oss/blob/main/gpt_oss/torch/weights.py
+
 import torch
 from torch import Tensor
 

@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="CoAI Core 0.12.0" src="https://img.shields.io/badge/CoAI_Core-0.12.0-244C66?style=flat-square">
+  <img alt="CoAI Core 0.13.0" src="https://img.shields.io/badge/CoAI_Core-0.13.0-244C66?style=flat-square">
   <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white">
   <img alt="PyTorch 2.2 or newer" src="https://img.shields.io/badge/PyTorch-2.2%2B-EE4C2C?style=flat-square&amp;logo=pytorch&amp;logoColor=white">
   <img alt="MIT license" src="https://img.shields.io/badge/License-MIT-23856D?style=flat-square">
@@ -124,7 +124,8 @@ coai-models --series attention --json
 ```
 
 See [🧭 visibility rules, JEPA, diffusion and policy updates](docs/research_updates.md)
-for the five new families, their input formats and their training boundaries.
+for the input formats and training boundaries. The [🔎 GPT and JEPA guide](docs/gpt_jepa.md)
+covers joint GPT fine-tuning, original checkpoint layouts and eight JEPA training paths.
 
 ## Model families
 
@@ -180,7 +181,7 @@ checkpoints, quantized variants and tokenizers are outside that test scope.
 | Predict masked video tubelets | `VJEPAConfig`, `AutoModelForPreTraining` | [📹 V-JEPA](src/coai/models/vjepa) |
 | Learn and imagine categorical world states | `DreamerConfig`, `AutoModelForWorldModeling` | [🌙 Dreamer](src/coai/models/dreamer) |
 | Hidden states or causal token logits | `CoAIModel`, `CoAIForCausalLM` | [🧠 CoAI decoder](src/coai/models/coai) |
-| Span extraction and multiple-choice scoring | `AutoModelForQuestionAnswering`, `AutoModelForMultipleChoice` | [✍️ GPT-2](src/coai/models/gpt2) · [📖 BERT](src/coai/models/bert) |
+| Span extraction and multiple-choice scoring | `AutoModelForQuestionAnswering`, `AutoModelForMultipleChoice` | [📜 GPT choices](src/coai/models/gpt1) · [✍️ GPT-2](src/coai/models/gpt2) · [📖 BERT](src/coai/models/bert) |
 | Joint masked-token and sentence pretraining, sequence and token labels | `BertConfig`, `AutoModelForPreTraining`, `AutoModelForMaskedLM`, `AutoModelForSequenceClassification`, `AutoModelForTokenClassification` | [📖 BERT](src/coai/models/bert) |
 | Cached encoder-decoder generation and beam search | `T5Config`, `AutoModelForSeq2SeqLM` | [🔁 T5](src/coai/models/t5) |
 | Encode images or masked video frames into a visual prefix | `MoonViTConfig`, `AutoModel` | [🎞️ MoonViT](src/coai/models/moonvit) |
@@ -234,6 +235,7 @@ local model and prints the quantities it measures.
 | How do I train video and latent dynamics models? | [📹 vjepa.py](examples/vjepa.py) · [🌙 dreamer.py](examples/dreamer.py) |
 | How do I inspect attention and reuse a prefix across two requests? | [🔍 gpt2_family.py](examples/gpt2_family.py) |
 | How do I train GPT-2, BERT and T5 on token IDs? | [📚 text_families.py](examples/text_families.py) |
+| How do I train a GPT story classifier and probe a JEPA teacher? | [🎥 gpt_jepa.py](examples/gpt_jepa.py) |
 | How do I train LLM-JEPA and evaluate a hierarchical world model? | [🧬 model_lineages.py](examples/model_lineages.py) |
 | How do I train a sparse stack and attach video features? | [🎞️ frontier_models.py](examples/frontier_models.py) |
 | How do masks, incremental decoding and depth loops differ? | [🔭 attention_paths.py](examples/attention_paths.py) |

@@ -4,7 +4,7 @@ P-JEPA, https://arxiv.org/abs/2606.23256, section 3.2, equations 2-3.
 Rotary position encoding, https://arxiv.org/abs/2104.09864.
 
 Use pre-extracted frame features or the spatial mean of frozen patch
-features. The optional supervised action pooler is outside this module.
+features. Use ActionPooler to train the optional supervised patch reader.
 Segment boundaries must be given at inference, just as in training.
 """
 
@@ -187,3 +187,42 @@ class PJEPAForPreTraining(PreTrainedModel):
 
     def loss(self, features, segments, **options):
         return self(features, segments, **options).loss
+
+
+class ActionPooler(nn.Module):
+    """Learn one feature per frame from frozen window-level patch descriptors.
+
+    P-JEPA section 3.1: https://arxiv.org/abs/2606.23256
+    Train the pooling queries with segment labels, then discard the linear
+    classifier and extract a feature stream for the procedural encoder.
+    Process each window independently to avoid crossing clip boundaries.
+    """
+
+    def __init__(self, dim: int, heads: int, frames: int, classes: int, *, depth: int = 2):
+        super().__init__()
+        from ...components.jepa import AttentiveClassifier, AttentivePooler
+
+        self.pooler = AttentivePooler(dim, heads, queries=frames, depth=depth)
+        self.head = AttentiveClassifier(dim, heads, classes)
+
+    def forward(self, patches: Tensor, valid: Tensor | None = None):
+        """Accept one detached [batch, patches, channels] window per label."""
+        return self.pooler(patches.detach(), valid)
+
+    def loss(self, patches, labels, *, valid=None):
+        return self.head.loss(self(patches, valid), labels)
+
+    @torch.no_grad()
+    def extract(self, windows, *, valid=None, chunk_size=16):
+        """Merge [batch, windows, patches, channels] in chronological order."""
+        if windows.ndim != 4 or not windows.numel() or type(chunk_size) is not int or chunk_size <= 0:
+            raise ValueError("Expected complete windows and a positive chunk size")
+        if valid is not None and valid.shape != windows.shape[:-1]:
+            raise ValueError("Mask must align with all input patches")
+        flat = windows.flatten(0, 1)
+        mask = valid.flatten(0, 1) if valid is not None else None
+        outputs = []
+        for start in range(0, len(flat), chunk_size):
+            part = slice(start, start + chunk_size)
+            outputs.append(self(flat[part], None if mask is None else mask[part]))
+        return torch.cat(outputs).reshape(len(windows), -1, windows.size(-1))
