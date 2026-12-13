@@ -1,4 +1,5 @@
 """Differentiable routing logits and deterministic ranking of completed history."""
+# Related block selection in https://arxiv.org/abs/2502.11089
 
 import torch
 from torch import Tensor

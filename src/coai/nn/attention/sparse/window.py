@@ -1,4 +1,5 @@
 """Exact local, prefix and landmark masks with compact KV retention."""
+# Sliding-window attention reference: https://arxiv.org/abs/2310.06825
 
 import torch
 from torch import Tensor, nn

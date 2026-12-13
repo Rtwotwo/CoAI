@@ -3,6 +3,7 @@
 Brown et al. describe alternating attention in section 2.1 of arXiv:2005.14165.
 The exact local bandwidth and checkpoint layout are experimental settings here.
 """
+# GPT-3 reference: https://arxiv.org/abs/2005.14165
 
 import math
 

@@ -1,4 +1,5 @@
 """A configurable reconstruction of the published GPT-3 decoder pattern."""
+# GPT-3 reference: https://arxiv.org/abs/2005.14165
 
 from dataclasses import dataclass
 

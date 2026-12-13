@@ -1,4 +1,5 @@
 """Image joint-embedding predictive architecture configuration."""
+# I-JEPA reference: https://github.com/facebookresearch/ijepa
 
 from dataclasses import dataclass
 

@@ -1,4 +1,10 @@
-"""Continuous-control updates for SAC, IQL, TD3 and TD3 with behavior cloning.
+"""Continuous-control updates for DDPG, SAC, IQL, TD3 and TD3 with behavior cloning.
+
+DDPG: https://arxiv.org/abs/1509.02971
+TD3: https://arxiv.org/abs/1802.09477
+SAC: https://arxiv.org/abs/1801.01290
+IQL: https://arxiv.org/abs/2110.06169
+TD3+BC: https://arxiv.org/abs/2106.06860
 
 The trainer consumes normalized actions in [-1, 1]. It is independent of
 environment APIs. Use pre-reset observations at time limits and an explicit
@@ -37,8 +43,8 @@ class ControlConfig:
     grad_clip: float | None = None
 
     def __post_init__(self):
-        if self.algorithm not in ("sac", "iql", "td3", "td3_bc"):
-            raise ValueError("Choose sac, iql, td3 or td3_bc")
+        if self.algorithm not in ("ddpg", "sac", "iql", "td3", "td3_bc"):
+            raise ValueError("Choose ddpg, sac, iql, td3 or td3_bc")
         if any(type(n) is not int or n < 1 for n in (
             self.observation_dim, self.action_dim, self.hidden_dim, self.policy_delay,
         )):
@@ -110,6 +116,17 @@ class SquashedPolicy(nn.Module):
         return self.distribution(state)[0].tanh()
 
 
+class DeterministicCritic(nn.Module):
+    """Single DDPG Q function with no clipped-double target."""
+
+    def __init__(self, config):
+        super().__init__()
+        self.network = _network(config.observation_dim + config.action_dim, config.hidden_dim, 1)
+
+    def forward(self, states, actions):
+        return self.network(torch.cat((states, actions), -1)).squeeze(-1)
+
+
 class TwinCritic(nn.Module):
     """Two independent action-value functions. No encoder parameters are shared."""
 
@@ -159,7 +176,7 @@ class ControlTrainer:
         self.steps = 0
         cfg = config
         self.modules = nn.ModuleDict()
-        if cfg.algorithm.startswith("td3"):
+        if cfg.algorithm == "ddpg" or cfg.algorithm.startswith("td3"):
             self.actor = nn.Sequential(
                 _network(cfg.observation_dim, cfg.hidden_dim, cfg.action_dim), nn.Tanh(),
             )
@@ -167,7 +184,7 @@ class ControlTrainer:
             self.modules["target_actor"] = self.target_actor
         else:
             self.actor = SquashedPolicy(cfg)
-        self.critic = TwinCritic(cfg)
+        self.critic = DeterministicCritic(cfg) if cfg.algorithm == "ddpg" else TwinCritic(cfg)
         self.target_critic = deepcopy(self.critic).requires_grad_(False).eval()
         self.modules.update(dict(actor=self.actor, critic=self.critic, target_critic=self.target_critic))
         if cfg.algorithm == "iql":
@@ -226,6 +243,8 @@ class ControlTrainer:
         elif cfg.algorithm == "sac":
             actions, logp = self.actor.sample(state, generator)
             baseline = self.target_critic.minimum(state, actions) - self.temperature * logp
+        elif cfg.algorithm == "ddpg":
+            baseline = self.target_critic(state, self.target_actor(state))
         else:
             actions = self.target_actor(state)
             noise = cfg.target_noise * _normal(actions.shape, actions, generator)
@@ -260,9 +279,13 @@ class ControlTrainer:
             metrics["value_loss"] = self._step("value", average(regression))
 
         target = self.bellman_target(batch, generator=generator)
-        left, right = self.critic(s, a)
-        errors = torch.maximum((left - target).abs(), (right - target).abs()).detach()
-        critic = (left - target).square() + (right - target).square()
+        if cfg.algorithm == "ddpg":
+            error = self.critic(s, a) - target
+            errors, critic = error.detach().abs(), error.square()
+        else:
+            left, right = self.critic(s, a)
+            errors = torch.maximum((left - target).abs(), (right - target).abs()).detach()
+            critic = (left - target).square() + (right - target).square()
         metrics["critic_loss"] = self._step("critic", average(critic))
         self.steps += 1
         metrics["step"] = self.steps
@@ -278,7 +301,9 @@ class ControlTrainer:
                 objective = self.temperature * logp - self.critic.minimum(s, actions)
             else:
                 actions = self.actor(s)
-                estimate = self.critic(s, actions)[0]
+                estimate = self.critic(s, actions)
+                if cfg.algorithm != "ddpg":
+                    estimate = estimate[0]
                 objective = -estimate
                 if cfg.algorithm == "td3_bc":
                     scale = cfg.bc_alpha / estimate.detach().abs().mean().clamp_min(1e-6)
@@ -291,7 +316,7 @@ class ControlTrainer:
             loss = -alpha * (logp.detach() + target_entropy)
             metrics["temperature_loss"] = self._step("temperature", average(loss))
             metrics["temperature"] = self.temperature.item()
-        if cfg.algorithm.startswith("td3"):
+        if cfg.algorithm == "ddpg" or cfg.algorithm.startswith("td3"):
             _polyak(self.target_actor, self.actor, cfg.target_rate)
         _polyak(self.target_critic, self.critic, cfg.target_rate)
         return metrics, errors

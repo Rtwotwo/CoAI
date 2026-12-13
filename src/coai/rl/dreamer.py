@@ -1,4 +1,5 @@
 """Two-optimizer training for Dreamer-style replay segments and imagination."""
+# DreamerV3 reference: https://arxiv.org/abs/2301.04104
 
 from dataclasses import asdict, dataclass
 import math

@@ -62,43 +62,48 @@ Each link opens a family's executable model file. The configuration and
 public exports live alongside it. The [auto registry](../src/coai/models/auto)
 is responsible for dispatch and discovery.
 
-The two counts below are a 0.11.0 snapshot in physical Python lines,
+The two counts below are a 0.12.0 snapshot in physical Python lines,
 including blank lines and comments. Directory totals include configuration,
 exports, generated code and, for twelve families, portable runtime dependencies.
 Directory sizes count shared definitions separately for each family.
 
 | Family | Modeling file | Directory | Where to start |
 | --- | ---: | ---: | --- |
-| [GPT-2](../src/coai/models/gpt2/modeling_gpt2.py) | 1074 | 1282 | Conv1D, learned positions, conditional attention and task heads |
-| [GPT](../src/coai/models/gpt1/modeling_gpt1.py) | 105 | 155 | Post-normalized blocks and tied embeddings |
-| [GPT-3](../src/coai/models/gpt3/modeling_gpt3.py) | 111 | 159 | Full and tiled local attention |
-| [gpt-oss](../src/coai/models/gpt_oss/modeling_gpt_oss.py) | 237 | 377 | GQA, sinks, YaRN and sparse expert dispatch |
-| [Gemma](../src/coai/models/gemma/modeling_gemma.py) | 1024 | 1076 | Scaled embeddings and offset normalization |
-| [Gemma 2](../src/coai/models/gemma2/modeling_gemma2.py) | 1040 | 1114 | Alternating windows and logit soft caps |
-| [Llama](../src/coai/models/llama/modeling_llama.py) | 1024 | 1067 | Grouped queries and rotary frequency scaling |
-| [Mistral](../src/coai/models/mistral/modeling_mistral.py) | 1024 | 1073 | Windowed attention and prefix eviction |
-| [Mixtral](../src/coai/models/mixtral/modeling_mixtral.py) | 1069 | 1124 | Sparse experts, top-k routing and balancing |
-| [Qwen2](../src/coai/models/qwen2/modeling_qwen2.py) | 1024 | 1074 | Biased projections and mixed attention windows |
-| [Qwen3](../src/coai/models/qwen3/modeling_qwen3.py) | 1024 | 1075 | Per-head normalization and independent head width |
-| [DeepSeek-V3](../src/coai/models/deepseek_v3/modeling_deepseek_v3.py) | 1145 | 1268 | Latent projections, shared experts and group routing |
-| [CoAI](../src/coai/models/coai/modeling_coai.py) | 1055 | 1349 | Mixer schedule, repeated depth and expert dispatch |
-| [Jamba](../src/coai/models/jamba/modeling_jamba.py) | 1099 | 1150 | Interleaved SSD, attention and expert schedules |
-| [Mamba-2](../src/coai/models/mamba2/modeling_mamba2.py) | 425 | 1631 | Chunked and recurrent SSD, packed document boundaries |
-| [BERT](../src/coai/models/bert/modeling_bert.py) | 568 | 1376 | Bidirectional attention, joint pretraining, span and choice heads |
-| [T5](../src/coai/models/t5/modeling_t5.py) | 625 | 1436 | Relative bias, cached conditional decoding and beam search |
-| [LLaDA](../src/coai/models/llada/modeling_llada.py) | 342 | 1236 | Masked diffusion, confidence ranking and iterative refinement |
-| [Encoder](../src/coai/models/encoder/modeling_encoder.py) | 350 | 1325 | Continuous token attention and teacher-forced decoding |
-| [ViT](../src/coai/models/vit/modeling_vit.py) | 399 | 1393 | Patches, interpolated spatial embeddings and classification |
-| [MoonViT](../src/coai/models/moonvit/modeling_moonvit.py) | 289 | 1106 | Axial rotation, temporal pooling and variable-grid prompt assembly |
-| [ResNet](../src/coai/models/resnet/modeling_resnet.py) | 338 | 1142 | Residual stages, bottlenecks, feature maps and inference folding |
-| [DiT](../src/coai/models/dit/modeling_dit.py) | 457 | 1243 | Adaptive normalization, classifier-free guidance and reverse sampling |
-| [I-JEPA](../src/coai/models/ijepa/modeling_ijepa.py) | 263 | 1054 | Multi-block image prediction and EMA |
-| [V-JEPA](../src/coai/models/vjepa/modeling_vjepa.py) | 622 | 1635 | Context-only video encoding, prediction and teacher update |
-| [LeJEPA](../src/coai/models/lejepa/modeling_lejepa.py) | 111 | 159 | Sliced Gaussian regularization and multiple views |
-| [VL-JEPA](../src/coai/models/vljepa/modeling_vljepa.py) | 140 | 189 | Paired text targets and selective retrieval |
-| [V-JEPA 2.1](../src/coai/models/vjepa21/modeling_vjepa21.py) | 162 | 214 | Image and video stems and dense multi-layer targets |
-| [H-JEPA](../src/coai/models/hjepa/modeling_hjepa.py) | 266 | 1006 | Temporal hierarchy, planning, training and evaluation |
-| [Dreamer](../src/coai/models/dreamer/modeling_dreamer.py) | 538 | 1357 | Categorical latent dynamics and imagination |
+| [GPT-2](../src/coai/models/gpt2/modeling_gpt2.py) | 1074 | 1283 | Conv1D, learned positions, conditional attention and task heads |
+| [GPT](../src/coai/models/gpt1/modeling_gpt1.py) | 106 | 157 | Post-normalized blocks and tied embeddings |
+| [GPT-3](../src/coai/models/gpt3/modeling_gpt3.py) | 112 | 161 | Full and tiled local attention |
+| [gpt-oss](../src/coai/models/gpt_oss/modeling_gpt_oss.py) | 238 | 379 | GQA, sinks, YaRN and sparse expert dispatch |
+| [Gemma](../src/coai/models/gemma/modeling_gemma.py) | 1025 | 1078 | Scaled embeddings and offset normalization |
+| [Gemma 2](../src/coai/models/gemma2/modeling_gemma2.py) | 1041 | 1116 | Alternating windows and logit soft caps |
+| [Llama](../src/coai/models/llama/modeling_llama.py) | 1025 | 1069 | Grouped queries and rotary frequency scaling |
+| [Mistral](../src/coai/models/mistral/modeling_mistral.py) | 1025 | 1075 | Windowed attention and prefix eviction |
+| [Mixtral](../src/coai/models/mixtral/modeling_mixtral.py) | 1070 | 1126 | Sparse experts, top-k routing and balancing |
+| [Qwen2](../src/coai/models/qwen2/modeling_qwen2.py) | 1025 | 1076 | Biased projections and mixed attention windows |
+| [Qwen3](../src/coai/models/qwen3/modeling_qwen3.py) | 1025 | 1077 | Per-head normalization and independent head width |
+| [DeepSeek-V3](../src/coai/models/deepseek_v3/modeling_deepseek_v3.py) | 1146 | 1270 | Latent projections, shared experts and group routing |
+| [CoAI](../src/coai/models/coai/modeling_coai.py) | 1056 | 1351 | Mixer schedule, repeated depth and expert dispatch |
+| [Jamba](../src/coai/models/jamba/modeling_jamba.py) | 1100 | 1152 | Interleaved SSD, attention and expert schedules |
+| [Mamba-2](../src/coai/models/mamba2/modeling_mamba2.py) | 426 | 1633 | Chunked and recurrent SSD, packed document boundaries |
+| [BERT](../src/coai/models/bert/modeling_bert.py) | 569 | 1378 | Bidirectional attention, joint pretraining, span and choice heads |
+| [T5](../src/coai/models/t5/modeling_t5.py) | 626 | 1438 | Relative bias, cached conditional decoding and beam search |
+| [LLaDA](../src/coai/models/llada/modeling_llada.py) | 342 | 1237 | Masked diffusion, confidence ranking and iterative refinement |
+| [Encoder](../src/coai/models/encoder/modeling_encoder.py) | 351 | 1327 | Continuous token attention and teacher-forced decoding |
+| [ViT](../src/coai/models/vit/modeling_vit.py) | 400 | 1400 | Patches, interpolated spatial embeddings and classification |
+| [MoonViT](../src/coai/models/moonvit/modeling_moonvit.py) | 290 | 1108 | Axial rotation, temporal pooling and variable-grid prompt assembly |
+| [ResNet](../src/coai/models/resnet/modeling_resnet.py) | 339 | 1144 | Residual stages, bottlenecks, feature maps and inference folding |
+| [DiT](../src/coai/models/dit/modeling_dit.py) | 458 | 1245 | Adaptive normalization, classifier-free guidance and reverse sampling |
+| [I-JEPA](../src/coai/models/ijepa/modeling_ijepa.py) | 264 | 1056 | Multi-block image prediction and EMA |
+| [V-JEPA](../src/coai/models/vjepa/modeling_vjepa.py) | 624 | 1643 | Context-only video encoding, prediction and teacher update |
+| [LeJEPA](../src/coai/models/lejepa/modeling_lejepa.py) | 112 | 161 | Sliced Gaussian regularization and multiple views |
+| [VL-JEPA](../src/coai/models/vljepa/modeling_vljepa.py) | 141 | 191 | Paired text targets and selective retrieval |
+| [V-JEPA 2.1](../src/coai/models/vjepa21/modeling_vjepa21.py) | 163 | 216 | Image and video stems and dense multi-layer targets |
+| [ModernBERT](../src/coai/models/modernbert/modeling_modernbert.py) | 115 | 152 | Alternating global and local rotary encoder |
+| [BD3-LM](../src/coai/models/bd3lm/modeling_bd3lm.py) | 193 | 227 | Paired clean and noisy blocks with prefix reuse |
+| [MJEPA](../src/coai/models/mjepa/modeling_mjepa.py) | 211 | 259 | Shared audio and video representations with nine objectives |
+| [P-JEPA](../src/coai/models/pjepa/modeling_pjepa.py) | 189 | 234 | Segmented streams, clip-causal prediction and EMA teacher |
+| [JiT](../src/coai/models/jit/modeling_jit.py) | 194 | 237 | Pixel prediction, velocity training and interval-conditioned MeanFlow |
+| [H-JEPA](../src/coai/models/hjepa/modeling_hjepa.py) | 268 | 1009 | Temporal hierarchy, planning, training and evaluation |
+| [Dreamer](../src/coai/models/dreamer/modeling_dreamer.py) | 538 | 1358 | Categorical latent dynamics and imagination |
 
 ## Train on multiple documents
 

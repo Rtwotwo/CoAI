@@ -5,6 +5,9 @@ grouped policy step followed by a separate off-policy actor-critic loss.
 The examples use synthetic tokens and rewards. The original PPO and GRPO
 workflows are described in [training.md](training.md).
 
+See [distillation and policy extensions](research_updates.md#on-policy-distillation)
+for OPD, OPSD, multi-reward training, token credit, TRPO and diffusion policies.
+
 ## Clip whole responses
 
 ```python

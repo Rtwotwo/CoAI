@@ -1,4 +1,5 @@
 """Bahdanau alignment between decoder queries and a variable-length source."""
+# Additive reference: https://arxiv.org/abs/1409.0473
 
 import torch
 from torch import Tensor, nn

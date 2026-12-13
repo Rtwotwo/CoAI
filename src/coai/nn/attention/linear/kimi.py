@@ -1,4 +1,5 @@
 """Kimi Delta Attention with channel-wise forgetting and low-rank time steps."""
+# Kimi Delta Attention reference: https://arxiv.org/abs/2510.26692
 
 import math
 

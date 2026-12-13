@@ -6,6 +6,8 @@ and does not imply that every method descends directly from its predecessor.
 The index does not claim exhaustive coverage of all publications or private models.
 
 ```sh
+coai-models --series rl --json
+coai-models --series diffusion
 coai-models --series jepa
 coai-models --series gpt --json
 python examples/model_lineages.py
@@ -126,6 +128,10 @@ for a separate opt-in API example.
 | `rl` | [TD targets, Double DQN and C51](../src/coai/rl/discrete.py), [grouped objectives](../src/coai/rl/grouped) |
 | `diffusion` | [Score matching, Langevin and EDM](../src/coai/components/diffusion/continuous.py), [Gaussian and flow trajectories](../src/coai/components/diffusion/schedules.py), [LLaDA](../src/coai/models/llada) |
 | `kernels` | [Operator contracts](../src/coai/kernels) and [CUDA verification](accelerated.md) |
+
+The [research guide](research_updates.md) distinguishes the three DGPO
+objectives and documents attention direction, procedural features and
+distillation. The source comments identify the relevant paper version.
 
 To extend a series, implement and test the operator first. Add a matching
 source link and importable public symbol in [lineage.py](../src/coai/lineage.py).

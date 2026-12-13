@@ -1,4 +1,5 @@
 """Bidirectional encoders and source-conditioned target decoders."""
+# Transformer encoder reference: https://arxiv.org/abs/1706.03762
 
 from math import sqrt
 

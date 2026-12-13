@@ -109,7 +109,14 @@ def test_catalog_matches_registry_and_builds_selected_task():
         assert all(path.startswith("coai.models.") for path in entry.implementations)
     matches = list_architectures(mechanism="ssd", task="causal_lm", modality="text")
     assert {row.model_type for row in matches} == {"coai", "coai_mamba2", "coai_jamba"}
-    llada, = list_architectures(mechanism="diffusion", modality="text")
+    diffusion = {row.model_type: row for row in list_architectures(mechanism="diffusion", modality="text")}
+    assert set(diffusion) == {"coai_llada", "coai_bd3lm"}
+    bd3lm = diffusion["coai_bd3lm"]
+    assert set(bd3lm.required) == {"vocab_size"}
+    assert bd3lm.build("masked_lm", vocab_size=16, dim=16, heads=2, hidden_dim=32, layers=1).config.block_size > 0
+    with pytest.raises(ValueError):
+        bd3lm.build("causal_lm", vocab_size=16)
+    llada = diffusion["coai_llada"]
     assert set(llada.required) == {"vocab_size", "mask_token_id"}
     with pytest.raises(ValueError):
         llada.build("causal_lm")

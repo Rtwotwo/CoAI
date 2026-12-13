@@ -1,4 +1,5 @@
 """Differentiable mixtures of intermediate recurrent attention outputs."""
+# Local depth mixture over recurrent layers. Related work at https://arxiv.org/abs/1807.03819
 
 import torch
 from torch import Tensor, nn

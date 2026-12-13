@@ -1,4 +1,5 @@
 """Configuration for a staged residual image backbone."""
+# Residual networks reference: https://arxiv.org/abs/1512.03385
 
 from dataclasses import dataclass
 

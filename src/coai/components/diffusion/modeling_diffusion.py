@@ -1,4 +1,5 @@
 """Image diffusion transformer with adaptive normalization and velocity prediction."""
+# Denoising diffusion reference: https://arxiv.org/abs/2006.11239
 
 import math
 

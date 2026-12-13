@@ -1,7 +1,9 @@
 """Causal reads, cached appends, sparse retrieval and recurrence over depth."""
 
 from .streaming import BlockSparseAttention, SinkCache, SinkWindowAttention
-from .autoregressive import AutoregressiveAttention
+from .autoregressive import AttentionState, AutoregressiveAttention, AutoregressiveSelfAttention
+from .bidirectional import PreDiffAttention, prediff_mask, clip_causal_mask
+from .bidirectional import BidirectionalAttention, BlockDiffusionAttention, bidirectional_mask, block_diffusion_mask
 from .additive import AdditiveAttention
 from .causal import CausalAttention, PackedCausalAttention, PrefixLMAttention
 from .heads import grouped_attention
@@ -21,6 +23,9 @@ from .self_attention import Pattern, SelfAttention
 from .sparse import DilatedAttention, NativeSparseAttention, PyramidAttention, Route, RoutedAttention, SparseAttention
 
 __all__ = [
+    "PreDiffAttention", "prediff_mask", "clip_causal_mask",
+    "AttentionState", "AutoregressiveSelfAttention", "BidirectionalAttention",
+    "BlockDiffusionAttention", "bidirectional_mask", "block_diffusion_mask",
     "AdditiveAttention",
     "CSA2Context", "CompressedAttention", "DeepSeekCSA2", "IndexedLatentAttention",
     "LightningIndexer", "MiniMaxSparseAttention2", "GatedLatentAttention",

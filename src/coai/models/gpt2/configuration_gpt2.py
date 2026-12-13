@@ -1,4 +1,5 @@
 """Configuration and on-disk schema translation for GPT-2."""
+# GPT-2 reference: https://github.com/openai/gpt-2
 
 from dataclasses import dataclass, fields
 import math

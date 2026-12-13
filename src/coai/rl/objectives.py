@@ -1,4 +1,6 @@
 """Batch-first policy optimization primitives without trainer dependencies."""
+# GAE reference: https://arxiv.org/abs/1506.02438
+# PPO reference: https://arxiv.org/abs/1707.06347
 
 import torch
 from torch import Tensor

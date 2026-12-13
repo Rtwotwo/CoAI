@@ -1,4 +1,5 @@
 """Stochastic gradient descent with dampened momentum and Nesterov look-ahead."""
+# Stochastic approximation / SGD reference: https://doi.org/10.1214/aoms/1177729586
 
 from torch import Tensor
 

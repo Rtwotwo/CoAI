@@ -1,4 +1,5 @@
 """Qwen3 geometry for the Transformers v4.57.3 configuration schema."""
+# Qwen3 reference: https://arxiv.org/abs/2505.09388
 
 from dataclasses import dataclass
 

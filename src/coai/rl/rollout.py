@@ -1,4 +1,5 @@
 """Sequence rollouts shared by policy-gradient trainers."""
+# PPO reference: https://arxiv.org/abs/1707.06347
 
 from dataclasses import dataclass
 

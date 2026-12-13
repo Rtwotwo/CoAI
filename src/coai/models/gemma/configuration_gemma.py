@@ -1,4 +1,5 @@
 """Gemma checkpoint geometry and computation options."""
+# Gemma reference: https://arxiv.org/abs/2403.08295
 
 from dataclasses import dataclass
 from typing import ClassVar

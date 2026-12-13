@@ -5,6 +5,8 @@ The online attention layers see only context tokens. A separate teacher
 encodes the complete clip and supplies normalized targets without gradients.
 See https://arxiv.org/abs/2404.08471 for the video prediction objective.
 """
+# V-JEPA reference: https://github.com/facebookresearch/jepa
+# V-JEPA 2 action prediction reference: https://github.com/facebookresearch/vjepa2
 
 from copy import deepcopy
 from math import sqrt

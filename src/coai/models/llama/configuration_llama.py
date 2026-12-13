@@ -1,4 +1,5 @@
 """Llama geometry for the Transformers v4.57.3 configuration schema."""
+# LLaMA reference: https://arxiv.org/abs/2302.13971
 
 from dataclasses import dataclass
 

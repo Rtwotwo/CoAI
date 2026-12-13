@@ -5,6 +5,21 @@ from .generation import GenerationConfig
 from .lineage import Milestone, list_lineage
 from .modeling_utils import PreTrainedModel
 from .models import (
+    BD3LMConfig,
+    BD3LMModel,
+    BD3LMForMaskedLM,
+    ModernBertConfig,
+    ModernBertModel,
+    ModernBertForMaskedLM,
+    MJEPAConfig,
+    PJEPAConfig,
+    MJEPAModel,
+    PJEPAModel,
+    MJEPAForPreTraining,
+    PJEPAForPreTraining,
+    JiTConfig,
+    JiTModel,
+    JiTForImageGeneration,
     Architecture,
     AutoConfig,
     AutoModel,
@@ -138,6 +153,21 @@ from .models import (
 )
 
 __all__ = [
+    "BD3LMConfig",
+    "BD3LMModel",
+    "BD3LMForMaskedLM",
+    "ModernBertConfig",
+    "ModernBertModel",
+    "ModernBertForMaskedLM",
+    "MJEPAConfig",
+    "PJEPAConfig",
+    "MJEPAModel",
+    "PJEPAModel",
+    "MJEPAForPreTraining",
+    "PJEPAForPreTraining",
+    "JiTConfig",
+    "JiTModel",
+    "JiTForImageGeneration",
     "Milestone",
     "list_lineage",
     "Architecture",

@@ -1,4 +1,6 @@
 """Head sharing for projected multi-head, grouped-query and multi-query attention."""
+# MQA reference: https://arxiv.org/abs/1911.02150
+# GQA reference: https://arxiv.org/abs/2305.13245
 
 import torch
 from torch import Tensor

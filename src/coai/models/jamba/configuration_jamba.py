@@ -1,4 +1,5 @@
 """Independent attention and expert schedules for a hybrid causal stack."""
+# Jamba reference: https://arxiv.org/abs/2403.19887
 
 from dataclasses import dataclass
 

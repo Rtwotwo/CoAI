@@ -1,4 +1,5 @@
 """Readable recurrent attention baselines using explicit state updates."""
+# Gated DeltaNet reference: https://arxiv.org/abs/2412.06464
 
 import torch
 from torch import Tensor, nn

@@ -1,4 +1,5 @@
 """Tensor replay, importance weighting and episode-aware multi-step returns."""
+# Prioritized replay reference: https://arxiv.org/abs/1511.05952
 
 from dataclasses import dataclass
 import math

@@ -4,6 +4,8 @@ A score network receives perturbed samples and one noise standard deviation
 per example. An EDM residual network receives scaled samples and log noise.
 The sampler accepts a *denoiser*, so preconditioning is applied exactly once.
 """
+# Denoising score matching reference: https://arxiv.org/abs/1907.05600
+# EDM reference: https://arxiv.org/abs/2206.00364
 
 from collections.abc import Callable
 import math

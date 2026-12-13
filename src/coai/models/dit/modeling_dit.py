@@ -1,4 +1,5 @@
 """Class-conditioned diffusion transformer with adaLN-Zero and image reconstruction."""
+# DiT reference: https://arxiv.org/abs/2212.09748
 
 import math
 from typing import NamedTuple

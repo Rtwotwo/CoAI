@@ -1,4 +1,5 @@
 """Layer-wise adaptive moments for large-batch training."""
+# LAMB reference: https://arxiv.org/abs/1904.00962
 
 import math
 

@@ -2,6 +2,12 @@
 
 from .control import ControlConfig, ControlTrainer, PrioritizedReplay, TransitionBatch, multi_step_batch
 from .dreamer import DreamerTrainer, DreamerTrainingConfig
+from .dvpo import dvpo_advantages, dvpo_policy_loss, dvpo_value_loss
+from .distillation import OPDConfig, OPDTrainer, OPSDTrainer, distillation_loss
+from .diffusion import density_transport_loss, diffusion_dgpo_loss, dipole_guidance, dipole_loss, dppo_loss
+from .trajectory import TrajectoryTargets, reasoning_targets
+from .trpo import TrustRegionStep, conjugate_gradient, trpo_step
+from .grouped.credit import arpo_shared_credit, distribution_guidance, gdpo_advantages, gfpo_indices, stapo_mask
 from .discrete import DiscreteQNetwork, ValueUpdate, dqn_loss, project_atoms, td_target
 
 from .grouped import SequenceObjective, gspo_loss, relative_advantages, sequence_log_ratio
@@ -15,6 +21,11 @@ from .rollout import ActorCritic, Rollout, response_mask
 from .trainers import GRPOConfig, GRPOTrainer, PPOConfig, PPOTrainer
 
 __all__ = [
+    "dvpo_advantages", "dvpo_policy_loss", "dvpo_value_loss",
+    "density_transport_loss", "diffusion_dgpo_loss", "dipole_guidance", "dipole_loss", "dppo_loss",
+    "TrajectoryTargets", "reasoning_targets", "TrustRegionStep", "conjugate_gradient", "trpo_step",
+    "arpo_shared_credit", "distribution_guidance", "gdpo_advantages", "gfpo_indices", "stapo_mask",
+    "OPDConfig", "OPDTrainer", "OPSDTrainer", "distillation_loss",
     "DiscreteQNetwork", "ValueUpdate", "dqn_loss", "project_atoms", "td_target",
     "ControlConfig", "ControlTrainer", "PrioritizedReplay", "TransitionBatch", "multi_step_batch",
     "DreamerTrainer", "DreamerTrainingConfig",

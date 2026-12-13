@@ -1,4 +1,5 @@
 """Sign updates from interpolated first moments."""
+# Lion reference: https://arxiv.org/abs/2302.06675
 
 import torch
 from torch import Tensor

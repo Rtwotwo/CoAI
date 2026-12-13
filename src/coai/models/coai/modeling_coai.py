@@ -1,4 +1,5 @@
 """CoAI decoder building blocks, backbone and language modeling head."""
+# Transformer decoder baseline reference: https://arxiv.org/abs/1706.03762
 
 import math
 from collections.abc import Iterator

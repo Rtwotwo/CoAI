@@ -1,4 +1,5 @@
 """Gated latent attention for the full-attention layers of Kimi-style hybrids."""
+# Kimi Linear, https://arxiv.org/abs/2510.26692
 
 import torch
 from torch import Tensor, nn

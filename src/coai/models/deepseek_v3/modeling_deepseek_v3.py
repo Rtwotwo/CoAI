@@ -8,6 +8,7 @@ Reference
 ---------
 https://github.com/huggingface/transformers/tree/v4.57.3/src/transformers/models/deepseek_v3
 """
+# DeepSeek-V3 reference: https://arxiv.org/abs/2412.19437
 
 import math
 from pathlib import Path

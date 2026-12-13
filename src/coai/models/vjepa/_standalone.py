@@ -939,6 +939,11 @@ class SoftMoE(nn.Module):
 # Source: coai/models/encoder/configuration_encoder.py
 
 
+# Transformer encoder reference: https://arxiv.org/abs/1706.03762
+
+
+
+
 @dataclass(frozen=True)
 class EncoderConfig(PretrainedConfig):
     """Shared geometry for text, patch and point encoders."""

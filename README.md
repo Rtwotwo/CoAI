@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="CoAI Core 0.11.0" src="https://img.shields.io/badge/CoAI_Core-0.11.0-244C66?style=flat-square">
+  <img alt="CoAI Core 0.12.0" src="https://img.shields.io/badge/CoAI_Core-0.12.0-244C66?style=flat-square">
   <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white">
   <img alt="PyTorch 2.2 or newer" src="https://img.shields.io/badge/PyTorch-2.2%2B-EE4C2C?style=flat-square&amp;logo=pytorch&amp;logoColor=white">
   <img alt="MIT license" src="https://img.shields.io/badge/License-MIT-23856D?style=flat-square">
@@ -112,19 +112,23 @@ for supported configurations and the [🧪 upstream comparisons](tests/reference
 
 ## Follow a research series
 
-Use the [🧬 algorithm index](docs/lineages.md) to compare 75 milestones
+Use the [🧬 algorithm index](docs/lineages.md) to compare 107 milestones
 across JEPA, GPT, attention, reinforcement learning, diffusion, optimization
 and kernels. Each entry links to a public reference and an importable symbol.
 The index identifies hosted GPT endpoints separately from trainable local models.
 
 ```sh
 python examples/model_lineages.py
+python examples/research_updates.py
 coai-models --series attention --json
 ```
 
+See [🧭 visibility rules, JEPA, diffusion and policy updates](docs/research_updates.md)
+for the five new families, their input formats and their training boundaries.
+
 ## Model families
 
-Discover **30 registered model families** without initializing weights.
+Discover **35 registered model families** without initializing weights.
 Filter by task, modality, mechanism or checkpoint format. The
 [🔎 implementation guide](docs/modeling.md) maps every family to its
 executable model file and explains how to run twelve families in isolation.
@@ -164,6 +168,9 @@ checkpoints, quantized variants and tokenizers are outside that test scope.
 | --- | --- | --- |
 | Select a local architecture | `AutoConfig`, `AutoModel`, `AutoModelForCausalLM` | [🧭 Auto factories](src/coai/models/auto) |
 | Compare public GPT designs | `GPT1Config`, `GPT3Config`, `GptOssConfig` | [📜 GPT](src/coai/models/gpt1) · [🪟 GPT-3](src/coai/models/gpt3) · [🧠 gpt-oss](src/coai/models/gpt_oss) |
+| Predict audio, video and procedural features | `MJEPAConfig`, `PJEPAConfig` | [🎧 MJEPA](src/coai/models/mjepa) · [🎬 P-JEPA](src/coai/models/pjepa) |
+| Mask tokens or generate blocks | `ModernBertConfig`, `BD3LMConfig` | [🧩 ModernBERT](src/coai/models/modernbert) · [🧱 BD3-LM](src/coai/models/bd3lm) |
+| Learn pixel and interval flows | `JiTConfig`, `AutoModelForImageGeneration` | [🎨 JiT](src/coai/models/jit) · [🌊 MeanFlow](src/coai/components/diffusion/meanflow.py) |
 | Predict representations across views | `LeJEPAConfig`, `VJEPA21Config`, `VLJEPAConfig` | [📷 LeJEPA](src/coai/models/lejepa) · [🎞️ V-JEPA 2.1](src/coai/models/vjepa21) · [🔎 VL-JEPA](src/coai/models/vljepa) |
 | Plan across multiple timescales | `HJEPAConfig`, `AutoModelForWorldModeling` | [🧭 H-JEPA](src/coai/models/hjepa) · [🎯 Closed-loop evaluation](src/coai/models/hjepa/evaluation.py) |
 | Recurrent SSD or hybrid attention and experts | `Mamba2Config`, `JambaConfig` | [🐍 Mamba-2](src/coai/models/mamba2) · [🧬 Jamba](src/coai/models/jamba) |
@@ -203,6 +210,8 @@ participate in automatic model selection.
 | CUDA | GQA, paged and block-sparse reads, RMSNorm, RoPE, gated MLP, cross entropy and AdamW | [⚙️ Device code](src/coai/kernels/cuda) |
 | Continuous control | SAC, TD3, TD3+BC, IQL, n-step returns and prioritized replay | [🎮 Control trainers](src/coai/rl/control) |
 | Online RL | PPO, Dual-Clip PPO, GRPO, GSPO, Dr. GRPO, DAPO with dynamic sampling, SAPO, CISPO, RLOO, LUSPO, VESPO and V-trace | [🎯 Policy objectives](docs/policy.md) |
+| On-policy distillation | OPD, OPSD, vOPD and β-OPSD | [🧑‍🏫 Distillation](src/coai/rl/distillation) |
+| Policy research | GDPO, GFPO, GMPO, STAPO, DVPO, three DGPO objectives and diffusion policies | [🧪 Algorithm boundaries](docs/research_updates.md#reinforcement-learning-entry-points) |
 | Offline alignment | DPO, IPO, SimPO, ORPO, CPO, hinge, NCA, APO and SPPO | [⚖️ Preference losses](src/coai/rl/preference) |
 | Optimization | Eighteen update rules with parameter grouping and restart tests | [🛠️ Optimizers](src/coai/optim) |
 | Streaming | GLA, KDA, retention, selective state spaces, multi-stream residuals, n-gram memory | [🌊 Streaming](docs/streaming.md) |

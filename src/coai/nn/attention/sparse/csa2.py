@@ -6,6 +6,7 @@ rerank the source's candidate blocks. A reuse layer consumes the latest
 selection without building another index. Each layer keeps a private exact
 window. No state is global or attached to the model's parameters.
 """
+# DeepSeek CSA2 reference: https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/main/inference/model.py
 
 from dataclasses import dataclass
 from typing import Literal

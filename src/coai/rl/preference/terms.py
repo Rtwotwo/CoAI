@@ -1,4 +1,5 @@
 """Offline pairwise losses over policy scores or reference-adjusted log ratios."""
+# DPO reference: https://arxiv.org/abs/2305.18290
 
 from typing import Literal
 

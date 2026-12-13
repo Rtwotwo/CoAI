@@ -1,4 +1,5 @@
 """Bounded dynamic sampling for DAPO-style prompt groups."""
+# DAPO reference: https://arxiv.org/abs/2503.14476
 
 from collections.abc import Iterable
 from dataclasses import dataclass

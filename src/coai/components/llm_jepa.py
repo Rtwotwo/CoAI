@@ -4,6 +4,7 @@ The two views are encoded independently, as in equation 2. The final token
 of the target view supplies a representation, and k reserved predictor tokens
 extend the source view. All three passes use the same causal language model.
 """
+# LLM-JEPA reference: https://arxiv.org/abs/2509.14252
 
 from dataclasses import dataclass
 import math

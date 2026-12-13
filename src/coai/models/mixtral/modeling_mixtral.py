@@ -8,6 +8,7 @@ Reference
 ---------
 https://github.com/huggingface/transformers/tree/v4.57.3/src/transformers/models/mixtral
 """
+# Mixtral reference: https://arxiv.org/abs/2401.04088
 
 import math
 from pathlib import Path

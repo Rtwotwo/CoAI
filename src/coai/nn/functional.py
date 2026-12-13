@@ -1,4 +1,6 @@
 """Reference and optimized dot-product kernels with a shared mask convention."""
+# Transformer reference: https://arxiv.org/abs/1706.03762
+# Online softmax reference: https://arxiv.org/abs/1805.02867
 
 from math import sqrt
 from typing import Literal

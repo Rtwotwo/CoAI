@@ -1,4 +1,5 @@
 """Prompt-local reward baselines for sampled language model responses."""
+# GRPO reference: https://arxiv.org/abs/2402.03300
 
 from typing import Literal
 

@@ -1,4 +1,5 @@
 """Jamba-style hybrid blocks using CoAI SSD, attention and MoE implementations."""
+# Jamba reference: https://arxiv.org/abs/2403.19887
 
 import math
 from collections.abc import Iterator

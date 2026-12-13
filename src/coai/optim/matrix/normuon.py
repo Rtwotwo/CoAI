@@ -1,4 +1,5 @@
 """Neuron-wise normalization of orthogonalized momentum (NorMuon, Algorithm 1)."""
+# NorMuon reference: https://arxiv.org/abs/2510.05491
 
 import math
 

@@ -1,4 +1,5 @@
 """Mixtral geometry for the Transformers v4.57.3 configuration schema."""
+# Mixtral reference: https://arxiv.org/abs/2401.04088
 
 from dataclasses import dataclass
 

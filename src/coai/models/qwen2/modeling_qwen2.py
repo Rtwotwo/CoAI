@@ -8,6 +8,7 @@ Reference
 ---------
 https://github.com/huggingface/transformers/tree/v4.57.3/src/transformers/models/qwen2
 """
+# Qwen2 reference: https://arxiv.org/abs/2407.10671
 
 import math
 from pathlib import Path

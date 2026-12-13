@@ -1,4 +1,5 @@
 """Masked discrete diffusion model configuration."""
+# LLaDA reference: https://arxiv.org/abs/2502.09992
 
 from dataclasses import dataclass
 import math

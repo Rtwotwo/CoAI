@@ -1,4 +1,5 @@
 """Learned projections and output gating shared by independent attention cores."""
+# Transformer reference: https://arxiv.org/abs/1706.03762
 
 from typing import Literal
 

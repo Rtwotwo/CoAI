@@ -1,4 +1,5 @@
 """GPT-OSS floating-point geometry and released model presets."""
+# gpt-oss reference: https://github.com/openai/gpt-oss
 
 from dataclasses import dataclass
 import math

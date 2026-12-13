@@ -1,4 +1,5 @@
 """Prefix language modeling with distinct context and continuation visibility."""
+# UniLM reference: https://arxiv.org/abs/1905.03197
 
 from torch import Tensor, nn
 

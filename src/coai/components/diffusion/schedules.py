@@ -1,4 +1,8 @@
 """Discrete variance-preserving diffusion, posterior sampling and DDIM trajectories."""
+# DDPM reference: https://arxiv.org/abs/2006.11239
+# DDIM reference: https://arxiv.org/abs/2010.02502
+# Rectified Flow reference: https://arxiv.org/abs/2209.03003
+# Cosine schedule reference: https://arxiv.org/abs/2102.09672
 
 import math
 from typing import NamedTuple

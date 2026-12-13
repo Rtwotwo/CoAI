@@ -4,6 +4,7 @@ CoAI's implementation follows the I-JEPA objective. Each target block is
 predicted separately from the same context. The frozen teacher processes
 the complete image. A rectangular patch lattice supports non-square crops.
 """
+# I-JEPA reference: https://github.com/facebookresearch/ijepa
 
 from copy import deepcopy
 import math

@@ -1,4 +1,5 @@
 """Block routing with multi-head max scoring and a single shared KV vector."""
+# MiniMax MSA2 reference: https://github.com/MiniMax-AI/MSA
 
 import torch
 from torch import Tensor, nn

@@ -1,4 +1,5 @@
 """Blockwise two-sided Shampoo preconditioning in ordinary PyTorch."""
+# Shampoo reference: https://arxiv.org/abs/1802.09568
 
 import torch
 

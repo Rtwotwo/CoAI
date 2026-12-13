@@ -1,4 +1,5 @@
 """Causal token, block and compressed-memory routing in pure PyTorch."""
+# Local routing variants. Compare block selection in https://arxiv.org/abs/2502.11089
 
 from typing import Literal
 

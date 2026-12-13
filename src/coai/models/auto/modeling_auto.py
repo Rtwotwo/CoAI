@@ -56,6 +56,11 @@ from ..vjepa21 import VJEPA21Config, VJEPA21Model, VJEPA21ForPreTraining
 from ..vljepa import VLJEPAConfig, VLJEPAModel, VLJEPAForPreTraining
 from ..dit import DiTConfig, DiTForImageGeneration, DiTModel
 from ..ijepa import IJepaConfig, IJepaForPreTraining, IJepaModel
+from ..bd3lm import BD3LMConfig, BD3LMModel, BD3LMForMaskedLM
+from ..modernbert import ModernBertConfig, ModernBertModel, ModernBertForMaskedLM
+from ..mjepa import MJEPAConfig, MJEPAModel, MJEPAForPreTraining
+from ..pjepa import PJEPAConfig, PJEPAModel, PJEPAForPreTraining
+from ..jit import JiTConfig, JiTModel, JiTForImageGeneration
 from ..bert import (
     BertForPreTraining, BertForQuestionAnswering, BertForMultipleChoice,
     BertConfig, BertForMaskedLM, BertForSequenceClassification, BertForTokenClassification, BertModel,
@@ -109,6 +114,8 @@ class AutoModel(_AutoFactory):
 
     _registry = {
         DiTConfig: DiTModel, IJepaConfig: IJepaModel,
+        BD3LMConfig: BD3LMModel, ModernBertConfig: ModernBertModel,
+        MJEPAConfig: MJEPAModel, PJEPAConfig: PJEPAModel, JiTConfig: JiTModel,
         GPT1Config: GPT1Model,
         GPT3Config: GPT3Model,
         GptOssConfig: GptOssModel,
@@ -139,6 +146,8 @@ class AutoModelForPreTraining(_AutoFactory):
 
     _registry = {
         IJepaConfig: IJepaForPreTraining, VJEPAConfig: VJEPAForPreTraining, BertConfig: BertForPreTraining,
+        MJEPAConfig: MJEPAForPreTraining,
+        PJEPAConfig: PJEPAForPreTraining,
         LeJEPAConfig: LeJEPAForPreTraining, VJEPA21Config: VJEPA21ForPreTraining,
         VLJEPAConfig: VLJEPAForPreTraining,
     }
@@ -164,7 +173,10 @@ class AutoModelForCausalLM(_AutoFactory):
 class AutoModelForMaskedLM(_AutoFactory):
     """Reconstruct labeled token positions from bidirectional context."""
 
-    _registry = {BertConfig: BertForMaskedLM, LLaDAConfig: LLaDAForMaskedLM}
+    _registry = {
+        BertConfig: BertForMaskedLM, LLaDAConfig: LLaDAForMaskedLM,
+        BD3LMConfig: BD3LMForMaskedLM, ModernBertConfig: ModernBertForMaskedLM,
+    }
 
 
 class AutoModelForSequenceClassification(_AutoFactory):
@@ -220,7 +232,7 @@ class AutoModelForSeq2SeqLM(_AutoFactory):
 class AutoModelForImageGeneration(_AutoFactory):
     """Select a model with a training objective and reverse image sampler."""
 
-    _registry = {DiTConfig: DiTForImageGeneration}
+    _registry = {DiTConfig: DiTForImageGeneration, JiTConfig: JiTForImageGeneration}
 
 
 class AutoModelForImageClassification(_AutoFactory):

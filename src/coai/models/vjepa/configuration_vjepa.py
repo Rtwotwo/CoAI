@@ -1,4 +1,5 @@
 """Configuration for a joint-embedding predictive video encoder."""
+# V-JEPA reference: https://github.com/facebookresearch/jepa
 
 from dataclasses import dataclass
 

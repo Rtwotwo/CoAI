@@ -1,4 +1,5 @@
 """Trainable grouped projections with block sparsity and bounded streaming history."""
+# StreamingLLM reference: https://arxiv.org/abs/2309.17453
 
 from dataclasses import dataclass
 

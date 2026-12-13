@@ -1,4 +1,5 @@
 """Explicit opt-in binding to the fused CUDA residual RMS normalization kernel."""
+# RMSNorm reference: https://arxiv.org/abs/1910.07467
 
 import math
 from functools import lru_cache

@@ -1,4 +1,5 @@
 """Gemma2 checkpoint geometry and computation options."""
+# Gemma 2 reference: https://arxiv.org/abs/2408.00118
 
 from dataclasses import dataclass
 import math

@@ -1,4 +1,5 @@
 """Grid and projection dimensions of the spatiotemporal patch encoder."""
+# Kimi-VL reference: https://arxiv.org/abs/2504.07491
 
 from dataclasses import dataclass
 

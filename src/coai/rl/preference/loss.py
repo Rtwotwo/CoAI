@@ -1,4 +1,5 @@
 """Reference-based and reference-free preference training."""
+# DPO reference: https://arxiv.org/abs/2305.18290
 
 import math
 

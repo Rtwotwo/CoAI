@@ -1,4 +1,5 @@
 """Vision-language embedding prediction with a query-conditioned predictor."""
+# VL-JEPA reference: https://arxiv.org/abs/2512.10942
 
 from dataclasses import dataclass
 import math

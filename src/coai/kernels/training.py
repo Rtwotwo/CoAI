@@ -1,4 +1,6 @@
 """Differentiable training primitives with explicit PyTorch and CUDA implementations."""
+# Gated activations reference: https://arxiv.org/abs/2002.05202
+# Rotary pairs reference: https://arxiv.org/abs/2104.09864
 
 import math
 

@@ -1,4 +1,5 @@
 """Differential attention with two normalized score maps per head."""
+# Differential Transformer reference: https://arxiv.org/abs/2410.05258
 
 import math
 

@@ -1,4 +1,5 @@
 """Matrix momentum and Newton-Schulz orthogonalization."""
+# Muon reference: https://github.com/KellerJordan/Muon
 
 import math
 

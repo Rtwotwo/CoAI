@@ -127,6 +127,11 @@ from .t5 import T5Config, T5ForConditionalGeneration, T5Model
 from .vit import ViTConfig, ViTForImageClassification, ViTModel
 from .vjepa import VJEPAConfig, VJEPAForPreTraining, VJEPAModel
 from .gpt1 import GPT1Config, GPT1Model, GPT1ForCausalLM
+from .bd3lm import BD3LMConfig, BD3LMModel, BD3LMForMaskedLM
+from .modernbert import ModernBertConfig, ModernBertModel, ModernBertForMaskedLM
+from .mjepa import MJEPAConfig, MJEPAModel, MJEPAForPreTraining
+from .pjepa import PJEPAConfig, PJEPAModel, PJEPAForPreTraining
+from .jit import JiTConfig, JiTModel, JiTForImageGeneration
 from .gpt3 import GPT3Config, GPT3Model, GPT3ForCausalLM
 from .gpt_oss import GptOssConfig, GptOssModel, GptOssForCausalLM
 from .hjepa import HJEPAConfig, HJEPAModel
@@ -140,6 +145,21 @@ from ..compat import install_model_aliases as _install_model_aliases
 _install_model_aliases()
 
 __all__ = [
+    "BD3LMConfig",
+    "BD3LMModel",
+    "BD3LMForMaskedLM",
+    "ModernBertConfig",
+    "ModernBertModel",
+    "ModernBertForMaskedLM",
+    "MJEPAConfig",
+    "PJEPAConfig",
+    "MJEPAModel",
+    "PJEPAModel",
+    "MJEPAForPreTraining",
+    "PJEPAForPreTraining",
+    "JiTConfig",
+    "JiTModel",
+    "JiTForImageGeneration",
     "ActionPredictor",
     "Architecture",
     "AutoConfig",

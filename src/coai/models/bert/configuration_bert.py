@@ -1,4 +1,5 @@
 """Token, segment and classification dimensions for bidirectional text encoders."""
+# BERT reference: https://arxiv.org/abs/1810.04805
 
 from dataclasses import dataclass
 

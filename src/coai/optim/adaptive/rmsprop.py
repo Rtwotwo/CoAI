@@ -1,4 +1,5 @@
 """RMS normalization with optional centering and post-normalization momentum."""
+# RMSprop reference: https://www.cs.toronto.edu/~tijmen/csc321/slides/lecture_slides_lec6.pdf
 
 import math
 

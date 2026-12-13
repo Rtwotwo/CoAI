@@ -1,4 +1,5 @@
 """Compression and retrieval of nonoverlapping historical attention blocks."""
+# Related compressed memory in https://arxiv.org/abs/1911.05507
 
 from torch import Tensor
 

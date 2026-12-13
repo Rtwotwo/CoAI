@@ -39,6 +39,11 @@ TASKS = {
 # Mechanisms describe supported configurations, including optional layers.
 # Actual task availability is always taken from the live factory mappings.
 _TAGS = {
+    "coai_bd3lm": ("text", "attention bidirectional block_diffusion diffusion"),
+    "coai_modernbert": ("text", "attention bidirectional rotary sliding_window geglu encoder"),
+    "coai_mjepa": ("audio video", "attention encoder jepa ema multimodal"),
+    "coai_pjepa": ("video", "attention encoder jepa ema procedural clip_causal"),
+    "coai_jit": ("image", "attention diffusion flow meanflow jit"),
     "coai_gpt1": ("text", "attention absolute_position post_norm gpt"),
     "coai_gpt3": ("text", "attention absolute_position sparse sliding_window gpt"),
     "coai_gpt_oss": ("text", "attention moe sink gqa yarn gpt"),

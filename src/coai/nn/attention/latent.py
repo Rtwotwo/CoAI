@@ -1,4 +1,5 @@
 """Low-rank KV attention with optional decoupled rotary coordinates."""
+# MLA reference: https://arxiv.org/abs/2405.04434
 
 import torch
 from torch import Tensor, nn

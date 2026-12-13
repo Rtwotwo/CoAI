@@ -1,4 +1,5 @@
 """Bias-corrected exponential moments with coupled L2 regularization."""
+# Adam reference: https://arxiv.org/abs/1412.6980
 
 import math
 

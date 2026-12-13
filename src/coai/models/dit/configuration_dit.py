@@ -1,4 +1,5 @@
 """Patch diffusion transformer and training schedule configuration."""
+# DiT reference: https://arxiv.org/abs/2212.09748
 
 from dataclasses import dataclass
 

@@ -1,4 +1,5 @@
 """Mistral geometry for the Transformers v4.57.3 configuration schema."""
+# Mistral 7B reference: https://arxiv.org/abs/2310.06825
 
 from dataclasses import dataclass
 

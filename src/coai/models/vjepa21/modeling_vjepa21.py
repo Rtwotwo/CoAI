@@ -1,4 +1,5 @@
 """V-JEPA 2.1 dense feature prediction with separate image and video tokenizers."""
+# V-JEPA 2.1 reference: https://arxiv.org/abs/2603.14482
 
 from copy import deepcopy
 import math

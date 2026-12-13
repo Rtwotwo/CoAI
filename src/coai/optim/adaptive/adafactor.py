@@ -1,4 +1,5 @@
 """Adafactor with factorized second moments and update RMS clipping."""
+# Adafactor reference: https://arxiv.org/abs/1804.04235
 
 import math
 

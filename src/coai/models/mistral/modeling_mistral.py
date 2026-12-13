@@ -8,6 +8,7 @@ Reference
 ---------
 https://github.com/huggingface/transformers/tree/v4.57.3/src/transformers/models/mistral
 """
+# Mistral 7B reference: https://arxiv.org/abs/2310.06825
 
 import math
 from pathlib import Path

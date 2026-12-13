@@ -1,4 +1,5 @@
 """Dilated causal windows with per-head spacings and grouped KV storage."""
+# Dilated windows in Longformer, https://arxiv.org/abs/2004.05150
 
 from collections.abc import Sequence
 

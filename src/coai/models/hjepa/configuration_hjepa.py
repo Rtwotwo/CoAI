@@ -1,4 +1,5 @@
 """Configuration of the state, action and time hierarchies of H-JEPA."""
+# H-JEPA reference: https://arxiv.org/abs/2610.06805
 
 from dataclasses import dataclass
 import math

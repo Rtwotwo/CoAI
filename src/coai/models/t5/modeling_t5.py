@@ -1,4 +1,5 @@
 """Text-to-text Transformer with stack-wide relative bias and cross-attention."""
+# T5 reference: https://arxiv.org/abs/1910.10683
 
 import math
 from math import sqrt

@@ -1,4 +1,5 @@
 """Convolutional residual features and image classifiers."""
+# Residual networks reference: https://arxiv.org/abs/1512.03385
 
 from copy import deepcopy
 from typing import NamedTuple

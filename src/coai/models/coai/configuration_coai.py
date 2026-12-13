@@ -1,4 +1,5 @@
 """Configuration for the hybrid CoAI decoder family."""
+# Transformer decoder baseline reference: https://arxiv.org/abs/1706.03762
 
 from dataclasses import dataclass
 from typing import Literal

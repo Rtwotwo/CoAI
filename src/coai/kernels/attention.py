@@ -1,4 +1,6 @@
 """Causal grouped attention over contiguous, CSR-selected or paged keys."""
+# GQA reference: https://arxiv.org/abs/2305.13245
+# Paged KV reference: https://arxiv.org/abs/2309.06180
 
 from dataclasses import dataclass
 import math

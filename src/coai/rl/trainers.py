@@ -1,4 +1,10 @@
-"""On-policy language model trainers with explicit sampling and update boundaries."""
+"""On-policy language model trainers with explicit sampling and update boundaries.
+
+PPO: https://arxiv.org/abs/1707.06347. GRPO: https://arxiv.org/abs/2402.03300.
+See grouped/credit.py for GFPO filtering, GDPO and token-level credit sources.
+"""
+# InstructGPT PPO stage reference: https://arxiv.org/abs/2203.02155
+# DAPO reference: https://arxiv.org/abs/2503.14476
 
 from collections.abc import Callable, Iterable
 from functools import wraps
@@ -16,6 +22,8 @@ from .grouped import (
     POLICY_LOSSES, Baseline, PolicyLoss, grouped_policy_loss, overlength_penalty, relative_advantages,
 )
 from .grouped.objectives import reduce_policy
+from .grouped.credit import distribution_guidance, gdpo_advantages, gfpo_indices, stapo_mask
+from .distillation import response_logits
 from .grouped.sampling import DynamicBatch, select_dynamic_groups
 from .grouped.vespo import VESPOConfig
 from .objectives import gae
@@ -114,6 +122,12 @@ class GRPOConfig(PolicyConfig):
     importance_cap: float = 2.0
     length_buffer: int = 0
     vespo: VESPOConfig = VESPOConfig()
+    # Sample more than group_size to retain the shortest GFPO responses.
+    sample_size: int | None = None
+    reward_weights: tuple[float, ...] | None = None
+    stapo_probability: float | None = None
+    stapo_quantile: float = 0.2
+    dgpo_temperature: float | None = None
 
     @property
     def objective_name(self) -> PolicyLoss:
@@ -134,6 +148,21 @@ class GRPOConfig(PolicyConfig):
             raise TypeError("Expected VESPOConfig for the sequence weight parameters")
         if not all(0 < x < float("inf") for x in (self.tau_positive, self.tau_negative, self.importance_cap)):
             raise ValueError("Invalid soft temperatures or importance cap")
+        if self.sample_size is not None and (type(self.sample_size) is not int or self.sample_size < self.group_size):
+            raise ValueError("GFPO sample size must cover the retained group")
+        if self.reward_weights is not None:
+            if not self.reward_weights or not all(math.isfinite(w) for w in self.reward_weights):
+                raise ValueError("Provide a finite GDPO weight for each reward")
+            if self.length_buffer or self.loss_type in ("rloo", "dr_grpo") or self.baseline != "standardize":
+                raise ValueError("GDPO computes its own baseline. Supply length as a reward channel")
+        if self.stapo_probability is not None:
+            if not 0 < self.stapo_probability <= 1 or not 0 <= self.stapo_quantile <= 1:
+                raise ValueError("Invalid STAPO thresholds")
+            if self.objective_name not in ("grpo", "dapo"):
+                raise ValueError("Use STAPO with a token-clipped objective")
+        if self.dgpo_temperature is not None:
+            if not 0 < self.dgpo_temperature < math.inf or self.objective_name not in ("grpo", "dapo"):
+                raise ValueError("DGPO needs positive temperature and a token-clipped objective")
         if self.group_size < 2:
             raise ValueError("Relative rewards need at least two responses per prompt")
         if self.importance not in ("token", "sequence"):
@@ -161,6 +190,8 @@ class _PolicyTrainer:
         if reference is not None and (not isinstance(reference, supported)
                                       or reference.config.vocab_size != self.policy.config.vocab_size):
             raise ValueError("The reference must be a registered decoder with the same vocabulary size")
+        if isinstance(config, GRPOConfig) and config.dgpo_temperature is not None and reference is None:
+            raise ValueError("DGPO needs an independent reference distribution")
         self.reference = reference
         if config.kl_coef and reference is None:
             raise ValueError("KL regularization requires an independent reference policy")
@@ -186,7 +217,7 @@ class _PolicyTrainer:
             raise ValueError("Expected nonempty unpadded prompt rows")
         config = self.config
         if isinstance(config, GRPOConfig):
-            prompts = prompts.repeat_interleave(config.group_size, dim=0)
+            prompts = prompts.repeat_interleave(config.sample_size or config.group_size, dim=0)
         length = prompts.size(1)
         tokens = self.policy.generate(
             prompts, config.max_new_tokens, temperature=config.temperature,
@@ -194,7 +225,17 @@ class _PolicyTrainer:
         )
         responses = tokens[:, length:]
         mask = response_mask(responses, config.eos_token_id)
+        if isinstance(config, GRPOConfig) and config.sample_size is not None:
+            rows = gfpo_indices(mask, config.sample_size, config.group_size)
+            prompts, responses, mask, tokens = (item[rows] for item in (prompts, responses, mask, tokens))
         rewards = reward(prompts, responses, mask).to(device=tokens.device, dtype=torch.float32)
+        grouped = None
+        if isinstance(config, GRPOConfig) and config.reward_weights is not None:
+            if rewards.shape != (len(tokens), len(config.reward_weights)):
+                raise ValueError("GDPO reward callbacks must return [responses, channels]")
+            weights = rewards.new_tensor(config.reward_weights)
+            grouped = gdpo_advantages(rewards.reshape(-1, config.group_size, len(weights)), weights)
+            rewards = rewards @ weights
         if rewards.shape != (tokens.size(0),) or not rewards.isfinite().all():
             raise ValueError("Reward must be a finite vector with one score per sequence")
         previous, _, values = evaluate_actions(self.actor, tokens, length, config.temperature)
@@ -209,7 +250,8 @@ class _PolicyTrainer:
                 reward_baseline = "leave_one_out"
             elif config.loss_type == "dr_grpo":
                 reward_baseline = "center"
-            grouped = relative_advantages(rewards.reshape(-1, config.group_size), reward_baseline)
+            if grouped is None:
+                grouped = relative_advantages(rewards.reshape(-1, config.group_size), reward_baseline)
             advantages = grouped.flatten()[:, None].expand_as(previous).masked_fill(~mask, 0)
             return Rollout(tokens, length, mask, previous, advantages, rewards, baseline)
 
@@ -245,9 +287,28 @@ class _PolicyTrainer:
         ratio = log_ratio.detach().clamp_max(60).exp()
         clipped = ratio.clamp(1 - config.clip_low, 1 + config.clip_high)
         if isinstance(config, GRPOConfig):
+            advantages = batch.advantages
+            if config.dgpo_temperature is not None:
+                with torch.no_grad():
+                    prompts = batch.tokens[:, :batch.prompt_length]
+                    responses = batch.tokens[:, batch.prompt_length:]
+                    policy = response_logits(self.actor, prompts, responses) / config.temperature
+                    reference = response_logits(self.reference, prompts, responses) / config.temperature
+                    weights = distribution_guidance(policy, reference, batch.mask, temperature=config.dgpo_temperature)
+                    advantages = advantages * weights
+            keep = batch.mask
+            if config.stapo_probability is not None:
+                keep = stapo_mask(current, entropy, advantages, batch.mask,
+                                  probability=config.stapo_probability, quantile=config.stapo_quantile)
+            # Drop empty rows before computing the token-normalized objective.
+            # Keep regularizers on the original population.
+            active = keep.any(1)
+            if not active.any():
+                raise ValueError("No policy tokens left after filtering")
             objective = grouped_policy_loss(
-                current, batch.old_log_probs, batch.advantages, batch.mask,
-                method=config.objective_name, clip_low=config.clip_low, clip_high=config.clip_high,
+                current[active], batch.old_log_probs[active], advantages[active], keep[active],
+                method="dapo" if config.stapo_probability is not None else config.objective_name,
+                clip_low=config.clip_low, clip_high=config.clip_high,
                 horizon=config.max_new_tokens, per_sequence=config.per_sequence,
                 tau_positive=config.tau_positive, tau_negative=config.tau_negative,
                 importance_cap=config.importance_cap, vespo=config.vespo,

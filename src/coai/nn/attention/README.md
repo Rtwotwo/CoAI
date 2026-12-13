@@ -18,6 +18,18 @@ with the corresponding vendor checkpoint, kernel suite or serving system.
 | Can the decoder compress each token's KV channels? | [MLA](latent.py) and [NoPE gated MLA](gated_mla.py) |
 | How are historical positions or groups retrieved? | [Sparse readers and indexers](sparse) |
 
+## Visibility and generation
+
+Use [AutoregressiveSelfAttention](autoregressive/layer.py) to project hidden
+states for training and incremental decoding. [AutoregressiveAttention](autoregressive/append.py)
+accepts already projected tensors. A [causal mask](causal/dense.py) controls
+access to earlier keys. Shift labels in the prediction head.
+
+[Bidirectional](bidirectional) readers include full, local, packed-document,
+causal-prompt and clean/noisy block masks. See the [visibility table](../../../../docs/research_updates.md)
+and [equivalence tests](../../../../tests/nn/test_directionality.py) before
+attaching a cache to a new mechanism.
+
 ## Linear attention
 
 All delta solvers use queries, keys and values in batch, time, head, channel

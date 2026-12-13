@@ -1,4 +1,5 @@
 """CUDA recurrent inference for scalar and channel-wise gated delta rules."""
+# Delta recurrence reference: https://arxiv.org/abs/2412.06464
 
 import torch
 from torch import Tensor

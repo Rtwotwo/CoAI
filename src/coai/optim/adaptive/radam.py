@@ -1,4 +1,5 @@
 """Rectified Adam with a momentum-only startup period."""
+# RAdam reference: https://arxiv.org/abs/1908.03265
 
 import math
 

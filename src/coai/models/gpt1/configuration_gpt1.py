@@ -1,4 +1,5 @@
 """Learned absolute positions and post-normalized blocks of the original GPT."""
+# GPT reference: https://github.com/openai/finetune-transformer-lm
 
 from dataclasses import dataclass
 

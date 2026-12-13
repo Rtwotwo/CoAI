@@ -1,4 +1,5 @@
 """Elementwise sign agreement for decoupled adaptive momentum."""
+# Cautious AdamW reference: https://arxiv.org/abs/2411.16085
 
 import math
 

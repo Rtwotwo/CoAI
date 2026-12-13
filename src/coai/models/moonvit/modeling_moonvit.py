@@ -1,4 +1,5 @@
 """Grid-aware image and short-video encoding with temporal and spatial pooling."""
+# Kimi-VL reference: https://arxiv.org/abs/2504.07491
 
 from collections.abc import Sequence
 from typing import NamedTuple

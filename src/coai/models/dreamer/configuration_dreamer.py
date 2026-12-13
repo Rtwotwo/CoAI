@@ -1,4 +1,5 @@
 """Dimensions and loss coefficients for a categorical latent world model."""
+# DreamerV3 reference: https://arxiv.org/abs/2301.04104
 
 from dataclasses import dataclass
 import math

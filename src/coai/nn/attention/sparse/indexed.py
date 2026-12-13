@@ -1,4 +1,5 @@
 """Multi-head rectified token indexing and absorbed latent attention."""
+# Lightning indexer, https://huggingface.co/deepseek-ai/DeepSeek-V3.2-Exp
 
 import torch
 from torch import Tensor, nn

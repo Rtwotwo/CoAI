@@ -1,4 +1,5 @@
 """Inclusive affine scans and causal feature-map attention in batch-first layout."""
+# Causal kernel attention, https://arxiv.org/abs/2006.16236
 
 import torch
 from torch import Tensor

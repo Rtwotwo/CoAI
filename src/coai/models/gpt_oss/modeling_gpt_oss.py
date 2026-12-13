@@ -4,6 +4,7 @@ The execution path uses ordinary PyTorch tensors. Parameters are laid out
 like the unquantized Transformers GPT-OSS state dict. Expert weights can
 be expanded offline from packed MXFP4 using the adjacent conversion module.
 """
+# gpt-oss reference: https://github.com/openai/gpt-oss
 
 import math
 from typing import NamedTuple

@@ -5,6 +5,12 @@
 CoAI 用同一套 PyTorch 接口组织模型、注意力、缓存、微调和评测。
 如果你想比较两种注意力，可以只修改配置中的 `patterns`，复用训练和评测代码。
 
+## 验证新模型与蒸馏训练
+
+运行 `python examples/research_updates.py`，用合成数据完成五个模型的训练更新和 OPD、OPSD 两种蒸馏。使用 CUDA 时可追加 `--device cuda`。
+通过 `coai-models --series rl --json` 查询每项算法的论文和导入路径。
+[📖 输入格式和算法范围](research_updates.md) 说明了自回归解码与双向去噪的区别。
+
 ## 先运行一个小模型
 
 在仓库根目录执行：
@@ -26,7 +32,7 @@ python examples/evaluate_shards.py
 
 ## 查找模型和加载本地权重
 
-使用以下命令查看 30 个已注册家族，再筛选支持上游权重交换的模型。
+使用以下命令查看 35 个已注册家族，再筛选支持上游权重交换的模型。
 示例会用随机权重完成训练、分片保存、重新加载和增量解码。
 
 ```powershell
@@ -66,7 +72,7 @@ python examples/model_lineages.py
 [对应示例](../examples/gpt2_family.py) 训练一步后，对照两条共享前缀的分支，
 再迁移骨干权重做问答。
 
-[家族源码导航](modeling.md) 列出了 30 个模型目录。修改带有
+[家族源码导航](modeling.md) 列出了 35 个模型目录。修改带有
 `BEGIN GENERATED` 标记的公共层时，请编辑生成源，再运行
 `python tools/expand_models.py` 和 `python tools/expand_models.py --check`。
 其中 12 个家族支持单独复制目录，使用 `coai-models --checkpoint-format native_safetensors`

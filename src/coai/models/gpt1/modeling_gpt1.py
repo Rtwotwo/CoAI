@@ -1,4 +1,5 @@
 """Original GPT decoder with post-residual LayerNorm and tied token weights."""
+# GPT reference: https://github.com/openai/finetune-transformer-lm
 
 import torch
 from torch import nn

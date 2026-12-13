@@ -1,4 +1,6 @@
 """Adaptive moments based on gradient innovations or signed variance correction."""
+# Yogi reference: https://proceedings.neurips.cc/paper/2018/hash/90365351ccc7437a1309dc64e4db32a3-Abstract.html
+# AdaBelief reference: https://arxiv.org/abs/2010.07468
 
 import torch
 

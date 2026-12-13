@@ -1,4 +1,5 @@
 """Adadelta with running estimates of gradient and update energy."""
+# AdaDelta reference: https://arxiv.org/abs/1212.5701
 
 import math
 

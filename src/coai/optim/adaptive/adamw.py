@@ -1,4 +1,5 @@
 """Decoupled weight decay without contaminating the gradient moments."""
+# AdamW reference: https://arxiv.org/abs/1711.05101
 
 import math
 

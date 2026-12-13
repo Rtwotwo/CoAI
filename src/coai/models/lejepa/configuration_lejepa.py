@@ -1,4 +1,5 @@
 """Multi-view LeJEPA settings for teacher-free representation learning."""
+# LeJEPA reference: https://arxiv.org/abs/2511.08544
 
 from dataclasses import dataclass
 import math

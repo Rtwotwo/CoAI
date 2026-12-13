@@ -1,4 +1,5 @@
 """Nesterov Adam with time-dependent look-ahead momentum."""
+# NAdam reference: https://docs.pytorch.org/docs/stable/generated/torch.optim.NAdam.html
 
 import math
 

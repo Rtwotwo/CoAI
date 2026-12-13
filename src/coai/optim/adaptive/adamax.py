@@ -1,4 +1,5 @@
 """Adaptive infinity-norm scaling with one decaying maximum per component."""
+# AdaMax reference: https://arxiv.org/abs/1412.6980
 
 import math
 

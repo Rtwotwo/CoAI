@@ -1,4 +1,5 @@
 """Dense causal reads over a complete projected key history."""
+# Causal self-attention reference: https://arxiv.org/abs/1706.03762
 
 from torch import Tensor, nn
 

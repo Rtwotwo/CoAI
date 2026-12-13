@@ -1,4 +1,5 @@
 """Compressed, selected and local branches of native sparse attention."""
+# Native sparse reference: https://arxiv.org/abs/2502.11089
 
 import math
 

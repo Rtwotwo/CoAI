@@ -1,4 +1,5 @@
 """Grouped Gated DeltaNet as used in the Qwen3.5 text stack."""
+# Qwen Gated DeltaNet reference: https://github.com/huggingface/transformers/blob/main/src/transformers/models/qwen3_5/modeling_qwen3_5.py
 
 import torch
 from torch import Tensor, nn

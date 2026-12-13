@@ -1,4 +1,5 @@
 """Isolated causal attention over multiple documents in a physical sequence."""
+# Transformer reference: https://arxiv.org/abs/1706.03762
 
 from torch import Tensor, nn
 

@@ -1,4 +1,5 @@
 """Dense image/video feature prediction and deep self-supervision settings."""
+# V-JEPA 2.1 reference: https://arxiv.org/abs/2603.14482
 
 from dataclasses import dataclass
 import math

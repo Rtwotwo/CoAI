@@ -1,4 +1,5 @@
 """Streaming causal attention over an exact tail and dyadic prefix summaries."""
+# Local dyadic design. Related multiscale attention at https://arxiv.org/abs/2107.11906
 
 import math
 

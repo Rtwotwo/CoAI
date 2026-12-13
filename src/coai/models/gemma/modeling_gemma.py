@@ -8,6 +8,7 @@ Reference
 ---------
 https://github.com/huggingface/transformers/tree/v4.57.3/src/transformers/models/gemma
 """
+# Gemma reference: https://arxiv.org/abs/2403.08295
 
 import math
 from pathlib import Path

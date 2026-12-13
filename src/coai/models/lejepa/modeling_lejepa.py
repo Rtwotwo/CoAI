@@ -1,4 +1,5 @@
 """Teacher-free joint embeddings with a sliced characteristic-function test."""
+# LeJEPA reference: https://arxiv.org/abs/2511.08544
 
 from typing import NamedTuple, Sequence
 

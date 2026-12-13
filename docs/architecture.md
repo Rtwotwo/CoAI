@@ -34,6 +34,11 @@ src/coai/
     qwen3/                        Independent head dimensions and QK normalization
     mamba2/                       Structured state space duality
     jamba/                        Hybrid SSD, attention and sparse experts
+    modernbert/                   Global and local bidirectional attention
+    bd3lm/                        Block diffusion and clean-prefix decoding
+    mjepa/                        Audio-visual predictive learning
+    pjepa/                        Clip-causal frame-feature prediction
+    jit/                          Pixel denoising and interval velocity
     llada/                        Masked token diffusion
     dit/                          Conditional denoising and flow training
     ijepa/                        Image embedding prediction with disjoint target blocks
@@ -103,7 +108,7 @@ The public imports from `coai.nn` stay stable. Older module paths such as
 `coai.nn.router` forward to the implementations in the family packages.
 Tests live under `tests/nn`, `tests/models` and `tests/rl`.
 
-A frozen configuration dataclass selects a local family. All 30 registered
+A frozen configuration dataclass selects a local family. All 35 registered
 types work with `AutoModel`. A task factory narrows the valid inputs.
 
 | Type | Input | Additional factory suffix after AutoModelFor |
@@ -112,6 +117,9 @@ types work with `AutoModel`. A task factory narrows the valid inputs.
 | `coai_gpt2` | IDs or embeddings, optional encoder memory | CausalLM, SequenceClassification, TokenClassification, QuestionAnswering, MultipleChoice |
 | `deepseek_v3`, `gemma`, `gemma2`, `llama`, `mistral`, `mixtral`, `qwen2`, `qwen3` | Token IDs or input embeddings | CausalLM, SequenceClassification, TokenClassification |
 | `coai_mamba2`, `coai_jamba` | Token IDs and optional prefix state | CausalLM |
+| `coai_modernbert`, `coai_bd3lm` | Text tokens | MaskedLM |
+| `coai_mjepa`, `coai_pjepa` | Synchronized audio/video or procedural features | PreTraining |
+| `coai_jit` | Image tensor and class IDs | ImageGeneration |
 | `coai_llada` | Masked token IDs | MaskedLM |
 | `coai_ijepa` | Images with optional disjoint masks | PreTraining |
 | `coai_dit` | Images or latent grids, times and optional class indices | ImageGeneration |
@@ -178,5 +186,14 @@ new counterparts. Use `coai.components.vision` in new code.
 4. Verify expected input shapes, gradients, prefix isolation and a local
    save/reload round trip. Do not add arbitrary checkpoint code execution.
 
-For a new attention mechanism, extend the existing decoder's mixer type and
-builder instead of cloning the entire model family.
+5. Put the paper or official implementation URL in English module comments
+   or docstrings for every model, configuration and new algorithm module.
+   Include equation numbers or versioned links when names overlap. Identify
+   local choices and partial implementations. Add an importable symbol to
+   [the index](../src/coai/lineage.py) and a numerical reference test.
+   [The source check](../tests/models/test_sources.py) checks family files
+   offline. Review the actual linked method before merging.
+
+Extend the decoder mixer factory for causal patterns. Keep bidirectional
+and target-dependent masks in the [attention package](../src/coai/nn/attention)
+and expose them only to compatible models. See the [visibility table](research_updates.md).

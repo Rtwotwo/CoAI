@@ -8,6 +8,7 @@ Reference
 ---------
 https://github.com/huggingface/transformers/tree/v4.57.3/src/transformers/models/llama
 """
+# LLaMA reference: https://arxiv.org/abs/2302.13971
 
 import math
 from pathlib import Path

@@ -1,4 +1,5 @@
 """Contrastive predictive coding on time-major collections of feature vectors."""
+# CPC precursor reference: https://arxiv.org/abs/1807.03748
 
 from typing import NamedTuple
 

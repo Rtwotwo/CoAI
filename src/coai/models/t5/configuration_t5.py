@@ -1,4 +1,5 @@
 """Shared vocabulary and independent source and target stack sizes."""
+# T5 reference: https://arxiv.org/abs/1910.10683
 
 from dataclasses import dataclass
 

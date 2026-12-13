@@ -1,4 +1,5 @@
 """Weight-tied attention over depth with independent per-step KV state."""
+# Recurrent depth in Universal Transformers reference: https://arxiv.org/abs/1807.03819
 
 from collections.abc import Iterator
 

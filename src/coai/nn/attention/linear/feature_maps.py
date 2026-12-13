@@ -1,4 +1,5 @@
 """Fixed-state alternatives to storing historical key-value sequences."""
+# Linear reference: https://arxiv.org/abs/2006.16236
 
 from typing import Literal
 

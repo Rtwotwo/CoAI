@@ -1,4 +1,5 @@
 """Vision transformer geometry and task settings."""
+# Vision Transformer reference: https://arxiv.org/abs/2010.11929
 
 from dataclasses import dataclass
 

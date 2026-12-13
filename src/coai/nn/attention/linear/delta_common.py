@@ -1,4 +1,5 @@
 """Shared causal filters and recurrent state handling for gated delta networks."""
+# Gated DeltaNet reference: https://arxiv.org/abs/2412.06464
 
 import torch
 from torch import Tensor, nn

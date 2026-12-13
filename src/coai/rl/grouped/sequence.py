@@ -1,4 +1,5 @@
 """Clipped policy optimization using one likelihood ratio per response."""
+# GSPO reference: https://arxiv.org/abs/2507.18071
 
 from dataclasses import dataclass
 import math

@@ -1,4 +1,5 @@
 """Overlapping sparse and non-overlapping high-compression shared-KV attention."""
+# Related compressed attention designs at https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash
 
 import torch
 from torch import Tensor, nn

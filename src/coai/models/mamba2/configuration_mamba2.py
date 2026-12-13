@@ -1,4 +1,5 @@
 """Architecture of an attention-free Mamba-2 language model."""
+# Mamba-2 reference: https://arxiv.org/abs/2405.21060
 
 from dataclasses import dataclass
 

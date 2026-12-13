@@ -1,4 +1,5 @@
 """Cumulative diagonal preconditioning with a per-parameter learning-rate clock."""
+# AdaGrad reference: https://jmlr.org/papers/v12/duchi11a.html
 
 import math
 

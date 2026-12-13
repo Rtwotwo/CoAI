@@ -4,6 +4,7 @@ The compact encoders are trained from local data. Inputs are token IDs and
 already normalized pixels. The predicted embedding can rank an external
 text bank without running a vocabulary decoder on every observation.
 """
+# VL-JEPA reference: https://arxiv.org/abs/2512.10942
 
 from typing import NamedTuple
 

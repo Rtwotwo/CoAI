@@ -1,4 +1,5 @@
 """Bidirectional encoder with masked-token, sequence and token classification heads."""
+# BERT reference: https://arxiv.org/abs/1810.04805
 
 from math import sqrt
 from typing import NamedTuple

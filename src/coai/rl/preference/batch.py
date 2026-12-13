@@ -1,4 +1,5 @@
 """Strict response spans and detached pairwise diagnostics."""
+# DPO reference: https://arxiv.org/abs/2305.18290
 
 from dataclasses import dataclass
 

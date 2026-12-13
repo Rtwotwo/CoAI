@@ -4,6 +4,8 @@ See Zhang et al., H-JEPA (arXiv:2610.06805), equations 1-8. All indices
 here are zero-based. This module operates on complete clips from one
 episode per batch item. There is no reconstruction decoder or reward input.
 """
+# LeWorldModel single level reference: https://arxiv.org/abs/2603.19312
+# H-JEPA reference: https://arxiv.org/abs/2610.06805
 
 from typing import NamedTuple
 

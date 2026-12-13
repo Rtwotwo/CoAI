@@ -1,4 +1,5 @@
 """Patch projection, vision transformer backbone and image classification head."""
+# Vision Transformer reference: https://arxiv.org/abs/2010.11929
 
 from math import sqrt
 

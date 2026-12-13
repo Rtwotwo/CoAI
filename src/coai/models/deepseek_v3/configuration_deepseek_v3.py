@@ -1,4 +1,5 @@
 """DeepSeek-V3 geometry for the Transformers 4.57.3 text decoder."""
+# DeepSeek-V3 reference: https://arxiv.org/abs/2412.19437
 
 from dataclasses import dataclass
 import math

@@ -4,6 +4,9 @@ Discounts are supplied per transition. Use zero for genuine termination and
 gamma raised to the number of steps for a bootstrapped trajectory segment.
 A truncated episode can therefore retain its final observation's value.
 """
+# DQN reference: https://arxiv.org/abs/1312.5602
+# Double DQN reference: https://arxiv.org/abs/1509.06461
+# Dueling reference: https://arxiv.org/abs/1511.06581
 
 from dataclasses import dataclass
 

@@ -1,4 +1,5 @@
 """MiniMax-Text-01 style Lightning Attention with geometric head decay."""
+# Lightning reference: https://arxiv.org/abs/2501.08313
 
 import torch
 from torch import Tensor, nn

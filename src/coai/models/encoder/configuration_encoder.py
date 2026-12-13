@@ -1,4 +1,5 @@
 """Shared input geometry for bidirectional encoder families."""
+# Transformer encoder reference: https://arxiv.org/abs/1706.03762
 
 from dataclasses import dataclass, field
 

@@ -1,4 +1,5 @@
 """Off-policy value targets for trajectories collected by a lagging actor."""
+# IMPALA V-trace, https://arxiv.org/abs/1802.01561
 
 from dataclasses import dataclass
 import math

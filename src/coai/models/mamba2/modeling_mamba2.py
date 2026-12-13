@@ -1,4 +1,5 @@
 """Pure Mamba-2 backbone, immutable decoding snapshots and language head."""
+# Mamba-2 reference: https://arxiv.org/abs/2405.21060
 
 import math
 

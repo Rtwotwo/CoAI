@@ -25,7 +25,7 @@ def test_valid_policy_gradients_and_detached_behavior(method):
     advantage = torch.tensor([1., -1.], requires_grad=True)
     result = grouped_policy_loss(scores, previous, advantage, mask, method=method, horizon=4)
     result.loss.backward()
-    if method in ("dapo", "cispo", "vespo"):
+    if method in ("dapo", "cispo", "vespo", "bilateral_dgpo"):
         expected = [-1 / 3, 1 / 3]
     elif method == "dr_grpo":
         expected = [-1 / 8, 1 / 8]
