@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="CoAI Core 0.10.0" src="https://img.shields.io/badge/CoAI_Core-0.10.0-244C66?style=flat-square">
+  <img alt="CoAI Core 0.11.0" src="https://img.shields.io/badge/CoAI_Core-0.11.0-244C66?style=flat-square">
   <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white">
   <img alt="PyTorch 2.2 or newer" src="https://img.shields.io/badge/PyTorch-2.2%2B-EE4C2C?style=flat-square&amp;logo=pytorch&amp;logoColor=white">
   <img alt="MIT license" src="https://img.shields.io/badge/License-MIT-23856D?style=flat-square">
@@ -22,6 +22,7 @@
   <a href="#installation">📦 Installation</a> &nbsp;·&nbsp;
   <a href="#quickstart">⚡ Quickstart</a> &nbsp;·&nbsp;
   <a href="#model-families">🧩 Models</a> &nbsp;·&nbsp;
+  <a href="docs/lineages.md">🧬 Lineages</a> &nbsp;·&nbsp;
   <a href="docs/accelerated.md">⚙️ CUDA &amp; training</a> &nbsp;·&nbsp;
   <a href="docs/modeling.md">🔎 Model internals</a> &nbsp;·&nbsp;
   <a href="docs/checkpoint_families.md">🧰 Checkpoints</a> &nbsp;·&nbsp;
@@ -109,9 +110,21 @@ CoAI also reads and writes single-file and sharded SafeTensors for nine
 decoder families. See the [🧰 compatibility guide](docs/checkpoint_families.md)
 for supported configurations and the [🧪 upstream comparisons](tests/reference).
 
+## Follow a research series
+
+Use the [🧬 algorithm index](docs/lineages.md) to compare 75 milestones
+across JEPA, GPT, attention, reinforcement learning, diffusion, optimization
+and kernels. Each entry links to a public reference and an importable symbol.
+The index identifies hosted GPT endpoints separately from trainable local models.
+
+```sh
+python examples/model_lineages.py
+coai-models --series attention --json
+```
+
 ## Model families
 
-Discover **23 registered model families** without initializing weights.
+Discover **30 registered model families** without initializing weights.
 Filter by task, modality, mechanism or checkpoint format. The
 [🔎 implementation guide](docs/modeling.md) maps every family to its
 executable model file and explains how to run twelve families in isolation.
@@ -121,6 +134,8 @@ python -m coai.models --json
 coai-models --task causal_lm --checkpoint-format safetensors
 coai-models --checkpoint-format native_safetensors
 coai-models --mechanism ssd
+coai-models --series jepa
+coai-models --series gpt --json
 ```
 
 ### Weights tested with Transformers 4.57.3
@@ -148,6 +163,9 @@ checkpoints, quantized variants and tokenizers are outside that test scope.
 | What you need | Public interface | Implementation |
 | --- | --- | --- |
 | Select a local architecture | `AutoConfig`, `AutoModel`, `AutoModelForCausalLM` | [🧭 Auto factories](src/coai/models/auto) |
+| Compare public GPT designs | `GPT1Config`, `GPT3Config`, `GptOssConfig` | [📜 GPT](src/coai/models/gpt1) · [🪟 GPT-3](src/coai/models/gpt3) · [🧠 gpt-oss](src/coai/models/gpt_oss) |
+| Predict representations across views | `LeJEPAConfig`, `VJEPA21Config`, `VLJEPAConfig` | [📷 LeJEPA](src/coai/models/lejepa) · [🎞️ V-JEPA 2.1](src/coai/models/vjepa21) · [🔎 VL-JEPA](src/coai/models/vljepa) |
+| Plan across multiple timescales | `HJEPAConfig`, `AutoModelForWorldModeling` | [🧭 H-JEPA](src/coai/models/hjepa) · [🎯 Closed-loop evaluation](src/coai/models/hjepa/evaluation.py) |
 | Recurrent SSD or hybrid attention and experts | `Mamba2Config`, `JambaConfig` | [🐍 Mamba-2](src/coai/models/mamba2) · [🧬 Jamba](src/coai/models/jamba) |
 | Fill arbitrary token spans | `LLaDAConfig`, `AutoModelForMaskedLM` | [📝 LLaDA](src/coai/models/llada) |
 | Train a masked image encoder | `IJepaConfig`, `AutoModelForPreTraining` | [🖼️ I-JEPA](src/coai/models/ijepa) |
@@ -186,7 +204,7 @@ participate in automatic model selection.
 | Continuous control | SAC, TD3, TD3+BC, IQL, n-step returns and prioritized replay | [🎮 Control trainers](src/coai/rl/control) |
 | Online RL | PPO, Dual-Clip PPO, GRPO, GSPO, Dr. GRPO, DAPO with dynamic sampling, SAPO, CISPO, RLOO, LUSPO, VESPO and V-trace | [🎯 Policy objectives](docs/policy.md) |
 | Offline alignment | DPO, IPO, SimPO, ORPO, CPO, hinge, NCA, APO and SPPO | [⚖️ Preference losses](src/coai/rl/preference) |
-| Optimization | Sixteen update rules with parameter grouping and restart tests | [🛠️ Optimizers](src/coai/optim) |
+| Optimization | Eighteen update rules with parameter grouping and restart tests | [🛠️ Optimizers](src/coai/optim) |
 | Streaming | GLA, KDA, retention, selective state spaces, multi-stream residuals, n-gram memory | [🌊 Streaming](docs/streaming.md) |
 | Training | Grouped MoE, shared experts, AdamW, Lion, Muon, Adafactor, PPO and GRPO | [🏋️ Training](docs/training.md) |
 | Adaptation | LoRA, DoRA, weight-only quantization, DPO, IPO and SimPO | [🎛️ Tuning](docs/tuning.md) |
@@ -207,6 +225,7 @@ local model and prints the quantities it measures.
 | How do I train video and latent dynamics models? | [📹 vjepa.py](examples/vjepa.py) · [🌙 dreamer.py](examples/dreamer.py) |
 | How do I inspect attention and reuse a prefix across two requests? | [🔍 gpt2_family.py](examples/gpt2_family.py) |
 | How do I train GPT-2, BERT and T5 on token IDs? | [📚 text_families.py](examples/text_families.py) |
+| How do I train LLM-JEPA and evaluate a hierarchical world model? | [🧬 model_lineages.py](examples/model_lineages.py) |
 | How do I train a sparse stack and attach video features? | [🎞️ frontier_models.py](examples/frontier_models.py) |
 | How do masks, incremental decoding and depth loops differ? | [🔭 attention_paths.py](examples/attention_paths.py) |
 | How do I train and check seven attention schedules? | [🔬 attention_families.py](examples/attention_families.py) |

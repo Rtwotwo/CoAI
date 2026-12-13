@@ -141,3 +141,28 @@ Every permission hook must authorize the call. Plugin and tool names must
 be unique. `after_tool` observes events, including denials, and `on_finish`
 receives the result. Replay checks policy decisions against recorded
 observations without running the original tools again.
+
+## Hosted text evaluation
+
+[ResponsesHarness](../src/coai/harness/responses.py) accepts an explicit SDK
+client. Install the optional SDK separately with `python -m pip install openai`.
+Executing this example sends a prompt to the configured service and may incur
+charges. It requires an API key and model access. The offline tests inject
+a simulated client and never issue requests.
+
+```py
+from openai import OpenAI
+from coai.harness import ResponsesHarness, TextCase
+
+client = OpenAI(max_retries=0)
+runner = ResponsesHarness(client, "gpt-6-astra", max_cases=1, max_output_tokens=512)
+answer, = runner.run([TextCase("sum", "Reply with only the sum of 2 and 3.", "5")])
+print(answer.resolved_model, answer.exact_match, answer.output_tokens)
+```
+
+The harness sets `store=False` and validates the complete batch before the
+first call. The per-run budget counts SDK invocations. An incomplete or empty
+response raises an error. A text result contains no teacher-forced token
+likelihood, KV snapshot or local weights. See the
+[model guide](https://developers.openai.com/api/docs/guides/latest-model)
+for the available API identifiers.

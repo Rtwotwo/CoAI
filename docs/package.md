@@ -35,6 +35,11 @@ print(model.generate(tokens[:, :4], max_new_tokens=3).shape)
 
 ## Choose a model
 
+Run `coai-models --series jepa` or `coai-models --series gpt --json` to
+inspect the [algorithm lineages](https://github.com/Rtwotwo/CoAI/blob/main/docs/lineages.md).
+Entries distinguish local models, shared algorithms and optional hosted APIs.
+
+
 Use `coai-models --json` to inspect installed architectures. The
 [checkpoint guide](https://github.com/Rtwotwo/CoAI/blob/main/docs/checkpoint_families.md)
 lists the tested text configurations for GPT-2, DeepSeek-V3, Gemma, Gemma 2, Llama, Mistral,

@@ -126,6 +126,13 @@ from .resnet import ResNetConfig, ResNetForImageClassification, ResNetModel
 from .t5 import T5Config, T5ForConditionalGeneration, T5Model
 from .vit import ViTConfig, ViTForImageClassification, ViTModel
 from .vjepa import VJEPAConfig, VJEPAForPreTraining, VJEPAModel
+from .gpt1 import GPT1Config, GPT1Model, GPT1ForCausalLM
+from .gpt3 import GPT3Config, GPT3Model, GPT3ForCausalLM
+from .gpt_oss import GptOssConfig, GptOssModel, GptOssForCausalLM
+from .hjepa import HJEPAConfig, HJEPAModel
+from .lejepa import LeJEPAConfig, LeJEPAModel, LeJEPAForPreTraining
+from .vjepa21 import VJEPA21Config, VJEPA21Model, VJEPA21ForPreTraining
+from .vljepa import VLJEPAConfig, VLJEPAModel, VLJEPAForPreTraining
 
 # Preserve imports from pre-0.8 checkpoints without duplicating definitions.
 from ..compat import install_model_aliases as _install_model_aliases
@@ -251,6 +258,26 @@ __all__ = [
     "T5ForConditionalGeneration",
     "T5Model",
     "VJEPAConfig",
+    "GPT1Config",
+    "GPT1Model",
+    "GPT1ForCausalLM",
+    "GPT3Config",
+    "GPT3Model",
+    "GPT3ForCausalLM",
+    "GptOssConfig",
+    "GptOssModel",
+    "GptOssForCausalLM",
+    "HJEPAConfig",
+    "HJEPAModel",
+    "LeJEPAConfig",
+    "LeJEPAModel",
+    "LeJEPAForPreTraining",
+    "VJEPA21Config",
+    "VJEPA21Model",
+    "VJEPA21ForPreTraining",
+    "VLJEPAConfig",
+    "VLJEPAModel",
+    "VLJEPAForPreTraining",
     "VJEPAForPreTraining",
     "VJEPAModel",
     "ViTConfig",

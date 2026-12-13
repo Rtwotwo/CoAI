@@ -10,11 +10,15 @@ from .adaptive.lamb import LAMB
 from .matrix.shampoo import Shampoo
 from .adaptive import Adadelta, Adafactor, Adagrad, Adam, Adamax, AdamW, NAdam, RAdam, RMSprop
 from .matrix import Muon
+from .matrix.normuon import NorMuon
+from .adaptive.cautious import CautiousAdamW
 from .momentum import SGD
 from .sign import Lion
 
 
 OPTIMIZERS = {
+    "normuon": NorMuon,
+    "cautious_adamw": CautiousAdamW,
     "adabelief": AdaBelief,
     "lamb": LAMB,
     "shampoo": Shampoo,
@@ -64,7 +68,7 @@ def build_optimizer(
     for parameter in model.parameters():
         if not parameter.requires_grad:
             continue
-        matrix = name == "muon" and parameter in matrices
+        matrix = name in ("muon", "normuon") and parameter in matrices
         decay = weight_decay if parameter.ndim >= 2 else 0.0
         groups.setdefault((matrix, decay), []).append(parameter)
     if not groups:

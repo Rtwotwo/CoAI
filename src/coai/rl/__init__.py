@@ -2,6 +2,7 @@
 
 from .control import ControlConfig, ControlTrainer, PrioritizedReplay, TransitionBatch, multi_step_batch
 from .dreamer import DreamerTrainer, DreamerTrainingConfig
+from .discrete import DiscreteQNetwork, ValueUpdate, dqn_loss, project_atoms, td_target
 
 from .grouped import SequenceObjective, gspo_loss, relative_advantages, sequence_log_ratio
 from .grouped import POLICY_LOSSES, PolicyObjective, grouped_policy_loss, overlength_penalty
@@ -14,6 +15,7 @@ from .rollout import ActorCritic, Rollout, response_mask
 from .trainers import GRPOConfig, GRPOTrainer, PPOConfig, PPOTrainer
 
 __all__ = [
+    "DiscreteQNetwork", "ValueUpdate", "dqn_loss", "project_atoms", "td_target",
     "ControlConfig", "ControlTrainer", "PrioritizedReplay", "TransitionBatch", "multi_step_batch",
     "DreamerTrainer", "DreamerTrainingConfig",
     "DynamicBatch", "select_dynamic_groups",

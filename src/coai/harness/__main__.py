@@ -9,6 +9,7 @@ from pathlib import Path
 import torch
 
 from ..models import AutoConfig, AutoModelForCausalLM, DecoderConfig, GPT2Config, JambaConfig, Mamba2Config
+from ..models import GPT1Config, GPT3Config, GptOssConfig
 from ..checkpoint_utils import checkpoint_files
 from ..nn.rotary_decoder import RotaryDecoderConfig
 from .backends import CheckedBackend, DecoderBackend, SGLangBackend, TeacherForcingBackend
@@ -17,7 +18,10 @@ from .reports import compare_reports, merge_shards
 from .tasks import Case, read_cases
 
 
-def load_config(path: Path) -> DecoderConfig | GPT2Config | Mamba2Config | JambaConfig | RotaryDecoderConfig:
+def load_config(path: Path) -> (
+    DecoderConfig | GPT1Config | GPT2Config | GPT3Config | GptOssConfig
+    | Mamba2Config | JambaConfig | RotaryDecoderConfig
+):
     """Resolve a local causal model, retaining support for legacy untyped CoAI JSON."""
     options = json.loads(path.read_text(encoding="utf-8-sig"))
     options.setdefault("model_type", "coai")

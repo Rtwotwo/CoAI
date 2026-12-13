@@ -2,6 +2,7 @@
 
 from .streaming import BlockSparseAttention, SinkCache, SinkWindowAttention
 from .autoregressive import AutoregressiveAttention
+from .additive import AdditiveAttention
 from .causal import CausalAttention, PackedCausalAttention, PrefixLMAttention
 from .heads import grouped_attention
 from .loop import GatedLoopAttention, LoopAttention, MixtureLoopAttention
@@ -20,6 +21,7 @@ from .self_attention import Pattern, SelfAttention
 from .sparse import DilatedAttention, NativeSparseAttention, PyramidAttention, Route, RoutedAttention, SparseAttention
 
 __all__ = [
+    "AdditiveAttention",
     "CSA2Context", "CompressedAttention", "DeepSeekCSA2", "IndexedLatentAttention",
     "LightningIndexer", "MiniMaxSparseAttention2", "GatedLatentAttention",
     "DeltaAttention", "KimiDeltaAttention", "LinearAttention", "MiniMaxLightningAttention",

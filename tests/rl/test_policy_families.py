@@ -20,6 +20,8 @@ def tiny(name):
         return coai.Mamba2Config(**dims, state_dim=4)
     if name == "coai_gpt2":
         return coai.GPT2Config(**dims, dropout=0.5, attention_dropout=0.5)
+    if name in ("coai_gpt1", "coai_gpt3"):
+        return coai.AutoConfig.for_model(name, **dims, dropout=0.2, attention_dropout=0.3)
     if name in ("coai", "coai_jamba"):
         return coai.AutoConfig.for_model(name, **dims)
     extra = {}

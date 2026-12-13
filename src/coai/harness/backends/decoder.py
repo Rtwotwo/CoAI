@@ -6,6 +6,7 @@ import torch
 from torch import Tensor
 
 from ...models import CausalLM, GPT2ForCausalLM, JambaForCausalLM, Mamba2ForCausalLM
+from ...modeling_causal import CausalLanguageModel
 from ...models import (
     GemmaForCausalLM, Gemma2ForCausalLM,
     DeepseekV3ForCausalLM, LlamaForCausalLM, MistralForCausalLM,
@@ -15,6 +16,7 @@ from ..tasks.cases import Tokens
 
 Decoder = (
     CausalLM | GPT2ForCausalLM | Mamba2ForCausalLM | JambaForCausalLM
+    | CausalLanguageModel
     | DeepseekV3ForCausalLM | LlamaForCausalLM | MistralForCausalLM | MixtralForCausalLM
     | GemmaForCausalLM | Gemma2ForCausalLM
     | Qwen2ForCausalLM | Qwen3ForCausalLM

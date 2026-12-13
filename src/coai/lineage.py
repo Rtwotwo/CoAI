@@ -1,0 +1,137 @@
+"""Offline index of representative algorithms and their implementation boundaries.
+
+Every entry names a Python symbol shipped in the distribution. A model type
+is present only for locally registered architectures. Dates refer to public
+milestones rather than dates of implementation in CoAI.
+"""
+
+from dataclasses import dataclass
+from typing import Literal
+
+
+@dataclass(frozen=True)
+class Milestone:
+    """An importable entry point and the scope of its public implementation."""
+
+    series: str
+    year: int
+    name: str
+    kind: Literal["local", "mechanism", "hosted"]
+    entrypoint: str
+    source: str
+    model_type: str | None = None
+    api_model: str | None = None
+
+
+def _paper(identifier: str) -> str:
+    return f"https://arxiv.org/abs/{identifier}"
+
+
+def _model(series, year, name, family, symbol, source):
+    return Milestone(series, year, name, "local", f"coai.models.{family}:{symbol}", source,
+                     model_type=f"coai_{family}")
+
+
+def _part(series, year, name, path, source):
+    return Milestone(series, year, name, "mechanism", f"coai.{path}", source)
+
+
+def _api(year, name, model):
+    return Milestone("gpt", year, name, "hosted", "coai.harness:ResponsesHarness",
+                     f"https://developers.openai.com/api/docs/models/{model}", api_model=model)
+
+
+_INDEX = (
+    _part("jepa", 2018, "CPC precursor", "components.cpc:ContrastivePredictiveCoding", _paper("1807.03748")),
+    _model("jepa", 2023, "I-JEPA", "ijepa", "IJepaForPreTraining", "https://github.com/facebookresearch/ijepa"),
+    _model("jepa", 2024, "V-JEPA", "vjepa", "VJEPAForPreTraining", "https://github.com/facebookresearch/jepa"),
+    _part("jepa", 2025, "V-JEPA 2 action prediction", "models.vjepa:ActionConditionedPredictor",
+          "https://github.com/facebookresearch/vjepa2"),
+    _part("jepa", 2025, "LLM-JEPA", "components.llm_jepa:LLMJEPA", _paper("2509.14252")),
+    _model("jepa", 2025, "LeJEPA", "lejepa", "LeJEPAForPreTraining", _paper("2511.08544")),
+    _model("jepa", 2025, "VL-JEPA", "vljepa", "VLJEPAForPreTraining", _paper("2512.10942")),
+    _part("jepa", 2026, "LeWorldModel single level", "models.hjepa:HJEPAModel", _paper("2603.19312")),
+    _model("jepa", 2026, "V-JEPA 2.1", "vjepa21", "VJEPA21ForPreTraining", _paper("2603.14482")),
+    _model("jepa", 2026, "H-JEPA", "hjepa", "HJEPAModel", _paper("2610.06805")),
+    _model("gpt", 2018, "GPT", "gpt1", "GPT1ForCausalLM", "https://github.com/openai/finetune-transformer-lm"),
+    _model("gpt", 2019, "GPT-2", "gpt2", "GPT2ForCausalLM", "https://github.com/openai/gpt-2"),
+    _model("gpt", 2020, "GPT-3", "gpt3", "GPT3ForCausalLM", _paper("2005.14165")),
+    _part("gpt", 2022, "InstructGPT PPO stage", "rl:PPOTrainer", _paper("2203.02155")),
+    _api(2025, "GPT-4.1", "gpt-4.1"),
+    _model("gpt", 2025, "gpt-oss", "gpt_oss", "GptOssForCausalLM", "https://github.com/openai/gpt-oss"),
+    _api(2025, "GPT-5", "gpt-5"),
+    _api(2026, "GPT-6 Astra", "gpt-6-astra"),
+    _api(2026, "GPT-6.3 Astra", "gpt-6.3-astra"),
+    _part("attention", 2014, "Additive", "nn.attention:AdditiveAttention", _paper("1409.0473")),
+    _part("attention", 2017, "Causal self-attention", "nn.attention:CausalAttention", _paper("1706.03762")),
+    _part("attention", 2019, "MQA", "nn.attention:grouped_attention", _paper("1911.02150")),
+    _part("attention", 2020, "Linear", "nn.attention.linear:LinearAttention", _paper("2006.16236")),
+    _part("attention", 2023, "GQA", "nn.attention:grouped_attention", _paper("2305.13245")),
+    _part("attention", 2024, "MLA", "nn.attention:LatentAttention", _paper("2405.04434")),
+    _part("attention", 2025, "Lightning", "nn.attention.linear:MiniMaxLightningAttention", _paper("2501.08313")),
+    _part("attention", 2025, "Native sparse", "nn.attention:NativeSparseAttention", _paper("2502.11089")),
+    _part("attention", 2025, "Kimi Delta Attention", "nn.attention.linear:KimiDeltaAttention", _paper("2510.26692")),
+    _part("attention", 2026, "Qwen Gated DeltaNet", "nn.attention.linear:QwenGatedDeltaNet",
+          "https://github.com/huggingface/transformers/blob/main/src/transformers/models/qwen3_5/modeling_qwen3_5.py"),
+    _part("attention", 2026, "MiniMax MSA2", "nn.attention.sparse:MiniMaxSparseAttention2",
+          "https://github.com/MiniMax-AI/MSA"),
+    _part("attention", 2026, "DeepSeek CSA2", "nn.attention.sparse:DeepSeekCSA2",
+          "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/main/inference/model.py"),
+    _part("rl", 1992, "Q-learning target", "rl:td_target", "https://doi.org/10.1007/BF00992698"),
+    _part("rl", 1994, "SARSA target", "rl:td_target", "http://incompleteideas.net/book/the-book-2nd.html"),
+    _part("rl", 2013, "DQN", "rl:dqn_loss", _paper("1312.5602")),
+    _part("rl", 2015, "Double DQN", "rl:dqn_loss", _paper("1509.06461")),
+    _part("rl", 2015, "Dueling", "rl:DiscreteQNetwork", _paper("1511.06581")),
+    _part("rl", 2017, "C51", "rl:project_atoms", _paper("1707.06887")),
+    _part("rl", 2017, "PPO", "rl:PPOTrainer", _paper("1707.06347")),
+    _part("rl", 2018, "V-trace", "rl:vtrace", _paper("1802.01561")),
+    _model("rl", 2023, "DreamerV3", "dreamer", "DreamerModel", _paper("2301.04104")),
+    _part("rl", 2024, "GRPO", "rl:GRPOTrainer", _paper("2402.03300")),
+    _part("rl", 2025, "GSPO", "rl:gspo_loss", _paper("2507.18071")),
+    _part("rl", 2026, "VESPO weights", "rl:vespo_weights", _paper("2602.10693")),
+    _part("diffusion", 2019, "Denoising score matching", "components.diffusion:score_matching_loss",
+          _paper("1907.05600")),
+    _part("diffusion", 2019, "Annealed Langevin", "components.diffusion:annealed_langevin", _paper("1907.05600")),
+    _part("diffusion", 2020, "DDPM", "components.diffusion:GaussianDiffusion", _paper("2006.11239")),
+    _part("diffusion", 2020, "DDIM", "components.diffusion:GaussianDiffusion", _paper("2010.02502")),
+    _part("diffusion", 2022, "EDM", "components.diffusion:edm_sample", _paper("2206.00364")),
+    _part("diffusion", 2022, "Rectified Flow", "components.diffusion:RectifiedFlow", _paper("2209.03003")),
+    _model("diffusion", 2022, "DiT", "dit", "DiTForImageGeneration", _paper("2212.09748")),
+    _model("diffusion", 2025, "LLaDA", "llada", "LLaDAForMaskedLM", _paper("2502.09992")),
+    _part("kernels", 2019, "RMSNorm", "kernels:residual_rms_norm", _paper("1910.07467")),
+    _part("kernels", 2020, "Gated activations", "kernels:gated_activation", _paper("2002.05202")),
+    _part("kernels", 2021, "Rotary pairs", "kernels:rotary_pairs", _paper("2104.09864")),
+    _part("kernels", 2023, "GQA", "kernels:grouped_causal_attention", _paper("2305.13245")),
+    _part("kernels", 2023, "Paged KV", "kernels:paged_causal_attention", _paper("2309.06180")),
+    _part("kernels", 2024, "Delta recurrence", "kernels:cuda_delta_scan", _paper("2412.06464")),
+    _part("optim", 1951, "Stochastic approximation / SGD", "optim:SGD", "https://doi.org/10.1214/aoms/1177729586"),
+    _part("optim", 2011, "AdaGrad", "optim:Adagrad", "https://jmlr.org/papers/v12/duchi11a.html"),
+    _part("optim", 2012, "AdaDelta", "optim:Adadelta", _paper("1212.5701")),
+    _part("optim", 2012, "RMSprop", "optim:RMSprop", "https://www.cs.toronto.edu/~tijmen/csc321/slides/lecture_slides_lec6.pdf"),
+    _part("optim", 2014, "Adam", "optim:Adam", _paper("1412.6980")),
+    _part("optim", 2014, "AdaMax", "optim:Adamax", _paper("1412.6980")),
+    _part("optim", 2016, "NAdam", "optim:NAdam", "https://docs.pytorch.org/docs/stable/generated/torch.optim.NAdam.html"),
+    _part("optim", 2017, "AdamW", "optim:AdamW", _paper("1711.05101")),
+    _part("optim", 2018, "Adafactor", "optim:Adafactor", _paper("1804.04235")),
+    _part("optim", 2018, "Shampoo", "optim:Shampoo", _paper("1802.09568")),
+    _part("optim", 2018, "Yogi", "optim:Yogi",
+          "https://proceedings.neurips.cc/paper/2018/hash/90365351ccc7437a1309dc64e4db32a3-Abstract.html"),
+    _part("optim", 2019, "LAMB", "optim:LAMB", _paper("1904.00962")),
+    _part("optim", 2019, "RAdam", "optim:RAdam", _paper("1908.03265")),
+    _part("optim", 2020, "AdaBelief", "optim:AdaBelief", _paper("2010.07468")),
+    _part("optim", 2023, "Lion", "optim:Lion", _paper("2302.06675")),
+    _part("optim", 2024, "Muon", "optim:Muon", "https://github.com/KellerJordan/Muon"),
+    _part("optim", 2024, "Cautious AdamW", "optim:CautiousAdamW", _paper("2411.16085")),
+    _part("optim", 2025, "NorMuon", "optim:NorMuon", _paper("2510.05491")),
+)
+
+SERIES = tuple(dict.fromkeys(entry.series for entry in _INDEX))
+
+
+def list_lineage(series: str | None = None) -> tuple[Milestone, ...]:
+    """Return a chronological subset, without initializing models or clients."""
+    if series is None:
+        return _INDEX
+    if series not in SERIES:
+        raise ValueError(f"Unknown series {series!r}. Choose from {', '.join(SERIES)}")
+    return tuple(entry for entry in _INDEX if entry.series == series)

@@ -17,8 +17,8 @@ python -m pip install -e ".[test,release]"
 python tools/expand_models.py --check
 python -m pytest -q
 python -m build
-python -m twine check --strict dist/coai_core-0.10.0.tar.gz dist/coai_core-0.10.0-py3-none-any.whl
-python tools/check_release.py dist/coai_core-0.10.0-py3-none-any.whl dist/coai_core-0.10.0.tar.gz
+python -m twine check --strict dist/coai_core-0.11.0.tar.gz dist/coai_core-0.11.0-py3-none-any.whl
+python tools/check_release.py dist/coai_core-0.11.0-py3-none-any.whl dist/coai_core-0.11.0.tar.gz
 ```
 
 The default build creates a source distribution first and builds the wheel
@@ -33,7 +33,7 @@ minimum supported versions and each supported device.
 For local use with standard dependency resolution, install one wheel.
 
 ```sh
-python -m pip install dist/coai_core-0.10.0-py3-none-any.whl
+python -m pip install dist/coai_core-0.11.0-py3-none-any.whl
 python -m coai.harness
 ```
 

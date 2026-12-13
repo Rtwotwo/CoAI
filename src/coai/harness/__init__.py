@@ -1,6 +1,7 @@
 """Local model evaluation and controlled tool-use loops."""
 
 from .jepa import JEPAHarness, JEPASettings
+from .responses import ResponsesHarness, TextCase, TextResult
 from .benchmark import BenchmarkConfig, KernelHarness, compare_latency, verify_decoder
 from .agent import Action, AgentHarness, AgentResult, Event, replay_trace
 from .backends import Backend, CheckedBackend, DecoderBackend, TeacherForcingBackend
@@ -12,6 +13,7 @@ from .agent import AgentPlugin, compose_agent
 from .backends import SGLangBackend
 
 __all__ = [
+    "ResponsesHarness", "TextCase", "TextResult",
     "JEPAHarness", "JEPASettings",
     "CheckedBackend",
     "BenchmarkConfig", "KernelHarness", "compare_latency", "verify_decoder",

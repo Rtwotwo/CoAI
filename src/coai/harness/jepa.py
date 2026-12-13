@@ -8,6 +8,7 @@ import torch
 from torch import Tensor, nn
 
 from ..models import IJepaForPreTraining, VJEPAForPreTraining
+from ..models.vjepa21 import VJEPA21ForPreTraining
 
 
 @dataclass(frozen=True)
@@ -48,7 +49,7 @@ class JEPAHarness:
     """
 
     def __init__(self, model, optimizer, settings: JEPASettings):
-        if not isinstance(model, (IJepaForPreTraining, VJEPAForPreTraining)):
+        if not isinstance(model, (IJepaForPreTraining, VJEPAForPreTraining, VJEPA21ForPreTraining)):
             raise TypeError("Use an image or video JEPA pretraining model")
         optimized = {id(p) for group in optimizer.param_groups for p in group["params"]}
         if any(id(p) not in optimized for p in model.parameters() if p.requires_grad):

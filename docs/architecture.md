@@ -9,6 +9,8 @@ The [checkpoint guide](checkpoint_families.md) describes the subset of families 
 src/coai/
   configuration_utils.py          Typed config serialization and family identifier
   modeling_utils.py               Local tensor checkpoint contract
+  modeling_causal.py              Shared cache snapshots, generation and shifted loss
+  lineage.py                      Implementation scopes and literature by series
   native_modeling.py              Native export, tuning and parameter groups
   checkpoint_utils.py             Shards, metadata preflight and strict tensor checks
   cache_utils.py                  Request-local layer data and decoder snapshots
@@ -36,8 +38,15 @@ src/coai/
     dit/                          Conditional denoising and flow training
     ijepa/                        Image embedding prediction with disjoint target blocks
     vjepa/                        Masked latent video prediction
+    vjepa21/                      Dense prediction and multi-depth targets
+    lejepa/                       Multi-view learning and SIGReg
+    vljepa/                       Vision-language embeddings and retrieval
+    hjepa/                        Multilevel prediction, episode data and planning
     dreamer/                      Latent dynamics and imagined behavior
     gpt2/                         Conv1D, self/cross-attention, caches and supervised heads
+    gpt1/                         Post-normalized learned-position decoder
+    gpt3/                         Configurable global and banded attention
+    gpt_oss/                      Sparse experts, attention sinks, YaRN and unpacking
     bert/                         Bidirectional text encoder, joint pretraining and task heads
     t5/                           Shared embeddings, relative attention and cross-attention
     moonvit/                      Spatial encoder, frame aggregation and patch merger
@@ -53,6 +62,8 @@ src/coai/
     multi_token/                  Future-token objectives and verification
     diffusion/                    Conditional diffusion transformer
     sequence/                     Gated recurrent baselines
+    cpc.py                        Contrastive prediction across horizons
+    llm_jepa.py                   Paired text views and shared predictor tokens
   nn/                             Stateless layers and explicit request-local caches
     rotary_decoder.py             Source for specialized rotary model implementations
     attention/                    Projections, windows, routing, latent keys and depth loops
@@ -92,7 +103,7 @@ The public imports from `coai.nn` stay stable. Older module paths such as
 `coai.nn.router` forward to the implementations in the family packages.
 Tests live under `tests/nn`, `tests/models` and `tests/rl`.
 
-A frozen configuration dataclass selects a local family. All 23 registered
+A frozen configuration dataclass selects a local family. All 30 registered
 types work with `AutoModel`. A task factory narrows the valid inputs.
 
 | Type | Input | Additional factory suffix after AutoModelFor |

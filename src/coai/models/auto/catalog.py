@@ -39,6 +39,13 @@ TASKS = {
 # Mechanisms describe supported configurations, including optional layers.
 # Actual task availability is always taken from the live factory mappings.
 _TAGS = {
+    "coai_gpt1": ("text", "attention absolute_position post_norm gpt"),
+    "coai_gpt3": ("text", "attention absolute_position sparse sliding_window gpt"),
+    "coai_gpt_oss": ("text", "attention moe sink gqa yarn gpt"),
+    "coai_hjepa": ("image video vector action", "jepa hierarchical planning sigreg inverse_dynamics"),
+    "coai_lejepa": ("image", "jepa sigreg multiview"),
+    "coai_vjepa21": ("image video", "jepa ema tubelets deep_supervision dense_prediction"),
+    "coai_vljepa": ("image video text", "jepa contrastive retrieval"),
     "deepseek_v3": ("text", "attention mla moe rotary yarn"),
     "gemma": ("text", "attention gqa rotary geglu"),
     "gemma2": ("text", "attention gqa rotary geglu softcap sliding_window"),
@@ -53,7 +60,7 @@ _TAGS = {
     "coai_ijepa": ("image", "encoder patches ema masked_prediction jepa"),
     "coai_dreamer": ("image vector action", "rssm latent imagination recurrence"),
     "coai_encoder": ("features", "attention encoder soft_moe"),
-    "coai_gpt2": ("text", "attention absolute_position cross_attention sdpa"),
+    "coai_gpt2": ("text", "attention absolute_position cross_attention sdpa gpt"),
     "coai_jamba": ("text", "attention gqa ssd moe recurrence"),
     "coai_llada": ("text", "diffusion bidirectional gqa infilling"),
     "coai_mamba2": ("text", "ssd recurrence convolution"),

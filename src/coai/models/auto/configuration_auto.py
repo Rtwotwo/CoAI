@@ -4,6 +4,13 @@ import json
 from pathlib import Path
 
 from ...configuration_utils import PretrainedConfig
+from ..gpt1.configuration_gpt1 import GPT1Config
+from ..gpt3.configuration_gpt3 import GPT3Config
+from ..gpt_oss.configuration_gpt_oss import GptOssConfig
+from ..hjepa.configuration_hjepa import HJEPAConfig
+from ..lejepa.configuration_lejepa import LeJEPAConfig
+from ..vjepa21.configuration_vjepa21 import VJEPA21Config
+from ..vljepa.configuration_vljepa import VLJEPAConfig
 from ..deepseek_v3.configuration_deepseek_v3 import DeepseekV3Config
 from ..gemma.configuration_gemma import GemmaConfig
 from ..gemma2.configuration_gemma2 import Gemma2Config
@@ -35,6 +42,8 @@ class AutoConfig:
     _registry = {config.model_type: config for config in (
         GemmaConfig, Gemma2Config,
         DiTConfig, IJepaConfig,
+        GPT1Config, GPT3Config, GptOssConfig,
+        HJEPAConfig, LeJEPAConfig, VJEPA21Config, VLJEPAConfig,
         DeepseekV3Config,
         LlamaConfig, MistralConfig, MixtralConfig, Qwen2Config, Qwen3Config,
         DreamerConfig, JambaConfig, LLaDAConfig, Mamba2Config, VJEPAConfig,

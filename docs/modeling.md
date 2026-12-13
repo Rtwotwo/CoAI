@@ -62,7 +62,7 @@ Each link opens a family's executable model file. The configuration and
 public exports live alongside it. The [auto registry](../src/coai/models/auto)
 is responsible for dispatch and discovery.
 
-The two counts below are a 0.10.0 snapshot in physical Python lines,
+The two counts below are a 0.11.0 snapshot in physical Python lines,
 including blank lines and comments. Directory totals include configuration,
 exports, generated code and, for twelve families, portable runtime dependencies.
 Directory sizes count shared definitions separately for each family.
@@ -70,6 +70,9 @@ Directory sizes count shared definitions separately for each family.
 | Family | Modeling file | Directory | Where to start |
 | --- | ---: | ---: | --- |
 | [GPT-2](../src/coai/models/gpt2/modeling_gpt2.py) | 1074 | 1282 | Conv1D, learned positions, conditional attention and task heads |
+| [GPT](../src/coai/models/gpt1/modeling_gpt1.py) | 105 | 155 | Post-normalized blocks and tied embeddings |
+| [GPT-3](../src/coai/models/gpt3/modeling_gpt3.py) | 111 | 159 | Full and tiled local attention |
+| [gpt-oss](../src/coai/models/gpt_oss/modeling_gpt_oss.py) | 237 | 377 | GQA, sinks, YaRN and sparse expert dispatch |
 | [Gemma](../src/coai/models/gemma/modeling_gemma.py) | 1024 | 1076 | Scaled embeddings and offset normalization |
 | [Gemma 2](../src/coai/models/gemma2/modeling_gemma2.py) | 1040 | 1114 | Alternating windows and logit soft caps |
 | [Llama](../src/coai/models/llama/modeling_llama.py) | 1024 | 1067 | Grouped queries and rotary frequency scaling |
@@ -91,6 +94,10 @@ Directory sizes count shared definitions separately for each family.
 | [DiT](../src/coai/models/dit/modeling_dit.py) | 457 | 1243 | Adaptive normalization, classifier-free guidance and reverse sampling |
 | [I-JEPA](../src/coai/models/ijepa/modeling_ijepa.py) | 263 | 1054 | Multi-block image prediction and EMA |
 | [V-JEPA](../src/coai/models/vjepa/modeling_vjepa.py) | 622 | 1635 | Context-only video encoding, prediction and teacher update |
+| [LeJEPA](../src/coai/models/lejepa/modeling_lejepa.py) | 111 | 159 | Sliced Gaussian regularization and multiple views |
+| [VL-JEPA](../src/coai/models/vljepa/modeling_vljepa.py) | 140 | 189 | Paired text targets and selective retrieval |
+| [V-JEPA 2.1](../src/coai/models/vjepa21/modeling_vjepa21.py) | 162 | 214 | Image and video stems and dense multi-layer targets |
+| [H-JEPA](../src/coai/models/hjepa/modeling_hjepa.py) | 266 | 1006 | Temporal hierarchy, planning, training and evaluation |
 | [Dreamer](../src/coai/models/dreamer/modeling_dreamer.py) | 538 | 1357 | Categorical latent dynamics and imagination |
 
 ## Train on multiple documents

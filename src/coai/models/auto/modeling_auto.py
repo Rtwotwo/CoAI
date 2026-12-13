@@ -47,6 +47,13 @@ from ..jamba import JambaConfig, JambaForCausalLM, JambaModel
 from ..llada import LLaDAConfig, LLaDAForMaskedLM, LLaDAModel
 from ..mamba2 import Mamba2Config, Mamba2ForCausalLM, Mamba2Model
 from ..vjepa import VJEPAConfig, VJEPAForPreTraining, VJEPAModel
+from ..gpt1 import GPT1Config, GPT1Model, GPT1ForCausalLM
+from ..gpt3 import GPT3Config, GPT3Model, GPT3ForCausalLM
+from ..gpt_oss import GptOssConfig, GptOssModel, GptOssForCausalLM
+from ..hjepa import HJEPAConfig, HJEPAModel
+from ..lejepa import LeJEPAConfig, LeJEPAModel, LeJEPAForPreTraining
+from ..vjepa21 import VJEPA21Config, VJEPA21Model, VJEPA21ForPreTraining
+from ..vljepa import VLJEPAConfig, VLJEPAModel, VLJEPAForPreTraining
 from ..dit import DiTConfig, DiTForImageGeneration, DiTModel
 from ..ijepa import IJepaConfig, IJepaForPreTraining, IJepaModel
 from ..bert import (
@@ -102,6 +109,13 @@ class AutoModel(_AutoFactory):
 
     _registry = {
         DiTConfig: DiTModel, IJepaConfig: IJepaModel,
+        GPT1Config: GPT1Model,
+        GPT3Config: GPT3Model,
+        GptOssConfig: GptOssModel,
+        HJEPAConfig: HJEPAModel,
+        LeJEPAConfig: LeJEPAModel,
+        VJEPA21Config: VJEPA21Model,
+        VLJEPAConfig: VLJEPAModel,
         DeepseekV3Config: DeepseekV3Model,
         GemmaConfig: GemmaModel, Gemma2Config: Gemma2Model,
         LlamaConfig: LlamaModel, MistralConfig: MistralModel, MixtralConfig: MixtralModel,
@@ -115,15 +129,19 @@ class AutoModel(_AutoFactory):
 
 
 class AutoModelForWorldModeling(_AutoFactory):
-    """Select an action-conditioned simulator with a trainable policy."""
+    """Select an action-conditioned latent world model."""
 
-    _registry = {DreamerConfig: DreamerModel}
+    _registry = {DreamerConfig: DreamerModel, HJEPAConfig: HJEPAModel}
 
 
 class AutoModelForPreTraining(_AutoFactory):
     """Select a native self-supervised predictive model and its training head."""
 
-    _registry = {IJepaConfig: IJepaForPreTraining, VJEPAConfig: VJEPAForPreTraining, BertConfig: BertForPreTraining}
+    _registry = {
+        IJepaConfig: IJepaForPreTraining, VJEPAConfig: VJEPAForPreTraining, BertConfig: BertForPreTraining,
+        LeJEPAConfig: LeJEPAForPreTraining, VJEPA21Config: VJEPA21ForPreTraining,
+        VLJEPAConfig: VLJEPAForPreTraining,
+    }
 
 
 class AutoModelForCausalLM(_AutoFactory):
@@ -131,6 +149,7 @@ class AutoModelForCausalLM(_AutoFactory):
 
     _registry = {
         CoAIConfig: CoAIForCausalLM, GPT2Config: GPT2ForCausalLM,
+        GPT1Config: GPT1ForCausalLM, GPT3Config: GPT3ForCausalLM, GptOssConfig: GptOssForCausalLM,
         DeepseekV3Config: DeepseekV3ForCausalLM,
         GemmaConfig: GemmaForCausalLM, Gemma2Config: Gemma2ForCausalLM,
         LlamaConfig: LlamaForCausalLM,

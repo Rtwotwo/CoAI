@@ -26,7 +26,7 @@ python examples/evaluate_shards.py
 
 ## 查找模型和加载本地权重
 
-使用以下命令查看 23 个已注册家族，再筛选支持上游权重交换的模型。
+使用以下命令查看 30 个已注册家族，再筛选支持上游权重交换的模型。
 示例会用随机权重完成训练、分片保存、重新加载和增量解码。
 
 ```powershell
@@ -42,6 +42,22 @@ Transformers 4.57.3 生成的小模型做过双向权重对照。真实模型需
 匹配的本地权重和分词器。默认参数规模很大，CPU 试跑请使用示例中的小配置。
 详见[🧰 权重兼容范围](checkpoint_families.md)。
 
+## 按技术演进查找实现
+
+[🧬 技术谱系](lineages.md)记录了七个系列的代表性实现。每条记录都包含
+年份、来源、Python 入口和实现范围。`local` 可以本地建模，`mechanism`
+提供具体算法，`hosted` 需要调用者显式提供客户端和对应的服务权限。
+
+```powershell
+coai-models --series jepa
+coai-models --series gpt --json
+python examples/model_lineages.py
+```
+
+示例会在四个本地解码器上训练 LLM-JEPA，再用 H-JEPA 学习三级状态并尝试
+闭环规划。输入为随机数据，结果仅用于检查计算流程。GPT-6 系列只提供
+[🧪 文本接口评测](harness.md#hosted-text-evaluation)，示例不会发送网络请求。
+
 ## 从模型实现开始读
 
 打开 [GPT-2 主文件](../src/coai/models/gpt2/modeling_gpt2.py)，按
@@ -50,7 +66,7 @@ Transformers 4.57.3 生成的小模型做过双向权重对照。真实模型需
 [对应示例](../examples/gpt2_family.py) 训练一步后，对照两条共享前缀的分支，
 再迁移骨干权重做问答。
 
-[家族源码导航](modeling.md) 列出了 23 个模型目录。修改带有
+[家族源码导航](modeling.md) 列出了 30 个模型目录。修改带有
 `BEGIN GENERATED` 标记的公共层时，请编辑生成源，再运行
 `python tools/expand_models.py` 和 `python tools/expand_models.py --check`。
 其中 12 个家族支持单独复制目录，使用 `coai-models --checkpoint-format native_safetensors`
