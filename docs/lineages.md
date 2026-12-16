@@ -39,17 +39,17 @@ does not imply compatibility with a vendor's weights, data or training recipe.
 | Public work | CoAI implementation | Learning signal |
 | --- | --- | --- |
 | [CPC](https://arxiv.org/abs/1807.03748) | [ContrastivePredictiveCoding](../src/coai/components/cpc.py) | Earlier contrastive baseline with in-batch negatives at each future horizon |
-| [I-JEPA](https://github.com/facebookresearch/ijepa) | [Image encoder](../src/coai/models/ijepa) | Masked blocks and a moving-average teacher |
-| [V-JEPA](https://github.com/facebookresearch/jepa) | [Video encoder](../src/coai/models/vjepa) | Tubelet prediction from visible context |
-| [V-JEPA 2](https://github.com/facebookresearch/vjepa2) | [ActionConditionedPredictor](../src/coai/models/vjepa/modeling_vjepa.py) | Latent action-conditioned rollout component |
+| [I-JEPA](https://github.com/facebookresearch/ijepa) | [Image encoder](../src/coai/models/self_supervised/ijepa) | Masked blocks and a moving-average teacher |
+| [V-JEPA](https://github.com/facebookresearch/jepa) | [Video encoder](../src/coai/models/self_supervised/vjepa) | Tubelet prediction from visible context |
+| [V-JEPA 2](https://github.com/facebookresearch/vjepa2) | [ActionConditionedPredictor](../src/coai/models/self_supervised/vjepa/modeling_vjepa.py) | Latent action-conditioned rollout component |
 | [LLM-JEPA](https://arxiv.org/abs/2509.14252) | [LLMJEPA](../src/coai/components/llm_jepa.py) | Causal generation and cosine alignment of independently encoded views |
-| [LeJEPA](https://arxiv.org/abs/2511.08544) | [Multi-view encoder and SIGReg](../src/coai/models/lejepa) | Multi-view invariance and sliced characteristic-function regularization |
-| [VL-JEPA](https://arxiv.org/abs/2512.10942) | [Vision-language prediction](../src/coai/models/vljepa) | Contrastive answer embeddings, retrieval and change detection. No free-form text decoder |
-| [LeWorldModel](https://arxiv.org/abs/2603.19312) | [Single-level configuration](../src/coai/models/hjepa/configuration_hjepa.py) | Set `strides=(), windows=()` to disable the macro hierarchy |
-| [V-JEPA 2.1](https://arxiv.org/abs/2603.14482) | [Dense prediction](../src/coai/models/vjepa21) | Image and video stems, depth supervision and distance-weighted context prediction |
-| [MJEPA](https://arxiv.org/abs/2606.25225) | [Audio and video](../src/coai/models/mjepa) | Structured spectrogram and video masking, nine prediction tasks |
-| [P-JEPA](https://arxiv.org/abs/2606.23256) | [Procedural learning](../src/coai/models/pjepa) | Action pooling and clip-causal representations |
-| [H-JEPA](https://arxiv.org/abs/2610.06805) | [Hierarchical dynamics](../src/coai/models/hjepa) | Trainable state and action abstractions, finite-history prediction and top-down planning |
+| [LeJEPA](https://arxiv.org/abs/2511.08544) | [Multi-view encoder and SIGReg](../src/coai/models/self_supervised/lejepa) | Multi-view invariance and sliced characteristic-function regularization |
+| [VL-JEPA](https://arxiv.org/abs/2512.10942) | [Vision-language prediction](../src/coai/models/multimodal_learning/vljepa) | Contrastive answer embeddings, retrieval and change detection. No free-form text decoder |
+| [LeWorldModel](https://arxiv.org/abs/2603.19312) | [Single-level configuration](../src/coai/models/world_models/hjepa/configuration_hjepa.py) | Set `strides=(), windows=()` to disable the macro hierarchy |
+| [V-JEPA 2.1](https://arxiv.org/abs/2603.14482) | [Dense prediction](../src/coai/models/self_supervised/vjepa21) | Image and video stems, depth supervision and distance-weighted context prediction |
+| [MJEPA](https://arxiv.org/abs/2606.25225) | [Audio and video](../src/coai/models/multimodal_learning/mjepa) | Structured spectrogram and video masking, nine prediction tasks |
+| [P-JEPA](https://arxiv.org/abs/2606.23256) | [Procedural learning](../src/coai/models/self_supervised/pjepa) | Action pooling and clip-causal representations |
+| [H-JEPA](https://arxiv.org/abs/2610.06805) | [Hierarchical dynamics](../src/coai/models/world_models/hjepa) | Trainable state and action abstractions, finite-history prediction and top-down planning |
 
 See the [GPT and JEPA guide](gpt_jepa.md) for the eight-family harness,
 Meta ViT mappings, attention probes and synthetic checkpoint tests.
@@ -65,7 +65,7 @@ Use `required_frames` to calculate the minimum original clip length.
 ```python
 import torch
 from coai import AutoModelForWorldModeling, HJEPAConfig
-from coai.models.hjepa import Episode, EpisodeClips, WorldTrainer, evaluate_forecasts
+from coai.models.world_models.hjepa import Episode, EpisodeClips, WorldTrainer, evaluate_forecasts
 
 cfg = HJEPAConfig(observation_dim=5, action_dim=2, dim=16, heads=2,
                   hidden_dim=32, predictor_layers=1, strides=(3, 2), windows=(2, 1))
@@ -84,14 +84,14 @@ plan = model.plan(batch.observations[:, 0], batch.observations[:, -1],
 print(plan.actions.shape)
 ```
 
-- [EpisodeClips](../src/coai/models/hjepa/training.py) indexes complete
+- [EpisodeClips](../src/coai/models/world_models/hjepa/training.py) indexes complete
   clips inside a single episode. Split train and evaluation episodes before
   building the index. Use the same data order and device when restoring
   `trainer.state_dict()`. It includes sampling and SIGReg RNG state.
-- [Forecast evaluation](../src/coai/models/hjepa/evaluation.py) compares
+- [Forecast evaluation](../src/coai/models/world_models/hjepa/evaluation.py) compares
   teacher-forced error, autoregressive error and a persistence baseline at
   each offset. Check target dispersion alongside MSE to detect collapse.
-- [Planning](../src/coai/models/hjepa/planning.py) uses CEM over macro
+- [Planning](../src/coai/models/world_models/hjepa/planning.py) uses CEM over macro
   actions and matches predicted subgoals at finer levels. For endpoint
   windows wider than one frame, the initial and goal views are repeated.
   The execution callback in [the example](../examples/model_lineages.py)
@@ -102,16 +102,16 @@ print(plan.actions.shape)
 
 | Source | Entry point | Scope |
 | --- | --- | --- |
-| [Original GPT](https://github.com/openai/finetune-transformer-lm) | [GPT1ForCausalLM](../src/coai/models/gpt1) | Learned positions, tied embeddings, original NumPy imports and story classification |
-| [GPT-2](https://github.com/openai/gpt-2) | [GPT2ForCausalLM](../src/coai/models/gpt2) | Pre-normalization, task heads and checkpoint interchange |
-| [GPT-3, section 2.1](https://arxiv.org/abs/2005.14165) | [GPT3ForCausalLM](../src/coai/models/gpt3) | Alternating dense and local layers. Width, tiling and starting layer are configurable research choices |
+| [Original GPT](https://github.com/openai/finetune-transformer-lm) | [GPT1ForCausalLM](../src/coai/models/language/gpt1) | Learned positions, tied embeddings, original NumPy imports and story classification |
+| [GPT-2](https://github.com/openai/gpt-2) | [GPT2ForCausalLM](../src/coai/models/language/gpt2) | Pre-normalization, task heads and checkpoint interchange |
+| [GPT-3, section 2.1](https://arxiv.org/abs/2005.14165) | [GPT3ForCausalLM](../src/coai/models/language/gpt3) | Alternating dense and local layers. Width, tiling and starting layer are configurable research choices |
 | [InstructGPT](https://arxiv.org/abs/2203.02155) | [PPOTrainer](../src/coai/rl/trainers.py) | Policy optimization stage only |
-| [gpt-oss](https://github.com/openai/gpt-oss) | [GptOssForCausalLM](../src/coai/models/gpt_oss) | Windowed GQA, attention sinks, YaRN and clipped gated experts |
+| [gpt-oss](https://github.com/openai/gpt-oss) | [GptOssForCausalLM](../src/coai/models/language/gpt_oss) | Windowed GQA, attention sinks, YaRN and clipped gated experts |
 
 The [offline reference tests](../tests/reference/test_gpt_series_reference.py)
 use Transformers 4.57.3 and tiny randomly initialized tensors. The original
 GPT and floating-point gpt-oss tests check outputs and gradients with shared
-weights. [MXFP4 unpacking](../src/coai/models/gpt_oss/conversion.py) expands
+weights. [MXFP4 unpacking](../src/coai/models/language/gpt_oss/conversion.py) expands
 packed expert tensors. [Direct execution](packed.md) covers floating input
 against packed weights and a separate SM120a kernel for two packed operands.
 The released geometry presets are metadata for large-scale systems. Use
@@ -132,7 +132,7 @@ for a separate opt-in API example.
 | `attention` | [Additive alignment](../src/coai/nn/attention/additive.py), causal heads, [linear and sparse families](../src/coai/nn/attention/README.md) |
 | `optim` | [Factory](../src/coai/optim/factory.py), [Cautious AdamW](../src/coai/optim/adaptive/cautious.py) and [NorMuon](../src/coai/optim/matrix/normuon.py) |
 | `rl` | [TD targets, Double DQN and C51](../src/coai/rl/discrete.py), [grouped objectives](../src/coai/rl/grouped) |
-| `diffusion` | [Score matching, Langevin and EDM](../src/coai/components/diffusion/continuous.py), [Gaussian and flow trajectories](../src/coai/components/diffusion/schedules.py), [LLaDA](../src/coai/models/llada) |
+| `diffusion` | [Score matching, Langevin and EDM](../src/coai/components/diffusion/continuous.py), [Gaussian and flow trajectories](../src/coai/components/diffusion/schedules.py), [LLaDA](../src/coai/models/diffusion_models/llada) |
 | `kernels` | [Operator contracts](../src/coai/kernels) and [CUDA verification](accelerated.md) |
 
 The [research guide](research_updates.md) distinguishes the three DGPO

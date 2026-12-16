@@ -1,0 +1,69 @@
+# CoAI examples
+
+[🌌 CoAI](../README.md) · [🗂 Model domains](../docs/modeling.md#implementation-map) · [🧬 Algorithm series](../docs/lineages.md)
+
+Install the checkout with `python -m pip install -e .` and run a script from
+the repository root, for example `python examples/auto_models.py`. Start
+with the small CPU examples. Use `.[weights]` for SafeTensors. The
+[⚙️ runtime guide](../docs/accelerated.md) covers optional CUDA and
+multi-process requirements.
+
+## Models and checkpoints
+
+| Experiment | Script |
+| --- | --- |
+| Which backbone or task head does a configuration create? | [🧩 auto_models.py](auto_models.py) |
+| How do I exchange sharded model weights? | [🧰 checkpoint_families.py](checkpoint_families.py) |
+| How do recurrent decoding and masked diffusion differ? | [🔍 architecture_collection.py](architecture_collection.py) |
+| How do I train GPT-2, BERT and T5 on token IDs? | [📚 text_families.py](text_families.py) |
+| How do I inspect attention and reuse a prefix across two requests? | [🔍 gpt2_family.py](gpt2_family.py) |
+| How do I train a hybrid language model? | [🌐 hybrid_lm.py](hybrid_lm.py) |
+| How do I train a sparse stack and attach video features? | [🎞️ frontier_models.py](frontier_models.py) |
+
+## Vision, multimodal learning and world models
+
+| Experiment | Script |
+| --- | --- |
+| How do I train video and latent dynamics models? | [📹 vjepa.py](vjepa.py) · [🌙 dreamer.py](dreamer.py) |
+| How do I train a GPT story classifier and probe a JEPA teacher? | [🎥 gpt_jepa.py](gpt_jepa.py) |
+| How do I resume an I-JEPA or V-JEPA training run? | [🎥 train_reference_jepa.py](train_reference_jepa.py) |
+| How do I train LLM-JEPA and evaluate a hierarchical world model? | [🧬 model_lineages.py](model_lineages.py) |
+| How do I run multimodal prediction, diffusion, OPD and OPSD? | [🔬 research_updates.py](research_updates.py) |
+
+## Attention, experts and generation
+
+| Experiment | Script |
+| --- | --- |
+| How do masks, incremental decoding and depth loops differ? | [🔭 attention_paths.py](attention_paths.py) |
+| How do I train and check seven attention schedules? | [🔬 attention_families.py](attention_families.py) |
+| Does cached decoding agree with full causal attention? | [📐 compare_attention.py](compare_attention.py) |
+| How much state do four different mixers retain after 37 tokens? | [🌠 mixer_families.py](mixer_families.py) |
+| Which caches grow with the prefix? | [📏 streaming_decoder.py](streaming_decoder.py) |
+| Can two requests branch from the same partial KV page? | [📄 paged_decode.py](paged_decode.py) |
+| How does load correction affect router utilization? | [⚖️ train_moe.py](train_moe.py) |
+
+## Reinforcement learning and evaluation
+
+| Experiment | Script |
+| --- | --- |
+| How are prompt rewards converted into policy updates? | [🎯 train_policy.py](train_policy.py) |
+| How do I clip whole responses or bootstrap truncated trajectories? | [🎲 sequence_policy.py](sequence_policy.py) |
+| How can I compare group policy updates and preference losses? | [🎯 policy_objectives.py](policy_objectives.py) |
+| How do I train preference adapters on an INT4 base? | [🪶 preference_tuning.py](preference_tuning.py) |
+| Can I reproduce an evaluation from separate partitions? | [🔬 evaluate_shards.py](evaluate_shards.py) |
+| What happens when a requested tool is not authorized? | [🛡️ agent_harness.py](agent_harness.py) |
+
+## Training systems and kernels
+
+| Experiment | Script |
+| --- | --- |
+| How do I exercise training, kernels and inference together? | [⚙️ algorithm_systems.py](algorithm_systems.py) |
+| How much error do AWQ, GPTQ and FP8 introduce? | [📊 calibration.py](calibration.py) |
+| Can I check fused residual RMSNorm separately? | [🛠️ fused_norm.py](fused_norm.py) |
+| Do two CPU expert shards match an unsharded model? | [🔬 expert_parallel.py](expert_parallel.py) |
+| How do tensor, context, pipeline and optimizer partitions compare? | [🖧 distributed_training.py](distributed_training.py) |
+
+Use the [📋 harness guide](../docs/harness.md) to run the bundled
+[📝 tokenized cases](suite.jsonl) or [🔁 rolling cases](rolling_suite.jsonl).
+The scripts use synthetic data by default. A successful run checks execution
+and numerical behavior. Model quality requires representative data and weights.

@@ -5,7 +5,7 @@ import torch
 
 import coai
 from coai.components.llm_jepa import LLMJEPA
-from coai.models.hjepa import Episode, EpisodeClips, WorldTrainer
+from coai.models.world_models.hjepa import Episode, EpisodeClips, WorldTrainer
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
 

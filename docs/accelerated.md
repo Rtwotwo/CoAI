@@ -109,7 +109,7 @@ They do not establish throughput against FlashAttention or a serving engine.
   patches with a frozen moving-average teacher. The [JEPA harness](../src/coai/harness/jepa.py)
   supports image and video batches, microbatch accumulation, teacher momentum
   scheduling and checkpointed mask sampling.
-- The [action-conditioned video predictor](../src/coai/models/vjepa/modeling_vjepa.py)
+- The [action-conditioned video predictor](../src/coai/models/self_supervised/vjepa/modeling_vjepa.py)
   follows the latent prediction approach of [V-JEPA 2](https://arxiv.org/abs/2506.09985).
   It ranks candidate action sequences by their predicted distance to goal
   features. This is a local implementation with its own parameter layout.
@@ -117,7 +117,7 @@ They do not establish throughput against FlashAttention or a serving engine.
   `AutoModelForImageGeneration`. Train a noise, clean-sample or velocity
   target and sample with [DDPM](https://arxiv.org/abs/2006.11239) or
   [DDIM](https://arxiv.org/abs/2010.02502). The flow objective uses Euler
-  or Heun integration. See [the model](../src/coai/models/dit/modeling_dit.py)
+  or Heun integration. See [the model](../src/coai/models/diffusion_models/dit/modeling_dit.py)
   and [schedules](../src/coai/components/diffusion/schedules.py) for guidance,
   inpainting and loss weighting.
 

@@ -12,7 +12,7 @@ import coai
 def test_family_sources_are_documented_in_code():
     models = Path(coai.__file__).resolve().parent / "models"
     files = [p for pattern in ("modeling_*.py", "configuration_*.py")
-             for p in models.glob("*/" + pattern) if p.parent.name != "auto"]
+             for p in models.glob("*/*/" + pattern)]
     assert len(files) >= 2 * len(coai.list_architectures())
     missing = []
     for path in files:

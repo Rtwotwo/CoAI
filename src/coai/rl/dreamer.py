@@ -8,7 +8,7 @@ from pathlib import Path
 import torch
 from torch import Tensor
 
-from ..models.dreamer import DreamerConfig, DreamerModel
+from ..models.world_models.dreamer import DreamerConfig, DreamerModel
 
 
 @dataclass(frozen=True)

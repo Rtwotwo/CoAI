@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from coai.models.moonvit import MoonViTConfig, MoonViTModel
+from coai.models.computer_vision.moonvit import MoonViTConfig, MoonViTModel
 
 
 def model():

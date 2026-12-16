@@ -1,8 +1,7 @@
-"""CoAI: composable PyTorch backbones, task heads and local model factories."""
+"""Reusable AI models and algorithms in PyTorch."""
 
 from .configuration_utils import PretrainedConfig
 from .generation import GenerationConfig
-from .lineage import Milestone, list_lineage
 from .modeling_utils import PreTrainedModel
 from .models import (
     BD3LMConfig,
@@ -151,7 +150,10 @@ from .models import (
     ViTForImageClassification,
     ViTModel,
     list_architectures,
+    list_domains,
 )
+
+from .lineage import Milestone, list_lineage
 
 __all__ = [
     "BD3LMConfig",
@@ -305,4 +307,5 @@ __all__ = [
     "ViTForImageClassification",
     "ViTModel",
     "list_architectures",
+    "list_domains",
 ]

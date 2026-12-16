@@ -8,7 +8,7 @@ import torch
 from torch.nn import functional as F
 
 import coai
-from coai.models.gpt1 import pack_story_choices
+from coai.models.language.gpt1 import pack_story_choices
 
 
 def test_original_story_head_and_cross_shard_numpy_import(tmp_path):

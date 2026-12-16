@@ -13,12 +13,12 @@ import torch
 from torch import Tensor, nn
 
 from ..models import IJepaForPreTraining, VJEPAForPreTraining
-from ..models.hjepa import HJEPAModel
-from ..models.lejepa import LeJEPAForPreTraining
-from ..models.mjepa import MJEPAForPreTraining
-from ..models.pjepa import PJEPAForPreTraining
-from ..models.vljepa import VLJEPAForPreTraining
-from ..models.vjepa21 import VJEPA21ForPreTraining
+from ..models.world_models.hjepa import HJEPAModel
+from ..models.self_supervised.lejepa import LeJEPAForPreTraining
+from ..models.multimodal_learning.mjepa import MJEPAForPreTraining
+from ..models.self_supervised.pjepa import PJEPAForPreTraining
+from ..models.multimodal_learning.vljepa import VLJEPAForPreTraining
+from ..models.self_supervised.vjepa21 import VJEPA21ForPreTraining
 
 
 @dataclass(frozen=True)

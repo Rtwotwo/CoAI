@@ -16,8 +16,8 @@ from collections.abc import Mapping
 
 import torch
 
-from ..models.gpt1 import GPT1Config, GPT1Model
-from ..models.ijepa import IJepaConfig, IJepaModel
+from ..models.language.gpt1 import GPT1Config, GPT1Model
+from ..models.self_supervised.ijepa import IJepaConfig, IJepaModel
 from .jepa_checkpoint import _canonical, _positions
 
 

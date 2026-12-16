@@ -74,7 +74,7 @@ boundaries. Its spatial mean is parameter-free. An optional supervised
 | --- | --- | --- |
 | [DDPM / DDIM](../src/coai/components/diffusion/schedules.py) | Noisy discrete step | Reconstruct with the schedule's prediction parameterization |
 | [EDM](../src/coai/components/diffusion/continuous.py) | Large noise scale | Integrate toward zero noise |
-| [JiT](../src/coai/models/jit/modeling_jit.py) | Noise at t=0 | Predict clean pixels, use (prediction - state) / max(1 - t, epsilon), advance toward 1 |
+| [JiT](../src/coai/models/diffusion_models/jit/modeling_jit.py) | Noise at t=0 | Predict clean pixels, use (prediction - state) / max(1 - t, epsilon), advance toward 1 |
 | [MeanFlow](../src/coai/components/diffusion/meanflow.py) | Noise at t=1 | Predict interval velocity, subtract (t - r) times velocity toward r=0 |
 
 Train separate weights for pixel and interval objectives. Use `loss` with

@@ -1,15 +1,17 @@
-"""List CoAI configurations, required arguments and supported task heads."""
+"""Browse CoAI by domain, model task, input modality or algorithm series."""
 
 import argparse
 from dataclasses import asdict
 import json
 
-from .auto.catalog import TASKS, list_architectures
+from .auto.catalog import TASKS, list_architectures, list_domains
 from ..lineage import SERIES, list_lineage
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--list-domains", action="store_true", help="Group matching model types by domain")
+    parser.add_argument("--domain", choices=list_domains(), help="Primary source directory")
     parser.add_argument("--task", choices=sorted(TASKS))
     parser.add_argument("--series", choices=SERIES, help="Show milestones, implementation scope and sources")
     parser.add_argument("--checkpoint-format", choices=["model.pt", "safetensors", "native_safetensors"])
@@ -18,7 +20,7 @@ def main() -> int:
     parser.add_argument("--json", action="store_true", help="Print full machine-readable records")
     args = parser.parse_args()
     if args.series:
-        if any((args.task, args.modality, args.mechanism, args.checkpoint_format)):
+        if any((args.domain, args.list_domains, args.task, args.modality, args.mechanism, args.checkpoint_format)):
             parser.error("--series cannot be combined with local model filters")
         records = list_lineage(args.series)
         if args.json:
@@ -30,14 +32,25 @@ def main() -> int:
                 print(f"{record.year:<6} {record.kind:<10} {record.name:<32} {identifier}")
         return 0
     entries = list_architectures(
-        task=args.task, modality=args.modality, mechanism=args.mechanism, checkpoint_format=args.checkpoint_format,
+        domain=args.domain, task=args.task, modality=args.modality,
+        mechanism=args.mechanism, checkpoint_format=args.checkpoint_format,
     )
-    if args.json:
+    if args.list_domains:
+        groups = {}
+        for entry in entries:
+            groups.setdefault(entry.domain, []).append(entry.model_type)
+        if args.json:
+            print(json.dumps(groups, indent=2, sort_keys=True))
+        else:
+            print(f"{'DOMAIN':<22} {'COUNT':>5}  MODEL TYPES")
+            for name, types in sorted(groups.items()):
+                print(f"{name:<22} {len(types):>5}  {', '.join(types)}")
+    elif args.json:
         print(json.dumps([asdict(entry) for entry in entries], indent=2))
     else:
-        print(f"{'MODEL TYPE':<18} {'CONFIGURATION':<28} TASKS")
+        print(f"{'DOMAIN':<22} {'MODEL TYPE':<18} {'CONFIGURATION':<28} TASKS")
         for entry in entries:
-            print(f"{entry.model_type:<18} {entry.config:<28} {', '.join(entry.tasks)}")
+            print(f"{entry.domain:<22} {entry.model_type:<18} {entry.config:<28} {', '.join(entry.tasks)}")
     return 0
 
 

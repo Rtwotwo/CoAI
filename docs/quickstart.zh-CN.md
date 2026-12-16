@@ -2,21 +2,64 @@
 
 [🏠 项目首页](../README.md) · [🗂️ 源码结构](architecture.md) · [🧪 评测格式](harness.md)
 
-CoAI 用同一套 PyTorch 接口组织模型、注意力、缓存、微调和评测。
-如果你想比较两种注意力，可以只修改配置中的 `patterns`，复用训练和评测代码。
+CoAI 收集并维护多个 AI 领域的核心算法与模型实现。你可以从模型家族找到完整的前向计算，也可以单独使用注意力、优化器、强化学习目标或 CUDA 算子。项目把论文来源、可调用接口和数值测试放在一起，便于对照不同方法并跟进更新。
 
-## 验证新模型与蒸馏训练
+## 安装与查找
 
-运行 `python examples/research_updates.py`，用合成数据完成五个模型的训练更新和 OPD、OPSD 两种蒸馏。使用 CUDA 时可追加 `--device cuda`。
-通过 `coai-models --series rl --json` 查询每项算法的论文和导入路径。
-[📖 输入格式和算法范围](research_updates.md) 说明了自回归解码与双向去噪的区别。
-
-## 先运行一个小模型
-
-在仓库根目录执行：
+在仓库根目录安装开发版，再查看本机可用的模型。
 
 ```powershell
 python -m pip install -e .
+coai-models --list-domains
+coai-models --domain computer_vision --task image_classification
+coai-models --modality video --json
+coai-models --mechanism jepa
+```
+
+| 领域 | 模型举例 | 适合的任务 |
+| --- | --- | --- |
+| [📚 语言](../src/coai/models/language) | BERT、T5、GPT、Qwen、DeepSeek-V3 | 文本编码、自回归生成、稀疏专家 |
+| [🌊 序列建模](../src/coai/models/sequence_modeling) | Encoder、Mamba-2、Jamba | 连续特征编码、递推和混合序列建模 |
+| [🖼️ 计算机视觉](../src/coai/models/computer_vision) | ResNet、ViT、MoonViT | 图像分类、视频特征提取 |
+| [🎧 多模态学习](../src/coai/models/multimodal_learning) | MJEPA、VL-JEPA | 音视频联合表征、图文检索 |
+| [🧩 自监督学习](../src/coai/models/self_supervised) | I-JEPA、V-JEPA、LeJEPA、P-JEPA | 遮挡预测、多视图和过程表征 |
+| [🎨 扩散与流匹配](../src/coai/models/diffusion_models) | LLaDA、BD3-LM、DiT、JiT | 文本补全、图像生成 |
+| [🌍 世界模型](../src/coai/models/world_models) | Dreamer、H-JEPA | 潜状态推演、分层规划 |
+
+一个家族只维护一份实现。例如 VL-JEPA 位于多模态学习目录，按视频输入或 JEPA 机制查询也能找到它。用 `list_architectures` 查看配置名、必填参数和可用任务，无需加载权重。
+
+```python
+from coai import list_architectures
+
+for entry in list_architectures(domain="world_models"):
+    print(entry.package, entry.config, entry.required, entry.tasks)
+```
+
+[🗂️ 完整模型索引](modeling.md#implementation-map) 由注册表和各家族的英文说明生成。
+新增模型后执行 `python tools/update_model_index.py` 更新索引。
+已有代码可继续使用 `from coai import GPT2Model`，也可以通过
+`from coai.models.language.gpt2 import GPT2Model` 找到对应的实现。
+
+## 直接复用一个算法
+
+同一行的奖励来自同一个问题的三个回答。下面用其余两个回答的平均奖励作为基线。
+
+```python
+import torch
+from coai.rl import relative_advantages
+
+rewards = torch.tensor([[1., 2., 3.], [4., 4., 4.]])
+print(relative_advantages(rewards, baseline="leave_one_out"))
+```
+
+第一行结果为 `[-1.5, 0, 1.5]`，第二行三个回答同分，优势都为零。
+更多用法见 [🎯 强化学习](policy.md)、[🛠️ 优化器](../src/coai/optim) 和 [🧪 示例索引](../examples/README.md)。
+
+## 先运行一个小模型
+
+下面的命令分别演示评测、推理、模型训练和策略更新。
+
+```powershell
 python -m coai.harness --suite examples/suite.jsonl
 python examples/paged_decode.py
 python examples/text_families.py
@@ -27,8 +70,8 @@ python examples/policy_objectives.py
 python examples/evaluate_shards.py
 ```
 
-第一条命令安装本地开发版。第二条使用随机初始化的小模型输出 JSON 报告，
-用于确认流程可以运行，不代表真实模型水平。第三条对照分支请求和完整前向的结果。
+第一条使用随机初始化的小模型输出 JSON 报告，便于检查评测流程。第二条对照分支请求和完整前向的结果。
+运行 `python examples/research_updates.py` 可以用合成数据验证多模态学习、扩散模型和 OPD、OPSD 蒸馏。
 
 ## 查找模型和加载本地权重
 
@@ -66,7 +109,7 @@ python examples/model_lineages.py
 
 ## 从模型实现开始读
 
-打开 [GPT-2 主文件](../src/coai/models/gpt2/modeling_gpt2.py)，按
+打开 [GPT-2 主文件](../src/coai/models/language/gpt2/modeling_gpt2.py)，按
 `GPT2Conv1D`、`GPT2Attention`、`GPT2Block`、`GPT2Model`、
 `GPT2ForCausalLM` 的顺序可以跟完一次前向计算。
 [对应示例](../examples/gpt2_family.py) 训练一步后，对照两条共享前缀的分支，
@@ -107,7 +150,7 @@ coai-bench --device cuda --dtype float16 --length 256 --width 64 --warmup 5 --re
 
 | 想做什么 | 从这里开始 |
 | --- | --- |
-| 修改模型结构 | [🧩 解码器配置](../src/coai/models/coai/configuration_coai.py) |
+| 修改模型结构 | [🧩 解码器配置](../src/coai/models/language/coai/configuration_coai.py) |
 | 了解压缩注意力、共享索引和视频前缀 | [🌌 稀疏模型指南](frontier.md) |
 | 比较在线策略更新与离线偏好学习 | [🎯 训练目标](policy.md) |
 | 在仓库外验证安装包 | [📦 打包流程](release.md) |
@@ -124,11 +167,11 @@ coai-bench --device cuda --dtype float16 --length 256 --width 64 --warmup 5 --re
 
 `AutoModel` 返回骨干网络，`AutoModelForCausalLM` 返回包含词表投影的语言模型。
 两者的权重结构不同，应当使用与保存时相同的模型类加载。
-执行 [⚡ 首页示例](../README.md#quickstart) 中的训练和保存代码后，可以评测自己的模型：
+执行 [⚡ 首页示例](../README.md#quickstart) 中折叠的语言模型训练与保存代码后，即可用下面的命令评测。
 
 ```powershell
 coai-eval --model runs/tiny-coai --suite examples/suite.jsonl --output baseline.json
 ```
 
 样本使用 token ID 而不是原始字符串。真实评测必须保持词表、分词和样本一致。
-`baseline.json` 必须是新文件；CLI 不会覆盖已有报告。
+请为 `baseline.json` 选择新路径，CLI 会保留已有报告。

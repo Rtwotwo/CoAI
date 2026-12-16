@@ -68,7 +68,7 @@ gradients, prefix isolation, cache boundaries and a dense all-block oracle.
 
 ## Kimi-style visual features
 
-[MoonViT](../src/coai/models/moonvit) accepts images `[B,C,H,W]` or clips
+[MoonViT](../src/coai/models/computer_vision/moonvit) accepts images `[B,C,H,W]` or clips
 `[B,T,C,H,W]`. A boolean `[B,T]` frame mask must keep at least one frame
 per example. Learned grid positions and spatial rotary channels encode patch
 locations. Temporal pooling and patch merging shorten the visual sequence.

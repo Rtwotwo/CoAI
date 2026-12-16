@@ -5,7 +5,7 @@ import torch
 
 import coai
 from coai.components.diffusion import GaussianDiffusion, RectifiedFlow, beta_schedule
-from coai.models.ijepa import ImageMask
+from coai.models.self_supervised.ijepa import ImageMask
 
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])

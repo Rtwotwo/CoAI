@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from coai import AutoModelForMultipleChoice, AutoModelForPreTraining, AutoModelForQuestionAnswering, BertConfig
-from coai.models.bert import mask_for_pretraining
+from coai.models.language.bert import mask_for_pretraining
 
 
 CFG = BertConfig(32, dim=16, heads=2, hidden_dim=32, layers=2, dropout=0.)

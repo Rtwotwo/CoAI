@@ -11,7 +11,7 @@ import torch
 import coai
 from coai.components.jepa import AttentiveClassifier, FrozenEncoderProbe
 from coai.harness import JEPAHarness, JEPASettings
-from coai.models.gpt1 import pack_story_choices
+from coai.models.language.gpt1 import pack_story_choices
 
 
 def train_story_classifier(device):

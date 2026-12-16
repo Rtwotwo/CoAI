@@ -14,9 +14,9 @@ from collections.abc import Mapping
 
 import torch
 
-from ..models.ijepa import IJepaConfig, IJepaModel, IJepaForPreTraining
-from ..models.ijepa.modeling_ijepa import grid_positions
-from ..models.vjepa import VJEPAConfig, VJEPAModel, VJEPAForPreTraining, video_fourier_positions
+from ..models.self_supervised.ijepa import IJepaConfig, IJepaModel, IJepaForPreTraining
+from ..models.self_supervised.ijepa.modeling_ijepa import grid_positions
+from ..models.self_supervised.vjepa import VJEPAConfig, VJEPAModel, VJEPAForPreTraining, video_fourier_positions
 
 
 def _canonical(source):

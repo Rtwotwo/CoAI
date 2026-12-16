@@ -9,15 +9,15 @@ for SafeTensors files, the optional `safetensors` package. All loading is local.
 
 | Identifier | Implementation | Contract tested against upstream |
 | --- | --- | --- |
-| `coai_gpt2` (alias `gpt2`) | [GPT-2](../src/coai/models/gpt2/modeling_gpt2.py) | Learned positions, Conv1D, optional cross-attention, head masking and task projections |
-| `deepseek_v3` | [DeepSeek-V3](../src/coai/models/deepseek_v3/modeling_deepseek_v3.py) | Direct or low-rank queries, decoupled positional keys, YaRN, dense prefix, group-limited sigmoid routing and shared experts |
-| `gemma` | [Gemma](../src/coai/models/gemma) | Scaled embeddings, offset RMSNorm gains, gated tanh GELU |
-| `gemma2` | [Gemma 2](../src/coai/models/gemma2) | Four branch norms, query temperature, local and global attention, attention and logit soft caps |
-| `llama` | [Llama](../src/coai/models/llama) | Configurable attention and MLP biases, tied embeddings, Llama 3 frequency scaling |
-| `mistral` | [Mistral](../src/coai/models/mistral) | Grouped KV heads, uniform sliding windows and chunked continuation |
-| `mixtral` | [Mixtral](../src/coai/models/mixtral) | Sparse gated experts, top-k mixing, auxiliary load balancing and router logits |
-| `qwen2` | [Qwen2](../src/coai/models/qwen2) | Biased query, key and value projections, global and local layer schedules |
-| `qwen3` | [Qwen3](../src/coai/models/qwen3) | Dense decoder, query and key normalization, independent head width and linear RoPE |
+| `coai_gpt2` (alias `gpt2`) | [GPT-2](../src/coai/models/language/gpt2/modeling_gpt2.py) | Learned positions, Conv1D, optional cross-attention, head masking and task projections |
+| `deepseek_v3` | [DeepSeek-V3](../src/coai/models/language/deepseek_v3/modeling_deepseek_v3.py) | Direct or low-rank queries, decoupled positional keys, YaRN, dense prefix, group-limited sigmoid routing and shared experts |
+| `gemma` | [Gemma](../src/coai/models/language/gemma) | Scaled embeddings, offset RMSNorm gains, gated tanh GELU |
+| `gemma2` | [Gemma 2](../src/coai/models/language/gemma2) | Four branch norms, query temperature, local and global attention, attention and logit soft caps |
+| `llama` | [Llama](../src/coai/models/language/llama) | Configurable attention and MLP biases, tied embeddings, Llama 3 frequency scaling |
+| `mistral` | [Mistral](../src/coai/models/language/mistral) | Grouped KV heads, uniform sliding windows and chunked continuation |
+| `mixtral` | [Mixtral](../src/coai/models/language/mixtral) | Sparse gated experts, top-k mixing, auxiliary load balancing and router logits |
+| `qwen2` | [Qwen2](../src/coai/models/language/qwen2) | Biased query, key and value projections, global and local layer schedules |
+| `qwen3` | [Qwen3](../src/coai/models/language/qwen3) | Dense decoder, query and key normalization, independent head width and linear RoPE |
 
 The [model files](modeling.md) contain the executed attention, MLP and block
 definitions. Eight rotary families specialize a [common source](../src/coai/nn/rotary_decoder.py)

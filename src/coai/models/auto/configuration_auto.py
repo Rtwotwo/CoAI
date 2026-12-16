@@ -4,41 +4,41 @@ import json
 from pathlib import Path
 
 from ...configuration_utils import PretrainedConfig
-from ..bd3lm.configuration_bd3lm import BD3LMConfig
-from ..modernbert.configuration_modernbert import ModernBertConfig
-from ..mjepa.configuration_mjepa import MJEPAConfig
-from ..pjepa.configuration_pjepa import PJEPAConfig
-from ..jit.configuration_jit import JiTConfig
-from ..gpt1.configuration_gpt1 import GPT1Config
-from ..gpt3.configuration_gpt3 import GPT3Config
-from ..gpt_oss.configuration_gpt_oss import GptOssConfig
-from ..hjepa.configuration_hjepa import HJEPAConfig
-from ..lejepa.configuration_lejepa import LeJEPAConfig
-from ..vjepa21.configuration_vjepa21 import VJEPA21Config
-from ..vljepa.configuration_vljepa import VLJEPAConfig
-from ..deepseek_v3.configuration_deepseek_v3 import DeepseekV3Config
-from ..gemma.configuration_gemma import GemmaConfig
-from ..gemma2.configuration_gemma2 import Gemma2Config
-from ..llama.configuration_llama import LlamaConfig
-from ..mistral.configuration_mistral import MistralConfig
-from ..mixtral.configuration_mixtral import MixtralConfig
-from ..qwen2.configuration_qwen2 import Qwen2Config
-from ..qwen3.configuration_qwen3 import Qwen3Config
-from ..dreamer.configuration_dreamer import DreamerConfig
-from ..jamba.configuration_jamba import JambaConfig
-from ..llada.configuration_llada import LLaDAConfig
-from ..mamba2.configuration_mamba2 import Mamba2Config
-from ..vjepa.configuration_vjepa import VJEPAConfig
-from ..dit.configuration_dit import DiTConfig
-from ..ijepa.configuration_ijepa import IJepaConfig
-from ..bert.configuration_bert import BertConfig
-from ..gpt2.configuration_gpt2 import GPT2Config
-from ..moonvit.configuration_moonvit import MoonViTConfig
-from ..t5.configuration_t5 import T5Config
-from ..coai.configuration_coai import CoAIConfig
-from ..encoder.configuration_encoder import EncoderConfig
-from ..resnet.configuration_resnet import ResNetConfig
-from ..vit.configuration_vit import ViTConfig
+from ..diffusion_models.bd3lm.configuration_bd3lm import BD3LMConfig
+from ..language.modernbert.configuration_modernbert import ModernBertConfig
+from ..multimodal_learning.mjepa.configuration_mjepa import MJEPAConfig
+from ..self_supervised.pjepa.configuration_pjepa import PJEPAConfig
+from ..diffusion_models.jit.configuration_jit import JiTConfig
+from ..language.gpt1.configuration_gpt1 import GPT1Config
+from ..language.gpt3.configuration_gpt3 import GPT3Config
+from ..language.gpt_oss.configuration_gpt_oss import GptOssConfig
+from ..world_models.hjepa.configuration_hjepa import HJEPAConfig
+from ..self_supervised.lejepa.configuration_lejepa import LeJEPAConfig
+from ..self_supervised.vjepa21.configuration_vjepa21 import VJEPA21Config
+from ..multimodal_learning.vljepa.configuration_vljepa import VLJEPAConfig
+from ..language.deepseek_v3.configuration_deepseek_v3 import DeepseekV3Config
+from ..language.gemma.configuration_gemma import GemmaConfig
+from ..language.gemma2.configuration_gemma2 import Gemma2Config
+from ..language.llama.configuration_llama import LlamaConfig
+from ..language.mistral.configuration_mistral import MistralConfig
+from ..language.mixtral.configuration_mixtral import MixtralConfig
+from ..language.qwen2.configuration_qwen2 import Qwen2Config
+from ..language.qwen3.configuration_qwen3 import Qwen3Config
+from ..world_models.dreamer.configuration_dreamer import DreamerConfig
+from ..sequence_modeling.jamba.configuration_jamba import JambaConfig
+from ..diffusion_models.llada.configuration_llada import LLaDAConfig
+from ..sequence_modeling.mamba2.configuration_mamba2 import Mamba2Config
+from ..self_supervised.vjepa.configuration_vjepa import VJEPAConfig
+from ..diffusion_models.dit.configuration_dit import DiTConfig
+from ..self_supervised.ijepa.configuration_ijepa import IJepaConfig
+from ..language.bert.configuration_bert import BertConfig
+from ..language.gpt2.configuration_gpt2 import GPT2Config
+from ..computer_vision.moonvit.configuration_moonvit import MoonViTConfig
+from ..language.t5.configuration_t5 import T5Config
+from ..language.coai.configuration_coai import CoAIConfig
+from ..sequence_modeling.encoder.configuration_encoder import EncoderConfig
+from ..computer_vision.resnet.configuration_resnet import ResNetConfig
+from ..computer_vision.vit.configuration_vit import ViTConfig
 
 
 class AutoConfig:
@@ -78,3 +78,12 @@ class AutoConfig:
         if not isinstance(values, dict) or "model_type" not in values:
             raise ValueError("AutoConfig requires model_type in config.json")
         return cls.for_model(**values)
+
+
+# Capture the shipped layout before user registration. A package is the
+# parent of its configuration module. This keeps the catalog and legacy
+# import aliases aligned without a second handwritten list of families.
+BUILTIN_PACKAGES = {
+    key: config.__module__.rpartition(".")[0]
+    for key, config in AutoConfig._registry.items()
+}

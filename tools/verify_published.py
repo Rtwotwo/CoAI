@@ -16,17 +16,17 @@ import torch
 from checkpoint_inputs import DIGESTS, RELEASES, fetch, verify
 from coai.components.transformers_checkpoint import gpt1_from_transformers, ijepa_from_transformers
 
-from coai.models.gpt_oss.checkpoint import _plan, read_config
-from coai.models.gpt_oss import GptOssForCausalLM
-from coai.models.gpt_oss.conversion import unpack_mxfp4
+from coai.models.language.gpt_oss.checkpoint import _plan, read_config
+from coai.models.language.gpt_oss import GptOssForCausalLM
+from coai.models.language.gpt_oss.conversion import unpack_mxfp4
 from coai.kernels import MXFP4Linear, PackedExperts
 
 
 def compare(root, label):
     import transformers
     from safetensors.torch import load_file
-    from coai.models.gpt1 import GPT1Config
-    from coai.models.ijepa import IJepaConfig
+    from coai.models.language.gpt1 import GPT1Config
+    from coai.models.self_supervised.ijepa import IJepaConfig
     config = str(root / (label + ".json"))
     state = load_file(root / (label + ".safetensors"))
     if label == "gpt1":

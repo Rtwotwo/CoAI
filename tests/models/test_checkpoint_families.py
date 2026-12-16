@@ -166,9 +166,9 @@ def test_family_packages_and_dispatch():
     assert {item.model_type for item in entries} == set(coai.AutoConfig._registry)
     for item in entries:
         module = getattr(coai, item.config).__module__
-        family = module.split(".")[2]
-        assert module == f"coai.models.{family}.configuration_{family}"
-        assert all(path.startswith(f"coai.models.{family}.modeling_{family}.") for path in item.implementations)
+        family = module.split(".")[-2]
+        assert module == f"coai.models.{item.domain}.{family}.configuration_{family}"
+        assert all(path.startswith(f"coai.models.{item.domain}.{family}.modeling_{family}.") for path in item.implementations)
     candidates = coai.list_architectures(task="causal_lm", modality="text", mechanism="qk_norm")
     item = next(entry for entry in candidates if entry.model_type == "qwen3")
     options = small_config("qwen3").to_dict()
@@ -211,7 +211,7 @@ def test_sharded_export_and_harness(tmp_path):
 
 
 def test_deepseek_selection_correction_only_affects_ranking():
-    from coai.models.deepseek_v3.modeling_deepseek_v3 import DeepseekV3TopkRouter
+    from coai.models.language.deepseek_v3.modeling_deepseek_v3 import DeepseekV3TopkRouter
 
     router = DeepseekV3TopkRouter(small_config("deepseek_v3", topk_group=1))
     with torch.no_grad():

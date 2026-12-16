@@ -1,84 +1,63 @@
 # CoAI
 
-A PyTorch library for experimenting with language models, attention, routing,
-optimization and policy learning. The distribution is named **coai-core**.
-Import it as **coai**. Python 3.10 or later and PyTorch 2.2 or later are required.
+**Core AI algorithms in PyTorch, organized by field.**
+
+CoAI collects model architectures, reusable learning algorithms and the tools
+to evaluate them. Start from an image classifier, a text decoder or a world
+model. Import individual operations such as a policy estimator, attention
+layer or optimizer into an existing PyTorch training loop.
+
+[🗺️ Models](https://github.com/Rtwotwo/CoAI/blob/main/docs/modeling.md#implementation-map) · [🧬 Research index](https://github.com/Rtwotwo/CoAI/blob/main/docs/lineages.md) · [🧪 Examples](https://github.com/Rtwotwo/CoAI/blob/main/examples/README.md) · [🇨🇳 中文指南](https://github.com/Rtwotwo/CoAI/blob/main/docs/quickstart.zh-CN.md)
 
 ## Installation
 
-From a local checkout, run `python -m pip install .`.
-Once a release is available on the package index, use
+The distribution is `coai-core`. Import it as `coai`. It requires Python 3.10+
+and PyTorch 2.2+. From a checkout, run `python -m pip install .`. To install
+a local wheel, pass its path to `python -m pip install`.
+
+## Discover models and algorithms
 
 ```sh
-python -m pip install coai-core
+coai-models --list-domains
+coai-models --domain computer_vision --task image_classification
+coai-models --modality video --json
+coai-models --mechanism jepa
+coai-models --series rl
 ```
 
-The optional GPU paths include packed MXFP4 weights, routed GPT-OSS
-experts, affine LayerNorm and AdamW updates. See the
-[hardware and validation guide](https://github.com/Rtwotwo/CoAI/blob/main/docs/packed.md)
-for precision requirements, training examples and checkpoint coverage.
+The catalog covers language, sequence modeling, computer vision, multimodal
+learning, self-supervised learning, diffusion and world models. The research
+index also lists reusable algorithms and optional hosted APIs.
 
-## Train a small decoder
+## Run a vision model
 
 ```python
 import torch
-from coai import AutoModelForCausalLM, CoAIConfig
-from coai.optim import build_optimizer
+from coai import AutoModelForImageClassification, ViTConfig
 
-model = AutoModelForCausalLM.from_config(CoAIConfig(
-    vocab_size=64, dim=32, heads=4, hidden_dim=64, layers=2,
-    patterns=("window", "dense"), window=8,
-))
-optimizer = build_optimizer(model, "adamw", lr=0.0003)
-tokens = torch.randint(64, (2, 12))
-loss = model.loss(tokens)
-loss.backward()
-optimizer.step()
-model.eval()
-print(model.generate(tokens[:, :4], max_new_tokens=3).shape)
+config = ViTConfig(image_size=32, patch_size=8, num_labels=10,
+                   dim=64, heads=4, layers=2, hidden_dim=128)
+model = AutoModelForImageClassification.from_config(config)
+assert model(torch.randn(2, 3, 32, 32)).shape == (2, 10)
 ```
 
-## Choose a model
+## Reuse a policy estimator
 
-Run `coai-models --series jepa` or `coai-models --series gpt --json` to
-inspect the [algorithm lineages](https://github.com/Rtwotwo/CoAI/blob/main/docs/lineages.md).
-Entries distinguish local models, shared algorithms and optional hosted APIs.
+```python
+import torch
+from coai.rl import relative_advantages
 
+rewards = torch.tensor([[1., 2., 3.], [4., 4., 4.]])
+print(relative_advantages(rewards, baseline="leave_one_out"))
+```
 
-Use `coai-models --json` to inspect installed architectures. The
-[checkpoint guide](https://github.com/Rtwotwo/CoAI/blob/main/docs/checkpoint_families.md)
-lists the tested text configurations for GPT-2, DeepSeek-V3, Gemma, Gemma 2, Llama, Mistral,
-Mixtral, Qwen2 and dense Qwen3. Install the `weights` extra for both
-single-file and sharded SafeTensors. Run
-`coai-models --checkpoint-format safetensors` to list compatible families.
-Use `coai-models --checkpoint-format native_safetensors` to find the twelve
-[portable families](https://github.com/Rtwotwo/CoAI/blob/main/docs/modeling.md)
-with CoAI tensor names.
+## Weights and evaluation
 
-- `CoAIConfig` and `GPT2Config` support autoregressive language modeling.
-- `Mamba2Config` and `JambaConfig` provide recurrent and hybrid language models.
-- `LLaDAConfig` supports iterative text infilling.
-- `IJepaConfig` and `VJEPAConfig` support masked feature prediction with EMA teachers.
-- `DiTConfig` supports image diffusion and rectified flow training.
-- `VJEPAConfig` and `DreamerConfig` support video prediction and latent world modeling.
-- `BertConfig` supports joint pretraining, classification, span extraction and multiple choice.
-- `T5Config` supports conditional generation with a separate source encoder.
-- `EncoderConfig`, `ViTConfig` and `ResNetConfig` provide feature backbones.
-- `MoonViTConfig` encodes images and masked video clips into visual tokens.
+Models start with randomly initialized weights. Users supply inputs, tokenizers
+and any pretrained parameters. The
+[🧰 checkpoint guide](https://github.com/Rtwotwo/CoAI/blob/main/docs/checkpoint_families.md)
+documents supported layouts and optional dependencies.
 
-Mix dense, compressed, block-sparse and recurrent layers with `CoAIConfig.patterns`.
-The post-training modules include PPO, grouped policy updates with dynamic
-sampling and pairwise preference losses. The evaluation CLI supports local
-scoring, explicit SGLang endpoints and comparisons against saved reports.
-
-All registered families support native CoAI configurations and local tensor checkpoints.
-Users supply token IDs or continuous inputs. The package contains no pretrained
-weights or tokenizers. A configuration initializes a model from scratch.
-
-See the [source code](https://github.com/Rtwotwo/CoAI),
-[runnable examples](https://github.com/Rtwotwo/CoAI/tree/main/examples) and
-[architecture guide](https://github.com/Rtwotwo/CoAI/blob/main/docs/architecture.md).
-The `coai-eval` command evaluates local tokenized JSONL tasks. The
-`coai-bench` command runs CPU references and optional CUDA kernel comparisons.
-See the [runtime and training guide](https://github.com/Rtwotwo/CoAI/blob/main/docs/accelerated.md)
-for NVRTC requirements, supported dtypes and continuous-control examples.
+Run `coai-eval` to score tokenized cases and `coai-bench` to compare kernels.
+See the [⚙️ device and training guide](https://github.com/Rtwotwo/CoAI/blob/main/docs/accelerated.md)
+for CUDA requirements, precision and timing methodology.

@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import torch
 
 from coai import AutoModel, AutoModelForPreTraining, VJEPAConfig
-from coai.models.vjepa import sample_tube_mask
+from coai.models.self_supervised.vjepa import sample_tube_mask
 
 
 def main():

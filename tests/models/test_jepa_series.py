@@ -6,12 +6,12 @@ from torch.nn import functional as F
 
 import coai
 from coai.harness import JEPAHarness, JEPASettings
-from coai.models.hjepa import temporal_groups
-from coai.models.hjepa.planning import subgoal_cost
-from coai.models.lejepa import sigreg
-from coai.models.vjepa import VideoMask
-from coai.models.vjepa21 import context_weights
-from coai.models.vljepa import select_changes
+from coai.models.world_models.hjepa import temporal_groups
+from coai.models.world_models.hjepa.planning import subgoal_cost
+from coai.models.self_supervised.lejepa import sigreg
+from coai.models.self_supervised.vjepa import VideoMask
+from coai.models.self_supervised.vjepa21 import context_weights
+from coai.models.multimodal_learning.vljepa import select_changes
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
 SMALL = dict(dim=16, hidden_dim=32, heads=2, patch_size=4)

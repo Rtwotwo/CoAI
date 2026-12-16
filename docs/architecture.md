@@ -1,9 +1,9 @@
 # How CoAI is organized
 
-CoAI uses the separation of configuration, model family, task and generation
-described in the [Transformers custom model guide](https://huggingface.co/docs/transformers/en/custom_models)
-and [Auto classes](https://huggingface.co/docs/transformers/en/model_doc/auto).
-The [checkpoint guide](checkpoint_families.md) describes the subset of families with upstream tensor interchange.
+Use the [model index](modeling.md#implementation-map) to locate an architecture
+and the [research index](lineages.md) to trace a method across several domains.
+Model families own their configurations, backbones and task heads. Shared
+operators, objectives and training tools have their own packages.
 
 ```text
 src/coai/
@@ -19,48 +19,19 @@ src/coai/
     auto/
       configuration_auto.py       model_type -> configuration class
       modeling_auto.py            configuration class -> task model
-      catalog.py                  Query tasks, modalities, mechanisms and checkpoint formats
-    coai/
-      configuration_coai.py       Decoder fields, mixer schedule, nested config options
-      modeling_coai.py            Blocks, backbone and causal LM head
-      attention_factory.py        Pattern-specific mixer construction
-    deepseek_v3/                  Low-rank latent attention and group-limited experts
-    gemma/                        Scaled embeddings and zero-centered normalization gains
-    gemma2/                       Interleaved windows and bounded attention and vocabulary scores
-    llama/                        Llama checkpoint configuration and decoder
-    mistral/                      Global sliding-window policy
-    mixtral/                      Routed gated experts and auxiliary balancing
-    qwen2/                        QKV biases and per-layer window policy
-    qwen3/                        Independent head dimensions and QK normalization
-    mamba2/                       Structured state space duality
-    jamba/                        Hybrid SSD, attention and sparse experts
-    modernbert/                   Global and local bidirectional attention
-    bd3lm/                        Block diffusion and clean-prefix decoding
-    mjepa/                        Audio-visual predictive learning
-    pjepa/                        Clip-causal frame-feature prediction
-    jit/                          Pixel denoising and interval velocity
-    llada/                        Masked token diffusion
-    dit/                          Conditional denoising and flow training
-    ijepa/                        Image prediction with independent target rectangles
-    vjepa/                        Masked latent video prediction
-    vjepa21/                      Dense prediction and multi-depth targets
-    lejepa/                       Multi-view learning and SIGReg
-    vljepa/                       Vision-language embeddings and retrieval
-    hjepa/                        Multilevel prediction, episode data and planning
-    dreamer/                      Latent dynamics and imagined behavior
-    gpt2/                         Conv1D, self/cross-attention, caches and supervised heads
-    gpt1/                         Post-normalized decoder, joint classifier and NumPy import
-    gpt3/                         Configurable global and banded attention
-    gpt_oss/                      GQA, sparse experts and dual-layout SafeTensors import
-    bert/                         Bidirectional text encoder, joint pretraining and task heads
-    t5/                           Shared embeddings, relative attention and cross-attention
-    moonvit/                      Spatial encoder, frame aggregation and patch merger
-    encoder/
-      configuration_encoder.py    Geometry shared by continuous-token encoders
-      modeling_encoder.py         Encoder blocks and seq2seq model
-    vit/                          Transformer image backbone and classifier
-    resnet/                       Convolutional image backbone and classifier
-  compat/                         Historical decoder, sampling and component import paths
+      catalog.py                  Discover domains, tasks, inputs, mechanisms and weights
+    language/                     Language encoders, decoders and sequence-to-sequence models
+      gpt2/
+        configuration_gpt2.py     Architecture and task settings
+        modeling_gpt2.py          Backbone, attention, MLP and task heads
+      coai/                       Configurable mixer schedules and expert routing
+    sequence_modeling/            Feature encoders, state space and hybrid models
+    computer_vision/              Classification, image and video backbones
+    multimodal_learning/          Audio-video and vision-language objectives
+    self_supervised/              Image and video representation learning
+    diffusion_models/             Discrete text diffusion, image diffusion and flow
+    world_models/                 Latent simulation, action prediction and planning
+  compat/                         Flat family names and historical component imports
   components/                     Reusable heads and standalone modules without an AutoConfig
     vision/                       Point-cloud, distillation and compatibility exports
     multimodal/                   Image-text, query bridge and action heads
@@ -102,6 +73,27 @@ src/coai/
     reports/                      Metrics, partition merging and regression checks
 ```
 
+## Finding a model
+
+Every shipped family has one primary location, `coai.models.<domain>.<family>`.
+The catalog derives this location from its registered configuration. Modality,
+mechanism, task and checkpoint filters are independent of the folder. For
+example, VL-JEPA lives in `multimodal_learning` and also appears in queries
+for video inputs or the JEPA mechanism.
+
+```python
+from coai import list_architectures, list_domains
+
+print(list_domains())
+for entry in list_architectures(modality="video", mechanism="jepa"):
+    print(entry.domain, entry.package, entry.tasks)
+```
+
+The CLI exposes the same filters. `coai-models --list-domains --json`
+groups model types by domain. `coai-models --series jepa` searches the research
+index, including standalone methods. Configuration classes registered by
+applications after import are listed under `custom` without a CoAI source path.
+
 ## Dispatch and checkpoints
 
 Start with [the mechanism guide](mechanisms.md) for tensor layouts and
@@ -110,14 +102,14 @@ The public imports from `coai.nn` stay stable. Older module paths such as
 `coai.nn.router` forward to the implementations in the family packages.
 Tests live under `tests/nn`, `tests/models` and `tests/rl`.
 
-A frozen configuration dataclass selects a local family. All 35 registered
-types work with `AutoModel`. A task factory narrows the valid inputs.
+A frozen configuration dataclass selects a local family. All bundled
+families work with `AutoModel`. A task factory narrows the valid inputs.
 
 | Type | Input | Additional factory suffix after AutoModelFor |
 | --- | --- | --- |
 | `coai` | Unpadded token prompts for generation | CausalLM |
 | `coai_gpt1` | Token IDs or multiple-choice sequences | CausalLM, MultipleChoice |
-| `coai_gpt_oss` | Token IDs | CausalLM |
+| `coai_gpt3`, `coai_gpt_oss` | Token IDs | CausalLM |
 | `coai_gpt2` | IDs or embeddings, optional encoder memory | CausalLM, SequenceClassification, TokenClassification, QuestionAnswering, MultipleChoice |
 | `deepseek_v3`, `gemma`, `gemma2`, `llama`, `mistral`, `mixtral`, `qwen2`, `qwen3` | Token IDs or input embeddings | CausalLM, SequenceClassification, TokenClassification |
 | `coai_mamba2`, `coai_jamba` | Token IDs and optional prefix state | CausalLM |
@@ -125,10 +117,11 @@ types work with `AutoModel`. A task factory narrows the valid inputs.
 | `coai_mjepa`, `coai_pjepa` | Synchronized audio/video or procedural features | PreTraining |
 | `coai_jit` | Image tensor and class IDs | ImageGeneration |
 | `coai_llada` | Masked token IDs | MaskedLM |
-| `coai_ijepa` | Images with optional disjoint masks | PreTraining |
+| `coai_ijepa`, `coai_lejepa` | Images with masks or multiple views | PreTraining |
+| `coai_vjepa21`, `coai_vljepa` | Images or clips, paired text for VL-JEPA | PreTraining |
 | `coai_dit` | Images or latent grids, times and optional class indices | ImageGeneration |
 | `coai_vjepa` | Video and optional context and target indices | PreTraining |
-| `coai_dreamer` | Vector or image observations and discrete actions | WorldModeling |
+| `coai_dreamer`, `coai_hjepa` | Observations, actions and temporal state | WorldModeling |
 | `coai_bert` | Token IDs and optional padding mask | MaskedLM, SequenceClassification, TokenClassification, PreTraining, QuestionAnswering, MultipleChoice |
 | `coai_t5` | Source tokens and decoder inputs | Seq2SeqLM |
 | `coai_vit`, `coai_resnet` | Images | ImageClassification |
@@ -154,7 +147,7 @@ the [documented text configurations](checkpoint_families.md).
 | --- | --- | --- |
 | Config dispatch | [configuration_auto.py](https://github.com/huggingface/transformers/blob/main/src/transformers/models/auto/configuration_auto.py) | [Local type registry](../src/coai/models/auto/configuration_auto.py) |
 | Task dispatch | [modeling_auto.py](https://github.com/huggingface/transformers/blob/main/src/transformers/models/auto/modeling_auto.py) | [Local task registries](../src/coai/models/auto/modeling_auto.py) |
-| Family boundaries | [BERT](https://github.com/huggingface/transformers/tree/main/src/transformers/models/bert) | [BERT configuration and modeling](../src/coai/models/bert) |
+| Family boundaries | [BERT](https://github.com/huggingface/transformers/tree/main/src/transformers/models/bert) | [BERT configuration and modeling](../src/coai/models/language/bert) |
 | Request state | [cache_utils.py](https://github.com/huggingface/transformers/blob/main/src/transformers/cache_utils.py) | [Cache snapshots](../src/coai/cache_utils.py) |
 | Generation options | [configuration_utils.py](https://github.com/huggingface/transformers/blob/main/src/transformers/generation/configuration_utils.py) | [GenerationConfig](../src/coai/generation/configuration_utils.py) |
 | Generation loop | [generation](https://github.com/huggingface/transformers/tree/main/src/transformers/generation) | [GenerationMixin, score processors and stopping rules](../src/coai/generation) |
@@ -173,23 +166,34 @@ legacy `coai.models.decoder` and `coai.models.sampling` imports are forwarding
 modules, not duplicate implementations. The decoder returns tensors by default;
 CoAI does not require the Transformers library or emulate its complete API.
 
-Only registered model families and the auto factory live in `models/`.
-`components/` owns independent heads and reusable modules. Existing imports
-such as `coai.models.vision` resolve to the same module objects as their
-new counterparts. Use `coai.components.vision` in new code.
+### Migration from flat packages
+
+Top-level imports such as `from coai import GPT2Model` remain stable. New
+code can also import `from coai.models.language.gpt2 import GPT2Model`.
+The [compatibility layer](../src/coai/compat/__init__.py) aliases the old
+`coai.models.gpt2` package and public submodules to those same objects.
+Saved configurations continue to use their existing `model_type` identifiers.
+Tools that read files directly should take the new path from `entry.package`.
+
+Historical component imports such as `coai.models.vision` still resolve
+to `coai.components.vision`. Use `coai.models.computer_vision` to access
+registered vision families. Use `coai.components` for reusable components.
 
 ## Adding a family
 
-1. Add a package under `models/<family>/`. Define a dataclass derived from
+1. Add a package under `models/<domain>/<family>/`. Choose a unique family name.
+   Define a dataclass derived from
    `PretrainedConfig` with a unique `model_type` in `configuration_<family>.py`.
 2. Define the backbone in `modeling_<family>.py`, inherit `PreTrainedModel`
    and set `config_class`. Keep common numeric primitives under `nn`.
-3. Export the public classes from the family package. Register trusted local
-   code with `AutoConfig.register(ConfigClass)` and `AutoModel.register(ModelClass)`.
-   Use `AutoModelForCausalLM.register(HeadClass)` only for compatible heads.
+3. Export the public classes from the family and update the
+   [configuration](../src/coai/models/auto/configuration_auto.py) and
+   [task](../src/coai/models/auto/modeling_auto.py) registries. Add search tags
+   to [the catalog](../src/coai/models/auto/catalog.py). Each domain and family
+   package starts its docstring with a title, a blank line and a short summary.
+   Run `python tools/update_model_index.py` to refresh the implementation map.
 4. Verify expected input shapes, gradients, prefix isolation and a local
    save/reload round trip. Do not add arbitrary checkpoint code execution.
-
 5. Put the paper or official implementation URL in English module comments
    or docstrings for every model, configuration and new algorithm module.
    Include equation numbers or versioned links when names overlap. Identify

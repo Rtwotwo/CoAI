@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "coai-core"
-version = "0.14.0"
-description = "Transformer kernels, sparse experts, multimodal models and policy optimization in PyTorch"
+version = "0.15.0"
+description = "Reusable PyTorch models and algorithms for language, vision, generation and reinforcement learning"
 readme = "docs/package.md"
 license = "MIT"
 license-files = ["LICENSE"]
-keywords = ["pytorch", "transformer", "attention", "language-models", "reinforcement-learning"]
+keywords = ["pytorch", "transformer", "computer-vision", "multimodal", "diffusion", "reinforcement-learning"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",

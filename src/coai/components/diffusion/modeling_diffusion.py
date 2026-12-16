@@ -7,7 +7,7 @@ import torch
 from torch import Tensor, nn
 
 from ...nn import FeedForward, MultiHeadAttention
-from ...models.encoder import EncoderConfig
+from ...models.sequence_modeling.encoder import EncoderConfig
 from ..vision import PatchEmbedding
 
 

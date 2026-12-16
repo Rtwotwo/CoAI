@@ -8,10 +8,10 @@ import torch
 import coai
 from coai.components.jepa import AttentiveClassifier, AttentivePooler, FrozenEncoderProbe
 from coai.harness import JEPAHarness, JEPASettings
-from coai.models.ijepa import MultiBlockImageMask, sample_multiblock_image_mask
-from coai.models.lejepa import sigreg, sigreg_batches
-from coai.models.pjepa import ActionPooler
-from coai.models.vjepa import sample_multiblock_video_mask
+from coai.models.self_supervised.ijepa import MultiBlockImageMask, sample_multiblock_image_mask
+from coai.models.self_supervised.lejepa import sigreg, sigreg_batches
+from coai.models.self_supervised.pjepa import ActionPooler
+from coai.models.self_supervised.vjepa import sample_multiblock_video_mask
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
 BASE = dict(dim=16, heads=2, hidden_dim=32)

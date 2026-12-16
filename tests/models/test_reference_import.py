@@ -4,9 +4,9 @@ import pytest
 import torch
 
 from coai.components.transformers_checkpoint import gpt1_from_transformers, ijepa_from_transformers
-from coai.models.gpt1 import GPT1Config, GPT1Model
-from coai.models.ijepa import IJepaConfig, IJepaModel
-from coai.models.ijepa.modeling_ijepa import grid_positions
+from coai.models.language.gpt1 import GPT1Config, GPT1Model
+from coai.models.self_supervised.ijepa import IJepaConfig, IJepaModel
+from coai.models.self_supervised.ijepa.modeling_ijepa import grid_positions
 
 
 def test_legacy_gpt_causal_masks_and_shared_storage():
@@ -64,8 +64,8 @@ def test_model_normalization_forward_and_training_gradients(family):
     from copy import deepcopy
 
     from coai.kernels import enable_cuda_layer_norm
-    from coai.models.ijepa import IJepaForPreTraining
-    from coai.models.vjepa import VJEPAConfig, VJEPAForPreTraining
+    from coai.models.self_supervised.ijepa import IJepaForPreTraining
+    from coai.models.self_supervised.vjepa import VJEPAConfig, VJEPAForPreTraining
 
     torch.manual_seed(199)
     shape = dict(dim=64, heads=4, layers=2, hidden_dim=128, patch_size=4, reference_vit=True,
@@ -104,7 +104,7 @@ def test_model_normalization_forward_and_training_gradients(family):
 
 def test_published_video_positions_are_preserved_and_grid_checked(tmp_path):
     from coai.components.jepa_checkpoint import load_meta_jepa
-    from coai.models.vjepa import VJEPAConfig, VJEPAForPreTraining
+    from coai.models.self_supervised.vjepa import VJEPAConfig, VJEPAForPreTraining
 
     grid = (2, 3, 4)
     cfg = VJEPAConfig(dim=32, layers=1, heads=4, hidden_dim=64, predictor_dim=16, predictor_heads=4,

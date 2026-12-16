@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from coai import AutoModelForImageClassification, ResNetConfig
-from coai.models.resnet import ResNetForImageClassification
+from coai.models.computer_vision.resnet import ResNetForImageClassification
 
 
 @pytest.mark.parametrize("kind", ["basic", "bottleneck"])

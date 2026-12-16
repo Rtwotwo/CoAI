@@ -4,8 +4,8 @@ import pytest
 import torch
 
 from coai import AutoModelForPreTraining, AutoModelForWorldModeling, DreamerConfig, VJEPAConfig
-from coai.models.dreamer import balanced_kl, decode_two_hot, imagined_returns, symlog, symexp, two_hot
-from coai.models.vjepa import VideoMask, sample_tube_mask
+from coai.models.world_models.dreamer import balanced_kl, decode_two_hot, imagined_returns, symlog, symexp, two_hot
+from coai.models.self_supervised.vjepa import VideoMask, sample_tube_mask
 from coai.rl import DreamerTrainer, DreamerTrainingConfig
 
 

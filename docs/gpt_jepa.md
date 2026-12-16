@@ -17,7 +17,7 @@ that interface separate from ordinary causal generation.
 - `GPT1DoubleHeadsModel` uses token and position rows in the auxiliary
   softmax by default. Its input dropout samples the joint table once and
   the classifier shares its dropout mask across alternatives.
-- [pack_story_choices](../src/coai/models/gpt1/modeling_gpt1.py) accepts
+- [pack_story_choices](../src/coai/models/language/gpt1/modeling_gpt1.py) accepts
   pretokenized contexts and endings. It returns right-padded IDs, a Boolean
   mask and the location of each classification token. The control IDs must
   be reserved before training. LM loss first averages within each ending.
@@ -29,7 +29,7 @@ lm = GPT1ForCausalLM.from_openai("model")
 joint = GPT1DoubleHeadsModel.from_openai("model", special_tokens=3)
 ```
 
-Install `.[weights]` and point the [NumPy importer](../src/coai/models/gpt1/conversion.py)
+Install `.[weights]` and point the [NumPy importer](../src/coai/models/language/gpt1/conversion.py)
 at a directory with `params_shapes.json` and consecutively numbered
 `params_N.npy` shards. The published files have twelve attention heads.
 Extra rows and the classifier are newly initialized. The importer handles
@@ -47,7 +47,7 @@ model = GptOssForCausalLM.from_checkpoint(
 )
 ```
 
-The [reader](../src/coai/models/gpt_oss/checkpoint.py) supports two local
+The [reader](../src/coai/models/language/gpt_oss/checkpoint.py) supports two local
 SafeTensors layouts. Select exactly one directory containing config.json.
 
 | Layout | Projection conversion | Validation |
@@ -80,7 +80,7 @@ families with a teacher. A missing scalar metric is returned as None.
 | LeJEPA | A tensor [B,V,C,H,W] or `dict(views=[global1, global2, local])`. Characteristic-function moments span the logical batch | [Paper](https://arxiv.org/abs/2511.08544) |
 | VL-JEPA | `dict(pixels=x, query=q, answers=y)`. Contrastive negatives span the logical batch. `selective_decode` calls a supplied decoder only at selected frame events | [Paper](https://arxiv.org/abs/2512.10942) |
 | MJEPA | `dict(audio=a, video=v)`. Supply both `audio_block` and `video_block` in mask options to share structured masks across nine losses | [Paper](https://arxiv.org/abs/2606.25225) |
-| P-JEPA | `dict(features=x, segments=s, valid=v)`. [ActionPooler](../src/coai/models/pjepa/modeling_pjepa.py) learns from detached patch windows and supervised action labels | [Section 3.1](https://arxiv.org/abs/2606.23256) |
+| P-JEPA | `dict(features=x, segments=s, valid=v)`. [ActionPooler](../src/coai/models/self_supervised/pjepa/modeling_pjepa.py) learns from detached patch windows and supervised action labels | [Section 3.1](https://arxiv.org/abs/2606.23256) |
 | H-JEPA | `dict(observations=x, actions=a)`. `rollout_errors` reports one differentiable free-running trace per local time scale | [Paper](https://arxiv.org/abs/2610.06805) |
 
 The supervised action pooler expects windows already split at segment

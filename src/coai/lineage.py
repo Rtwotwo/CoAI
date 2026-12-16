@@ -8,6 +8,8 @@ milestones rather than dates of implementation in CoAI.
 from dataclasses import dataclass
 from typing import Literal
 
+from .models.auto.configuration_auto import BUILTIN_PACKAGES
+
 
 @dataclass(frozen=True)
 class Milestone:
@@ -28,8 +30,9 @@ def _paper(identifier: str) -> str:
 
 
 def _model(series, year, name, family, symbol, source):
-    return Milestone(series, year, name, "local", f"coai.models.{family}:{symbol}", source,
-                     model_type=f"coai_{family}")
+    model_type = f"coai_{family}"
+    package = BUILTIN_PACKAGES[model_type]
+    return Milestone(series, year, name, "local", f"{package}:{symbol}", source, model_type=model_type)
 
 
 def _part(series, year, name, path, source):
@@ -45,12 +48,12 @@ _INDEX = (
     _part("jepa", 2018, "CPC precursor", "components.cpc:ContrastivePredictiveCoding", _paper("1807.03748")),
     _model("jepa", 2023, "I-JEPA", "ijepa", "IJepaForPreTraining", "https://github.com/facebookresearch/ijepa"),
     _model("jepa", 2024, "V-JEPA", "vjepa", "VJEPAForPreTraining", "https://github.com/facebookresearch/jepa"),
-    _part("jepa", 2025, "V-JEPA 2 action prediction", "models.vjepa:ActionConditionedPredictor",
+    _part("jepa", 2025, "V-JEPA 2 action prediction", "models.self_supervised.vjepa:ActionConditionedPredictor",
           "https://github.com/facebookresearch/vjepa2"),
     _part("jepa", 2025, "LLM-JEPA", "components.llm_jepa:LLMJEPA", _paper("2509.14252")),
     _model("jepa", 2025, "LeJEPA", "lejepa", "LeJEPAForPreTraining", _paper("2511.08544")),
     _model("jepa", 2025, "VL-JEPA", "vljepa", "VLJEPAForPreTraining", _paper("2512.10942")),
-    _part("jepa", 2026, "LeWorldModel single level", "models.hjepa:HJEPAModel", _paper("2603.19312")),
+    _part("jepa", 2026, "LeWorldModel single level", "models.world_models.hjepa:HJEPAModel", _paper("2603.19312")),
     _model("jepa", 2026, "V-JEPA 2.1", "vjepa21", "VJEPA21ForPreTraining", _paper("2603.14482")),
     _model("jepa", 2026, "P-JEPA", "pjepa", "PJEPAForPreTraining", _paper("2606.23256")),
     _model("jepa", 2026, "M-JEPA", "mjepa", "MJEPAForPreTraining", _paper("2606.25225")),

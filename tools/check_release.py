@@ -127,6 +127,7 @@ def main():
     parser.add_argument("sdist", type=Path)
     args = parser.parse_args()
     subprocess.run([sys.executable, str(ROOT / "tools" / "expand_models.py"), "--check"], check=True)
+    subprocess.run([sys.executable, str(ROOT / "tools" / "update_model_index.py"), "--check"], check=True)
     version = verify_archives(args.wheel, args.sdist)
     with TemporaryDirectory(prefix="coai-check-") as cwd:
         site = Path(cwd) / "site"

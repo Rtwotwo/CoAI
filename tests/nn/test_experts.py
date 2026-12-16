@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from coai import AutoModel, EncoderConfig
-from coai.models.encoder import EncoderBlock, Seq2SeqTransformer
+from coai.models.sequence_modeling.encoder import EncoderBlock, Seq2SeqTransformer
 from coai.nn import MixtureOfExperts, SoftMoE
 
 

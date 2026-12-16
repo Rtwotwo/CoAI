@@ -4,7 +4,7 @@
 
 ## Trace one GPT-2 call
 
-Start in [modeling_gpt2.py](../src/coai/models/gpt2/modeling_gpt2.py).
+Start in [modeling_gpt2.py](../src/coai/models/language/gpt2/modeling_gpt2.py).
 The factory chooses a class from the configuration. Once the class is
 constructed, the forward pass runs PyTorch modules defined in that file.
 Transformers is an optional dependency for reference tests.
@@ -58,52 +58,101 @@ and reloads a checkpoint, and transfers the backbone to question answering.
 
 ## Implementation map
 
-Each link opens a family's executable model file. The configuration and
-public exports live alongside it. The [auto registry](../src/coai/models/auto)
-is responsible for dispatch and discovery.
+Browse by primary domain. Each implementation links to executable PyTorch
+code, each configuration links to its constructor, and the model type is the
+identifier accepted by `AutoConfig.for_model`. Use `coai-models --json` for
+required arguments, input modalities, import paths and available task heads.
 
-The two counts below are a 0.14.0 snapshot in physical Python lines,
-including blank lines and comments. Directory totals include configuration,
-exports, generated code and, for twelve families, portable runtime dependencies.
-Directory sizes count shared definitions separately for each family.
+The [registry](../src/coai/models/auto) supplies this index. After changing a
+family summary or registering a model, run `python tools/update_model_index.py`.
 
-| Family | Modeling file | Directory | Where to start |
-| --- | ---: | ---: | --- |
-| [GPT-2](../src/coai/models/gpt2/modeling_gpt2.py) | 1074 | 1283 | Conv1D, learned positions, conditional attention and task heads |
-| [GPT](../src/coai/models/gpt1/modeling_gpt1.py) | 240 | 402 | Post-normalized blocks, NumPy weights and joint choice training |
-| [GPT-3](../src/coai/models/gpt3/modeling_gpt3.py) | 112 | 161 | Full and tiled local attention |
-| [gpt-oss](../src/coai/models/gpt_oss/modeling_gpt_oss.py) | 257 | 627 | GQA, sinks, YaRN, sparse dispatch and routed MXFP4 inference |
-| [Gemma](../src/coai/models/gemma/modeling_gemma.py) | 1025 | 1078 | Scaled embeddings and offset normalization |
-| [Gemma 2](../src/coai/models/gemma2/modeling_gemma2.py) | 1041 | 1116 | Alternating windows and logit soft caps |
-| [Llama](../src/coai/models/llama/modeling_llama.py) | 1025 | 1069 | Grouped queries and rotary frequency scaling |
-| [Mistral](../src/coai/models/mistral/modeling_mistral.py) | 1025 | 1075 | Windowed attention and prefix eviction |
-| [Mixtral](../src/coai/models/mixtral/modeling_mixtral.py) | 1070 | 1126 | Sparse experts, top-k routing and balancing |
-| [Qwen2](../src/coai/models/qwen2/modeling_qwen2.py) | 1025 | 1076 | Biased projections and mixed attention windows |
-| [Qwen3](../src/coai/models/qwen3/modeling_qwen3.py) | 1025 | 1077 | Per-head normalization and independent head width |
-| [DeepSeek-V3](../src/coai/models/deepseek_v3/modeling_deepseek_v3.py) | 1146 | 1270 | Latent projections, shared experts and group routing |
-| [CoAI](../src/coai/models/coai/modeling_coai.py) | 1056 | 1351 | Mixer schedule, repeated depth and expert dispatch |
-| [Jamba](../src/coai/models/jamba/modeling_jamba.py) | 1100 | 1152 | Interleaved SSD, attention and expert schedules |
-| [Mamba-2](../src/coai/models/mamba2/modeling_mamba2.py) | 426 | 1633 | Chunked and recurrent SSD, packed document boundaries |
-| [BERT](../src/coai/models/bert/modeling_bert.py) | 569 | 1378 | Bidirectional attention, joint pretraining, span and choice heads |
-| [T5](../src/coai/models/t5/modeling_t5.py) | 626 | 1438 | Relative bias, cached conditional decoding and beam search |
-| [LLaDA](../src/coai/models/llada/modeling_llada.py) | 342 | 1237 | Masked diffusion, confidence ranking and iterative refinement |
-| [Encoder](../src/coai/models/encoder/modeling_encoder.py) | 351 | 1327 | Continuous token attention and teacher-forced decoding |
-| [ViT](../src/coai/models/vit/modeling_vit.py) | 400 | 1400 | Patches, interpolated spatial embeddings and classification |
-| [MoonViT](../src/coai/models/moonvit/modeling_moonvit.py) | 290 | 1108 | Axial rotation, temporal pooling and variable-grid prompt assembly |
-| [ResNet](../src/coai/models/resnet/modeling_resnet.py) | 339 | 1144 | Residual stages, bottlenecks, feature maps and inference folding |
-| [DiT](../src/coai/models/dit/modeling_dit.py) | 458 | 1245 | Adaptive normalization, classifier-free guidance and reverse sampling |
-| [I-JEPA](../src/coai/models/ijepa/modeling_ijepa.py) | 360 | 1158 | Multi-block image prediction, EMA and exact GELU option |
-| [V-JEPA](../src/coai/models/vjepa/modeling_vjepa.py) | 877 | 1928 | Reference ViT, masked or diffused prediction and multiscale objectives |
-| [LeJEPA](../src/coai/models/lejepa/modeling_lejepa.py) | 149 | 200 | Sliced Gaussian regularization and multiple views |
-| [VL-JEPA](../src/coai/models/vljepa/modeling_vljepa.py) | 192 | 242 | Paired text targets and selective retrieval |
-| [V-JEPA 2.1](../src/coai/models/vjepa21/modeling_vjepa21.py) | 169 | 222 | Image and video stems and dense multi-layer targets |
-| [ModernBERT](../src/coai/models/modernbert/modeling_modernbert.py) | 115 | 152 | Alternating global and local rotary encoder |
-| [BD3-LM](../src/coai/models/bd3lm/modeling_bd3lm.py) | 193 | 227 | Paired clean and noisy blocks with prefix reuse |
-| [MJEPA](../src/coai/models/mjepa/modeling_mjepa.py) | 246 | 294 | Shared audio and video representations with nine objectives |
-| [P-JEPA](../src/coai/models/pjepa/modeling_pjepa.py) | 228 | 273 | Segmented streams, clip-causal prediction and EMA teacher |
-| [JiT](../src/coai/models/jit/modeling_jit.py) | 194 | 237 | Pixel prediction, velocity training and interval-conditioned MeanFlow |
-| [H-JEPA](../src/coai/models/hjepa/modeling_hjepa.py) | 288 | 1029 | Temporal hierarchy, planning, training and evaluation |
-| [Dreamer](../src/coai/models/dreamer/modeling_dreamer.py) | 538 | 1358 | Categorical latent dynamics and imagination |
+<!-- BEGIN MODEL INDEX -->
+
+### Computer vision
+
+Image classifiers, patch encoders and visual backbones for images and video. Filter with `coai-models --domain computer_vision`.
+
+| Implementation | Model type | Configuration | Core methods |
+| --- | --- | --- |
+| [MoonViT](../src/coai/models/computer_vision/moonvit/modeling_moonvit.py) | `coai_moonvit` | [`MoonViTConfig`](../src/coai/models/computer_vision/moonvit/configuration_moonvit.py) | Axial rotary embeddings and temporal pooling turn variable-resolution frames into visual prefixes. |
+| [ResNet](../src/coai/models/computer_vision/resnet/modeling_resnet.py) | `coai_resnet` | [`ResNetConfig`](../src/coai/models/computer_vision/resnet/configuration_resnet.py) | Residual stages and bottlenecks expose feature maps and an image classifier. |
+| [ViT](../src/coai/models/computer_vision/vit/modeling_vit.py) | `coai_vit` | [`ViTConfig`](../src/coai/models/computer_vision/vit/configuration_vit.py) | Patch embeddings and interpolated spatial positions support image features and classification. |
+
+### Diffusion and flow
+
+Discrete text diffusion, image denoising and continuous flow models. Filter with `coai-models --domain diffusion_models`.
+
+| Implementation | Model type | Configuration | Core methods |
+| --- | --- | --- |
+| [BD3-LM](../src/coai/models/diffusion_models/bd3lm/modeling_bd3lm.py) | `coai_bd3lm` | [`BD3LMConfig`](../src/coai/models/diffusion_models/bd3lm/configuration_bd3lm.py) | Denoise blocks of text with paired clean and noisy inputs and reuse a clean prefix. |
+| [DiT](../src/coai/models/diffusion_models/dit/modeling_dit.py) | `coai_dit` | [`DiTConfig`](../src/coai/models/diffusion_models/dit/configuration_dit.py) | Adaptive normalization conditions image denoising and flow prediction with classifier-free guidance. |
+| [JiT](../src/coai/models/diffusion_models/jit/modeling_jit.py) | `coai_jit` | [`JiTConfig`](../src/coai/models/diffusion_models/jit/configuration_jit.py) | Predict clean pixels, derive velocities and learn interval-dependent flows. |
+| [LLaDA](../src/coai/models/diffusion_models/llada/modeling_llada.py) | `coai_llada` | [`LLaDAConfig`](../src/coai/models/diffusion_models/llada/configuration_llada.py) | Fill masked text spans through iterative, confidence-ranked token refinement. |
+
+### Language
+
+Autoregressive decoders, bidirectional text encoders and text-to-text models. Filter with `coai-models --domain language`.
+
+| Implementation | Model type | Configuration | Core methods |
+| --- | --- | --- |
+| [BERT](../src/coai/models/language/bert/modeling_bert.py) | `coai_bert` | [`BertConfig`](../src/coai/models/language/bert/configuration_bert.py) | Bidirectional attention supports masked tokens, sentence pairs, classification and span extraction. |
+| [CoAI decoder](../src/coai/models/language/coai/modeling_coai.py) | `coai` | [`CoAIConfig`](../src/coai/models/language/coai/configuration_coai.py) | Mix dense, sparse, recurrent and latent attention by layer and choose how often to repeat each block. |
+| [DeepSeek-V3](../src/coai/models/language/deepseek_v3/modeling_deepseek_v3.py) | `deepseek_v3` | [`DeepseekV3Config`](../src/coai/models/language/deepseek_v3/configuration_deepseek_v3.py) | Low-rank key and value projections pair with shared experts and group-limited routing. |
+| [Gemma](../src/coai/models/language/gemma/modeling_gemma.py) | `gemma` | [`GemmaConfig`](../src/coai/models/language/gemma/configuration_gemma.py) | The decoder scales token embeddings and uses offset RMSNorm gains and gated GELU. |
+| [Gemma 2](../src/coai/models/language/gemma2/modeling_gemma2.py) | `gemma2` | [`Gemma2Config`](../src/coai/models/language/gemma2/configuration_gemma2.py) | Local and global attention alternate, with soft caps on attention scores and output logits. |
+| [GPT-1](../src/coai/models/language/gpt1/modeling_gpt1.py) | `coai_gpt1` | [`GPT1Config`](../src/coai/models/language/gpt1/configuration_gpt1.py) | Post-normalized decoder blocks support the original NumPy archive and a joint multiple- choice objective. |
+| [GPT-2](../src/coai/models/language/gpt2/modeling_gpt2.py) | `coai_gpt2` | [`GPT2Config`](../src/coai/models/language/gpt2/configuration_gpt2.py) | Conv1D projections support causal attention, optional cross-attention and cached decoding. |
+| [GPT-3](../src/coai/models/language/gpt3/modeling_gpt3.py) | `coai_gpt3` | [`GPT3Config`](../src/coai/models/language/gpt3/configuration_gpt3.py) | Global attention alternates with locally banded layers in a configurable decoder. |
+| [gpt-oss](../src/coai/models/language/gpt_oss/modeling_gpt_oss.py) | `coai_gpt_oss` | [`GptOssConfig`](../src/coai/models/language/gpt_oss/configuration_gpt_oss.py) | Grouped queries, attention sinks and routed experts support floating-point and packed MXFP4 weights. |
+| [Llama](../src/coai/models/language/llama/modeling_llama.py) | `llama` | [`LlamaConfig`](../src/coai/models/language/llama/configuration_llama.py) | Grouped queries share keys and values across heads with configurable rotary frequency scaling. |
+| [Mistral](../src/coai/models/language/mistral/modeling_mistral.py) | `mistral` | [`MistralConfig`](../src/coai/models/language/mistral/configuration_mistral.py) | Windowed attention evicts expired keys and values during incremental decoding. |
+| [Mixtral](../src/coai/models/language/mixtral/modeling_mixtral.py) | `mixtral` | [`MixtralConfig`](../src/coai/models/language/mixtral/configuration_mixtral.py) | Top-k expert routing dispatches tokens through gated MLPs and exposes load-balancing statistics. |
+| [ModernBERT](../src/coai/models/language/modernbert/modeling_modernbert.py) | `coai_modernbert` | [`ModernBertConfig`](../src/coai/models/language/modernbert/configuration_modernbert.py) | A bidirectional encoder alternates global and local rotary attention for masked prediction. |
+| [Qwen2](../src/coai/models/language/qwen2/modeling_qwen2.py) | `qwen2` | [`Qwen2Config`](../src/coai/models/language/qwen2/configuration_qwen2.py) | Biased query, key and value projections support per-layer window settings. |
+| [Qwen3](../src/coai/models/language/qwen3/modeling_qwen3.py) | `qwen3` | [`Qwen3Config`](../src/coai/models/language/qwen3/configuration_qwen3.py) | Per-head query and key normalization allow an independent attention head width. |
+| [T5](../src/coai/models/language/t5/modeling_t5.py) | `coai_t5` | [`T5Config`](../src/coai/models/language/t5/configuration_t5.py) | A shared embedding table and relative position biases support cached encoder-decoder generation. |
+
+### Multimodal learning
+
+Joint audio, video and text representations across input modalities. Filter with `coai-models --domain multimodal_learning`.
+
+| Implementation | Model type | Configuration | Core methods |
+| --- | --- | --- |
+| [MJEPA](../src/coai/models/multimodal_learning/mjepa/modeling_mjepa.py) | `coai_mjepa` | [`MJEPAConfig`](../src/coai/models/multimodal_learning/mjepa/configuration_mjepa.py) | Learn joint audio and video embeddings through nine masked prediction objectives. |
+| [VL-JEPA](../src/coai/models/multimodal_learning/vljepa/modeling_vljepa.py) | `coai_vljepa` | [`VLJEPAConfig`](../src/coai/models/multimodal_learning/vljepa/configuration_vljepa.py) | Retrieve text embeddings from image or video features and detect changes across frames. |
+
+### Self-supervised learning
+
+Image and video representation learning from context, masks and multiple views. Filter with `coai-models --domain self_supervised`.
+
+| Implementation | Model type | Configuration | Core methods |
+| --- | --- | --- |
+| [I-JEPA](../src/coai/models/self_supervised/ijepa/modeling_ijepa.py) | `coai_ijepa` | [`IJepaConfig`](../src/coai/models/self_supervised/ijepa/configuration_ijepa.py) | Predict several masked image regions from one context using an exponential moving average teacher. |
+| [LeJEPA](../src/coai/models/self_supervised/lejepa/modeling_lejepa.py) | `coai_lejepa` | [`LeJEPAConfig`](../src/coai/models/self_supervised/lejepa/configuration_lejepa.py) | Align multiple views with a shared encoder and sliced Gaussian regularization. |
+| [P-JEPA](../src/coai/models/self_supervised/pjepa/modeling_pjepa.py) | `coai_pjepa` | [`PJEPAConfig`](../src/coai/models/self_supervised/pjepa/configuration_pjepa.py) | Use clip-causal attention and action pooling to learn representations of procedural video. |
+| [V-JEPA](../src/coai/models/self_supervised/vjepa/modeling_vjepa.py) | `coai_vjepa` | [`VJEPAConfig`](../src/coai/models/self_supervised/vjepa/configuration_vjepa.py) | Predict masked video tubelets with a momentum teacher and multi-scale target masks. |
+| [V-JEPA 2.1](../src/coai/models/self_supervised/vjepa21/modeling_vjepa21.py) | `coai_vjepa21` | [`VJEPA21Config`](../src/coai/models/self_supervised/vjepa21/configuration_vjepa21.py) | Supervise dense image and video predictions at several encoder depths. |
+
+### Sequence modeling
+
+Feature encoders, structured state spaces and hybrid attention stacks. Filter with `coai-models --domain sequence_modeling`.
+
+| Implementation | Model type | Configuration | Core methods |
+| --- | --- | --- |
+| [Encoder](../src/coai/models/sequence_modeling/encoder/modeling_encoder.py) | `coai_encoder` | [`EncoderConfig`](../src/coai/models/sequence_modeling/encoder/configuration_encoder.py) | Continuous feature sequences drive bidirectional encoding and teacher-forced sequence decoding. |
+| [Jamba](../src/coai/models/sequence_modeling/jamba/modeling_jamba.py) | `coai_jamba` | [`JambaConfig`](../src/coai/models/sequence_modeling/jamba/configuration_jamba.py) | Interleave attention and state space layers with dense or sparsely routed feed-forward blocks. |
+| [Mamba-2](../src/coai/models/sequence_modeling/mamba2/modeling_mamba2.py) | `coai_mamba2` | [`Mamba2Config`](../src/coai/models/sequence_modeling/mamba2/configuration_mamba2.py) | Compare chunked state space duality with recurrent updates and isolate packed document boundaries. |
+
+### World models
+
+Action-conditioned dynamics, latent imagination and hierarchical planning. Filter with `coai-models --domain world_models`.
+
+| Implementation | Model type | Configuration | Core methods |
+| --- | --- | --- |
+| [Dreamer](../src/coai/models/world_models/dreamer/modeling_dreamer.py) | `coai_dreamer` | [`DreamerConfig`](../src/coai/models/world_models/dreamer/configuration_dreamer.py) | Learn categorical latent dynamics and train a policy on imagined trajectories. |
+| [H-JEPA](../src/coai/models/world_models/hjepa/modeling_hjepa.py) | `coai_hjepa` | [`HJEPAConfig`](../src/coai/models/world_models/hjepa/configuration_hjepa.py) | Predict states over multiple timescales and plan actions through a temporal hierarchy. |
+
+<!-- END MODEL INDEX -->
 
 ## Train on multiple documents
 

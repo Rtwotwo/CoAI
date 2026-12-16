@@ -50,6 +50,14 @@ REGIONS = {
 }
 
 
+def family_dir(family: str) -> Path:
+    """Locate a unique family without importing CoAI or requiring PyTorch."""
+    paths = list(MODELS.glob(f"*/{family}/configuration_{family}.py"))
+    if len(paths) != 1:
+        raise ValueError(f"Expected one source directory for {family}, found {paths}")
+    return paths[0].parent
+
+
 def read(path):
     return path.read_text(encoding="utf-8")
 
@@ -164,7 +172,7 @@ def rotary(family, region):
         raise ValueError(region)
     # Kernel imports in the template originate in coai.nn. Generated modules
     # are one package level deeper than that source.
-    return renamed(text.replace("from ..kernels import", "from ...kernels import"), names)
+    return renamed(text.replace("from ..kernels import", "from ....kernels import"), names)
 
 
 def component(family, region):
@@ -195,7 +203,7 @@ def component(family, region):
             "functional.scaled_dot_product_attention", "nn.functional.scaled_dot_product_attention",
         )
     if region == "video_encoder":
-        text = read(MODELS / "encoder" / "modeling_encoder.py")
+        text = read(family_dir("encoder") / "modeling_encoder.py")
         return definitions(text, "EncoderBlock", "Encoder")
     if region == "ssd":
         return primitive(
@@ -219,13 +227,13 @@ def component(family, region):
     if region == "dispatch":
         return primitive("experts/parallel.py", "_Exchange", "local_experts", "dispatch")
     if region == "mixer":
-        source = read(MODELS / "coai" / "attention_factory.py")
+        source = read(family_dir("coai") / "attention_factory.py")
         factory = definitions(source, "build_attention")
         if family == "jamba":
             factory = renamed(factory, {"CoAIConfig": "JambaConfig"})
         return factory
     if region == "hybrid":
-        text = read(MODELS / "coai" / "modeling_coai.py")
+        text = read(family_dir("coai") / "modeling_coai.py")
         body = definitions(text, "DecoderBlock", "CoAIModel", "CoAIForCausalLM")
         return renamed(body, {
             "CoAIConfig": "JambaConfig",
@@ -328,7 +336,7 @@ def standalone(family):
         include("nn/layers.py", "FeedForward")
         include("nn/experts/soft.py")
     if family in ("vit", "vjepa"):
-        include("models/encoder/configuration_encoder.py")
+        include((family_dir("encoder") / "configuration_encoder.py").relative_to(PACKAGE).as_posix())
     if family == "mamba2":
         include("cache_utils.py")
         for part in (
@@ -356,7 +364,7 @@ def main():
     options = parser.parse_args()
     stale = []
     for family, expected_regions in sorted(REGIONS.items()):
-        path = MODELS / family / f"modeling_{family}.py"
+        path = family_dir(family) / f"modeling_{family}.py"
         source = read(path)
         regions = tuple(line[len(START):] for line in source.splitlines() if line.startswith(START))
         if regions != expected_regions or source.splitlines().count(STOP) != len(regions):
@@ -368,7 +376,7 @@ def main():
         if not options.check:
             path.write_text(generated, encoding="utf-8", newline="\n")
     for family in NATIVE:
-        path = MODELS / family / "_standalone.py"
+        path = family_dir(family) / "_standalone.py"
         expected = standalone(family)
         if not path.is_file() or read(path) != expected:
             stale.append(path.relative_to(MODELS).as_posix())

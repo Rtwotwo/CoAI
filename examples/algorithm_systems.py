@@ -14,7 +14,7 @@ from coai import (
     DiTConfig, Gemma2Config, IJepaConfig, VJEPAConfig,
 )
 from coai.harness import JEPAHarness, JEPASettings, verify_decoder
-from coai.models.vjepa import ActionConditionedPredictor
+from coai.models.self_supervised.vjepa import ActionConditionedPredictor
 from coai.optim import build_optimizer
 from coai.rl import ControlConfig, ControlTrainer, PrioritizedReplay, multi_step_batch
 

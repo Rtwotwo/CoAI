@@ -3,9 +3,9 @@
 import torch
 from torch import Tensor, nn
 
-from ...models.encoder import Encoder, EncoderConfig
-from ...models.resnet import ResidualUnit, ResNet
-from ...models.vit import PatchEmbedding, VisionTransformer
+from ...models.sequence_modeling.encoder import Encoder, EncoderConfig
+from ...models.computer_vision.resnet import ResidualUnit, ResNet
+from ...models.computer_vision.vit import PatchEmbedding, VisionTransformer
 
 
 class PointEncoder(nn.Module):

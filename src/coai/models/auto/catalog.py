@@ -4,6 +4,7 @@ from dataclasses import dataclass, fields, MISSING
 
 from ...native_modeling import NativeModel
 
+from .configuration_auto import BUILTIN_PACKAGES
 from . import (
     AutoModelForQuestionAnswering,
     AutoModelForMultipleChoice,
@@ -19,6 +20,11 @@ from . import (
     AutoModelForTokenClassification,
     AutoModelForWorldModeling,
 )
+
+
+# One physical package per family. Modalities and mechanisms remain
+# independent filters, so related work can span multiple directories.
+_DOMAINS = {name: package.split(".")[-2] for name, package in BUILTIN_PACKAGES.items()}
 
 
 TASKS = {
@@ -89,6 +95,8 @@ class Architecture:
     tasks: tuple[str, ...]
     implementations: tuple[str, ...]
     checkpoint_formats: tuple[str, ...]
+    domain: str = "custom"
+    package: str | None = None
 
     def build(self, task: str = "backbone", **options):
         """Resolve a fresh configuration and task class through the trusted registry."""
@@ -100,17 +108,25 @@ class Architecture:
 
 def list_architectures(
     *, task: str | None = None, modality: str | None = None, mechanism: str | None = None,
-    checkpoint_format: str | None = None,
+    checkpoint_format: str | None = None, domain: str | None = None,
 ) -> tuple[Architecture, ...]:
     """Filter the current registry. Each supplied criterion must match.
 
-    Custom registered families remain visible even without built-in tags.
+    Domain selects the primary source directory. Use modality to find,
+    for example, every image input across vision, diffusion and JEPA.
+    External registrations are grouped under "custom" without a bundled
+    source package. Existing task and model_type identifiers stay stable.
     Required fields describe dataclass signatures, excluding optional settings.
     """
+    if domain is not None and domain not in {*_DOMAINS.values(), "custom"}:
+        raise ValueError(f"Unknown model domain {domain}. See list_domains()")
     if task is not None and task not in TASKS:
         raise ValueError(f"Unknown task {task}. Choose from {', '.join(TASKS)}")
     entries = []
     for name, config in sorted(AutoConfig._registry.items()):
+        primary = _DOMAINS.get(name, "custom")
+        if domain is not None and primary != domain:
+            continue
         modalities, mechanisms = _TAGS.get(name, ("", ""))
         modalities, mechanisms = tuple(modalities.split()), tuple(mechanisms.split())
         if modality is not None and modality not in modalities:
@@ -138,6 +154,11 @@ def list_architectures(
         entries.append(Architecture(
             name, config.__name__, required, modalities, mechanisms, tuple(supported),
             tuple(f"{cls.__module__}.{cls.__name__}" for cls in supported.values()),
-            formats,
+            formats, domain=primary, package=BUILTIN_PACKAGES.get(name),
         ))
     return tuple(entries)
+
+
+def list_domains() -> tuple[str, ...]:
+    """Return the sorted domains of currently discoverable model families."""
+    return tuple(sorted({entry.domain for entry in list_architectures()}))

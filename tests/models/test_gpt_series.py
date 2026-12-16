@@ -5,9 +5,9 @@ import torch
 
 import coai
 from coai.harness import verify_decoder
-from coai.models.gpt_oss import routing_balance
-from coai.models.gpt_oss.conversion import expand_expert_weights, unpack_mxfp4
-from coai.models.gpt_oss.modeling_gpt_oss import gated_expert_activation
+from coai.models.language.gpt_oss import routing_balance
+from coai.models.language.gpt_oss.conversion import expand_expert_weights, unpack_mxfp4
+from coai.models.language.gpt_oss.modeling_gpt_oss import gated_expert_activation
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
 

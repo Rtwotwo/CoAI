@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from coai import VJEPAConfig, VJEPAModel
-from coai.models.vjepa import ActionConditionedPredictor
+from coai.models.self_supervised.vjepa import ActionConditionedPredictor
 from coai.nn import BlockSparseAttention, SinkWindowAttention
 
 
