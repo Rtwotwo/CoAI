@@ -12,6 +12,12 @@ from coai.nn.rotary_decoder import checkpoint_files, inspect_checkpoint
 
 
 FAMILIES = {
+    "glm4": dict(partial_rotary_factor=0.5),
+    "kimi_k2": dict(
+        num_key_value_heads=4, qk_rope_head_dim=8, qk_nope_head_dim=6, v_head_dim=4,
+        n_routed_experts=4, num_experts_per_tok=2, moe_intermediate_size=12,
+        kv_lora_rank=12, q_lora_rank=16, bos_token_id=1, eos_token_id=2,
+    ),
     "deepseek_v3": dict(
         num_key_value_heads=4, qk_rope_head_dim=8, qk_nope_head_dim=6, v_head_dim=4,
         first_k_dense_replace=1, n_routed_experts=8, n_shared_experts=2, n_group=4, topk_group=2,

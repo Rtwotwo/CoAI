@@ -4,13 +4,14 @@ import argparse
 from dataclasses import asdict
 import json
 
-from .auto.catalog import TASKS, list_architectures, list_domains
+from .auto.catalog import FAMILIES, TASKS, list_architectures, list_domains
 from ..lineage import SERIES, list_lineage
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--list-domains", action="store_true", help="Group matching model types by domain")
+    parser.add_argument("--family", choices=sorted(FAMILIES), help="Cross-domain collection of local models")
     parser.add_argument("--domain", choices=list_domains(), help="Primary source directory")
     parser.add_argument("--task", choices=sorted(TASKS))
     parser.add_argument("--series", choices=SERIES, help="Show milestones, implementation scope and sources")
@@ -20,7 +21,7 @@ def main() -> int:
     parser.add_argument("--json", action="store_true", help="Print full machine-readable records")
     args = parser.parse_args()
     if args.series:
-        if any((args.domain, args.list_domains, args.task, args.modality, args.mechanism, args.checkpoint_format)):
+        if any((args.family, args.domain, args.list_domains, args.task, args.modality, args.mechanism, args.checkpoint_format)):
             parser.error("--series cannot be combined with local model filters")
         records = list_lineage(args.series)
         if args.json:
@@ -32,7 +33,7 @@ def main() -> int:
                 print(f"{record.year:<6} {record.kind:<10} {record.name:<32} {identifier}")
         return 0
     entries = list_architectures(
-        domain=args.domain, task=args.task, modality=args.modality,
+        family=args.family, domain=args.domain, task=args.task, modality=args.modality,
         mechanism=args.mechanism, checkpoint_format=args.checkpoint_format,
     )
     if args.list_domains:

@@ -2,6 +2,7 @@
 
 EMA training reference: https://github.com/facebookresearch/ijepa
 Cross-modal targets: https://arxiv.org/abs/2606.25225 and https://arxiv.org/abs/2512.10942
+World and action models: https://arxiv.org/abs/2603.19312 and https://arxiv.org/abs/2610.12818
 Teacher-free statistics: https://arxiv.org/abs/2511.08544
 """
 
@@ -12,7 +13,7 @@ import math
 import torch
 from torch import Tensor, nn
 
-from ..models import IJepaForPreTraining, VJEPAForPreTraining
+from ..models import IJepaForPreTraining, VJEPAForPreTraining, LeWMModel, LeWAMModel
 from ..models.world_models.hjepa import HJEPAModel
 from ..models.self_supervised.lejepa import LeJEPAForPreTraining
 from ..models.multimodal_learning.mjepa import MJEPAForPreTraining
@@ -62,7 +63,9 @@ class JEPAHarness:
         teacher_models = (IJepaForPreTraining, VJEPAForPreTraining, VJEPA21ForPreTraining,
                           MJEPAForPreTraining, PJEPAForPreTraining)
         self.has_teacher = isinstance(model, teacher_models)
-        if not self.has_teacher and not isinstance(model, (LeJEPAForPreTraining, VLJEPAForPreTraining, HJEPAModel)):
+        self.world_action = isinstance(model, (LeWMModel, LeWAMModel))
+        if not (self.has_teacher or self.world_action or isinstance(
+                model, (LeJEPAForPreTraining, VLJEPAForPreTraining, HJEPAModel))):
             raise TypeError("Expected a supported JEPA pretraining or hierarchical model")
         optimized = {id(p) for group in optimizer.param_groups for p in group["params"]}
         if any(id(p) not in optimized for p in model.parameters() if p.requires_grad):
@@ -109,6 +112,34 @@ class JEPAHarness:
         model = self.model
         if mask_options is not None and not hasattr(model, "multiblock"):
             raise ValueError("This family has no block mask sampler")
+        if self.world_action:
+            # BatchNorm and the characteristic-function statistic both need
+            # the entire population. Materialize one logical batch explicitly.
+            if any(not isinstance(x, dict) or x.keys() != batches[0].keys() for x in batches):
+                raise ValueError("World model batches need matching named inputs")
+            inputs = {}
+            for key in batches[0]:
+                values = [batch[key] for batch in batches]
+                if all(value is None for value in values):
+                    continue
+                if any(value is None or value.shape[1:] != values[0].shape[1:] for value in values):
+                    raise ValueError(f"Inconsistent world model input {key}")
+                inputs[key] = torch.cat(values) if len(values) > 1 else values[0]
+            # Dropout consumes a device RNG, whereas flow and projection
+            # sampling use the harness generator. Fork the former for exact
+            # replay without advancing the caller's default random stream.
+            devices = [self.device.index] if self.device.type == "cuda" else []
+            seed = torch.randint(2 ** 31, (), generator=self.generator, device=self.device).item()
+            with torch.random.fork_rng(devices=devices):
+                torch.random.default_generator.manual_seed(seed)
+                for index in devices:
+                    torch.cuda.default_generators[index].manual_seed(seed)
+                result = model(**inputs, generator=self.generator)
+            if isinstance(model, LeWMModel):
+                yield result.loss, result.predictions, result.states[:, 1:], 1.
+            else:
+                yield result.loss, result.next_state, result.target_state, 1.
+            return
         if isinstance(model, LeJEPAForPreTraining):
             views = [x["views"] if isinstance(x, dict) else x for x in batches]
             result = model.population(views, generator=self.generator)
@@ -168,6 +199,10 @@ class JEPAHarness:
         self.model.train()
         self.optimizer.zero_grad(set_to_none=True)
         before = self.generator.get_state()
+        # BatchNorm updates running statistics during forward. Restore them
+        # alongside the sampler if a nonfinite loss aborts this update.
+        running = [(value, value.clone()) for layer in self.model.modules()
+                   if isinstance(layer, nn.BatchNorm1d) for value in layer.buffers()] if self.world_action else []
         losses, cosine = 0., 0.
         total = squares = None
         items = matched = 0
@@ -191,6 +226,9 @@ class JEPAHarness:
             norm = nn.utils.clip_grad_norm_(self.model.parameters(), self.settings.grad_clip, error_if_nonfinite=True)
         except Exception:
             self.generator.set_state(before)
+            with torch.no_grad():
+                for value, snapshot in running:
+                    value.copy_(snapshot)
             self.optimizer.zero_grad(set_to_none=True)
             raise
         self.optimizer.step()

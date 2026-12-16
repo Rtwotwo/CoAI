@@ -12,6 +12,8 @@ multi-process requirements.
 
 | Experiment | Script |
 | --- | --- |
+| How do I train and reload Qwen2, Qwen3, GLM-4, DeepSeek-V3 and Kimi K2? | [📝 chinese_decoders.py](chinese_decoders.py) |
+| How do I train LeWM and refine a LeWAM action plan? | [🧭 world_action.py](world_action.py) |
 | Which backbone or task head does a configuration create? | [🧩 auto_models.py](auto_models.py) |
 | How do I exchange sharded model weights? | [🧰 checkpoint_families.py](checkpoint_families.py) |
 | How do recurrent decoding and masked diffusion differ? | [🔍 architecture_collection.py](architecture_collection.py) |

@@ -1,4 +1,5 @@
 include README.md LICENSE pyproject.toml
+recursive-include src/coai *.md
 recursive-include docs *.md *.svg *.png
 recursive-include tests *.py
 recursive-include examples *.py *.jsonl *.md

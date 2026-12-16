@@ -27,11 +27,14 @@ def tiny(name):
     extra = {}
     if name == "mixtral":
         extra.update(num_local_experts=3, num_experts_per_tok=2)
-    if name == "deepseek_v3":
+    if name in ("deepseek_v3", "kimi_k2"):
         extra.update(first_k_dense_replace=2, kv_lora_rank=8, q_lora_rank=8,
                      qk_rope_head_dim=8, qk_nope_head_dim=4, v_head_dim=4,
                      n_routed_experts=4, n_group=2, topk_group=1, num_experts_per_tok=2,
                      n_shared_experts=1, moe_intermediate_size=12)
+    if name == "kimi_k2":
+        # Exercise both the dense prefix and global expert routing during GRPO.
+        extra.update(first_k_dense_replace=1, n_group=1, bos_token_id=1, eos_token_id=2)
     return coai.AutoConfig.for_model(
         name, vocab_size=29, hidden_size=24, intermediate_size=32, num_hidden_layers=2,
         num_attention_heads=4, num_key_value_heads=4, head_dim=8, attention_dropout=0.3, **extra,

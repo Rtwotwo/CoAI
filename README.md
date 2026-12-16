@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="CoAI Core 0.15.0" src="https://img.shields.io/badge/CoAI_Core-0.15.0-244C66?style=flat-square">
+  <img alt="CoAI Core 0.16.0" src="https://img.shields.io/badge/CoAI_Core-0.16.0-244C66?style=flat-square">
   <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white">
   <img alt="PyTorch 2.2 or newer" src="https://img.shields.io/badge/PyTorch-2.2%2B-EE4C2C?style=flat-square&amp;logo=pytorch&amp;logoColor=white">
   <img alt="MIT license" src="https://img.shields.io/badge/License-MIT-23856D?style=flat-square">
@@ -21,6 +21,9 @@
   <a href="#installation">📦 Install</a> &nbsp;·&nbsp;
   <a href="#quickstart">⚡ Quickstart</a> &nbsp;·&nbsp;
   <a href="#model-families">🗂️ Model families</a> &nbsp;·&nbsp;
+  <a href="#jepa-and-world-models">🧩 JEPA</a> &nbsp;·&nbsp;
+  <a href="#gpt-and-other-language-models">💬 LLMs</a> &nbsp;·&nbsp;
+  <a href="#attention">🔭 Attention</a> &nbsp;·&nbsp;
   <a href="#algorithms">🔬 Algorithms</a> &nbsp;·&nbsp;
   <a href="examples/README.md">🧪 Examples</a> &nbsp;·&nbsp;
   <a href="docs/quickstart.zh-CN.md">🇨🇳 中文指南</a>
@@ -127,46 +130,115 @@ coai-eval --model runs/tiny-coai --suite examples/suite.jsonl --backend checked
 
 ## Model families
 
-Each family lives in `src/coai/models/<domain>/<family>/` alongside its configuration.
-For example, [🧩 ViT](src/coai/models/computer_vision/vit) now lives under
-`computer_vision`. Earlier Python imports still work. Update any scripts that
-open source files by path using the [🗂️ directory guide](docs/architecture.md).
+Find a series first, then choose a task. The [🗺️ complete model index](docs/modeling.md#implementation-map)
+links each configuration to its implementation. Models initialize with fresh
+weights unless you explicitly load a checkpoint.
 
-Use the input or mechanism filters to find related models across fields.
-For example, `--modality video` finds
-video encoders, multimodal predictors and world models.
+### JEPA and world models
 
-| Field | What you can do | Selected implementations |
+The [🧩 JEPA collection](src/coai/models/jepa/README.md) brings image, video,
+multimodal and action-conditioned predictors together under one import path.
+The [🧪 training harness](src/coai/harness/jepa.py) supports all ten JEPA models.
+Dreamer is included as an RSSM comparison for world modeling.
+
+| What to predict | Implementations | Where to start |
 | --- | --- | --- |
-| [📚 Language](src/coai/models/language) | Encode text, generate tokens or train a sparse decoder | BERT, T5, GPT, Llama, Qwen, DeepSeek-V3, Mixtral |
-| [🌊 Sequence modeling](src/coai/models/sequence_modeling) | Compare attention, recurrent states and hybrid stacks | Encoder, Mamba-2, Jamba |
-| [🖼️ Computer vision](src/coai/models/computer_vision) | Classify images or turn frames into visual tokens | ResNet, ViT, MoonViT |
-| [🎧 Multimodal learning](src/coai/models/multimodal_learning) | Align audio and video or retrieve text from visual inputs | MJEPA, VL-JEPA |
-| [🧩 Self-supervised learning](src/coai/models/self_supervised) | Predict missing regions, learn from multiple views or model procedures | I-JEPA, LeJEPA, V-JEPA, V-JEPA 2.1, P-JEPA |
-| [🎨 Diffusion and flow](src/coai/models/diffusion_models) | Fill text spans or generate images by denoising or flow integration | LLaDA, BD3-LM, DiT, JiT |
-| [🌍 World models](src/coai/models/world_models) | Imagine latent trajectories and plan over multiple timescales | Dreamer, H-JEPA |
+| Image regions and representations across views | I-JEPA, LeJEPA | [🖼️ Self-supervised learning](src/coai/models/self_supervised) |
+| Video regions, features and procedure steps | V-JEPA, V-JEPA 2.1, P-JEPA | [🎞️ Video training](docs/gpt_jepa.md) |
+| Audio, video and language embeddings | MJEPA, VL-JEPA | [🎧 Multimodal learning](src/coai/models/multimodal_learning) |
+| Latent transitions, actions and plans | LeWorldModel (LeWM), LeWAM, H-JEPA | [🧭 World models](src/coai/models/world_models) |
+| Rewards and continuations in imagined trajectories | DreamerV3 (RSSM baseline) | [🌍 Dreamer](src/coai/models/world_models/dreamer) |
+
+Use `--family jepa` to include the comparison model. Use `--mechanism jepa` to
+limit results to joint-embedding predictors. The [🧬 research timeline](docs/lineages.md#predicting-representations)
+also covers CPC, LLM-JEPA and the V-JEPA 2 action predictor.
+
+```sh
+coai-models --family jepa
+coai-models --mechanism jepa --task world_modeling
+python examples/world_action.py
+```
+
+### GPT and other language models
+
+| Series | Local architectures | Core mechanisms |
+| --- | --- | --- |
+| [📝 GPT](docs/lineages.md#gpt-implementations-and-evaluation) | [GPT-1](src/coai/models/language/gpt1), [GPT-2](src/coai/models/language/gpt2), [GPT-3](src/coai/models/language/gpt3), [GPT-oss](src/coai/models/language/gpt_oss) | Post-norm, pre-norm, alternating local layers, routed experts and attention sinks |
+| [🇨🇳 Chinese LLMs](docs/lineages.md#chinese-language-model-families) | [Qwen2](src/coai/models/language/qwen2), [Qwen3](src/coai/models/language/qwen3), [DeepSeek-V3](src/coai/models/language/deepseek_v3), [GLM-4-0414](src/coai/models/language/glm4), [Kimi K2](src/coai/models/language/kimi_k2) | GQA, QK normalization, latent attention, partial RoPE and expert routing |
+| [📚 More language models](src/coai/models/language) | BERT, ModernBERT, T5, Llama, Gemma, Gemma 2, Mistral, Mixtral, CoAI | Encoder, encoder-decoder, sliding windows and configurable decoder layers |
+
+`--family` lists models you can build locally. `--series` adds individual
+mechanisms and hosted APIs where available. For example, MiniMax Lightning
+and MSA2 are standalone attention layers. Hosted GPT entries require a client.
+
+```sh
+coai-models --family gpt --task causal_lm
+coai-models --family chinese_llm
+coai-models --series chinese_llm --json
+coai-models --series gpt
+python examples/chinese_decoders.py
+```
+
+### Vision, sequences and generation
+
+| Field | Selected models | Tasks |
+| --- | --- | --- |
+| [🖼️ Computer vision](src/coai/models/computer_vision) | ResNet, ViT, MoonViT | Image classification and visual tokenization |
+| [🌊 Sequence modeling](src/coai/models/sequence_modeling) | Encoder, Mamba-2, Jamba | Feature encoding, state-space recurrence and hybrid MoE |
+| [🎨 Diffusion and flow](src/coai/models/diffusion_models) | LLaDA, BD3-LM, DiT, JiT | Text infilling, image denoising and flow integration |
 
 ```sh
 coai-models --domain computer_vision --task image_classification
 coai-models --modality video --json
-coai-models --mechanism jepa
-coai-models --series rl
 ```
-
-In Python, the catalog exposes the import path, required arguments and supported
-tasks before you allocate model weights.
 
 ```python
 from coai import list_architectures
 
-for family in list_architectures(domain="diffusion_models", modality="text"):
+for family in list_architectures(family="jepa", modality="video"):
     print(family.package, family.required, family.tasks)
 ```
 
-See the [🔎 full family map](docs/modeling.md#implementation-map) and
-[🧰 checkpoint guide](docs/checkpoint_families.md). Configurations initialize
-fresh models. Bring your own inputs, tokenizers and weights. The
-[📐 validation guide](docs/packed.md) records which public weights were tested.
+Each model has one source directory under `src/coai/models/<domain>/<family>/`.
+See the [🗂️ layout guide](docs/architecture.md), [🧰 checkpoint guide](docs/checkpoint_families.md)
+and [📐 weight validation notes](docs/packed.md) for migration and compatibility.
+
+## Attention
+
+Explore 38 standalone attention configurations in nine groups. A visibility rule controls
+what a query can read. Autoregressive decoding reuses past keys and values.
+A depth loop applies shared parameters repeatedly. These choices can coexist.
+
+| Group | Implementations and behavior |
+| --- | --- |
+| [📐 Scoring](src/coai/nn/attention/additive.py) | Additive and differential attention |
+| [🔀 Heads](src/coai/nn/attention/heads.py) | MHA, MQA and GQA |
+| [🔒 Causal](src/coai/nn/attention/causal) | Causal, packed-document, prefix LM and ALiBi |
+| [↔️ Bidirectional](src/coai/nn/attention/bidirectional) | Full context, block diffusion and PreDiff-LM |
+| [⏩ Autoregressive](src/coai/nn/attention/autoregressive) | Projected KV append, learned projections and streaming sinks |
+| [🔁 Loop](src/coai/nn/attention/loop) | Fixed, gated and mixture recurrence over depth |
+| [🗜️ Latent](src/coai/nn/attention/latent.py) | MLA and Kimi gated MLA |
+| [📈 Linear](src/coai/nn/attention/linear) | Kernel features, GLA, retention, Gated DeltaNet, Kimi Delta Attention, Qwen Gated DeltaNet and MiniMax Lightning |
+| [🧱 Sparse](src/coai/nn/attention/sparse) | Sliding, dilated, routed and native sparse reads, DeepSeek indexed MLA, CSA, HCA, CSA2 and MiniMax MSA2 |
+
+```sh
+coai-attention --group linear
+coai-attention --group sparse --json
+coai-models --series attention
+```
+
+```python
+import torch
+from coai import build_attention, list_attention
+
+print([entry.key for entry in list_attention("heads")])
+layer = build_attention("gqa", dim=64, heads=8, kv_heads=2)
+x = torch.randn(2, 16, 64)
+assert layer(x).shape == x.shape
+```
+
+The [🔬 operator map](src/coai/nn/attention/README.md) explains inputs and state.
+Run `coai-attention --json` for constructor arguments, presets and sources.
 
 ## Algorithms
 
@@ -174,7 +246,6 @@ These packages can be used independently of the model registry.
 
 | Area | Algorithms and components | Start here |
 | --- | --- | --- |
-| [🔭 Attention](src/coai/nn/attention) | Causal and bidirectional masks, GQA, MLA, KDA, sparse routing, recurrent and loop attention | [🧭 Visibility and decoding](docs/research_updates.md) |
 | [🧠 Neural layers](src/coai/nn) | RoPE, YaRN, gated feed-forward layers, sparse experts and memory | [🔬 Mechanisms](docs/mechanisms.md) |
 | [🔗 Representation learning](src/coai/components) | Contrastive learning, predictive objectives, point clouds and vision-language heads | [🎬 JEPA training](docs/gpt_jepa.md) |
 | [🎯 Reinforcement learning](src/coai/rl) | DQN, SAC, TD3, PPO, GRPO, preference losses and on-policy distillation | [📈 Policy objectives](docs/policy.md) |
@@ -195,6 +266,7 @@ To add a family, follow the [🗂️ source layout](docs/architecture.md#adding-
 Keep the configuration and implementation together, cite the original work
 in the code, and add a runnable example and a numerical test. The domain
 catalog follows the registered configuration's package automatically.
+Keep cross-domain collections and research references in sync with the [🧬 series guide](docs/lineages.md).
 
 ```sh
 python -m pip install -e ".[test]"

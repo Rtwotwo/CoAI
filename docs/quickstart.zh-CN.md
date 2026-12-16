@@ -16,17 +16,65 @@ coai-models --modality video --json
 coai-models --mechanism jepa
 ```
 
+## 跨领域模型系列
+
+| 系列 | 可直接调用的模型 | 使用方法 |
+| --- | --- | --- |
+| [🧩 JEPA](../src/coai/models/jepa/README.md) | I-JEPA、LeJEPA、V-JEPA、V-JEPA 2.1、P-JEPA、MJEPA、VL-JEPA、LeWM、LeWAM、H-JEPA | 导入 `coai.models.jepa`，用 `JEPAHarness` 训练 |
+| [🌍 JEPA 世界模型对照](../src/coai/models/world_models/dreamer) | DreamerV3 | 使用 RSSM 和想象轨迹，对比联合嵌入预测方法 |
+| [💬 GPT](lineages.md#gpt-implementations-and-evaluation) | GPT-1、GPT-2、GPT-3、GPT-oss | 用 `AutoModelForCausalLM` 创建本地模型 |
+| [🇨🇳 国产语言模型](lineages.md#chinese-language-model-families) | Qwen2、Qwen3、DeepSeek-V3、GLM-4-0414、Kimi K2 | 运行五个小模型的训练、保存和重载示例 |
+
+`--family` 查询本地可构建的模型。`--series` 还会列出相关组件和托管接口。
+`--family jepa` 包含 Dreamer 对照组，`--mechanism jepa` 只返回使用 JEPA 机制的模型。
+两种查询都可叠加任务或输入类型。LeWM 学习潜状态转移，LeWAM 还学习动作流，并用潜状态预测改进候选动作序列。
+
+```powershell
+coai-models --family jepa --task world_modeling
+coai-models --family gpt
+coai-models --family chinese_llm
+coai-models --series chinese_llm
+python examples/world_action.py
+python examples/chinese_decoders.py
+```
+
+示例使用随机初始化的小模型。Kimi K2 的验证覆盖浮点计算路径，加载官方 FP8 分片前需要另行转换。
+MiniMax Lightning、MSA2、Qwen Gated DeltaNet 和 DeepSeek CSA2 等实现可通过注意力库单独调用。
+
+## Attention 独立算法系列
+
+[🔭 注意力源码与参数说明](../src/coai/nn/attention/README.md)按打分方式、多头共享、因果、双向、自回归、循环、潜空间、线性和稀疏九组组织。
+因果掩码决定每个位置可以访问哪些键，自回归解码可复用历史 KV，循环注意力跨深度重复应用共享权重。
+
+```powershell
+coai-attention --group linear
+coai-attention --group sparse --json
+coai-models --series attention
+```
+
+```python
+import torch
+from coai import build_attention, list_attention
+
+print([item.key for item in list_attention("linear")])
+layer = build_attention("kimi_linear", dim=64, heads=4)
+states = torch.randn(2, 16, 64)
+assert layer(states).shape == states.shape
+```
+
+## 按源码目录查找
+
 | 领域 | 模型举例 | 适合的任务 |
 | --- | --- | --- |
-| [📚 语言](../src/coai/models/language) | BERT、T5、GPT、Qwen、DeepSeek-V3 | 文本编码、自回归生成、稀疏专家 |
+| [📚 语言](../src/coai/models/language) | BERT、T5、GPT 系列、Qwen2/3、DeepSeek-V3、GLM-4、Kimi K2 | 文本编码、自回归生成、稀疏专家 |
 | [🌊 序列建模](../src/coai/models/sequence_modeling) | Encoder、Mamba-2、Jamba | 连续特征编码、递推和混合序列建模 |
 | [🖼️ 计算机视觉](../src/coai/models/computer_vision) | ResNet、ViT、MoonViT | 图像分类、视频特征提取 |
 | [🎧 多模态学习](../src/coai/models/multimodal_learning) | MJEPA、VL-JEPA | 音视频联合表征、图文检索 |
 | [🧩 自监督学习](../src/coai/models/self_supervised) | I-JEPA、V-JEPA、LeJEPA、P-JEPA | 遮挡预测、多视图和过程表征 |
 | [🎨 扩散与流匹配](../src/coai/models/diffusion_models) | LLaDA、BD3-LM、DiT、JiT | 文本补全、图像生成 |
-| [🌍 世界模型](../src/coai/models/world_models) | Dreamer、H-JEPA | 潜状态推演、分层规划 |
+| [🌍 世界模型](../src/coai/models/world_models) | LeWM、LeWAM、H-JEPA、Dreamer | 潜状态推演、分层规划 |
 
-一个家族只维护一份实现。例如 VL-JEPA 位于多模态学习目录，按视频输入或 JEPA 机制查询也能找到它。用 `list_architectures` 查看配置名、必填参数和可用任务，无需加载权重。
+同一个家族只维护一份源码。例如 VL-JEPA 位于多模态学习目录，按视频输入或 JEPA 机制查询也能找到它。用 `list_architectures` 查看配置名、必填参数和可用任务，无需加载权重。
 
 ```python
 from coai import list_architectures

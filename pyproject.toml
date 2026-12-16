@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "coai-core"
-version = "0.15.0"
+version = "0.16.0"
 description = "Reusable PyTorch models and algorithms for language, vision, generation and reinforcement learning"
 readme = "docs/package.md"
 license = "MIT"
@@ -36,6 +36,7 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 
 [project.scripts]
+coai-attention = "coai.nn.attention.__main__:main"
 coai-bench = "coai.harness.bench:main"
 coai-eval = "coai.harness.__main__:main"
 coai-models = "coai.models.__main__:main"
@@ -46,4 +47,6 @@ include = ["coai", "coai.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
+"coai.nn.attention" = ["README.md"]
+"coai.models.jepa" = ["README.md"]
 "coai.kernels" = ["cuda/*.cu"]

@@ -4,6 +4,20 @@ from .configuration_utils import PretrainedConfig
 from .generation import GenerationConfig
 from .modeling_utils import PreTrainedModel
 from .models import (
+    LeWMConfig,
+    LeWMModel,
+    LeWAMConfig,
+    LeWAMModel,
+    Glm4Config,
+    Glm4Model,
+    Glm4ForCausalLM,
+    Glm4ForSequenceClassification,
+    Glm4ForTokenClassification,
+    KimiK2Config,
+    KimiK2Model,
+    KimiK2ForCausalLM,
+    KimiK2ForSequenceClassification,
+    KimiK2ForTokenClassification,
     BD3LMConfig,
     BD3LMModel,
     BD3LMForMaskedLM,
@@ -153,9 +167,25 @@ from .models import (
     list_domains,
 )
 
+from .nn.attention import AttentionSpec, build_attention, list_attention
 from .lineage import Milestone, list_lineage
 
 __all__ = [
+    "AttentionSpec", "build_attention", "list_attention",
+    "LeWMConfig",
+    "LeWMModel",
+    "LeWAMConfig",
+    "LeWAMModel",
+    "Glm4Config",
+    "Glm4Model",
+    "Glm4ForCausalLM",
+    "Glm4ForSequenceClassification",
+    "Glm4ForTokenClassification",
+    "KimiK2Config",
+    "KimiK2Model",
+    "KimiK2ForCausalLM",
+    "KimiK2ForSequenceClassification",
+    "KimiK2ForTokenClassification",
     "BD3LMConfig",
     "BD3LMModel",
     "BD3LMForMaskedLM",

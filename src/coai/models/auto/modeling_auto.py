@@ -4,6 +4,22 @@ from pathlib import Path
 
 from ...configuration_utils import PretrainedConfig
 from ...modeling_utils import PreTrainedModel
+from ..world_models.lewm import LeWMConfig, LeWMModel
+from ..world_models.lewam import LeWAMConfig, LeWAMModel
+from ..language.glm4 import (
+    Glm4Config,
+    Glm4Model,
+    Glm4ForCausalLM,
+    Glm4ForSequenceClassification,
+    Glm4ForTokenClassification,
+)
+from ..language.kimi_k2 import (
+    KimiK2Config,
+    KimiK2Model,
+    KimiK2ForCausalLM,
+    KimiK2ForSequenceClassification,
+    KimiK2ForTokenClassification,
+)
 from ..language.deepseek_v3 import (
     DeepseekV3Config, DeepseekV3Model, DeepseekV3ForCausalLM,
     DeepseekV3ForSequenceClassification, DeepseekV3ForTokenClassification,
@@ -113,6 +129,8 @@ class AutoModel(_AutoFactory):
     """Select the native backbone or integrated world model for each family."""
 
     _registry = {
+        Glm4Config: Glm4Model, KimiK2Config: KimiK2Model,
+        LeWMConfig: LeWMModel, LeWAMConfig: LeWAMModel,
         DiTConfig: DiTModel, IJepaConfig: IJepaModel,
         BD3LMConfig: BD3LMModel, ModernBertConfig: ModernBertModel,
         MJEPAConfig: MJEPAModel, PJEPAConfig: PJEPAModel, JiTConfig: JiTModel,
@@ -138,7 +156,10 @@ class AutoModel(_AutoFactory):
 class AutoModelForWorldModeling(_AutoFactory):
     """Select an action-conditioned latent world model."""
 
-    _registry = {DreamerConfig: DreamerModel, HJEPAConfig: HJEPAModel}
+    _registry = {
+        DreamerConfig: DreamerModel, HJEPAConfig: HJEPAModel,
+        LeWMConfig: LeWMModel, LeWAMConfig: LeWAMModel,
+    }
 
 
 class AutoModelForPreTraining(_AutoFactory):
@@ -146,6 +167,7 @@ class AutoModelForPreTraining(_AutoFactory):
 
     _registry = {
         IJepaConfig: IJepaForPreTraining, VJEPAConfig: VJEPAForPreTraining, BertConfig: BertForPreTraining,
+        LeWMConfig: LeWMModel, LeWAMConfig: LeWAMModel,
         MJEPAConfig: MJEPAForPreTraining,
         PJEPAConfig: PJEPAForPreTraining,
         LeJEPAConfig: LeJEPAForPreTraining, VJEPA21Config: VJEPA21ForPreTraining,
@@ -165,6 +187,7 @@ class AutoModelForCausalLM(_AutoFactory):
         MistralConfig: MistralForCausalLM,
         MixtralConfig: MixtralForCausalLM,
         Qwen2Config: Qwen2ForCausalLM,
+        Glm4Config: Glm4ForCausalLM, KimiK2Config: KimiK2ForCausalLM,
         Qwen3Config: Qwen3ForCausalLM,
         Mamba2Config: Mamba2ForCausalLM, JambaConfig: JambaForCausalLM,
     }
@@ -190,6 +213,7 @@ class AutoModelForSequenceClassification(_AutoFactory):
         MistralConfig: MistralForSequenceClassification,
         MixtralConfig: MixtralForSequenceClassification,
         Qwen2Config: Qwen2ForSequenceClassification,
+        Glm4Config: Glm4ForSequenceClassification, KimiK2Config: KimiK2ForSequenceClassification,
         Qwen3Config: Qwen3ForSequenceClassification,
         DeepseekV3Config: DeepseekV3ForSequenceClassification,
     }
@@ -206,6 +230,7 @@ class AutoModelForTokenClassification(_AutoFactory):
         MistralConfig: MistralForTokenClassification,
         MixtralConfig: MixtralForTokenClassification,
         Qwen2Config: Qwen2ForTokenClassification,
+        Glm4Config: Glm4ForTokenClassification, KimiK2Config: KimiK2ForTokenClassification,
         Qwen3Config: Qwen3ForTokenClassification,
         DeepseekV3Config: DeepseekV3ForTokenClassification,
     }

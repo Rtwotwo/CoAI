@@ -45,6 +45,10 @@ TASKS = {
 # Mechanisms describe supported configurations, including optional layers.
 # Actual task availability is always taken from the live factory mappings.
 _TAGS = {
+    "coai_lewm": ("image video action", "jepa sigreg causal adaln world_model"),
+    "coai_lewam": ("image video action", "jepa sigreg flow planning world_model mixture_of_transformers"),
+    "glm4": ("text", "attention gqa partial_rotary interleaved_rope swiglu"),
+    "kimi_k2": ("text", "attention mla moe rotary yarn sigmoid_routing"),
     "coai_bd3lm": ("text", "attention bidirectional block_diffusion diffusion"),
     "coai_modernbert": ("text", "attention bidirectional rotary sliding_window geglu encoder"),
     "coai_mjepa": ("audio video", "attention encoder jepa ema multimodal"),
@@ -83,6 +87,17 @@ _TAGS = {
 }
 
 
+# Families are independent of the source domain. The JEPA reading group
+# includes Dreamer for comparison. Only predictive encoders carry the jepa
+# mechanism tag. This prevents a family filter from relabeling RSSM as JEPA.
+FAMILIES = {
+    "jepa": frozenset(key for key, (_, tags) in _TAGS.items() if "jepa" in tags.split())
+            | {"coai_dreamer"},
+    "gpt": frozenset(key for key, (_, tags) in _TAGS.items() if "gpt" in tags.split()),
+    "chinese_llm": frozenset({"deepseek_v3", "qwen2", "qwen3", "glm4", "kimi_k2"}),
+}
+
+
 @dataclass(frozen=True)
 class Architecture:
     """A discoverable family with native implementations and required arguments."""
@@ -97,6 +112,7 @@ class Architecture:
     checkpoint_formats: tuple[str, ...]
     domain: str = "custom"
     package: str | None = None
+    families: tuple[str, ...] = ()
 
     def build(self, task: str = "backbone", **options):
         """Resolve a fresh configuration and task class through the trusted registry."""
@@ -109,21 +125,30 @@ class Architecture:
 def list_architectures(
     *, task: str | None = None, modality: str | None = None, mechanism: str | None = None,
     checkpoint_format: str | None = None, domain: str | None = None,
+    family: str | None = None,
 ) -> tuple[Architecture, ...]:
     """Filter the current registry. Each supplied criterion must match.
 
+    Family selects a cross-domain reading group such as jepa, gpt or chinese_llm.
+    The jepa group includes Dreamer for comparison. Pass mechanism='jepa'
+    to limit the result to actual joint-embedding predictors.
     Domain selects the primary source directory. Use modality to find,
     for example, every image input across vision, diffusion and JEPA.
     External registrations are grouped under "custom" without a bundled
     source package. Existing task and model_type identifiers stay stable.
     Required fields describe dataclass signatures, excluding optional settings.
     """
+    if family is not None and family not in FAMILIES:
+        raise ValueError(f"Unknown family {family}. Choose from {', '.join(FAMILIES)}")
     if domain is not None and domain not in {*_DOMAINS.values(), "custom"}:
         raise ValueError(f"Unknown model domain {domain}. See list_domains()")
     if task is not None and task not in TASKS:
         raise ValueError(f"Unknown task {task}. Choose from {', '.join(TASKS)}")
     entries = []
     for name, config in sorted(AutoConfig._registry.items()):
+        groups = tuple(label for label, members in FAMILIES.items() if name in members)
+        if family is not None and family not in groups:
+            continue
         primary = _DOMAINS.get(name, "custom")
         if domain is not None and primary != domain:
             continue
@@ -154,7 +179,7 @@ def list_architectures(
         entries.append(Architecture(
             name, config.__name__, required, modalities, mechanisms, tuple(supported),
             tuple(f"{cls.__module__}.{cls.__name__}" for cls in supported.values()),
-            formats, domain=primary, package=BUILTIN_PACKAGES.get(name),
+            formats, domain=primary, package=BUILTIN_PACKAGES.get(name), families=groups,
         ))
     return tuple(entries)
 

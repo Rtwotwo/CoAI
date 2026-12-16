@@ -1,4 +1,4 @@
 """World models
 
-Action-conditioned dynamics, latent imagination and hierarchical planning.
+Action-conditioned dynamics, action flow matching, latent imagination and hierarchical planning.
 """

@@ -95,7 +95,7 @@ class RotaryDecoderConfig(PretrainedConfig):
     def __post_init__(self):
         if self.attention_backend not in ("eager", "sdpa", "cuda"):
             raise ValueError("Expected eager, sdpa or cuda")
-        if self.attention_backend == "cuda" and self.model_type == "deepseek_v3":
+        if self.attention_backend == "cuda" and self.model_type in ("deepseek_v3", "kimi_k2"):
             raise ValueError("The online CUDA backend requires matching Q/K/V head widths")
         if type(self.num_labels) is not int or self.num_labels < 1 or not 0 <= self.classifier_dropout < 1:
             raise ValueError("Invalid classifier dimensions or dropout")
@@ -126,7 +126,7 @@ class RotaryDecoderConfig(PretrainedConfig):
             raise ValueError("Invalid attention dropout")
         if self.mlp_bias and self.model_type != "llama":
             raise ValueError("Only this implementation of Llama supports biased MLP projections")
-        if self.attention_bias and self.model_type not in ("llama", "qwen3", "deepseek_v3", "gemma", "gemma2"):
+        if self.attention_bias and self.model_type not in ("llama", "qwen3", "deepseek_v3", "glm4", "gemma", "gemma2"):
             raise ValueError("Unsupported configurable attention bias")
         if self.sparse:
             if not 1 <= self.num_experts_per_tok <= self.num_local_experts:
@@ -194,7 +194,7 @@ class RotaryDecoderConfig(PretrainedConfig):
             raise ValueError(f"Expected a {cls.model_type} checkpoint")
         if values.get("quantization_config") or values.get("auto_map"):
             raise ValueError("Use an unquantized checkpoint without custom modeling code")
-        if values.get("partial_rotary_factor", 1.) != 1. or values.get("rope_parameters"):
+        if (cls.model_type != "glm4" and values.get("partial_rotary_factor", 1.) != 1.) or values.get("rope_parameters"):
             raise ValueError("Unsupported RoPE layout for the v4.57.3 schema")
         if values.get("pretraining_tp", 1) != 1 or values.get("attention_chunk_size"):
             raise ValueError("Unsupported checkpoint partition or attention setting")

@@ -21,13 +21,24 @@ a local wheel, pass its path to `python -m pip install`.
 coai-models --list-domains
 coai-models --domain computer_vision --task image_classification
 coai-models --modality video --json
-coai-models --mechanism jepa
+coai-models --family jepa
+coai-models --family gpt
+coai-models --family chinese_llm
+coai-models --mechanism jepa --task world_modeling
+coai-attention --group linear
+coai-attention --group sparse --json
 coai-models --series rl
 ```
 
 The catalog covers language, sequence modeling, computer vision, multimodal
 learning, self-supervised learning, diffusion and world models. The research
 index also lists reusable algorithms and optional hosted APIs.
+
+The JEPA collection includes image, video, language and action-conditioned
+models such as LeWM, LeWAM and H-JEPA, plus the Dreamer comparison baseline.
+Local GPT models cover GPT-1, GPT-2, GPT-3 and GPT-oss. The Chinese language
+model collection includes Qwen2, Qwen3, DeepSeek-V3, GLM-4-0414 and Kimi K2.
+Use `from coai import build_attention, list_attention` for standalone layers.
 
 ## Run a vision model
 

@@ -88,7 +88,9 @@ class DeepseekV3Config(RotaryDecoderConfig):
         original = settings.get("original_max_position_embeddings", self.max_position_embeddings)
         if type(original) is not int or original < 1:
             raise ValueError("Expected a positive original context size")
-        if not 0 < settings.get("beta_slow", 1.) < settings.get("beta_fast", 32.) < math.inf:
+        slow, fast = settings.get("beta_slow", 1.), settings.get("beta_fast", 32.)
+        # Kimi K2 publishes a single transition frequency for its YaRN ramp.
+        if not (0 < slow < fast < math.inf or self.model_type == "kimi_k2" and slow == fast == 1.):
             raise ValueError("The YaRN transition bounds must be finite, positive and increasing")
         for key in ("mscale", "mscale_all_dim", "attention_factor"):
             if key in settings and not 0 <= settings[key] < math.inf:

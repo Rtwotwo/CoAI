@@ -20,6 +20,7 @@ src/coai/
       configuration_auto.py       model_type -> configuration class
       modeling_auto.py            configuration class -> task model
       catalog.py                  Discover domains, tasks, inputs, mechanisms and weights
+    jepa/                         Public imports across JEPA domains and a comparison baseline
     language/                     Language encoders, decoders and sequence-to-sequence models
       gpt2/
         configuration_gpt2.py     Architecture and task settings
@@ -66,7 +67,7 @@ src/coai/
     off_policy/                   V-trace targets and critic regression
   harness/                        Evaluation backends, reports and controlled tool loops
     benchmark/                    Kernel latency distributions and cache checks
-    jepa.py                       Eight JEPA training paths and checkpointed sampling
+    jepa.py                       Ten JEPA training paths and checkpointed sampling
     agent/                        Permissions, tool dispatch, plugins and replay
     backends/                     Cached, full recomputation and SGLang scoring
     tasks/                        Likelihood, choice, rolling and greedy generation
@@ -93,6 +94,19 @@ The CLI exposes the same filters. `coai-models --list-domains --json`
 groups model types by domain. `coai-models --series jepa` searches the research
 index, including standalone methods. Configuration classes registered by
 applications after import are listed under `custom` without a CoAI source path.
+
+### Families and attention
+
+`coai-models --family jepa` and `list_architectures(family="jepa")` aggregate
+multiple domains, including the RSSM comparison model. Add a task or modality
+filter to narrow the result. `--family gpt` and `--family chinese_llm` select
+locally executable language models. The corresponding `--series` queries
+also show reusable components or hosted records and link to source material.
+
+[AttentionSpec](../src/coai/nn/attention/catalog.py) is shared by
+`coai-attention`, the Python builder and the attention timeline. The
+[operator map](../src/coai/nn/attention/README.md) describes the native
+input contracts for projected reads, hidden-state mixers and depth loops.
 
 ## Dispatch and checkpoints
 

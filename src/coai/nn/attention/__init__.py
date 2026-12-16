@@ -22,7 +22,10 @@ from .sparse import (
 from .self_attention import Pattern, SelfAttention
 from .sparse import DilatedAttention, NativeSparseAttention, PyramidAttention, Route, RoutedAttention, SparseAttention
 
+from .catalog import ATTENTION_GROUPS, AttentionSpec, build_attention, list_attention
+
 __all__ = [
+    "ATTENTION_GROUPS", "AttentionSpec", "build_attention", "list_attention",
     "PreDiffAttention", "prediff_mask", "clip_causal_mask",
     "AttentionState", "AutoregressiveSelfAttention", "BidirectionalAttention",
     "BlockDiffusionAttention", "bidirectional_mask", "block_diffusion_mask",

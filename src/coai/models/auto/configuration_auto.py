@@ -4,6 +4,10 @@ import json
 from pathlib import Path
 
 from ...configuration_utils import PretrainedConfig
+from ..world_models.lewm.configuration_lewm import LeWMConfig
+from ..world_models.lewam.configuration_lewam import LeWAMConfig
+from ..language.glm4.configuration_glm4 import Glm4Config
+from ..language.kimi_k2.configuration_kimi_k2 import KimiK2Config
 from ..diffusion_models.bd3lm.configuration_bd3lm import BD3LMConfig
 from ..language.modernbert.configuration_modernbert import ModernBertConfig
 from ..multimodal_learning.mjepa.configuration_mjepa import MJEPAConfig
@@ -45,6 +49,7 @@ class AutoConfig:
     """Resolve only built-in or explicitly registered configuration classes."""
 
     _registry = {config.model_type: config for config in (
+        LeWMConfig, LeWAMConfig, Glm4Config, KimiK2Config,
         GemmaConfig, Gemma2Config,
         DiTConfig, IJepaConfig,
         BD3LMConfig, ModernBertConfig, MJEPAConfig, PJEPAConfig, JiTConfig,

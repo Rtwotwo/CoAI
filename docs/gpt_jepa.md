@@ -66,6 +66,11 @@ remain outside this loader.
 
 ## Training JEPA families
 
+See [all JEPA implementations](../src/coai/models/jepa/README.md) and the
+[LeWM and LeWAM example](../examples/world_action.py). These two families
+combine microbatches before normalization and regularization. Their images
+and time axes must match across the logical batch.
+
 The [training harness](../src/coai/harness/jepa.py) accepts a tensor, a
 mapping of model arguments, or a list of microbatches. Its state contains
 the sampling generator, model, optimizer, settings and update number.
@@ -81,6 +86,8 @@ families with a teacher. A missing scalar metric is returned as None.
 | VL-JEPA | `dict(pixels=x, query=q, answers=y)`. Contrastive negatives span the logical batch. `selective_decode` calls a supplied decoder only at selected frame events | [Paper](https://arxiv.org/abs/2512.10942) |
 | MJEPA | `dict(audio=a, video=v)`. Supply both `audio_block` and `video_block` in mask options to share structured masks across nine losses | [Paper](https://arxiv.org/abs/2606.25225) |
 | P-JEPA | `dict(features=x, segments=s, valid=v)`. [ActionPooler](../src/coai/models/self_supervised/pjepa/modeling_pjepa.py) learns from detached patch windows and supervised action labels | [Section 3.1](https://arxiv.org/abs/2606.23256) |
+| LeWM | `dict(frames=x, actions=a)`. Pair T+1 image observations with T actions. Each time step has its own SIGReg population | [Paper](https://arxiv.org/abs/2603.19312) |
+| LeWAM | `dict(history=x, target=y, actions=a)`. Add `goal` and `remaining` together for goal-conditioned actions. The dynamics target is K steps ahead | [Paper](https://arxiv.org/abs/2610.12818) |
 | H-JEPA | `dict(observations=x, actions=a)`. `rollout_errors` reports one differentiable free-running trace per local time scale | [Paper](https://arxiv.org/abs/2610.06805) |
 
 The supervised action pooler expects windows already split at segment

@@ -10,6 +10,9 @@ coai-models --series rl --json
 coai-models --series diffusion
 coai-models --series jepa
 coai-models --series gpt --json
+coai-models --series chinese_llm
+coai-models --series attention
+coai-attention --group linear --json
 python examples/model_lineages.py
 python examples/model_lineages.py --device cuda
 ```
@@ -45,7 +48,9 @@ does not imply compatibility with a vendor's weights, data or training recipe.
 | [LLM-JEPA](https://arxiv.org/abs/2509.14252) | [LLMJEPA](../src/coai/components/llm_jepa.py) | Causal generation and cosine alignment of independently encoded views |
 | [LeJEPA](https://arxiv.org/abs/2511.08544) | [Multi-view encoder and SIGReg](../src/coai/models/self_supervised/lejepa) | Multi-view invariance and sliced characteristic-function regularization |
 | [VL-JEPA](https://arxiv.org/abs/2512.10942) | [Vision-language prediction](../src/coai/models/multimodal_learning/vljepa) | Contrastive answer embeddings, retrieval and change detection. No free-form text decoder |
-| [LeWorldModel](https://arxiv.org/abs/2603.19312) | [Single-level configuration](../src/coai/models/world_models/hjepa/configuration_hjepa.py) | Set `strides=(), windows=()` to disable the macro hierarchy |
+| [LeWorldModel](https://arxiv.org/abs/2603.19312) | [LeWM](../src/coai/models/world_models/lewm) | CLS projection, action-conditioned causal prediction and time-wise SIGReg |
+| [LeWAM](https://arxiv.org/abs/2610.12818) | [LeWAM](../src/coai/models/world_models/lewam) | Masked two-branch attention, action flow matching, policy integration and latent plan refinement |
+| [DreamerV3](https://arxiv.org/abs/2301.04104) | [Dreamer](../src/coai/models/world_models/dreamer) | Related RSSM baseline for control |
 | [V-JEPA 2.1](https://arxiv.org/abs/2603.14482) | [Dense prediction](../src/coai/models/self_supervised/vjepa21) | Image and video stems, depth supervision and distance-weighted context prediction |
 | [MJEPA](https://arxiv.org/abs/2606.25225) | [Audio and video](../src/coai/models/multimodal_learning/mjepa) | Structured spectrogram and video masking, nine prediction tasks |
 | [P-JEPA](https://arxiv.org/abs/2606.23256) | [Procedural learning](../src/coai/models/self_supervised/pjepa) | Action pooling and clip-causal representations |
@@ -53,6 +58,35 @@ does not imply compatibility with a vendor's weights, data or training recipe.
 
 See the [GPT and JEPA guide](gpt_jepa.md) for the eight-family harness,
 Meta ViT mappings, attention probes and synthetic checkpoint tests.
+
+### Train a latent world or action model
+
+The [JEPA namespace](../src/coai/models/jepa/__init__.py) re-exports the canonical
+classes used by the factories. For example, `from coai.models.jepa import LeWAMConfig`
+and `from coai import LeWAMConfig` resolve to the same class. DreamerV3 appears
+in this collection as a world model baseline. Its recurrent stochastic state
+space model uses a different objective from joint-embedding prediction.
+
+Run [world_action.py](../examples/world_action.py) for both training paths.
+Supply normalized tensors to [JEPAHarness](../src/coai/harness/jepa.py).
+The harness joins the supplied microbatches before BatchNorm and SIGReg, so
+peak memory depends on the logical batch. Sampling and dropout replay from
+the checkpoint on the same device type. Crops, action normalization and
+episode alignment belong to the dataset.
+
+| Model | Training input | Prediction and planning |
+| --- | --- | --- |
+| LeWM | `frames[B,T+1,C,Y,X]`, `actions[B,T,A]` | Causal teacher forcing, per-time SIGReg over the batch, differentiable `rollout` |
+| LeWAM | `history[B,H,C,Y,X]`, `target[B,C,Y,X]`, `actions[B,C_chunk,A]` | Predict the state after K actions and learn a flow over the full chunk. Supply both `goal` and `remaining[B]` for visual control |
+
+For LeWAM, history tokens read history only. The state query can also read
+clean actions. A noisy action token reads history, its noisy prefix and an
+optional goal. The [visibility tests](../tests/models/test_world_action_models.py)
+trace gradients across multiple layers. During planning, the selection metric
+is the terminal latent MSE. The proximity penalty only influences refinement.
+Use `eval()` for planning, outside `torch.inference_mode()`, so the planner
+can differentiate the candidate actions. These tests exercise synthetic
+trajectories and do not estimate success rates on robotics benchmarks.
 
 ### Train and evaluate H-JEPA
 
@@ -124,6 +158,32 @@ the small configurations in the example for local tests.
 are text evaluation targets. No private layer designs, parameter counts or
 weights are assumed. See [hosted evaluation](harness.md#hosted-text-evaluation)
 for a separate opt-in API example.
+
+## Chinese language model families
+
+`coai-models --family chinese_llm` selects complete local text decoders.
+`coai-models --series chinese_llm` also returns individual attention components.
+All five text models in the [training example](../examples/chinese_decoders.py)
+use small, explicit dimensions and can train, save and reload without a network.
+
+| Reference | CoAI source | Implementation |
+| --- | --- | --- |
+| [Qwen2](https://arxiv.org/abs/2407.10671) | [Qwen2](../src/coai/models/language/qwen2) | Biased QKV projections, grouped heads and per-layer windows |
+| [Qwen3](https://arxiv.org/abs/2505.09388) | [Qwen3](../src/coai/models/language/qwen3) | Dense decoder with QK normalization and independent head width |
+| [DeepSeek-V3](https://arxiv.org/abs/2412.19437) | [DeepSeek-V3](../src/coai/models/language/deepseek_v3) | MLA, shared experts and group-limited routing |
+| [GLM-4-9B-0414](https://huggingface.co/zai-org/GLM-4-9B-0414/blob/main/config.json) | [GLM-4](../src/coai/models/language/glm4) | Partial interleaved rotary coordinates, separate QKV biases, four RMSNorms and fused gate/up projections |
+| [Kimi K2 Base](https://huggingface.co/moonshotai/Kimi-K2-Base/blob/main/config.json) | [Kimi K2](../src/coai/models/language/kimi_k2) | MLA, a single global routing group, normalized sigmoid scores and the K2 YaRN ramp |
+
+[Reference tests](../tests/models/test_chinese_decoders.py) copy tiny floating-point
+weights from Transformers 4.57.3 and compare logits and embedding gradients.
+GLM-4 uses the GLM-4 reference. K2 uses a DeepSeek-V3 reference with K2-specific
+settings. The released K2 FP8 shards require conversion. The default configuration
+sizes are large, so start with the small example.
+
+[Attention components](../src/coai/nn/attention/README.md) include Qwen Gated
+DeltaNet, Kimi Delta Attention, MiniMax Lightning and MSA2, and DeepSeek indexed
+and compressed variants. Each entry identifies a layer or operator. Full-model
+compatibility is assessed separately for each checkpoint.
 
 ## Other series
 

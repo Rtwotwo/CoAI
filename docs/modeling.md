@@ -58,6 +58,11 @@ and reloads a checkpoint, and transfers the backbone to question answering.
 
 ## Implementation map
 
+For cross-domain collections, see [JEPA](../src/coai/models/jepa/README.md),
+[GPT](lineages.md#gpt-implementations-and-evaluation) and
+[Chinese LLMs](lineages.md#chinese-language-model-families).
+[Attention](../src/coai/nn/attention/README.md) has its own operator registry.
+
 Browse by primary domain. Each implementation links to executable PyTorch
 code, each configuration links to its constructor, and the model type is the
 identifier accepted by `AutoConfig.for_model`. Use `coai-models --json` for
@@ -100,10 +105,12 @@ Autoregressive decoders, bidirectional text encoders and text-to-text models. Fi
 | [DeepSeek-V3](../src/coai/models/language/deepseek_v3/modeling_deepseek_v3.py) | `deepseek_v3` | [`DeepseekV3Config`](../src/coai/models/language/deepseek_v3/configuration_deepseek_v3.py) | Low-rank key and value projections pair with shared experts and group-limited routing. |
 | [Gemma](../src/coai/models/language/gemma/modeling_gemma.py) | `gemma` | [`GemmaConfig`](../src/coai/models/language/gemma/configuration_gemma.py) | The decoder scales token embeddings and uses offset RMSNorm gains and gated GELU. |
 | [Gemma 2](../src/coai/models/language/gemma2/modeling_gemma2.py) | `gemma2` | [`Gemma2Config`](../src/coai/models/language/gemma2/configuration_gemma2.py) | Local and global attention alternate, with soft caps on attention scores and output logits. |
+| [GLM-4-0414](../src/coai/models/language/glm4/modeling_glm4.py) | `glm4` | [`Glm4Config`](../src/coai/models/language/glm4/configuration_glm4.py) | Dense grouped-query decoder with interleaved partial RoPE and RMSNorm on both sides of each residual update. |
 | [GPT-1](../src/coai/models/language/gpt1/modeling_gpt1.py) | `coai_gpt1` | [`GPT1Config`](../src/coai/models/language/gpt1/configuration_gpt1.py) | Post-normalized decoder blocks support the original NumPy archive and a joint multiple- choice objective. |
 | [GPT-2](../src/coai/models/language/gpt2/modeling_gpt2.py) | `coai_gpt2` | [`GPT2Config`](../src/coai/models/language/gpt2/configuration_gpt2.py) | Conv1D projections support causal attention, optional cross-attention and cached decoding. |
 | [GPT-3](../src/coai/models/language/gpt3/modeling_gpt3.py) | `coai_gpt3` | [`GPT3Config`](../src/coai/models/language/gpt3/configuration_gpt3.py) | Global attention alternates with locally banded layers in a configurable decoder. |
 | [gpt-oss](../src/coai/models/language/gpt_oss/modeling_gpt_oss.py) | `coai_gpt_oss` | [`GptOssConfig`](../src/coai/models/language/gpt_oss/configuration_gpt_oss.py) | Grouped queries, attention sinks and routed experts support floating-point and packed MXFP4 weights. |
+| [Kimi K2](../src/coai/models/language/kimi_k2/modeling_kimi_k2.py) | `kimi_k2` | [`KimiK2Config`](../src/coai/models/language/kimi_k2/configuration_kimi_k2.py) | Latent attention and shared experts with global sigmoid routing, a dense prefix and K2 YaRN geometry. |
 | [Llama](../src/coai/models/language/llama/modeling_llama.py) | `llama` | [`LlamaConfig`](../src/coai/models/language/llama/configuration_llama.py) | Grouped queries share keys and values across heads with configurable rotary frequency scaling. |
 | [Mistral](../src/coai/models/language/mistral/modeling_mistral.py) | `mistral` | [`MistralConfig`](../src/coai/models/language/mistral/configuration_mistral.py) | Windowed attention evicts expired keys and values during incremental decoding. |
 | [Mixtral](../src/coai/models/language/mixtral/modeling_mixtral.py) | `mixtral` | [`MixtralConfig`](../src/coai/models/language/mixtral/configuration_mixtral.py) | Top-k expert routing dispatches tokens through gated MLPs and exposes load-balancing statistics. |
@@ -145,12 +152,14 @@ Feature encoders, structured state spaces and hybrid attention stacks. Filter wi
 
 ### World models
 
-Action-conditioned dynamics, latent imagination and hierarchical planning. Filter with `coai-models --domain world_models`.
+Action-conditioned dynamics, action flow matching, latent imagination and hierarchical planning. Filter with `coai-models --domain world_models`.
 
 | Implementation | Model type | Configuration | Core methods |
 | --- | --- | --- |
 | [Dreamer](../src/coai/models/world_models/dreamer/modeling_dreamer.py) | `coai_dreamer` | [`DreamerConfig`](../src/coai/models/world_models/dreamer/configuration_dreamer.py) | Learn categorical latent dynamics and train a policy on imagined trajectories. |
 | [H-JEPA](../src/coai/models/world_models/hjepa/modeling_hjepa.py) | `coai_hjepa` | [`HJEPAConfig`](../src/coai/models/world_models/hjepa/configuration_hjepa.py) | Predict states over multiple timescales and plan actions through a temporal hierarchy. |
+| [LeWAM](../src/coai/models/world_models/lewam/modeling_lewam.py) | `coai_lewam` | [`LeWAMConfig`](../src/coai/models/world_models/lewam/configuration_lewam.py) | Learn latent dynamics and a goal-conditioned action flow, then refine sampled trajectories. |
+| [LeWorldModel (LeWM)](../src/coai/models/world_models/lewm/modeling_lewm.py) | `coai_lewm` | [`LeWMConfig`](../src/coai/models/world_models/lewm/configuration_lewm.py) | Predict future ViT embeddings with action-conditioned causal blocks and SIGReg. |
 
 <!-- END MODEL INDEX -->
 

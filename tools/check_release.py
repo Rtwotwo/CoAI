@@ -31,11 +31,11 @@ def compare(expected, actual, archive):
 
 
 def verify_archives(wheel: Path, sdist: Path) -> str:
-    """Check the exact Python and CUDA payload and the distribution metadata."""
+    """Check Python, CUDA and package guides alongside distribution metadata."""
     source = ROOT / "src"
     expected = payload(
         (path.relative_to(source).as_posix(), path.read_bytes())
-        for path in (source / "coai").rglob("*") if path.suffix in (".py", ".cu")
+        for path in (source / "coai").rglob("*") if path.suffix in (".py", ".cu", ".md")
     )
     with zipfile.ZipFile(wheel) as package:
         files = payload(
@@ -96,12 +96,16 @@ model.save_pretrained('model')
 restored = AutoModelForCausalLM.from_pretrained('model')
 torch.testing.assert_close(restored(tokens), model(tokens))
 from coai import AutoConfig, list_architectures
+attention, = [item for item in dist.entry_points if item.name == 'coai-attention']
+sys.argv = ['coai-attention', '--group', 'linear']
+if attention.load()() != 0:
+    raise RuntimeError('Attention CLI failed')
 catalog, = [item for item in dist.entry_points if item.name == 'coai-models']
 sys.argv = ['coai-models', '--checkpoint-format', 'safetensors']
 if catalog.load()() != 0:
     raise RuntimeError('Catalog CLI failed')
 families = {item.model_type for item in list_architectures(checkpoint_format='safetensors')}
-if not {'coai_gpt2', 'deepseek_v3', 'gemma', 'gemma2', 'llama', 'mistral', 'mixtral', 'qwen2', 'qwen3'} <= families:
+if not {'coai_gpt2', 'deepseek_v3', 'glm4', 'kimi_k2', 'gemma', 'gemma2', 'llama', 'mistral', 'mixtral', 'qwen2', 'qwen3'} <= families:
     raise RuntimeError('A required checkpoint family is missing')
 cfg = AutoConfig.for_model(
     'qwen3', vocab_size=32, hidden_size=16, intermediate_size=32, num_hidden_layers=1,

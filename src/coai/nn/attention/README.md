@@ -2,6 +2,45 @@
 
 [Decoder settings](../../../../docs/attention.md) · [Runnable schedules](../../../../examples/attention_families.py) · [Numerical tests](../../../../tests/nn/test_attention_families.py)
 
+## Standalone attention series
+
+Install the project, then use the dedicated CLI or import the factory.
+No decoder configuration is necessary. The catalog retains each operator's
+forward signature and lists the required constructor arguments.
+
+```sh
+coai-attention
+coai-attention --group linear --json
+coai-attention --group autoregressive
+coai-models --series attention
+```
+
+```python
+import torch
+from coai import build_attention, list_attention
+
+for entry in list_attention("linear"):
+    print(entry.key, entry.required, entry.source)
+
+x = torch.randn(2, 16, 64)
+mixer = build_attention("kimi_linear", dim=64, heads=4)
+assert mixer(x).shape == x.shape
+
+q = torch.randn(2, 4, 16, 16)
+k = torch.randn(2, 2, 16, 16)
+v = torch.randn_like(k)
+read = build_attention("causal")
+assert read(q, k, v).shape == q.shape
+```
+
+The [registry](catalog.py) distinguishes variants implemented by the same
+class, such as MHA, MQA and GQA. A loop receives a prebuilt attention
+module and a normalization module. Native backends and input layouts vary
+by operator. The [catalog tests](../../../../tests/nn/test_attention_catalog.py)
+construct every variant using the arguments advertised by the CLI.
+
+## Reading the source
+
 Start with the kind of state that crosses a decoding boundary. The decoder
 accepts one pattern per logical layer and repeats a shorter schedule. There
 is no implicit model download. These modules implement selected mechanisms

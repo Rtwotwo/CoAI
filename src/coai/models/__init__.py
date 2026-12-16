@@ -29,6 +29,22 @@ from .auto import (
     AutoModelForWorldModeling,
 )
 from .auto.catalog import Architecture, list_architectures, list_domains
+from .world_models.lewm import LeWMConfig, LeWMModel
+from .world_models.lewam import LeWAMConfig, LeWAMModel
+from .language.glm4 import (
+    Glm4Config,
+    Glm4Model,
+    Glm4ForCausalLM,
+    Glm4ForSequenceClassification,
+    Glm4ForTokenClassification,
+)
+from .language.kimi_k2 import (
+    KimiK2Config,
+    KimiK2Model,
+    KimiK2ForCausalLM,
+    KimiK2ForSequenceClassification,
+    KimiK2ForTokenClassification,
+)
 from .language.bert import (
     BertConfig,
     BertForMaskedLM,
@@ -145,6 +161,20 @@ from ..compat import install_model_aliases as _install_model_aliases
 _install_model_aliases()
 
 __all__ = [
+    "LeWMConfig",
+    "LeWMModel",
+    "LeWAMConfig",
+    "LeWAMModel",
+    "Glm4Config",
+    "Glm4Model",
+    "Glm4ForCausalLM",
+    "Glm4ForSequenceClassification",
+    "Glm4ForTokenClassification",
+    "KimiK2Config",
+    "KimiK2Model",
+    "KimiK2ForCausalLM",
+    "KimiK2ForSequenceClassification",
+    "KimiK2ForTokenClassification",
     "BD3LMConfig",
     "BD3LMModel",
     "BD3LMForMaskedLM",

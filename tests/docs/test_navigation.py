@@ -22,6 +22,26 @@ def test_model_index_and_homepage_cover_each_domain():
         assert f"`{entry.model_type}`" in section
 
 
+def test_homepage_has_dedicated_series_and_attention_groups():
+    home = (ROOT / "README.md").read_text(encoding="utf-8")
+    chinese = (ROOT / "docs/quickstart.zh-CN.md").read_text(encoding="utf-8")
+    for guide in (home, chinese):
+        for group in ("jepa", "gpt", "chinese_llm"):
+            assert f"--family {group}" in guide
+        for name in ("MJEPA", "VL-JEPA", "LeWM", "LeWAM", "H-JEPA", "Dreamer",
+                     "GPT-1", "GPT-2", "GPT-3", "GPT-oss", "GLM-4-0414", "Kimi K2"):
+            assert name in guide
+        assert "coai-attention --group linear" in guide
+    collection = (ROOT / "src/coai/models/jepa/README.md").read_text(encoding="utf-8")
+    for record in coai.list_architectures(family="jepa"):
+        domain, name = record.package.rsplit(".", 2)[-2:]
+        assert f"](../{domain}/{name})" in collection
+    assert f"{len(coai.list_attention())} standalone attention" in home
+    section = home.split("## Attention\n")[1].split("## Algorithms")[0]
+    for group in {spec.group for spec in coai.list_attention()}:
+        assert group.title() in section
+
+
 def test_example_index_is_complete():
     examples = ROOT / "examples"
     rows = (examples / "README.md").read_text(encoding="utf-8")
@@ -30,7 +50,8 @@ def test_example_index_is_complete():
 
 def test_navigation_targets_exist():
     for name in ("README.md", "docs/quickstart.zh-CN.md", "docs/modeling.md",
-                 "docs/architecture.md", "examples/README.md"):
+                 "docs/architecture.md", "examples/README.md", "src/coai/models/jepa/README.md",
+                 "src/coai/nn/attention/README.md", "docs/lineages.md", "docs/gpt_jepa.md"):
         page = ROOT / name
         text = page.read_text(encoding="utf-8")
         destinations = re.findall(r'\]\(([^)\s]+)\)|(?:href|src)="([^"]+)"', text)

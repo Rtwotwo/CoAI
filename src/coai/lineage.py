@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from .models.auto.configuration_auto import BUILTIN_PACKAGES
+from .nn.attention import list_attention
 
 
 @dataclass(frozen=True)
@@ -30,7 +31,7 @@ def _paper(identifier: str) -> str:
 
 
 def _model(series, year, name, family, symbol, source):
-    model_type = f"coai_{family}"
+    model_type = family if family in BUILTIN_PACKAGES else f"coai_{family}"
     package = BUILTIN_PACKAGES[model_type]
     return Milestone(series, year, name, "local", f"{package}:{symbol}", source, model_type=model_type)
 
@@ -46,6 +47,7 @@ def _api(year, name, model):
 
 _INDEX = (
     _part("jepa", 2018, "CPC precursor", "components.cpc:ContrastivePredictiveCoding", _paper("1807.03748")),
+    _model("jepa", 2023, "DreamerV3 (RSSM comparison)", "dreamer", "DreamerModel", _paper("2301.04104")),
     _model("jepa", 2023, "I-JEPA", "ijepa", "IJepaForPreTraining", "https://github.com/facebookresearch/ijepa"),
     _model("jepa", 2024, "V-JEPA", "vjepa", "VJEPAForPreTraining", "https://github.com/facebookresearch/jepa"),
     _part("jepa", 2025, "V-JEPA 2 action prediction", "models.self_supervised.vjepa:ActionConditionedPredictor",
@@ -53,12 +55,13 @@ _INDEX = (
     _part("jepa", 2025, "LLM-JEPA", "components.llm_jepa:LLMJEPA", _paper("2509.14252")),
     _model("jepa", 2025, "LeJEPA", "lejepa", "LeJEPAForPreTraining", _paper("2511.08544")),
     _model("jepa", 2025, "VL-JEPA", "vljepa", "VLJEPAForPreTraining", _paper("2512.10942")),
-    _part("jepa", 2026, "LeWorldModel single level", "models.world_models.hjepa:HJEPAModel", _paper("2603.19312")),
+    _model("jepa", 2026, "LeWorldModel (LeWM)", "lewm", "LeWMModel", _paper("2603.19312")),
     _model("jepa", 2026, "V-JEPA 2.1", "vjepa21", "VJEPA21ForPreTraining", _paper("2603.14482")),
     _model("jepa", 2026, "P-JEPA", "pjepa", "PJEPAForPreTraining", _paper("2606.23256")),
     _model("jepa", 2026, "M-JEPA", "mjepa", "MJEPAForPreTraining", _paper("2606.25225")),
+    _model("jepa", 2026, "LeWAM", "lewam", "LeWAMModel", _paper("2610.12818")),
     _model("jepa", 2026, "H-JEPA", "hjepa", "HJEPAModel", _paper("2610.06805")),
-    _model("gpt", 2018, "GPT", "gpt1", "GPT1ForCausalLM", "https://github.com/openai/finetune-transformer-lm"),
+    _model("gpt", 2018, "GPT-1", "gpt1", "GPT1ForCausalLM", "https://github.com/openai/finetune-transformer-lm"),
     _model("gpt", 2019, "GPT-2", "gpt2", "GPT2ForCausalLM", "https://github.com/openai/gpt-2"),
     _model("gpt", 2020, "GPT-3", "gpt3", "GPT3ForCausalLM", _paper("2005.14165")),
     _part("gpt", 2022, "InstructGPT PPO stage", "rl:PPOTrainer", _paper("2203.02155")),
@@ -67,24 +70,27 @@ _INDEX = (
     _api(2025, "GPT-5", "gpt-5"),
     _api(2026, "GPT-6 Astra", "gpt-6-astra"),
     _api(2026, "GPT-6.3 Astra", "gpt-6.3-astra"),
-    _part("attention", 2014, "Additive", "nn.attention:AdditiveAttention", _paper("1409.0473")),
-    _part("attention", 2017, "Causal self-attention", "nn.attention:CausalAttention", _paper("1706.03762")),
-    _part("attention", 2018, "Bidirectional encoder", "nn.attention:BidirectionalAttention", _paper("1810.04805")),
-    _part("attention", 2019, "MQA", "nn.attention:grouped_attention", _paper("1911.02150")),
-    _part("attention", 2020, "Linear", "nn.attention.linear:LinearAttention", _paper("2006.16236")),
-    _part("attention", 2023, "GQA", "nn.attention:grouped_attention", _paper("2305.13245")),
-    _part("attention", 2024, "MLA", "nn.attention:LatentAttention", _paper("2405.04434")),
-    _model("attention", 2024, "ModernBERT", "modernbert", "ModernBertForMaskedLM", _paper("2412.13663")),
-    _part("attention", 2025, "Lightning", "nn.attention.linear:MiniMaxLightningAttention", _paper("2501.08313")),
-    _part("attention", 2025, "Native sparse", "nn.attention:NativeSparseAttention", _paper("2502.11089")),
-    _part("attention", 2025, "Kimi Delta Attention", "nn.attention.linear:KimiDeltaAttention", _paper("2510.26692")),
-    _part("attention", 2026, "Qwen Gated DeltaNet", "nn.attention.linear:QwenGatedDeltaNet",
-          "https://github.com/huggingface/transformers/blob/main/src/transformers/models/qwen3_5/modeling_qwen3_5.py"),
-    _part("attention", 2026, "PreDiff-LM mask", "nn.attention:PreDiffAttention", _paper("2607.25157")),
-    _part("attention", 2026, "MiniMax MSA2", "nn.attention.sparse:MiniMaxSparseAttention2",
-          "https://github.com/MiniMax-AI/MSA"),
-    _part("attention", 2026, "DeepSeek CSA2", "nn.attention.sparse:DeepSeekCSA2",
+    _model("chinese_llm", 2024, "Qwen2", "qwen2", "Qwen2ForCausalLM", _paper("2407.10671")),
+    _model("chinese_llm", 2024, "DeepSeek-V3", "deepseek_v3", "DeepseekV3ForCausalLM", _paper("2412.19437")),
+    _part("chinese_llm", 2025, "MiniMax Lightning", "nn.attention:MiniMaxLightningAttention", _paper("2501.08313")),
+    _model("chinese_llm", 2025, "GLM-4-0414", "glm4", "Glm4ForCausalLM",
+           "https://huggingface.co/zai-org/GLM-4-9B-0414"),
+    _model("chinese_llm", 2025, "Qwen3", "qwen3", "Qwen3ForCausalLM", _paper("2505.09388")),
+    _model("chinese_llm", 2025, "Kimi K2", "kimi_k2", "KimiK2ForCausalLM", _paper("2507.20534")),
+    _part("chinese_llm", 2025, "Kimi Linear", "nn.attention:KimiDeltaAttention", _paper("2510.26692")),
+    _part("chinese_llm", 2025, "DeepSeek V3.2 indexer", "nn.attention:LightningIndexer",
+          "https://huggingface.co/deepseek-ai/DeepSeek-V3.2-Exp"),
+    _part("chinese_llm", 2026, "DeepSeek CSA2", "nn.attention:DeepSeekCSA2",
           "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/main/inference/model.py"),
+    _part("chinese_llm", 2026, "Qwen Gated DeltaNet", "nn.attention:QwenGatedDeltaNet",
+          "https://github.com/huggingface/transformers/blob/main/src/transformers/models/qwen3_5/modeling_qwen3_5.py"),
+    _part("chinese_llm", 2026, "MiniMax MSA2", "nn.attention:MiniMaxSparseAttention2",
+          "https://github.com/MiniMax-AI/MSA"),
+    *sorted((
+        *(_part("attention", spec.year, spec.label, f"nn.attention:{spec.symbol}", spec.source)
+          for spec in list_attention()),
+        _model("attention", 2024, "ModernBERT", "modernbert", "ModernBertForMaskedLM", _paper("2412.13663")),
+    ), key=lambda item: item.year),
     _part("rl", 1992, "Q-learning target", "rl:td_target", "https://doi.org/10.1007/BF00992698"),
     _part("rl", 1994, "SARSA target", "rl:td_target", "http://incompleteideas.net/book/the-book-2nd.html"),
     _part("rl", 2013, "DQN", "rl:dqn_loss", _paper("1312.5602")),
