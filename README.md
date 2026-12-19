@@ -350,12 +350,19 @@ These packages can be used independently of the model registry.
 | [🧠 Neural layers](src/coai/nn) | RoPE, YaRN, gated feed-forward layers, sparse experts and memory | [🔬 Mechanisms](docs/mechanisms.md) |
 | [🔗 Representation learning](src/coai/components) | Contrastive learning, predictive objectives, point clouds and vision-language heads | [🎬 JEPA training](docs/gpt_jepa.md) |
 | [🎯 Reinforcement learning](src/coai/rl) | DQN, SAC, TD3, PPO, GRPO, preference losses and on-policy distillation | [📈 Policy objectives](docs/policy.md) |
-| [🛠️ Optimization](src/coai/optim) | AdamW, Adafactor, Lion, Muon and Shampoo | [🏋️ Training](docs/training.md) |
+| [🛠️ Optimization](src/coai/optim) | AdamW, Adafactor, Lion, Muon, NorMuon and Shampoo | [🏋️ Training](docs/training.md) · [🧮 Gram Newton-Schulz](docs/gram_muon.md) |
 | [🎛️ Adaptation](src/coai/tuning) | LoRA, DoRA, quantization and calibration | [🧰 Tuning](docs/tuning.md) |
 | [⚡ Inference](src/coai/inference) | KV caching, paged decoding, prefix sharing and generation | [🌊 Streaming](docs/streaming.md) |
 | [⚙️ CUDA kernels](src/coai/kernels) | Attention, LayerNorm, rotary embeddings and packed MXFP4 experts | [🧮 Hardware and precision](docs/accelerated.md) |
 | [🖧 Distributed training](src/coai/distributed) | Tensor, pipeline, context and optimizer-state partitioning | [🗺️ Systems](docs/systems.md) |
 | [🧪 Evaluation](src/coai/harness) | Likelihood, generation, regression reports, SGLang and agent tool traces | [📋 Harness](docs/harness.md) |
+
+Run `coai-bench muon` to compare optimizer steps with an FP64 reference.
+On one RTX 3060 Laptop GPU, a 16,384 × 512 Kimi K2-shaped matrix took
+**10.09 ms and 99 MiB** of extra allocation with one Gram restart, down
+from **24.38 ms and 162 MiB** with standard Newton-Schulz. The
+[📏 raw report](docs/benchmarks/muon-3060.json) covers one synthetic
+optimizer update. See [🧮 the comparison](docs/gram_muon.md) for other shapes.
 
 ## Tracking and contributing updates
 

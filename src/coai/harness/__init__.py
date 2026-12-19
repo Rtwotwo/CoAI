@@ -2,6 +2,7 @@
 
 from .attention_benchmark import AttentionBenchmarkConfig, AttentionHarness
 from .loss_benchmark import LossBenchmarkConfig, benchmark_loss
+from .muon_benchmark import MuonBenchmarkConfig, benchmark_muon
 from .denoising_benchmark import DenoisingBenchmarkConfig, benchmark_denoising
 from .distillation_benchmark import DistillationBenchmarkConfig, benchmark_distillation
 from .router_benchmark import RouterBenchmarkConfig, benchmark_router
@@ -21,6 +22,7 @@ from .backends import SGLangBackend
 __all__ = [
     "AttentionBenchmarkConfig", "AttentionHarness",
     "LossBenchmarkConfig", "benchmark_loss",
+    "MuonBenchmarkConfig", "benchmark_muon",
     "DenoisingBenchmarkConfig", "benchmark_denoising",
     "DistillationBenchmarkConfig", "benchmark_distillation",
     "RouterBenchmarkConfig", "benchmark_router",

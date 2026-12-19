@@ -1,0 +1,157 @@
+{
+  "benchmark": "muon_step_fp32",
+  "settings": {
+    "rows": 16384,
+    "cols": 512,
+    "optimizer": "muon",
+    "steps": 5,
+    "rank": null,
+    "device": "cuda",
+    "seed": 31,
+    "warmup": 4,
+    "repeats": 13,
+    "budget_mib": 104
+  },
+  "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "torch": "2.5.1+cu121",
+  "cuda": "12.1",
+  "threads": 1,
+  "matmul_precision": "highest",
+  "resident_tensor_bytes": 100663296,
+  "results": [
+    {
+      "method": "standard",
+      "restarts": [],
+      "eligible": false,
+      "peak_bytes": 169869312,
+      "elapsed_ms": [
+        24.597299998276867,
+        24.39750000485219,
+        24.970499995106366,
+        24.456400002236478,
+        24.292800000694115,
+        24.250900001788978,
+        24.31609999621287,
+        24.382299998251256,
+        24.216099998739082,
+        24.42400000290945,
+        24.2456999985734,
+        24.256500000774395,
+        24.387299999943934
+      ],
+      "median_ms": 24.382299998251256,
+      "checks": {
+        "update": {
+          "max_abs_error": 2.9741979525477885e-8,
+          "max_abs_limit": 0.00000415506009005101,
+          "relative_l2": 0.000002694311317157587,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "momentum": {
+          "max_abs_error": 2.4735927528496404e-7,
+          "max_abs_limit": 0.004982330785522461,
+          "relative_l2": 2.5442017586474862e-8,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "gradient": {
+          "passed": true
+        }
+      },
+      "status": "ok"
+    },
+    {
+      "method": "gram",
+      "restarts": [
+        2
+      ],
+      "eligible": true,
+      "peak_bytes": 103809024,
+      "elapsed_ms": [
+        10.00930000009248,
+        10.163300001295283,
+        10.117799996805843,
+        10.349199998017866,
+        10.132899995369371,
+        10.18570000451291,
+        9.906300001603086,
+        10.089800001878757,
+        10.068399998999666,
+        10.138600002392195,
+        10.017399996286258,
+        10.032599995611235,
+        9.978500005672686
+      ],
+      "median_ms": 10.089800001878757,
+      "checks": {
+        "update": {
+          "max_abs_error": 2.3818084802194883e-8,
+          "max_abs_limit": 0.00000415506009005101,
+          "relative_l2": 0.000002393606099181771,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "momentum": {
+          "max_abs_error": 2.4735927528496404e-7,
+          "max_abs_limit": 0.004982330785522461,
+          "relative_l2": 2.5442017586474862e-8,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "gradient": {
+          "passed": true
+        }
+      },
+      "status": "ok"
+    },
+    {
+      "method": "gram",
+      "restarts": [],
+      "eligible": true,
+      "peak_bytes": 72351744,
+      "elapsed_ms": [
+        6.528500001877546,
+        6.57869999849936,
+        6.524200005515013,
+        6.441500001528766,
+        6.626700000197161,
+        6.50129999849014,
+        6.633400000282563,
+        6.515000000945292,
+        6.79830000444781,
+        6.674800002656411,
+        6.546799995703623,
+        6.512699997983873,
+        6.562599999597296
+      ],
+      "median_ms": 6.546799995703623,
+      "checks": {
+        "update": {
+          "max_abs_error": 2.0135715990410308e-8,
+          "max_abs_limit": 0.00000415506009005101,
+          "relative_l2": 0.0000025089191416950165,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "momentum": {
+          "max_abs_error": 2.4735927528496404e-7,
+          "max_abs_limit": 0.004982330785522461,
+          "relative_l2": 2.5442017586474862e-8,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "gradient": {
+          "passed": true
+        }
+      },
+      "status": "ok"
+    }
+  ],
+  "recommendation": {
+    "method": "gram",
+    "restarts": [],
+    "median_ms": 6.546799995703623,
+    "peak_bytes": 72351744
+  }
+}

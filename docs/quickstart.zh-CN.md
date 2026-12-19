@@ -200,6 +200,23 @@ python examples/qwen_text_checkpoint.py --public-index
 [📦 文本加载示例](hybrid_text.md#load-text-from-multimodal-checkpoints)展示如何在超出预算时提前退出、限制每次复制的字节数并跳过视觉和 MTP 权重。
 全部文本参数仍需放入目标设备，切片上限不能用于推算峰值显存。大模型只核对了索引，未验证完整权重或生成质量。
 
+## 为 Muon 和 NorMuon 选择矩阵迭代方式
+
+```sh
+coai-bench muon
+python examples/gram_muon.py
+coai-bench muon --device cuda --rows 16384 --cols 512 --warmup 4 --repeats 13 --budget-mib 104
+```
+
+在 `build_optimizer(model, "muon", ns_backend="gram")` 中启用 Gram 迭代。
+默认五步迭代在第二步结束后重建 Gram 矩阵。旧配置继续使用标准迭代。
+示例用小型 Kimi K2 验证模型权重和优化器断点恢复。评测单独计时一次矩阵更新，
+检查参数改变量、动量和原始梯度。对长宽相差较小的矩阵，建议先测量两种路径。
+
+在 RTX 3060 Laptop GPU 上，用 Kimi K2 的 KV 展开矩阵形状和随机梯度，
+一次 Muon 更新的额外峰值从 162 MiB 降至 99 MiB，中位耗时从 24.38 ms
+降至 10.09 ms。完整命令、误差阈值和适用范围见[🧮 优化器对照](gram_muon.md)。
+
 ## 直接复用一个算法
 
 同一行的奖励来自同一个问题的三个回答。下面用其余两个回答的平均奖励作为基线。

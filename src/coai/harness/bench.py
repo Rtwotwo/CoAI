@@ -12,6 +12,9 @@ def main():
     if sys.argv[1:2] == ["attention"]:
         from .attention_benchmark import main as attention_main
         return attention_main(sys.argv[2:])
+    if sys.argv[1:2] == ["muon"]:
+        from .muon_benchmark import main as muon_main
+        return muon_main(sys.argv[2:])
     if sys.argv[1:2] == ["denoise"]:
         from .denoising_benchmark import main as denoising_main
         return denoising_main(sys.argv[2:])
@@ -28,7 +31,7 @@ def main():
         from .loss_benchmark import main as loss_main
         return loss_main(sys.argv[2:])
     parser = argparse.ArgumentParser(
-        description=__doc__, epilog="Use coai-bench attention, loss, denoise, sigreg, router or distill with --help.",
+        description=__doc__, epilog="Use coai-bench attention, loss, muon, denoise, sigreg, router or distill with --help.",
     )
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--dtype", default="float32", choices=("float32", "float16", "bfloat16"))

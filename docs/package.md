@@ -59,6 +59,10 @@ Run `coai-bench denoise` to check [🎭 masked diffusion training](https://githu
 LLaDA and BD3-LM can project only corrupted positions and stream the output vocabulary
 with `coai.losses.MaskedDiffusionLoss`.
 
+Use `coai-bench muon` to compare [🧮 Gram Newton-Schulz](https://github.com/Rtwotwo/CoAI/blob/main/docs/gram_muon.md)
+and the standard matrix update. Both Muon and NorMuon support the opt-in
+`ns_backend="gram"` setting.
+
 ## Run a vision model
 
 ```python

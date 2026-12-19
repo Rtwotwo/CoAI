@@ -1,0 +1,178 @@
+{
+  "benchmark": "muon_step_fp32",
+  "settings": {
+    "rows": 576,
+    "cols": 7168,
+    "optimizer": "normuon",
+    "steps": 5,
+    "rank": null,
+    "device": "cuda",
+    "seed": 31,
+    "warmup": 4,
+    "repeats": 13,
+    "budget_mib": null
+  },
+  "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "torch": "2.5.1+cu121",
+  "cuda": "12.1",
+  "threads": 1,
+  "matmul_precision": "highest",
+  "resident_tensor_bytes": 49547520,
+  "results": [
+    {
+      "method": "standard",
+      "restarts": [],
+      "eligible": true,
+      "peak_bytes": 69763072,
+      "elapsed_ms": [
+        15.388300002086908,
+        15.430100000230595,
+        15.487700002267957,
+        15.454699998372234,
+        15.392299996165093,
+        15.669899999920744,
+        15.480000001844019,
+        15.413500004797243,
+        15.39010000124108,
+        15.610000002197921,
+        15.45579999947222,
+        15.547299997706432,
+        15.935999996145256
+      ],
+      "median_ms": 15.45579999947222,
+      "checks": {
+        "update": {
+          "max_abs_error": 1.5543212488616787e-7,
+          "max_abs_limit": 0.000033306037873324386,
+          "relative_l2": 0.0000019616792855307694,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "momentum": {
+          "max_abs_error": 2.384185791015625e-7,
+          "max_abs_limit": 0.004717965949157476,
+          "relative_l2": 2.546858081861677e-8,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "row_square": {
+          "max_abs_error": 8.959914516055989e-11,
+          "max_abs_limit": 0.0000013202995914215524,
+          "relative_l2": 7.501884000163927e-8,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "gradient": {
+          "passed": true
+        }
+      },
+      "status": "ok"
+    },
+    {
+      "method": "gram",
+      "restarts": [
+        2
+      ],
+      "eligible": true,
+      "peak_bytes": 50332672,
+      "elapsed_ms": [
+        8.34970000141766,
+        8.087099995464087,
+        8.15320000401698,
+        7.956399997055996,
+        8.077999998931773,
+        7.987199998751748,
+        8.088199996564072,
+        8.048200004850514,
+        8.050800002820324,
+        8.045599999604747,
+        8.100799997919239,
+        8.138099998177495,
+        8.103500003926456
+      ],
+      "median_ms": 8.087099995464087,
+      "checks": {
+        "update": {
+          "max_abs_error": 1.1610160834812921e-7,
+          "max_abs_limit": 0.000033306037873324386,
+          "relative_l2": 0.0000016617693359700873,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "momentum": {
+          "max_abs_error": 2.384185791015625e-7,
+          "max_abs_limit": 0.004717965949157476,
+          "relative_l2": 2.546858081861677e-8,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "row_square": {
+          "max_abs_error": 8.22372994422932e-11,
+          "max_abs_limit": 0.0000013202995914215524,
+          "relative_l2": 9.733997744242694e-8,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "gradient": {
+          "passed": true
+        }
+      },
+      "status": "ok"
+    },
+    {
+      "method": "gram",
+      "restarts": [],
+      "eligible": true,
+      "peak_bytes": 50332672,
+      "elapsed_ms": [
+        6.132000002253335,
+        6.104000000050291,
+        6.281599999056198,
+        6.5387000067858025,
+        6.6067000007024035,
+        7.041999997454695,
+        6.149300003016833,
+        6.121400001575239,
+        6.31749999593012,
+        6.127499997091945,
+        6.240999995497987,
+        6.091900002502371,
+        6.070600000384729
+      ],
+      "median_ms": 6.149300003016833,
+      "checks": {
+        "update": {
+          "max_abs_error": 1.212188170569839e-7,
+          "max_abs_limit": 0.000033306037873324386,
+          "relative_l2": 0.000001636322104855808,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "momentum": {
+          "max_abs_error": 2.384185791015625e-7,
+          "max_abs_limit": 0.004717965949157476,
+          "relative_l2": 2.546858081861677e-8,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "row_square": {
+          "max_abs_error": 9.144031927178992e-11,
+          "max_abs_limit": 0.0000013202995914215524,
+          "relative_l2": 1.0088393615107744e-7,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "gradient": {
+          "passed": true
+        }
+      },
+      "status": "ok"
+    }
+  ],
+  "recommendation": {
+    "method": "gram",
+    "restarts": [],
+    "median_ms": 6.149300003016833,
+    "peak_bytes": 50332672
+  }
+}

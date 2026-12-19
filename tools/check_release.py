@@ -59,6 +59,8 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/delta-batches-3060.json", "docs/router_loss.md",
                      "docs/benchmarks/router-512-3060.json", "docs/benchmarks/router-4096-3060.json",
                      "docs/sigreg.md", "docs/benchmarks/sigreg-3060.json",
+                     "docs/gram_muon.md", "examples/gram_muon.py", "docs/benchmarks/muon-square-3060.json",
+                     "docs/benchmarks/muon-3060.json", "docs/benchmarks/normuon-3060.json",
                      "docs/masked_diffusion.md", "examples/masked_diffusion.py",
                      "docs/benchmarks/llada-3060.json", "docs/benchmarks/bd3lm-3060.json",
                      "docs/distillation.md", "docs/benchmarks/distill-jsd-3060.json",
@@ -135,6 +137,9 @@ sys.argv = ['coai-bench', 'distill', '--tokens', '7', '--width', '5', '--teacher
             '--vocab', '13', '--tile', '3x4', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Distillation benchmark CLI failed')
+sys.argv = ['coai-bench', 'muon', '--rows', '7', '--cols', '48', '--warmup', '0', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Muon benchmark CLI failed')
 sys.argv = ['coai-bench', 'denoise', '--family', 'bd3lm', '--vocab', '17', '--tokens', '32',
             '--probability', '0.5', '--width', '7', '--tile', '5x4', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:

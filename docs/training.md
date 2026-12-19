@@ -68,6 +68,7 @@ dispatch primitive, not an end-to-end distributed trainer. Run
 | `coai.optim.Lion` | One momentum buffer and signed updates |
 | `coai.optim.Muon` | Orthogonalized matrix momentum; raw iterables must contain matrices |
 | `build_optimizer(model, "muon")` | Matrix updates for hidden linear weights, AdamW for embeddings, final LM projection and other tensors |
+| [Gram Newton-Schulz](gram_muon.md) | Optional `ns_backend="gram"` for Muon and NorMuon on rectangular matrices |
 | `warmup_cosine` | One scheduler step **after** each optimizer step, not each microbatch |
 
 All four implementations promote reduced-precision optimizer states to FP32.

@@ -1,0 +1,157 @@
+{
+  "benchmark": "muon_step_fp32",
+  "settings": {
+    "rows": 512,
+    "cols": 512,
+    "optimizer": "muon",
+    "steps": 5,
+    "rank": null,
+    "device": "cuda",
+    "seed": 31,
+    "warmup": 4,
+    "repeats": 13,
+    "budget_mib": null
+  },
+  "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "torch": "2.5.1+cu121",
+  "cuda": "12.1",
+  "threads": 1,
+  "matmul_precision": "highest",
+  "resident_tensor_bytes": 3145728,
+  "results": [
+    {
+      "method": "standard",
+      "restarts": [],
+      "eligible": true,
+      "peak_bytes": 7340032,
+      "elapsed_ms": [
+        4.782199997862335,
+        4.03550000191899,
+        4.670499998610467,
+        3.84249999478925,
+        2.479700000549201,
+        4.6644000030937605,
+        3.7347999968915246,
+        3.1292999992729165,
+        2.495900000212714,
+        5.89639999816427,
+        3.25660000089556,
+        4.3660000010277145,
+        7.178500003647059
+      ],
+      "median_ms": 4.03550000191899,
+      "checks": {
+        "update": {
+          "max_abs_error": 9.349875905516163e-9,
+          "max_abs_limit": 0.000004068070645857784,
+          "relative_l2": 0.000001580046926552631,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "momentum": {
+          "max_abs_error": 2.2575259173152062e-7,
+          "max_abs_limit": 0.004524144480953216,
+          "relative_l2": 2.546522008529043e-8,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "gradient": {
+          "passed": true
+        }
+      },
+      "status": "ok"
+    },
+    {
+      "method": "gram",
+      "restarts": [
+        2
+      ],
+      "eligible": true,
+      "peak_bytes": 7340032,
+      "elapsed_ms": [
+        2.424099999188911,
+        2.7453000002424233,
+        4.234899999573827,
+        4.5702999996137805,
+        4.267999996955041,
+        4.548800003249198,
+        3.70400000247173,
+        4.28960000135703,
+        3.930200000468176,
+        4.6469000008073635,
+        3.2334999996237457,
+        4.312600001867395,
+        4.515600005106535
+      ],
+      "median_ms": 4.267999996955041,
+      "checks": {
+        "update": {
+          "max_abs_error": 2.245680914662873e-8,
+          "max_abs_limit": 0.000004068070645857784,
+          "relative_l2": 0.000004528879236425744,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "momentum": {
+          "max_abs_error": 2.2575259173152062e-7,
+          "max_abs_limit": 0.004524144480953216,
+          "relative_l2": 2.546522008529043e-8,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "gradient": {
+          "passed": true
+        }
+      },
+      "status": "ok"
+    },
+    {
+      "method": "gram",
+      "restarts": [],
+      "eligible": true,
+      "peak_bytes": 7340032,
+      "elapsed_ms": [
+        4.320600004575681,
+        4.241900001943577,
+        3.8088000001152977,
+        2.79690000024857,
+        2.325699999346398,
+        2.3525999931734987,
+        2.3278000007849187,
+        2.3082000043359585,
+        2.324200002476573,
+        2.287100003741216,
+        2.544399998441804,
+        3.48659999872325,
+        2.438299998175353
+      ],
+      "median_ms": 2.438299998175353,
+      "checks": {
+        "update": {
+          "max_abs_error": 4.3427117132812526e-8,
+          "max_abs_limit": 0.000004068070645857784,
+          "relative_l2": 0.000008799374787110399,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "momentum": {
+          "max_abs_error": 2.2575259173152062e-7,
+          "max_abs_limit": 0.004524144480953216,
+          "relative_l2": 2.546522008529043e-8,
+          "relative_l2_limit": 0.0002,
+          "passed": true
+        },
+        "gradient": {
+          "passed": true
+        }
+      },
+      "status": "ok"
+    }
+  ],
+  "recommendation": {
+    "method": "gram",
+    "restarts": [],
+    "median_ms": 2.438299998175353,
+    "peak_bytes": 7340032
+  }
+}
