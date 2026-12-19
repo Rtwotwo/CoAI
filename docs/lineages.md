@@ -163,16 +163,21 @@ for a separate opt-in API example.
 
 `coai-models --family chinese_llm` selects complete local text decoders.
 `coai-models --series chinese_llm` also returns individual attention components.
-All five text models in the [training example](../examples/chinese_decoders.py)
+All seven text models in the [training example](../examples/chinese_decoders.py)
 use small, explicit dimensions and can train, save and reload without a network.
 
 | Reference | CoAI source | Implementation |
 | --- | --- | --- |
 | [Qwen2](https://arxiv.org/abs/2407.10671) | [Qwen2](../src/coai/models/language/qwen2) | Biased QKV projections, grouped heads and per-layer windows |
 | [Qwen3](https://arxiv.org/abs/2505.09388) | [Qwen3](../src/coai/models/language/qwen3) | Dense decoder with QK normalization and independent head width |
+| [Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/config.json) | [Dense text](../src/coai/models/language/qwen3_5) | Gated DeltaNet, gated full attention, partial RoPE and SwiGLU |
+| [Qwen3.5-35B-A3B](https://huggingface.co/Qwen/Qwen3.5-35B-A3B/blob/main/config.json) | [MoE text](../src/coai/models/language/qwen3_5_moe) | Packed top-k experts and gated shared expert on the same hybrid stack |
 | [DeepSeek-V3](https://arxiv.org/abs/2412.19437) | [DeepSeek-V3](../src/coai/models/language/deepseek_v3) | MLA, shared experts and group-limited routing |
 | [GLM-4-9B-0414](https://huggingface.co/zai-org/GLM-4-9B-0414/blob/main/config.json) | [GLM-4](../src/coai/models/language/glm4) | Partial interleaved rotary coordinates, separate QKV biases, four RMSNorms and fused gate/up projections |
 | [Kimi K2 Base](https://huggingface.co/moonshotai/Kimi-K2-Base/blob/main/config.json) | [Kimi K2](../src/coai/models/language/kimi_k2) | MLA, a single global routing group, normalized sigmoid scores and the K2 YaRN ramp |
+
+[Qwen3.5 reference tests](../tests/models/test_qwen35_reference.py) use Transformers 5.5.4
+for text geometry and tiny numerical comparisons. See [scope and commands](hybrid_text.md).
 
 [Reference tests](../tests/models/test_chinese_decoders.py) copy tiny floating-point
 weights from Transformers 4.57.3 and compare logits and embedding gradients.

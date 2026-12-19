@@ -54,7 +54,8 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
             for path, member in members.items() if path.startswith("src/coai/")
         )
         compare(expected, files, sdist)
-        for name in ("LICENSE", "docs/package.md", "pyproject.toml", "README.md"):
+        for name in ("LICENSE", "docs/package.md", "pyproject.toml", "README.md",
+                     "docs/benchmarks/linear-loss-3060.json"):
             if name not in members:
                 raise ValueError(f"Missing sdist file {name}")
         source_info = BytesParser().parsebytes(archive.extractfile(members["PKG-INFO"]).read())
@@ -119,6 +120,10 @@ benchmark, = [item for item in dist.entry_points if item.name == 'coai-bench']
 sys.argv = ['coai-bench', '--length', '8', '--width', '8', '--warmup', '0', '--repeats', '2']
 if benchmark.load()() != 0:
     raise RuntimeError('Benchmark CLI failed')
+sys.argv = ['coai-bench', 'loss', '--tokens', '7', '--width', '5', '--vocab', '13',
+            '--tile', '3x4', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Loss benchmark CLI failed')
 entry, = [item for item in dist.entry_points if item.name == 'coai-eval']
 sys.argv = ['coai-eval', '--model', 'model', '--backend', 'checked', '--output', 'report.json']
 raise SystemExit(entry.load()())

@@ -3,6 +3,7 @@
 from .configuration_utils import PretrainedConfig
 from .generation import GenerationConfig
 from .modeling_utils import PreTrainedModel
+from .losses import LinearCrossEntropyLoss, linear_cross_entropy
 from .models import (
     LeWMConfig,
     LeWMModel,
@@ -126,6 +127,12 @@ from .models import (
     Qwen2ForTokenClassification,
     Qwen2Model,
     Qwen3Config,
+    Qwen3_5TextConfig,
+    Qwen3_5TextModel,
+    Qwen3_5ForCausalLM,
+    Qwen3_5MoeTextConfig,
+    Qwen3_5MoeTextModel,
+    Qwen3_5MoeForCausalLM,
     Qwen3ForCausalLM,
     Qwen3ForSequenceClassification,
     Qwen3ForTokenClassification,
@@ -171,6 +178,7 @@ from .nn.attention import AttentionSpec, build_attention, list_attention
 from .lineage import Milestone, list_lineage
 
 __all__ = [
+    "LinearCrossEntropyLoss", "linear_cross_entropy",
     "AttentionSpec", "build_attention", "list_attention",
     "LeWMConfig",
     "LeWMModel",
@@ -299,6 +307,12 @@ __all__ = [
     "Qwen2ForTokenClassification",
     "Qwen2Model",
     "Qwen3Config",
+    "Qwen3_5TextConfig",
+    "Qwen3_5TextModel",
+    "Qwen3_5ForCausalLM",
+    "Qwen3_5MoeTextConfig",
+    "Qwen3_5MoeTextModel",
+    "Qwen3_5MoeForCausalLM",
     "Qwen3ForCausalLM",
     "Qwen3ForSequenceClassification",
     "Qwen3ForTokenClassification",

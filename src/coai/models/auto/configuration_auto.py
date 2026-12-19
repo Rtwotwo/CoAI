@@ -28,6 +28,8 @@ from ..language.mistral.configuration_mistral import MistralConfig
 from ..language.mixtral.configuration_mixtral import MixtralConfig
 from ..language.qwen2.configuration_qwen2 import Qwen2Config
 from ..language.qwen3.configuration_qwen3 import Qwen3Config
+from ..language.qwen3_5.configuration_qwen3_5 import Qwen3_5TextConfig
+from ..language.qwen3_5_moe.configuration_qwen3_5_moe import Qwen3_5MoeTextConfig
 from ..world_models.dreamer.configuration_dreamer import DreamerConfig
 from ..sequence_modeling.jamba.configuration_jamba import JambaConfig
 from ..diffusion_models.llada.configuration_llada import LLaDAConfig
@@ -56,6 +58,7 @@ class AutoConfig:
         GPT1Config, GPT3Config, GptOssConfig,
         HJEPAConfig, LeJEPAConfig, VJEPA21Config, VLJEPAConfig,
         DeepseekV3Config,
+        Qwen3_5TextConfig, Qwen3_5MoeTextConfig,
         LlamaConfig, MistralConfig, MixtralConfig, Qwen2Config, Qwen3Config,
         DreamerConfig, JambaConfig, LLaDAConfig, Mamba2Config, VJEPAConfig,
         BertConfig, CoAIConfig, EncoderConfig, GPT2Config, MoonViTConfig, ResNetConfig, T5Config, ViTConfig,

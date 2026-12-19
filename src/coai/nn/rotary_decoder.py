@@ -126,7 +126,8 @@ class RotaryDecoderConfig(PretrainedConfig):
             raise ValueError("Invalid attention dropout")
         if self.mlp_bias and self.model_type != "llama":
             raise ValueError("Only this implementation of Llama supports biased MLP projections")
-        if self.attention_bias and self.model_type not in ("llama", "qwen3", "deepseek_v3", "glm4", "gemma", "gemma2"):
+        if self.attention_bias and self.model_type not in ("llama", "qwen3", "deepseek_v3", "glm4", "gemma", "gemma2",
+                                                          "qwen3_5_text", "qwen3_5_moe_text"):
             raise ValueError("Unsupported configurable attention bias")
         if self.sparse:
             if not 1 <= self.num_experts_per_tok <= self.num_local_experts:
@@ -194,7 +195,7 @@ class RotaryDecoderConfig(PretrainedConfig):
             raise ValueError(f"Expected a {cls.model_type} checkpoint")
         if values.get("quantization_config") or values.get("auto_map"):
             raise ValueError("Use an unquantized checkpoint without custom modeling code")
-        if (cls.model_type != "glm4" and values.get("partial_rotary_factor", 1.) != 1.) or values.get("rope_parameters"):
+        if (not hasattr(cls, "partial_rotary_factor") and values.get("partial_rotary_factor", 1.) != 1.) or values.get("rope_parameters"):
             raise ValueError("Unsupported RoPE layout for the v4.57.3 schema")
         if values.get("pretraining_tp", 1) != 1 or values.get("attention_chunk_size"):
             raise ValueError("Unsupported checkpoint partition or attention setting")
@@ -377,7 +378,20 @@ class RotarySelfAttention(nn.Module):
         use_cache: bool,
         output_attentions: bool,
     ) -> AttentionResult:
-        q, k, v = self.project(states, phases)
+        return self._read(
+            *self.project(states, phases), offset=offset, prefix=prefix, attention_mask=attention_mask,
+            use_cache=use_cache, output_attentions=output_attentions,
+        )
+
+    def _read(self, q, k, v, *, offset, prefix, attention_mask, use_cache,
+              output_attentions, gate=None) -> AttentionResult:
+        """Share causal visibility, cache validation and backends across projection layouts."""
+        def finish(heads):
+            features = heads.transpose(1, 2).flatten(2)
+            if gate is not None:
+                features = features * gate.sigmoid()
+            return self.o_proj(features)
+
         if offset:
             if prefix is None:
                 raise ValueError("Missing prefix at a nonzero decoder offset")
@@ -393,7 +407,7 @@ class RotarySelfAttention(nn.Module):
                 q, k, v, key_mask=mask, window=self.window, scale=self.scaling,
                 softcap=self.softcap, backend="cuda",
             )
-            return AttentionResult(self.o_proj(mixed.transpose(1, 2).flatten(2)), cache, None)
+            return AttentionResult(finish(mixed), cache, None)
         visible = decoder_mask(q.size(2), k.size(2), q.device, self.window, attention_mask)
         if self.groups > 1:
             k = k.repeat_interleave(self.groups, dim=1)
@@ -405,7 +419,7 @@ class RotarySelfAttention(nn.Module):
                 q, k, v, attn_mask=visible, dropout_p=self.dropout if self.training else 0.,
                 scale=self.scaling,
             )
-            return AttentionResult(self.o_proj(mixed.transpose(1, 2).flatten(2)), cache, None)
+            return AttentionResult(finish(mixed), cache, None)
         scores = (q @ k.transpose(-2, -1)) * self.scaling
         if self.softcap is not None:
             scores = (scores / self.softcap).tanh() * self.softcap
@@ -413,7 +427,7 @@ class RotarySelfAttention(nn.Module):
         probabilities = scores.float().softmax(-1).to(q.dtype).masked_fill(~visible, 0.)
         probabilities = F.dropout(probabilities, p=self.dropout, training=self.training)
         output = probabilities @ v
-        output = self.o_proj(output.transpose(1, 2).flatten(2))
+        output = finish(output)
         return AttentionResult(output, cache, probabilities if output_attentions else None)
 
 
@@ -630,6 +644,7 @@ class RotaryDecoderModel(CheckpointDecoder):
 
     layer_class = RotaryDecoderLayer
     rotary_class = DecoderRotary
+    norm_class = DecoderRMSNorm
 
     def __init__(self, config: RotaryDecoderConfig):
         super().__init__(config)
@@ -637,7 +652,7 @@ class RotaryDecoderModel(CheckpointDecoder):
         self.gradient_checkpointing = config.gradient_checkpointing
         self.embed_tokens = nn.Embedding(config.vocab_size, config.dim, padding_idx=config.pad_token_id)
         self.layers = nn.ModuleList(self.layer_class(config, i) for i in range(config.layers))
-        self.norm = DecoderRMSNorm(config.dim, config.rms_norm_eps)
+        self.norm = self.norm_class(config.dim, config.rms_norm_eps)
         self.rotary_emb = self.rotary_class(config)
         self.apply(self._initialize)
 
@@ -898,8 +913,18 @@ class RotaryForCausalLM(GenerationMixin, CheckpointDecoder):
         attention_mask: Tensor | None = None,
         position_ids: Tensor | None = None,
         output_router_logits: bool | None = None,
+        loss_fn: nn.Module | None = None,
     ) -> Tensor:
-        """Compute shifted causal cross entropy with optional sparse balancing."""
+        """Compute next-token loss with optional tiled projection and sparse balancing."""
+        if loss_fn is not None:
+            routers = self.config.output_router_logits if output_router_logits is None else output_router_logits
+            result = self.model.inspect(tokens, attention_mask=attention_mask, position_ids=position_ids,
+                                        output_router_logits=routers)
+            loss = loss_fn.causal(result.last_hidden_state, self.lm_head, tokens if labels is None else labels)
+            if result.router_logits:
+                auxiliary = routing_loss(result.router_logits, self.config.num_experts_per_tok, attention_mask)
+                loss = loss + self.config.router_aux_loss_coef * auxiliary
+            return loss
         return self.inspect(
             tokens,
             labels=tokens if labels is None else labels,

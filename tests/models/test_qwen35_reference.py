@@ -1,0 +1,100 @@
+"""Offline operator comparisons with the upstream Transformers 5.5.4 text towers.
+
+https://github.com/huggingface/transformers/tree/v5.5.4/src/transformers/models/qwen3_5
+https://github.com/huggingface/transformers/tree/v5.5.4/src/transformers/models/qwen3_5_moe
+"""
+
+import pytest
+import torch
+
+import coai
+
+
+@pytest.mark.parametrize("sparse", [False, True], ids=["dense", "moe"])
+def test_upstream_state_hidden_logits_loss_and_gradients(sparse):
+    hf = pytest.importorskip("transformers")
+    if hf.__version__ != "5.5.4":
+        pytest.skip("Run this reference in a separate Transformers 5.5.4 environment")
+    torch.manual_seed(142)
+    if sparse:
+        config_cls, model_cls = hf.Qwen3_5MoeTextConfig, hf.Qwen3_5MoeForCausalLM
+        local_config = coai.Qwen3_5MoeTextConfig
+        extra = dict(moe_intermediate_size=16, shared_expert_intermediate_size=24,
+                     num_experts=4, num_experts_per_tok=2)
+    else:
+        config_cls, model_cls = hf.Qwen3_5TextConfig, hf.Qwen3_5ForCausalLM
+        local_config = coai.Qwen3_5TextConfig
+        extra = dict(intermediate_size=48)
+    config = config_cls(
+        vocab_size=47, hidden_size=32, num_hidden_layers=2, head_dim=8,
+        num_attention_heads=4, num_key_value_heads=2, linear_num_key_heads=2,
+        linear_num_value_heads=4, linear_key_head_dim=8, linear_value_head_dim=8,
+        layer_types=["linear_attention", "full_attention"],
+        rope_parameters=dict(rope_type="default", rope_theta=10000.,
+                             partial_rotary_factor=.5, mrope_section=[1, 1, 0]),
+        **extra,
+    )
+    config._attn_implementation = "eager"
+    upstream = model_cls(config).eval()
+    local = coai.AutoModelForCausalLM.from_config(local_config.from_dict(config.to_dict())).eval()
+    local.load_state_dict(upstream.state_dict(), strict=True)
+    ids = torch.randint(1, 47, (2, 13))
+    options = dict(use_cache=False, labels=ids, output_hidden_states=True)
+    if sparse:
+        options["output_router_logits"] = True
+    expected = upstream(ids, **options)
+    actual = local.inspect(ids, **options)
+    torch.testing.assert_close(actual.hidden_states, expected.hidden_states)
+    torch.testing.assert_close(actual.logits, expected.logits)
+    torch.testing.assert_close(actual.loss, expected.loss)
+    if sparse:
+        torch.testing.assert_close(actual.router_logits, expected.router_logits)
+        torch.testing.assert_close(actual.aux_loss, expected.aux_loss)
+    expected.loss.backward()
+    actual.loss.backward()
+    reference = dict(upstream.named_parameters())
+    for name, parameter in local.named_parameters():
+        assert parameter.grad is not None, name
+        torch.testing.assert_close(parameter.grad, reference[name].grad, rtol=1e-4, atol=1e-6)
+
+
+@pytest.mark.parametrize("sparse", [False, True], ids=["0.8B-text", "35B-A3B-text"])
+def test_published_text_shapes_on_meta(sparse):
+    """Exercise published dimensions without allocating pretrained tensors."""
+    hf = pytest.importorskip("transformers")
+    if hf.__version__ != "5.5.4":
+        pytest.skip("The published text shape oracle requires Transformers 5.5.4")
+    if sparse:
+        local = coai.Qwen3_5MoeTextConfig()
+        config_cls, model_cls = hf.Qwen3_5MoeTextConfig, hf.Qwen3_5MoeForCausalLM
+        entries, parameters = 693, 34_660_610_688
+        extra = dict(num_experts=256, num_experts_per_tok=8, moe_intermediate_size=512,
+                     shared_expert_intermediate_size=512)
+    else:
+        local = coai.Qwen3_5TextConfig()
+        config_cls, model_cls = hf.Qwen3_5TextConfig, hf.Qwen3_5ForCausalLM
+        entries, parameters = 321, 752_393_024
+        extra = dict(intermediate_size=3584)
+    # Independently specify the two published text geometries, excluding vision and MTP.
+    # https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/config.json
+    # https://huggingface.co/Qwen/Qwen3.5-35B-A3B/blob/main/config.json
+    config = config_cls(
+        vocab_size=248320, hidden_size=2048 if sparse else 1024, head_dim=256,
+        num_hidden_layers=40 if sparse else 24, num_attention_heads=16 if sparse else 8,
+        num_key_value_heads=2, linear_num_key_heads=16, linear_num_value_heads=32 if sparse else 16,
+        linear_key_head_dim=128, linear_value_head_dim=128, linear_conv_kernel_dim=4,
+        tie_word_embeddings=not sparse, max_position_embeddings=262144,
+        layer_types=(["linear_attention"] * 3 + ["full_attention"]) * (10 if sparse else 6),
+        rope_parameters=dict(rope_type="default", rope_theta=10000000., partial_rotary_factor=.25,
+                             mrope_interleaved=True, mrope_section=[11, 11, 10]),
+        **extra,
+    )
+    config._attn_implementation = "eager"
+    with torch.device("meta"):
+        upstream = model_cls(config)
+        actual = coai.AutoModelForCausalLM.from_config(local)
+    expected = {k: v.shape for k, v in upstream.state_dict().items()}
+    assert len(expected) == entries
+    assert {k: v.shape for k, v in actual.state_dict().items()} == expected
+    assert sum(p.numel() for p in actual.parameters()) == parameters
+    assert sum(p.numel() for p in upstream.parameters()) == parameters

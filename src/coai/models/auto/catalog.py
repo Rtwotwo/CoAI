@@ -68,6 +68,8 @@ _TAGS = {
     "mistral": ("text", "attention gqa rotary sliding_window"),
     "mixtral": ("text", "attention gqa rotary moe"),
     "qwen2": ("text", "attention gqa rotary sliding_window"),
+    "qwen3_5_text": ("text", "attention gqa rotary qk_norm gated_deltanet hybrid recurrent"),
+    "qwen3_5_moe_text": ("text", "attention gqa rotary qk_norm gated_deltanet hybrid recurrent moe"),
     "qwen3": ("text", "attention gqa rotary qk_norm sliding_window"),
     "coai": ("text", "attention sparse mla moe ssd recurrence"),
     "coai_bert": ("text", "attention bidirectional encoder"),
@@ -94,7 +96,8 @@ FAMILIES = {
     "jepa": frozenset(key for key, (_, tags) in _TAGS.items() if "jepa" in tags.split())
             | {"coai_dreamer"},
     "gpt": frozenset(key for key, (_, tags) in _TAGS.items() if "gpt" in tags.split()),
-    "chinese_llm": frozenset({"deepseek_v3", "qwen2", "qwen3", "glm4", "kimi_k2"}),
+    "chinese_llm": frozenset({"deepseek_v3", "qwen2", "qwen3", "glm4", "kimi_k2",
+                              "qwen3_5_text", "qwen3_5_moe_text"}),
 }
 
 

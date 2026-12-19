@@ -20,6 +20,7 @@
 <p align="center">
   <a href="#installation">📦 Install</a> &nbsp;·&nbsp;
   <a href="#quickstart">⚡ Quickstart</a> &nbsp;·&nbsp;
+  <a href="#choose-a-loss-under-a-memory-budget">📏 Loss benchmark</a> &nbsp;·&nbsp;
   <a href="#model-families">🗂️ Model families</a> &nbsp;·&nbsp;
   <a href="#jepa-and-world-models">🧩 JEPA</a> &nbsp;·&nbsp;
   <a href="#gpt-and-other-language-models">💬 LLMs</a> &nbsp;·&nbsp;
@@ -56,6 +57,22 @@ your Python session. Reinstall if dependencies or command-line entry points chan
 The examples below run on CPU with synthetic inputs and require no weight downloads.
 
 ## Quickstart
+
+### Choose a loss under a memory budget
+
+Run `coai-bench loss` on CPU to check the forward pass and both gradients.
+On CUDA, set a budget for extra allocations during the output layer's training step.
+
+```sh
+coai-bench loss --device cuda --tokens 2048 --width 256 --vocab 32768 --budget-mib 72
+```
+
+On one RTX 3060 Laptop GPU, the fastest verified setting within 72 MiB used
+**66.10 MiB and 52.51 ms**. Dense PyTorch used **768.00 MiB and 29.65 ms**.
+These measurements cover the FP32 projection, cross entropy and backward pass.
+See the [📏 raw report](docs/benchmarks/linear-loss-3060.json) and
+[🧩 training example](docs/hybrid_text.md) to reproduce the trade-off or use
+`coai.linear_cross_entropy` with an existing PyTorch model.
 
 ### Train an image classifier
 
@@ -164,7 +181,7 @@ python examples/world_action.py
 | Series | Local architectures | Core mechanisms |
 | --- | --- | --- |
 | [📝 GPT](docs/lineages.md#gpt-implementations-and-evaluation) | [GPT-1](src/coai/models/language/gpt1), [GPT-2](src/coai/models/language/gpt2), [GPT-3](src/coai/models/language/gpt3), [GPT-oss](src/coai/models/language/gpt_oss) | Post-norm, pre-norm, alternating local layers, routed experts and attention sinks |
-| [🇨🇳 Chinese LLMs](docs/lineages.md#chinese-language-model-families) | [Qwen2](src/coai/models/language/qwen2), [Qwen3](src/coai/models/language/qwen3), [DeepSeek-V3](src/coai/models/language/deepseek_v3), [GLM-4-0414](src/coai/models/language/glm4), [Kimi K2](src/coai/models/language/kimi_k2) | GQA, QK normalization, latent attention, partial RoPE and expert routing |
+| [🇨🇳 Chinese LLMs](docs/lineages.md#chinese-language-model-families) | [Qwen2](src/coai/models/language/qwen2), [Qwen3](src/coai/models/language/qwen3), [Qwen3.5 dense and MoE text](docs/hybrid_text.md), [DeepSeek-V3](src/coai/models/language/deepseek_v3), [GLM-4-0414](src/coai/models/language/glm4), [Kimi K2](src/coai/models/language/kimi_k2) | GQA, Gated DeltaNet, latent attention, partial RoPE and expert routing |
 | [📚 More language models](src/coai/models/language) | BERT, ModernBERT, T5, Llama, Gemma, Gemma 2, Mistral, Mixtral, CoAI | Encoder, encoder-decoder, sliding windows and configurable decoder layers |
 
 `--family` lists models you can build locally. `--series` adds individual
@@ -246,6 +263,7 @@ These packages can be used independently of the model registry.
 
 | Area | Algorithms and components | Start here |
 | --- | --- | --- |
+| [📐 Losses](src/coai/losses) | Tiled vocabulary projection, cross entropy, label smoothing, z-loss and soft capping | [📏 Measure memory and gradients](docs/hybrid_text.md#choose-a-loss-under-a-memory-budget) |
 | [🧠 Neural layers](src/coai/nn) | RoPE, YaRN, gated feed-forward layers, sparse experts and memory | [🔬 Mechanisms](docs/mechanisms.md) |
 | [🔗 Representation learning](src/coai/components) | Contrastive learning, predictive objectives, point clouds and vision-language heads | [🎬 JEPA training](docs/gpt_jepa.md) |
 | [🎯 Reinforcement learning](src/coai/rl) | DQN, SAC, TD3, PPO, GRPO, preference losses and on-policy distillation | [📈 Policy objectives](docs/policy.md) |
@@ -262,6 +280,7 @@ Use `coai-models --series jepa --json` to follow a research series across
 directories. Each record links a source to a local model, a reusable mechanism
 or a hosted API. Hosted entries need a client and service access.
 
+See [🧭 development and reproducible contributions](docs/development.md) for experiments and acceptance criteria.
 To add a family, follow the [🗂️ source layout](docs/architecture.md#adding-a-family).
 Keep the configuration and implementation together, cite the original work
 in the code, and add a runnable example and a numerical test. The domain

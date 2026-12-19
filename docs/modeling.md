@@ -117,6 +117,8 @@ Autoregressive decoders, bidirectional text encoders and text-to-text models. Fi
 | [ModernBERT](../src/coai/models/language/modernbert/modeling_modernbert.py) | `coai_modernbert` | [`ModernBertConfig`](../src/coai/models/language/modernbert/configuration_modernbert.py) | A bidirectional encoder alternates global and local rotary attention for masked prediction. |
 | [Qwen2](../src/coai/models/language/qwen2/modeling_qwen2.py) | `qwen2` | [`Qwen2Config`](../src/coai/models/language/qwen2/configuration_qwen2.py) | Biased query, key and value projections support per-layer window settings. |
 | [Qwen3](../src/coai/models/language/qwen3/modeling_qwen3.py) | `qwen3` | [`Qwen3Config`](../src/coai/models/language/qwen3/configuration_qwen3.py) | Per-head query and key normalization allow an independent attention head width. |
+| [Qwen3.5 Text](../src/coai/models/language/qwen3_5/modeling_qwen3_5.py) | `qwen3_5_text` | [`Qwen3_5TextConfig`](../src/coai/models/language/qwen3_5/configuration_qwen3_5.py) | Combine Gated DeltaNet with gated full attention and a dense SwiGLU block. |
+| [Qwen3.5 MoE Text](../src/coai/models/language/qwen3_5_moe/modeling_qwen3_5_moe.py) | `qwen3_5_moe_text` | [`Qwen3_5MoeTextConfig`](../src/coai/models/language/qwen3_5_moe/configuration_qwen3_5_moe.py) | Reuse the hybrid text stack with packed top-k experts and a gated shared expert. |
 | [T5](../src/coai/models/language/t5/modeling_t5.py) | `coai_t5` | [`T5Config`](../src/coai/models/language/t5/configuration_t5.py) | A shared embedding table and relative position biases support cached encoder-decoder generation. |
 
 ### Multimodal learning

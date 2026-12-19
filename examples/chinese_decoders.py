@@ -24,6 +24,12 @@ def demo(device="cpu"):
     tokens = torch.randint(1, options["vocab_size"], (2, 12), device=device)
     for record in list_architectures(family="chinese_llm", task="causal_lm"):
         settings = {**options, **(latent if "mla" in record.mechanisms else {})}
+        if record.model_type.startswith("qwen3_5"):
+            settings.update(linear_num_key_heads=1, linear_num_value_heads=2, linear_key_head_dim=4,
+                         linear_value_head_dim=4, full_attention_interval=2)
+            if "moe" in record.model_type:
+                settings.update(num_experts=4, num_experts_per_tok=2, moe_intermediate_size=12,
+                             shared_expert_intermediate_size=16)
         model = record.build("causal_lm", **settings).to(device)
         optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
         loss = model.loss(tokens)

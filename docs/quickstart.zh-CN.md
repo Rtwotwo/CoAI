@@ -23,7 +23,7 @@ coai-models --mechanism jepa
 | [🧩 JEPA](../src/coai/models/jepa/README.md) | I-JEPA、LeJEPA、V-JEPA、V-JEPA 2.1、P-JEPA、MJEPA、VL-JEPA、LeWM、LeWAM、H-JEPA | 导入 `coai.models.jepa`，用 `JEPAHarness` 训练 |
 | [🌍 JEPA 世界模型对照](../src/coai/models/world_models/dreamer) | DreamerV3 | 使用 RSSM 和想象轨迹，对比联合嵌入预测方法 |
 | [💬 GPT](lineages.md#gpt-implementations-and-evaluation) | GPT-1、GPT-2、GPT-3、GPT-oss | 用 `AutoModelForCausalLM` 创建本地模型 |
-| [🇨🇳 国产语言模型](lineages.md#chinese-language-model-families) | Qwen2、Qwen3、DeepSeek-V3、GLM-4-0414、Kimi K2 | 运行五个小模型的训练、保存和重载示例 |
+| [🇨🇳 国产语言模型](lineages.md#chinese-language-model-families) | Qwen2、Qwen3、Qwen3.5 稠密与 MoE 文本模型、DeepSeek-V3、GLM-4-0414、Kimi K2 | 运行七个小模型的训练、保存和重载示例 |
 
 `--family` 查询本地可构建的模型。`--series` 还会列出相关组件和托管接口。
 `--family jepa` 包含 Dreamer 对照组，`--mechanism jepa` 只返回使用 JEPA 机制的模型。
@@ -66,7 +66,7 @@ assert layer(states).shape == states.shape
 
 | 领域 | 模型举例 | 适合的任务 |
 | --- | --- | --- |
-| [📚 语言](../src/coai/models/language) | BERT、T5、GPT 系列、Qwen2/3、DeepSeek-V3、GLM-4、Kimi K2 | 文本编码、自回归生成、稀疏专家 |
+| [📚 语言](../src/coai/models/language) | BERT、T5、GPT 系列、Qwen2/3/3.5、DeepSeek-V3、GLM-4、Kimi K2 | 文本编码、自回归生成、稀疏专家 |
 | [🌊 序列建模](../src/coai/models/sequence_modeling) | Encoder、Mamba-2、Jamba | 连续特征编码、递推和混合序列建模 |
 | [🖼️ 计算机视觉](../src/coai/models/computer_vision) | ResNet、ViT、MoonViT | 图像分类、视频特征提取 |
 | [🎧 多模态学习](../src/coai/models/multimodal_learning) | MJEPA、VL-JEPA | 音视频联合表征、图文检索 |
@@ -87,6 +87,21 @@ for entry in list_architectures(domain="world_models"):
 新增模型后执行 `python tools/update_model_index.py` 更新索引。
 已有代码可继续使用 `from coai import GPT2Model`，也可以通过
 `from coai.models.language.gpt2 import GPT2Model` 找到对应的实现。
+
+## 按显存预算选择训练损失
+
+`coai-bench loss` 可以在 CPU 上验证交叉熵、输入梯度和权重梯度。在 CUDA 上加上显存预算，
+工具会从通过校验的方案中选择预算内中位耗时最低的一组。预算用于筛选结果，试跑期间可能超出预算。
+
+```powershell
+coai-bench loss --device cuda --tokens 2048 --width 256 --vocab 32768 --budget-mib 72
+```
+
+在一台 RTX 3060 Laptop 上，选中的分块为 `2048 × 4096`。仅计输出层前向和反向的额外分配，
+该组峰值为 66.10 MiB，中位耗时为 52.51 ms。稠密基线为 768.00 MiB 和 29.65 ms。
+[原始记录](benchmarks/linear-loss-3060.json)包含每轮计时与误差。
+[训练示例](hybrid_text.md)展示如何把分块损失接到 Qwen3.5。
+两种文本模型都完成了公开规格的张量形状核对和小模型数值对照。视觉分支、MTP 和完整预训练权重尚未验证。
 
 ## 直接复用一个算法
 
@@ -123,7 +138,7 @@ python examples/evaluate_shards.py
 
 ## 查找模型和加载本地权重
 
-使用以下命令查看 35 个已注册家族，再筛选支持上游权重交换的模型。
+使用以下命令查看 41 个已注册家族，再筛选支持上游权重交换的模型。
 示例会用随机权重完成训练、分片保存、重新加载和增量解码。
 
 ```powershell
@@ -163,7 +178,7 @@ python examples/model_lineages.py
 [对应示例](../examples/gpt2_family.py) 训练一步后，对照两条共享前缀的分支，
 再迁移骨干权重做问答。
 
-[家族源码导航](modeling.md) 列出了 35 个模型目录。修改带有
+[家族源码导航](modeling.md) 列出了 41 个模型目录。修改带有
 `BEGIN GENERATED` 标记的公共层时，请编辑生成源，再运行
 `python tools/expand_models.py` 和 `python tools/expand_models.py --check`。
 其中 12 个家族支持单独复制目录，使用 `coai-models --checkpoint-format native_safetensors`

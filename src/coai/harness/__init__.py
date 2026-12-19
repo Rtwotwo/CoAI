@@ -1,5 +1,6 @@
 """Local model evaluation and controlled tool-use loops."""
 
+from .loss_benchmark import LossBenchmarkConfig, benchmark_loss
 from .jepa import JEPAHarness, JEPASettings
 from .responses import ResponsesHarness, TextCase, TextResult
 from .benchmark import BenchmarkConfig, KernelHarness, compare_latency, verify_decoder
@@ -13,6 +14,7 @@ from .agent import AgentPlugin, compose_agent
 from .backends import SGLangBackend
 
 __all__ = [
+    "LossBenchmarkConfig", "benchmark_loss",
     "ResponsesHarness", "TextCase", "TextResult",
     "JEPAHarness", "JEPASettings",
     "CheckedBackend",

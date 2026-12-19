@@ -1027,7 +1027,7 @@ class JambaLanguageModel(GenerationMixin, JambaBackbone):
 
     def loss(self, tokens: Tensor, labels: Tensor | None = None, *,
              balance_coef: float = 0.0, z_coef: float = 0.0,
-             index_coef: float = 0.0,
+             index_coef: float = 0.0, loss_fn: nn.Module | None = None,
              diagnostics: list[Routing] | None = None) -> Tensor:
         """Shift aligned labels internally; use -100 for ignored target tokens."""
         labels = tokens if labels is None else labels
@@ -1042,11 +1042,14 @@ class JambaLanguageModel(GenerationMixin, JambaBackbone):
             states = self.encode_embeddings(
                 self.embed_tokens(tokens[:, :-1]), diagnostics=records, index_losses=index_losses,
             )
-            logits = self.output(states).flatten(0, 1)
         else:
-            logits = self(tokens[:, :-1], diagnostics=records).flatten(0, 1)
-        total = cross_entropy(logits.float(), targets, reduction="sum")
-        loss = total / targets.ne(-100).sum().clamp_min(1)
+            states = self.encode(tokens[:, :-1], diagnostics=records)
+        if loss_fn is None:
+            logits = self.output(states).flatten(0, 1)
+            total = cross_entropy(logits.float(), targets, reduction="sum")
+            loss = total / targets.ne(-100).sum().clamp_min(1)
+        else:
+            loss = loss_fn(states, self.output, labels[:, 1:])
         if index_losses:
             loss = loss + index_coef * torch.stack(index_losses).mean()
         if records:

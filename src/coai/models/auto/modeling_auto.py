@@ -4,6 +4,8 @@ from pathlib import Path
 
 from ...configuration_utils import PretrainedConfig
 from ...modeling_utils import PreTrainedModel
+from ..language.qwen3_5 import Qwen3_5TextConfig, Qwen3_5TextModel, Qwen3_5ForCausalLM
+from ..language.qwen3_5_moe import Qwen3_5MoeTextConfig, Qwen3_5MoeTextModel, Qwen3_5MoeForCausalLM
 from ..world_models.lewm import LeWMConfig, LeWMModel
 from ..world_models.lewam import LeWAMConfig, LeWAMModel
 from ..language.glm4 import (
@@ -144,6 +146,7 @@ class AutoModel(_AutoFactory):
         DeepseekV3Config: DeepseekV3Model,
         GemmaConfig: GemmaModel, Gemma2Config: Gemma2Model,
         LlamaConfig: LlamaModel, MistralConfig: MistralModel, MixtralConfig: MixtralModel,
+        Qwen3_5TextConfig: Qwen3_5TextModel, Qwen3_5MoeTextConfig: Qwen3_5MoeTextModel,
         Qwen2Config: Qwen2Model, Qwen3Config: Qwen3Model,
         DreamerConfig: DreamerModel, JambaConfig: JambaModel, Mamba2Config: Mamba2Model,
         LLaDAConfig: LLaDAModel, VJEPAConfig: VJEPAModel,
@@ -189,6 +192,7 @@ class AutoModelForCausalLM(_AutoFactory):
         Qwen2Config: Qwen2ForCausalLM,
         Glm4Config: Glm4ForCausalLM, KimiK2Config: KimiK2ForCausalLM,
         Qwen3Config: Qwen3ForCausalLM,
+        Qwen3_5TextConfig: Qwen3_5ForCausalLM, Qwen3_5MoeTextConfig: Qwen3_5MoeForCausalLM,
         Mamba2Config: Mamba2ForCausalLM, JambaConfig: JambaForCausalLM,
     }
 

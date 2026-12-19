@@ -2,13 +2,17 @@
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from .benchmark import BenchmarkConfig, KernelHarness, compare_latency
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    if sys.argv[1:2] == ["loss"]:
+        from .loss_benchmark import main as loss_main
+        return loss_main(sys.argv[2:])
+    parser = argparse.ArgumentParser(description=__doc__, epilog="Use coai-bench loss --help for vocabulary loss tuning.")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--dtype", default="float32", choices=("float32", "float16", "bfloat16"))
     for name in ("length", "width", "repeats", "warmup", "seed"):

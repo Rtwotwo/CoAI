@@ -766,8 +766,14 @@ class GPT2ForCausalLM(GenerationMixin, _GPT2Task):
             options["input_ids"] = tokens
         return self.inspect(logits_to_keep=logits_to_keep, **options).logits
 
-    def loss(self, tokens: Tensor, labels: Tensor | None = None, **options) -> Tensor:
-        """Apply unshifted supervision with -100 indicating an ignored label."""
+    def loss(self, tokens: Tensor, labels: Tensor | None = None, *,
+             loss_fn: nn.Module | None = None, **options) -> Tensor:
+        """Apply unshifted supervision, optionally projecting one vocabulary tile at a time."""
+        if loss_fn is not None:
+            if options.pop("logits_to_keep", 0):
+                raise ValueError("Computing loss requires the complete sequence")
+            states = self.transformer.inspect(tokens, **options).last_hidden_state
+            return loss_fn.causal(states, self.lm_head, tokens if labels is None else labels)
         return self.inspect(tokens, labels=tokens if labels is None else labels, **options).loss
 
     @torch.no_grad()

@@ -142,6 +142,14 @@ be unique. `after_tool` observes events, including denials, and `on_finish`
 receives the result. Replay checks policy decisions against recorded
 observations without running the original tools again.
 
+## Training loss measurements
+
+Run `coai-bench loss --help` to select tile sizes, device and allocation budget.
+The [loss benchmark](../src/coai/harness/loss_benchmark.py) checks FP32
+forward and backward values against CPU PyTorch before recommending a setting.
+See the [reproduction guide](hybrid_text.md#choose-a-loss-under-a-memory-budget)
+for the measurement boundary and raw timings.
+
 ## Hosted text evaluation
 
 [ResponsesHarness](../src/coai/harness/responses.py) accepts an explicit SDK

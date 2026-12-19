@@ -50,7 +50,7 @@ def test_example_index_is_complete():
 
 def test_navigation_targets_exist():
     for name in ("README.md", "docs/quickstart.zh-CN.md", "docs/modeling.md",
-                 "docs/architecture.md", "examples/README.md", "src/coai/models/jepa/README.md",
+                 "docs/architecture.md", "docs/development.md", "docs/hybrid_text.md", "examples/README.md", "src/coai/models/jepa/README.md",
                  "src/coai/nn/attention/README.md", "docs/lineages.md", "docs/gpt_jepa.md"):
         page = ROOT / name
         text = page.read_text(encoding="utf-8")

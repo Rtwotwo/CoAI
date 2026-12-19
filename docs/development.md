@@ -1,0 +1,62 @@
+# Developing shared algorithms in CoAI
+
+[Architecture](architecture.md) · [Source map](modeling.md) · [Research series](lineages.md) · [Worked extension](hybrid_text.md)
+
+## Start with one reproducible user problem
+
+Choose a workload that a contributor can run on a laptop or one GPU. Specify
+the inputs, expected answer and baseline before writing the optimized path.
+For example, the language-head benchmark asks which correct implementation
+fits the available memory at a given token count, vocabulary size and width.
+
+1. Inspect the working tree and the registered families. Preserve existing
+   changes and check whether someone is already editing the same module.
+2. Read the original model config, implementation, license and technical
+   report. Record a stable source URL and the tested upstream version in the
+   module docstring. Preserve applicable notices for any reused source.
+3. Describe tensor layout, dtype promotion, masking, cache ownership and
+   gradient behavior. Implement a small independent oracle or compare with
+   a pinned upstream implementation in an isolated environment.
+4. Add the smallest shared primitive that captures the common mathematics.
+   Reuse an existing base class when its input and output contracts hold.
+   Override the projection, mixer or feed-forward factory for genuine differences.
+5. Wire the primitive into a real model or trainer, expose a stable import,
+   and keep previous defaults and checkpoint layouts working. Generated files
+   come from their template. See the [model guide](modeling.md) for regeneration.
+6. Test independent forward values, parameter and input gradients, edge cases
+   and a save/load round trip. For sequence layers, compare prefilling, token
+   steps and branched padded histories. For a new model, update the registry,
+   source index, family list, example and scope of the published evidence.
+7. Measure the complete affected operation. Report hardware, workload, dtype,
+   raw timings, warmup, synchronization and peak allocation boundaries.
+   Retain slower and incorrect candidates in the report. Separate shape checks,
+   small random-weight parity and evaluation of trained checkpoints.
+
+## Local verification
+
+```sh
+python tools/expand_models.py --check
+python tools/update_model_index.py --check
+python -m pytest -q
+git diff --check
+```
+
+Run optional reference suites in their pinned environments. Inspect skipped
+tests and run GPU-only cases on a supported machine. Build into a fresh
+temporary directory and run the [wheel smoke checks](release.md) when
+changing package contents. Keep algorithm work independent of versioning
+and publishing.
+
+## Useful follow-up contributions
+
+| User need | Experiment | Acceptance evidence |
+| --- | --- | --- |
+| Train larger vocabularies on a single GPU | Compare a fused language-head loss with native and tiled PyTorch across FP32, BF16 and FP16 | Dense oracle, gradient tolerances, memory and time on identical shapes |
+| Change an attention backend safely | Replay prefixes with padding, branch duplication, nonzero offsets and cache rollback | First divergent token, layer and cache entry, plus a minimal replay fixture |
+| Reproduce a published text model locally | Add a shard reader for the text subset of a multimodal checkpoint | Strict key accounting, bounded peak memory and tiny upstream logits |
+| Compare recurrent and full attention | Sweep prompt and decode lengths on identical hardware | Time to first token, decode latency and per-layer cache bytes |
+| Reuse a world-model or policy objective | Compare official target calculations on fixed trajectories | Explicit truncation rules, target and gradient tests, and a runnable training step |
+
+Contributions from new devices are most useful when accompanied by a raw JSON
+report, exact command, source revision and a statement of what the benchmark
+covers. Exclude private paths, prompts, credentials and model weights.

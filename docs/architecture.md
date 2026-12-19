@@ -58,6 +58,7 @@ src/coai/
   inference/                      Request management and paged storage
   kernels/                        Optional native CUDA operators and references
   distributed/                    Explicit multi-process training primitives
+  losses/                         Tiled projection objectives and backward recomputation
   optim/                          Optimization algorithms and schedules
   tuning/                         Weight conversion and trainable adapters
   rl/                             Policy and preference optimization
@@ -125,6 +126,7 @@ families work with `AutoModel`. A task factory narrows the valid inputs.
 | `coai_gpt1` | Token IDs or multiple-choice sequences | CausalLM, MultipleChoice |
 | `coai_gpt3`, `coai_gpt_oss` | Token IDs | CausalLM |
 | `coai_gpt2` | IDs or embeddings, optional encoder memory | CausalLM, SequenceClassification, TokenClassification, QuestionAnswering, MultipleChoice |
+| `qwen3_5_text`, `qwen3_5_moe_text` | [Hybrid text decoder](hybrid_text.md) with token IDs or embeddings | CausalLM |
 | `deepseek_v3`, `gemma`, `gemma2`, `llama`, `mistral`, `mixtral`, `qwen2`, `qwen3` | Token IDs or input embeddings | CausalLM, SequenceClassification, TokenClassification |
 | `coai_mamba2`, `coai_jamba` | Token IDs and optional prefix state | CausalLM |
 | `coai_modernbert`, `coai_bd3lm` | Text tokens | MaskedLM |

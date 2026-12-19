@@ -32,6 +32,12 @@ def tiny(name):
                      qk_rope_head_dim=8, qk_nope_head_dim=4, v_head_dim=4,
                      n_routed_experts=4, n_group=2, topk_group=1, num_experts_per_tok=2,
                      n_shared_experts=1, moe_intermediate_size=12)
+    if name.startswith("qwen3_5"):
+        extra.update(linear_num_key_heads=1, linear_num_value_heads=2, linear_key_head_dim=4,
+                     linear_value_head_dim=4, full_attention_interval=2)
+        if "moe" in name:
+            extra.update(num_experts=4, num_experts_per_tok=2, moe_intermediate_size=12,
+                         shared_expert_intermediate_size=16)
     if name == "kimi_k2":
         # Exercise both the dense prefix and global expert routing during GRPO.
         extra.update(first_k_dense_replace=1, n_group=1, bos_token_id=1, eos_token_id=2)
