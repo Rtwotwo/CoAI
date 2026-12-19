@@ -3,13 +3,34 @@
 import argparse
 from dataclasses import asdict
 import json
+import sys
 
 from .auto.catalog import FAMILIES, TASKS, list_architectures, list_domains
 from ..lineage import SERIES, list_lineage
 
 
+def _inspect_text(argv) -> int:
+    """Print a machine-readable local preflight without constructing real parameters."""
+    from .auto.modeling_auto import AutoModelForCausalLM
+
+    parser = argparse.ArgumentParser(prog="coai-models inspect-text")
+    parser.add_argument("directory", help="Local Qwen multimodal checkpoint folder")
+    parser.add_argument("--index-only", action="store_true", help="Check names using only the two JSON files")
+    args = parser.parse_args(argv)
+    try:
+        report = AutoModelForCausalLM.inspect_text_checkpoint(args.directory, index_only=args.index_only)
+    except (FileNotFoundError, ImportError, ValueError) as error:
+        parser.error(str(error))
+    print(json.dumps({**asdict(report), "compatible": report.compatible}, indent=2))
+    return int(not report.compatible)
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    if sys.argv[1:2] == ["inspect-text"]:
+        return _inspect_text(sys.argv[2:])
+    parser = argparse.ArgumentParser(
+        description=__doc__, epilog="Use coai-models inspect-text --help for local multimodal weight checks.",
+    )
     parser.add_argument("--list-domains", action="store_true", help="Group matching model types by domain")
     parser.add_argument("--family", choices=sorted(FAMILIES), help="Cross-domain collection of local models")
     parser.add_argument("--domain", choices=list_domains(), help="Primary source directory")

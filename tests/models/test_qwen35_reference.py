@@ -10,8 +10,7 @@ import torch
 import coai
 
 
-@pytest.mark.parametrize("sparse", [False, True], ids=["dense", "moe"])
-def test_upstream_state_hidden_logits_loss_and_gradients(sparse):
+def _tiny_reference(sparse):
     hf = pytest.importorskip("transformers")
     if hf.__version__ != "5.5.4":
         pytest.skip("Run this reference in a separate Transformers 5.5.4 environment")
@@ -35,6 +34,12 @@ def test_upstream_state_hidden_logits_loss_and_gradients(sparse):
         **extra,
     )
     config._attn_implementation = "eager"
+    return hf, config, model_cls, local_config
+
+
+@pytest.mark.parametrize("sparse", [False, True], ids=["dense", "moe"])
+def test_upstream_state_hidden_logits_loss_and_gradients(sparse):
+    hf, config, model_cls, local_config = _tiny_reference(sparse)
     upstream = model_cls(config).eval()
     local = coai.AutoModelForCausalLM.from_config(local_config.from_dict(config.to_dict())).eval()
     local.load_state_dict(upstream.state_dict(), strict=True)
@@ -98,3 +103,42 @@ def test_published_text_shapes_on_meta(sparse):
     assert {k: v.shape for k, v in actual.state_dict().items()} == expected
     assert sum(p.numel() for p in actual.parameters()) == parameters
     assert sum(p.numel() for p in upstream.parameters()) == parameters
+
+
+@pytest.mark.parametrize("sparse", [False, True], ids=["dense", "moe"])
+def test_real_multimodal_shard_export_and_text_gradients(tmp_path, sparse):
+    """Exercise actual Transformers exports, including the nested vision prefix."""
+    hf, text, _, _ = _tiny_reference(sparse)
+    if sparse:
+        config_cls, model_cls = hf.Qwen3_5MoeConfig, hf.Qwen3_5MoeForConditionalGeneration
+    else:
+        config_cls, model_cls = hf.Qwen3_5Config, hf.Qwen3_5ForConditionalGeneration
+    text.tie_word_embeddings = not sparse
+    config = config_cls(
+        text_config=text.to_dict(), tie_word_embeddings=not sparse,
+        vision_config=dict(depth=1, num_heads=4, hidden_size=16, intermediate_size=24,
+                           out_hidden_size=32, patch_size=2, num_position_embeddings=16,
+                           spatial_merge_size=2, temporal_patch_size=1),
+        image_token_id=45, video_token_id=46, vision_start_token_id=44, vision_end_token_id=43,
+    )
+    config._attn_implementation = "eager"
+    original = model_cls(config).eval()
+    original.save_pretrained(tmp_path, max_shard_size="40KB")
+    auto = coai.AutoModelForCausalLM
+    report = auto.inspect_text_checkpoint(tmp_path)
+    assert report.compatible and report.shards > 1 and report.vision_tensors > 0
+    local = auto.from_multimodal_pretrained(tmp_path, max_slice_bytes=384)
+    assert (local.lm_head.weight is local.embedding.weight) == (not sparse)
+    tokens = torch.arange(1, 14).unsqueeze(0)
+    expected = original(tokens, use_cache=False, labels=tokens)
+    actual = local.inspect(tokens, labels=tokens)
+    torch.testing.assert_close(actual.logits, expected.logits)
+    torch.testing.assert_close(actual.loss, expected.loss)
+    actual.loss.backward()
+    expected.loss.backward()
+    for name, parameter in local.model.named_parameters():
+        ref = original.model.language_model.get_parameter(name)
+        assert parameter.grad is not None and ref.grad is not None, name
+        torch.testing.assert_close(parameter.grad, ref.grad, atol=2e-6, rtol=1e-4)
+    torch.testing.assert_close(local.lm_head.weight.grad, original.lm_head.weight.grad, atol=2e-6, rtol=1e-4)
+    assert all(p.grad is None for p in original.model.visual.parameters())

@@ -342,6 +342,38 @@ def _safetensors():
     return safe_open, save_file
 
 
+def read_metadata(path: Path) -> dict:
+    """Read local JSON without silently replacing duplicate tensor or config keys."""
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"Duplicate metadata key {key!r}")
+            result[key] = value
+        return result
+
+    if path.resolve().parent != path.parent.resolve():
+        raise ValueError("Metadata must be local to the checkpoint directory")
+    data = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
+    if not isinstance(data, dict):
+        raise ValueError(f"Expected a JSON object in {path.name}")
+    return data
+
+
+def read_shard_index(path: Path) -> dict[str, str]:
+    """Check tensor names and local filenames without requiring shard payloads."""
+    weights = read_metadata(path).get("weight_map")
+    if not isinstance(weights, dict) or not weights:
+        raise ValueError("Missing SafeTensors weight_map")
+    for name, filename in weights.items():
+        if not name:
+            raise ValueError("Empty indexed tensor name")
+        if (not isinstance(filename, str) or not filename.endswith(".safetensors")
+                or any(c in filename for c in ("/", "\\", ":", "\0"))):
+            raise ValueError("Each shard must be a local SafeTensors filename")
+    return weights
+
+
 def checkpoint_files(directory: str | Path) -> tuple[Path, ...]:
     """Resolve one unambiguous local checkpoint and validate all shard paths.
 
@@ -360,14 +392,8 @@ def checkpoint_files(directory: str | Path) -> tuple[Path, ...]:
         raise ValueError("Expected local weight files")
     if entry.suffix != ".json":
         return (entry,)
-    weights = json.loads(entry.read_text(encoding="utf-8")).get("weight_map")
-    if not isinstance(weights, dict) or not weights:
-        raise ValueError("Missing SafeTensors weight_map")
     paths = set()
-    for filename in weights.values():
-        if (not isinstance(filename, str) or not filename.endswith(".safetensors")
-                or "/" in filename or "\\" in filename or ":" in filename or not filename):
-            raise ValueError("Each shard must be a local SafeTensors filename")
+    for filename in set(read_shard_index(entry).values()):
         path = root / filename
         if path.resolve().parent != root or not path.is_file():
             raise ValueError("Missing or nonlocal weight shard")
@@ -375,27 +401,52 @@ def checkpoint_files(directory: str | Path) -> tuple[Path, ...]:
     return (entry, *sorted(paths))
 
 
+def _archive_entries(files: tuple[Path, ...]):
+    """Yield keys while the containing CPU mapping is open, checking the entire index."""
+    if not files or files[0].suffix == ".pt":
+        raise ValueError("Metadata inspection requires SafeTensors")
+    safe_open, _ = _safetensors()
+    index = None
+    if files[0].suffix == ".json":
+        index = read_shard_index(files[0])
+        files = files[1:]
+    seen = set()
+    for path in files:
+        with safe_open(str(path), framework="pt", device="cpu") as handle:
+            for name in handle.keys():
+                if name in seen:
+                    raise ValueError(f"Repeated tensor {name}")
+                if index is not None and index.get(name) != path.name:
+                    raise ValueError(f"Incorrect shard mapping for {name}")
+                seen.add(name)
+                yield name, path, handle
+    if index is not None and seen != index.keys():
+        raise ValueError("Indexed tensors are missing from the selected shards")
+
+
 def read_weights(files: tuple[Path, ...]) -> dict[str, Tensor]:
     """Read CPU tensors, checking both directions of a sharded index mapping."""
     if files[0].suffix == ".pt":
         return torch.load(files[0], map_location="cpu", weights_only=True)
-    safe_open, _ = _safetensors()
-    index = None
-    if files[0].suffix == ".json":
-        index = json.loads(files[0].read_text(encoding="utf-8"))["weight_map"]
-        files = files[1:]
-    weights = {}
-    for path in files:
-        with safe_open(str(path), framework="pt", device="cpu") as handle:
-            for name in handle.keys():
-                if name in weights:
-                    raise ValueError(f"Repeated tensor {name}")
-                if index is not None and index.get(name) != path.name:
-                    raise ValueError(f"Incorrect shard mapping for {name}")
-                weights[name] = handle.get_tensor(name)
-    if index is not None and weights.keys() != index.keys():
-        raise ValueError("Indexed tensors are missing from the selected shards")
-    return weights
+    return {name: handle.get_tensor(name) for name, _, handle in _archive_entries(files)}
+
+
+@dataclass(frozen=True)
+class TensorHeader:
+    """Physical location, axis lengths and dtype code from a SafeTensors header."""
+
+    path: Path
+    shape: tuple[int, ...]
+    dtype: str
+
+
+def tensor_headers(files: tuple[Path, ...]) -> dict[str, TensorHeader]:
+    """Inspect all entries, including those a model-specific loader will skip."""
+    headers = {}
+    for name, path, handle in _archive_entries(files):
+        view = handle.get_slice(name)
+        headers[name] = TensorHeader(path, tuple(view.get_shape()), view.get_dtype())
+    return headers
 
 
 def save_weights(
@@ -514,22 +565,7 @@ def inspect_checkpoint(
         model = model_class(config)
     expected = {name: tuple(value.shape) for name, value in model.state_dict().items()}
     count = sum(parameter.numel() for parameter in model.parameters())
-    safe_open, _ = _safetensors()
-    index = None
-    if files[0].suffix == ".json":
-        index = json.loads(files[0].read_text(encoding="utf-8"))["weight_map"]
-        files = files[1:]
-    observed = {}
-    for path in files:
-        with safe_open(str(path), framework="pt", device="cpu") as handle:
-            for name in handle.keys():
-                if name in observed:
-                    raise ValueError(f"Duplicate parameter {name}")
-                if index is not None and index.get(name) != path.name:
-                    raise ValueError(f"Shard index disagrees for {name}")
-                observed[name] = tuple(handle.get_slice(name).get_shape())
-    if index is not None and index.keys() != observed.keys():
-        raise ValueError("Incomplete shard index")
+    observed = {name: header.shape for name, header in tensor_headers(files).items()}
     missing = expected.keys() - observed.keys()
     if getattr(model_class, "has_lm_head", False) and config.tie_word_embeddings:
         aliases = {getattr(model_class, "embedding_key", "model.embed_tokens.weight"), "lm_head.weight"}

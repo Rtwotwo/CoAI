@@ -131,6 +131,90 @@ contributes a differentiable zero. Activations and weight gradients still
 scale with their original dimensions. See [Cut Your Losses](https://arxiv.org/abs/2411.09009)
 and [Online normalizer calculation](https://arxiv.org/abs/1805.02867).
 
+## Load text from multimodal checkpoints
+
+A developer with a checkpoint index can test its text layout **before downloading weights**.
+With the optional weights extra installed, the first example also works completely offline.
+
+```sh
+python -m pip install -e ".[weights]"
+python examples/qwen_text_checkpoint.py
+python examples/qwen_text_checkpoint.py --public-index
+```
+
+The [offline example](../examples/qwen_text_checkpoint.py) builds a tiny checkpoint,
+excludes the vision and multi-token prediction (MTP) tensors and deletes the temporary
+archive. It checks exact logit equality and runs backpropagation on the restored model.
+The optional second run reads only six pinned public JSON documents and returns a
+machine-readable compatibility report. The counts below are tensor entries in each
+index. They do not establish tensor shapes, dtypes, values or model quality.
+
+| Official index | Shards with text / total | Text | Vision | MTP | Missing / unexpected |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B/blob/c202236235762e1c871ad0ccb60c8ee5ba337b9a/model.safetensors.index.json) | 4 / 4 | 427 | 333 | 15 | 0 / 0 |
+| [Qwen3.5-35B-A3B](https://huggingface.co/Qwen/Qwen3.5-35B-A3B/blob/2508b2437e382c605eb0fc52b83f5545960f6b4a/model.safetensors.index.json) | 14 / 14 | 693 | 333 | 785 | 0 / 0 |
+| [Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B/blob/37561816e66b5b9153b1b64c10968c18c1e6f4a0/model.safetensors.index.json) | 18 / 18 | 851 | 333 | 15 | 0 / 0 |
+
+The [27B configuration](https://huggingface.co/Qwen/Qwen3.8-27B/blob/37561816e66b5b9153b1b64c10968c18c1e6f4a0/config.json)
+uses the Qwen3.5 text schema. This result covers the index of that revision only.
+All three layouts spread text across every shard. Selective loading saves space
+for excluded parameters in memory. A local load still requires the full files.
+
+### Check a local directory
+
+```sh
+coai-models inspect-text ./checkpoint --index-only
+coai-models inspect-text ./checkpoint
+```
+
+- `--index-only` compares `config.json` and `model.safetensors.index.json` with
+  an empty model on the PyTorch meta device. No SafeTensors dependency or weight
+  file is required. The report leaves `parameter_bytes` unknown.
+- The default reads all local SafeTensors headers and checks shard assignments,
+  text shapes and dtypes. Use a single `model.safetensors` or an index with all
+  its shards in the same directory. Files that resolve outside it are rejected.
+  The exit status is nonzero for incompatible or malformed inputs.
+- A successful check leaves the values unread. Loading rechecks the plan and
+  compares redundant copies of tied parameters. On
+  [Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B/blob/c202236235762e1c871ad0ccb60c8ee5ba337b9a/config.json)
+  the enclosing config controls embedding sharing. Ignoring that flag would
+  incorrectly merge the input and output matrices.
+
+```python
+from coai import AutoModelForCausalLM
+
+path = "./checkpoint"
+report = AutoModelForCausalLM.inspect_text_checkpoint(path)
+if not report.compatible:
+    raise ValueError(report)
+print(report.parameter_bytes, report.text_shards)
+model = AutoModelForCausalLM.from_multimodal_pretrained(
+    path, device="cpu", max_parameter_bytes=20 << 30, max_slice_bytes=8 << 20,
+)
+```
+
+The example rejects a model exceeding 20 GiB of unique text weights before reading
+tensor data. It copies at most 8 MiB per source slice, even for wide embeddings or
+3D MoE weights. The default slice limit is 64 MiB. The complete text model must
+fit on the target CPU or CUDA device. Reserve separate space for file mappings,
+allocator overhead, activations, KV cache, optimizer states and gradients.
+Neither limit is a bound on process memory or peak device usage.
+
+The [reader](../src/coai/models/language/qwen3_5/checkpoint_qwen3_5.py)
+accepts FP32, BF16 and FP16 text weights in their stored precision. It skips
+only recognized vision and MTP namespaces and never executes checkpoint code.
+This path excludes quantized checkpoints, vision inference and MTP generation.
+Use `from_pretrained` for ordinary text-only exports. To isolate just the
+configuration, call `Qwen3_5TextConfig.from_text_config(container)` or the
+corresponding MoE method.
+
+[Transfer tests](../tests/models/test_text_checkpoint.py) intercept every source
+slice with a 61-byte budget to force splits within rows. They check exact storage
+contents, cache continuation, embedding sharing, budget rejection before the first
+read and round trips through the regular text-only API. The pinned Transformers
+tests also export tiny dense and MoE multimodal models into multiple shards and
+compare text logits, training loss and parameter gradients after extraction.
+
 ## Reference scope and verification
 
 The text configurations follow [Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/config.json)
@@ -140,13 +224,8 @@ The independent implementations are compared with the
 and [sparse](https://github.com/huggingface/transformers/tree/v5.5.4/src/transformers/models/qwen3_5_moe)
 text classes under the [upstream license](https://github.com/huggingface/transformers/blob/v5.5.4/LICENSE).
 
-Use `Qwen3_5TextConfig.from_text_config(container)` or its MoE counterpart
-to select text metadata from a multimodal config. Local load/save supports
-the text-only namespaces. The scope excludes vision, separate MTP weights,
-quantized checkpoints and a full pretrained quality evaluation.
-
 ```sh
-python -m pytest -q tests/losses tests/models/test_qwen35.py tests/harness/test_loss_benchmark.py
+python -m pytest -q tests/losses tests/models/test_qwen35.py tests/models/test_text_checkpoint.py tests/harness/test_loss_benchmark.py
 ```
 
 In a separate environment with PyTorch, run the pinned reference independently

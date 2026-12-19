@@ -181,6 +181,35 @@ class AutoModelForPreTraining(_AutoFactory):
 class AutoModelForCausalLM(_AutoFactory):
     """Autoregressive vocabulary models."""
 
+    @classmethod
+    def inspect_text_checkpoint(cls, directory: str | Path, *, index_only: bool = False):
+        """Check a multimodal checkpoint against its local text decoder.
+
+        With index_only=True, only config.json and model.safetensors.index.json
+        are required. The default also checks shard membership, shapes and
+        supported dtypes before reporting unique parameter storage.
+        """
+        from ..language.qwen3_5.checkpoint_qwen3_5 import inspect_text_checkpoint
+        return inspect_text_checkpoint(cls, directory, index_only=index_only)
+
+    @classmethod
+    def from_multimodal_pretrained(
+        cls, directory: str | Path, *, device="cpu", max_slice_bytes: int = 64 << 20,
+        max_parameter_bytes: int | None = None,
+    ):
+        """Explicitly load a Qwen hybrid text decoder from local SafeTensors.
+
+        Skip vision and multi-token prediction payloads. max_slice_bytes
+        bounds each transfer. max_parameter_bytes optionally rejects an
+        oversized model before any payload is read. The model retains the
+        source precision and requires space for all its text parameters.
+        """
+        from ..language.qwen3_5.checkpoint_qwen3_5 import load_text_checkpoint
+        return load_text_checkpoint(
+            cls, directory, device=device, max_slice_bytes=max_slice_bytes,
+            max_parameter_bytes=max_parameter_bytes,
+        )
+
     _registry = {
         CoAIConfig: CoAIForCausalLM, GPT2Config: GPT2ForCausalLM,
         GPT1Config: GPT1ForCausalLM, GPT3Config: GPT3ForCausalLM, GptOssConfig: GptOssForCausalLM,

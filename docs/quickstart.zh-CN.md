@@ -117,7 +117,21 @@ coai-bench loss --device cuda --tokens 2048 --width 256 --vocab 32768 --budget-m
 该组峰值为 66.10 MiB，中位耗时为 52.51 ms。稠密基线为 768.00 MiB 和 29.65 ms。
 [原始记录](benchmarks/linear-loss-3060.json)包含每轮计时与误差。
 [训练示例](hybrid_text.md)展示如何把分块损失接到 Qwen3.5。
-两种文本模型都完成了公开规格的张量形状核对和小模型数值对照。视觉分支、MTP 和完整预训练权重尚未验证。
+两种文本模型都完成了公开规格的张量形状核对和小模型数值对照。现在可以从本地多模态 SafeTensors 分片中单独加载文本模型。
+
+## 下载权重前先检查 Qwen 文本模型
+
+```sh
+python examples/qwen_text_checkpoint.py --public-index
+```
+
+这条命令仅读取 Qwen3.5-9B、Qwen3.5-35B-A3B、Qwen3.8-27B 的六份公开 JSON，逐个检查文本参数名。
+去掉 `--public-index` 即可用本地随机小模型离线核对 logits 并反向传播，需先安装 `.[weights]`。
+
+已有本地文件时，运行 `coai-models inspect-text ./checkpoint --index-only` 检查配置和索引。
+去掉 `--index-only` 会核对所有分片头、形状和精度，并计算文本参数所需字节数。
+[📦 文本加载示例](hybrid_text.md#load-text-from-multimodal-checkpoints)展示如何在超出预算时提前退出、限制每次复制的字节数并跳过视觉和 MTP 权重。
+全部文本参数仍需放入目标设备，切片上限不能用于推算峰值显存。大模型只核对了索引，未验证完整权重或生成质量。
 
 ## 直接复用一个算法
 

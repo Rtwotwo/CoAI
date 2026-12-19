@@ -21,6 +21,7 @@ def install_model_aliases() -> None:
         "gpt1": ("conversion",),
         "gpt_oss": ("checkpoint", "conversion"),
         "hjepa": ("evaluation", "planning", "training"),
+        "qwen3_5": ("checkpoint_qwen3_5",),
     }
     for package in BUILTIN_PACKAGES.values():
         family = package.rsplit(".", 1)[1]

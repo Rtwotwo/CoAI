@@ -108,7 +108,18 @@ class Qwen3_5TextConfig(RotaryDecoderConfig):
         """Explicitly select text geometry without implying a vision weight import."""
         if not isinstance(container.get("text_config"), dict):
             raise ValueError("Missing text_config in the multimodal configuration")
-        return cls.from_dict(container["text_config"])
+        text = dict(container["text_config"])
+        if "tie_word_embeddings" in text and type(text["tie_word_embeddings"]) is not bool:
+            raise ValueError("Expected a boolean text tie_word_embeddings flag")
+        # Qwen3.5-9B stores this flag only on the enclosing configuration.
+        # Inheriting the 0.8B default would incorrectly tie two trained matrices.
+        # https://huggingface.co/Qwen/Qwen3.5-9B/blob/main/config.json
+        if "tie_word_embeddings" in container:
+            tied = container["tie_word_embeddings"]
+            if type(tied) is not bool or text.get("tie_word_embeddings", tied) is not tied:
+                raise ValueError("Inconsistent tie_word_embeddings in the text container")
+            text["tie_word_embeddings"] = tied
+        return cls.from_dict(text)
 
     def to_dict(self):
         values = super().to_dict()

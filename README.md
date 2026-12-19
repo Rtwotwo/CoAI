@@ -196,6 +196,11 @@ coai-models --series gpt
 python examples/chinese_decoders.py
 ```
 
+**Can I load just the language model?** [📦 Check a Qwen index](docs/hybrid_text.md#load-text-from-multimodal-checkpoints)
+before downloading weights. Run `python examples/qwen_text_checkpoint.py --public-index`
+to audit three public layouts using six JSON files. For local SafeTensors,
+check the text parameter budget and load only the language weights on CPU or CUDA.
+
 ### Vision, sequences and generation
 
 | Field | Selected models | Tasks |

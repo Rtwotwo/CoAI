@@ -13,6 +13,7 @@ multi-process requirements.
 | Experiment | Script |
 | --- | --- |
 | How do I train and reload Qwen2, Qwen3, Qwen3.5 dense and MoE text, GLM-4, DeepSeek-V3 and Kimi K2? | [📝 chinese_decoders.py](chinese_decoders.py) |
+| Can I check a public Qwen index before downloading weights or extract just the text model offline? | [📦 qwen_text_checkpoint.py](qwen_text_checkpoint.py) |
 | How do I train LeWM and refine a LeWAM action plan? | [🧭 world_action.py](world_action.py) |
 | How much memory does the vocabulary projection use during training? | [📏 benchmark_linear_loss.py](benchmark_linear_loss.py) |
 | Which backbone or task head does a configuration create? | [🧩 auto_models.py](auto_models.py) |

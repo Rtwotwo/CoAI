@@ -7,6 +7,11 @@ fields, tensor names and operator order target the **Transformers 4.57.3**
 text backbones and causal language heads. The runtime imports PyTorch and,
 for SafeTensors files, the optional `safetensors` package. All loading is local.
 
+For Qwen hybrid multimodal checkpoints, use the separate
+[📦 text extraction guide](hybrid_text.md#load-text-from-multimodal-checkpoints)
+for JSON preflight, local header checks and bounded transfers. The tiny upstream
+comparison for those two text families uses Transformers 5.5.4.
+
 | Identifier | Implementation | Contract tested against upstream |
 | --- | --- | --- |
 | `coai_gpt2` (alias `gpt2`) | [GPT-2](../src/coai/models/language/gpt2/modeling_gpt2.py) | Learned positions, Conv1D, optional cross-attention, head masking and task projections |
