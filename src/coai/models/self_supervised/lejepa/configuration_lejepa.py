@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import math
 
 from ....configuration_utils import PretrainedConfig
+from ....losses.sigreg import validate_sigreg_options
 
 
 @dataclass(frozen=True)
@@ -22,8 +23,12 @@ class LeJEPAConfig(PretrainedConfig):
     global_views: int = 2
     projections: int = 128
     sigreg_weight: float = 0.05
+    sigreg_backend: str = "torch"
+    sigreg_quadrature: str = "legacy"
+    sigreg_chunk_size: int = 64
 
     def __post_init__(self):
+        validate_sigreg_options(self.sigreg_backend, self.sigreg_quadrature, self.sigreg_chunk_size)
         sizes = (self.channels, self.patch_size, self.dim, self.heads, self.layers, self.hidden_dim,
                  self.projection_dim, self.global_views, self.projections)
         if any(type(s) is not int or s < 1 for s in sizes) or self.dim % 4 or self.dim % self.heads:

@@ -17,8 +17,8 @@ import torch
 from torch import Tensor, nn
 from torch.nn import functional as F
 
+from ....losses import sigreg
 from ....modeling_utils import PreTrainedModel
-from ...self_supervised.lejepa import sigreg
 from .configuration_lewm import LeWMConfig
 
 
@@ -146,7 +146,11 @@ class LeWMModel(PreTrainedModel):
         prediction = self.predict(states[:, :-1], actions)
         error = F.mse_loss(prediction.float(), states[:, 1:].float())
         # Each time index defines its own batch population. Reduce after the test.
-        penalty = sigreg(states.transpose(0, 1), self.config.projections, generator=generator).mean()
+        penalty = sigreg(
+            states.transpose(0, 1), self.config.projections, generator=generator,
+            backend=self.config.sigreg_backend, quadrature=self.config.sigreg_quadrature,
+            chunk_size=self.config.sigreg_chunk_size,
+        ).mean()
         return LeWMOutput(error + self.config.sigreg_weight * penalty, error, penalty, states, prediction)
 
     def loss(self, frames: Tensor, actions: Tensor, **kwargs) -> Tensor:

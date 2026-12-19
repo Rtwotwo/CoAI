@@ -18,8 +18,8 @@ import torch
 from torch import Tensor, nn
 from torch.nn import functional as F
 
+from ....losses import sigreg
 from ....modeling_utils import PreTrainedModel
-from ...self_supervised.lejepa import sigreg
 from .configuration_lewam import LeWAMConfig
 
 
@@ -298,7 +298,11 @@ class LeWAMModel(PreTrainedModel):
         dynamics = F.mse_loss(prediction.float(), future.float())
         flow = F.mse_loss(velocity.float(), (actions - noise).float())
         population = torch.cat((states, future[:, None]), dim=1).flatten(0, 1)
-        penalty = sigreg(population, c.projections, generator=generator)
+        penalty = sigreg(
+            population, c.projections, generator=generator,
+            backend=c.sigreg_backend, quadrature=c.sigreg_quadrature,
+            chunk_size=c.sigreg_chunk_size,
+        )
         loss = dynamics + flow + c.sigreg_weight * penalty
         return LeWAMOutput(loss, dynamics, flow, penalty, prediction, velocity, future)
 

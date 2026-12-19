@@ -13,9 +13,9 @@ import torch
 from torch import Tensor, nn
 from torch.nn import functional as F
 
+from ....losses import sigreg
 from ....modeling_utils import PreTrainedModel
 from ...self_supervised.ijepa import IJepaConfig, IJepaModel
-from ...self_supervised.lejepa import sigreg
 from .configuration_hjepa import HJEPAConfig
 
 
@@ -248,7 +248,11 @@ class HJEPAModel(PreTrainedModel):
             predicted = self.predictors[i](z[:, :-1], a)
             target = z[:, 1:].detach() if self.config.detach_targets else z[:, 1:]
             regression = F.mse_loss(predicted.float(), target.float())
-            penalty = sigreg(z.flatten(0, 1), self.config.projections, generator=generator)
+            penalty = sigreg(
+                z.flatten(0, 1), self.config.projections, generator=generator,
+                backend=self.config.sigreg_backend, quadrature=self.config.sigreg_quadrature,
+                chunk_size=self.config.sigreg_chunk_size,
+            )
             inverse = regression.new_zeros(())
             if self.inverse_heads:
                 estimate = self.inverse_heads[i](torch.cat((z[:, :-1], z[:, 1:]), -1))

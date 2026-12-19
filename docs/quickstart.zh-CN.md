@@ -136,6 +136,22 @@ JS 蒸馏在 112 MiB 预算内选中的方案将额外分配峰值从 2,196.00 M
 不含骨干、采样和优化器。参见[双词表投影和梯度验证指南](distillation.md)
 及[原始实验记录](benchmarks/distill-jsd-3060.json)。
 
+## 降低 JEPA 训练时的显存开销
+
+```sh
+coai-bench sigreg
+coai-bench sigreg --device cuda --samples 128 --populations 4 --width 192 --projections 1024 --points 17 --tile 64 --tile 256 --tile 1024 --warmup 3 --repeats 9 --budget-mib 8
+```
+
+第一条命令在 CPU 上核对损失和特征梯度。第二条使用合成的 LeWM 形状，
+按 8 MiB 的额外显存预算筛选实测结果。RTX 3060 Laptop GPU 上，单块处理
+1,024 个投影时，CUDA 将峰值从 161.00 MiB 降到 7.01 MiB，中位耗时从
+6.45 ms 增至 7.70 ms。测量只覆盖正则项的前向和反向。
+
+LeJEPA、LeWM、LeWAM 和 H-JEPA 均可设置 `sigreg_backend="recompute"`
+或 `"cuda"`。旧配置仍沿用原积分网格，选择 `sigreg_quadrature="epps_pulley"`
+才会切换到论文配套代码的积分方式。详见[🧩 SIGReg 实现和测量记录](sigreg.md)。
+
 ## 对比 MoE 路由损失和梯度
 
 ```powershell

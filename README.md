@@ -102,6 +102,19 @@ score gradients took **60.00 MiB and 4.07 ms** with pooled counts, down from
 and took 113.56 ms. These [📏 measurements](docs/benchmarks/router-512-3060.json)
 cover the auxiliary objective alone. Run `coai-bench router` for a small CPU check.
 
+### Fit JEPA regularization in 8 MiB
+
+```sh
+coai-bench sigreg
+```
+
+[🧩 SIGReg](docs/sigreg.md) checks the loss and feature gradients against
+a complex128 reference. On one RTX 3060 Laptop GPU, the full-width CUDA
+kernel reduced peak extra allocation from **161.00 to 7.01 MiB**. Median
+time increased from 6.45 to 7.70 ms. These [📏 measurements](docs/benchmarks/sigreg-3060.json)
+cover the regularizer on synthetic LeWM-shaped inputs. The CPU command
+above runs a smaller case without downloading weights.
+
 ### Train an image classifier
 
 Use the task factory to attach a classification head to a small ViT.

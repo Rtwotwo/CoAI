@@ -4,6 +4,7 @@ from .attention_benchmark import AttentionBenchmarkConfig, AttentionHarness
 from .loss_benchmark import LossBenchmarkConfig, benchmark_loss
 from .distillation_benchmark import DistillationBenchmarkConfig, benchmark_distillation
 from .router_benchmark import RouterBenchmarkConfig, benchmark_router
+from .sigreg_benchmark import SIGRegBenchmarkConfig, benchmark_sigreg
 from .jepa import JEPAHarness, JEPASettings
 from .responses import ResponsesHarness, TextCase, TextResult
 from .benchmark import BenchmarkConfig, KernelHarness, compare_latency, verify_decoder
@@ -21,6 +22,7 @@ __all__ = [
     "LossBenchmarkConfig", "benchmark_loss",
     "DistillationBenchmarkConfig", "benchmark_distillation",
     "RouterBenchmarkConfig", "benchmark_router",
+    "SIGRegBenchmarkConfig", "benchmark_sigreg",
     "ResponsesHarness", "TextCase", "TextResult",
     "JEPAHarness", "JEPASettings",
     "CheckedBackend",

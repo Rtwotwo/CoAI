@@ -51,6 +51,10 @@ Run `coai-bench distill` for a small offline student and teacher comparison.
 [🎓 On-policy distillation](https://github.com/Rtwotwo/CoAI/blob/main/docs/distillation.md)
 supports tiled vocabulary projections with `OPDConfig(vocab_chunk_size=4096)`.
 
+Run `coai-bench sigreg` to compare [🧩 JEPA regularization](https://github.com/Rtwotwo/CoAI/blob/main/docs/sigreg.md)
+and feature gradients against a CPU complex128 reference. LeJEPA, LeWM,
+LeWAM and H-JEPA support recomputation and an optional NVIDIA CUDA backend.
+
 ## Run a vision model
 
 ```python

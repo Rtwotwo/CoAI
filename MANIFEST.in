@@ -8,6 +8,7 @@ include docs/benchmarks/router-512-3060.json
 include docs/benchmarks/router-4096-3060.json
 include docs/benchmarks/distill-jsd-3060.json
 include docs/benchmarks/distill-reverse-kl-3060.json
+include docs/benchmarks/sigreg-3060.json
 recursive-include tests *.py
 recursive-include examples *.py *.jsonl *.md
 recursive-include tools *.py *.mjs

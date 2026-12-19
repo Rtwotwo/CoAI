@@ -71,6 +71,11 @@ See [all JEPA implementations](../src/coai/models/jepa/README.md) and the
 combine microbatches before normalization and regularization. Their images
 and time axes must match across the logical batch.
 
+LeJEPA, LeWM, LeWAM and H-JEPA share the [SIGReg loss](sigreg.md).
+Use `sigreg_quadrature="epps_pulley"` to select the mirrored grid and
+`sigreg_backend="recompute"` or `"cuda"` to reduce saved activations.
+The original grid and PyTorch implementation remain the defaults.
+
 The [training harness](../src/coai/harness/jepa.py) accepts a tensor, a
 mapping of model arguments, or a list of microbatches. Its state contains
 the sampling generator, model, optimizer, settings and update number.

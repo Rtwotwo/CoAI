@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import math
 
 from ....configuration_utils import PretrainedConfig
+from ....losses.sigreg import validate_sigreg_options
 
 
 @dataclass(frozen=True)
@@ -26,8 +27,12 @@ class LeWMConfig(PretrainedConfig):
     dropout: float = 0.1
     projections: int = 1024
     sigreg_weight: float = 0.1
+    sigreg_backend: str = "torch"
+    sigreg_quadrature: str = "legacy"
+    sigreg_chunk_size: int = 64
 
     def __post_init__(self):
+        validate_sigreg_options(self.sigreg_backend, self.sigreg_quadrature, self.sigreg_chunk_size)
         sizes = (self.action_dim, self.image_size, self.patch_size, self.channels, self.dim,
                  self.encoder_heads, self.encoder_layers, self.predictor_dim, self.predictor_heads,
                  self.predictor_layers, self.projection_dim, self.history, self.projections)
