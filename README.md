@@ -287,6 +287,12 @@ Explore 40 standalone attention configurations in nine groups. A visibility rule
 what a query can read. Autoregressive decoding reuses past keys and values.
 A depth loop applies shared parameters repeatedly. These choices can coexist.
 
+Run `coai-bench mla` to compare [🗜️ compressed MLA caches](docs/mla_cache.md)
+with expanded K/V in DeepSeek-V3 and Kimi K2. In one random-weight DeepSeek-V3
+attention layer, the 2,048-token FP32 prefix fell from **320 MiB to 4.5 MiB**.
+The [📏 32-token control](docs/benchmarks/mla-short-3060.json) was slower
+with compression. Try [🌿 branching a shared prompt](examples/mla_cache.py).
+
 [🔬 Attention Lab](docs/attention_lab.md) checks cached decoding and branched
 continuations before measuring prefill latency, one-token decode and cache growth.
 Start on CPU or use `--device cuda` to include peak allocations.

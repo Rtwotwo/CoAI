@@ -22,6 +22,7 @@ from ....cache_utils import DecoderCache
 from ....checkpoint_utils import checkpoint_files, read_weights, save_weights
 from ....generation import GenerationMixin
 from ....modeling_utils import PreTrainedModel
+from ....nn.attention.latent import absorbed_mla
 from .configuration_deepseek_v3 import DeepseekV3Config
 
 
@@ -246,16 +247,56 @@ class DeepseekV3Attention(nn.Module):
         content, positional = queries.split((cfg.qk_nope_head_dim, cfg.qk_rope_head_dim), dim=-1)
         return torch.cat((content, self._rotate(positional, phases)), dim=-1)
 
-    def project_keys_values(self, states: Tensor, phases: tuple[Tensor, Tensor]) -> tuple[Tensor, Tensor]:
-        """Split the input compression into independent latent and rotary paths."""
+    def _compress(self, states: Tensor, phases: tuple[Tensor, Tensor]) -> tuple[Tensor, Tensor]:
+        """Normalize the code alone and rotate the shared key exactly once."""
         cfg = self.config
         code, shared = self.kv_a_proj_with_mqa(states).split((cfg.kv_lora_rank, cfg.qk_rope_head_dim), dim=-1)
-        packed = self.kv_b_proj(self.kv_a_layernorm(code))
+        return self.kv_a_layernorm(code), self._rotate(shared[:, None], phases)
+
+    def project_keys_values(self, states: Tensor, phases: tuple[Tensor, Tensor]) -> tuple[Tensor, Tensor]:
+        """Expand the latent for the standard model and checkpoint path."""
+        cfg = self.config
+        code, rotated = self._compress(states, phases)
+        packed = self.kv_b_proj(code)
         packed = packed.unflatten(-1, (cfg.num_attention_heads, -1)).transpose(1, 2)
         content, value = packed.split((cfg.qk_nope_head_dim, cfg.v_head_dim), dim=-1)
-        rotated = self._rotate(shared[:, None], phases)
         keys = torch.cat((content, rotated.expand(-1, cfg.num_attention_heads, -1, -1)), dim=-1)
         return keys, value
+
+    def project_latent(self, states: Tensor, phases: tuple[Tensor, Tensor]) -> Tensor:
+        """Pack [batch,1,time,rank+rotary] without retaining expanded storage."""
+        code, rotated = self._compress(states, phases)
+        return torch.cat((code[:, None], rotated), dim=-1)
+
+    def _latent_read(
+        self, states: Tensor, phases: tuple[Tensor, Tensor], query: Tensor, offset: int,
+        prefix: dict[str, Tensor] | None, attention_mask: Tensor | None,
+        use_cache: bool, output_attentions: bool,
+    ) -> AttentionResult:
+        """Use the linear map itself, never a per-head expansion of the history.
+
+        Only an ordinary projection has the algebra needed for absorption.
+        Adapters, quantized wrappers and hooks may modify forward behavior.
+        Use the expanded cache for those modules or merge adapters first.
+        """
+        up = self.kv_b_proj
+        if (type(up) is not nn.Linear or up.bias is not None or up._forward_hooks
+                or up._forward_pre_hooks or up._backward_hooks or up._backward_pre_hooks):
+            raise ValueError("Latent MLA caching requires a plain bias-free nn.Linear without hooks")
+        memory = self.project_latent(states, phases)
+        if offset:
+            if prefix is None or set(prefix) != {"latent"}:
+                raise ValueError("Missing or incompatible DeepSeek-V3 latent prefix")
+            memory = self._extend(memory, prefix["latent"], offset)
+        valid = decoder_mask(query.size(2), memory.size(2), memory.device, None, attention_mask)
+        context, weights = absorbed_mla(
+            query, memory, up.weight, content_dim=self.config.qk_nope_head_dim,
+            visible=valid, scale=self.scaling, backend=self.config.attention_backend,
+            dropout_p=self.config.attention_dropout if self.training else 0.,
+            output_attentions=output_attentions,
+        )
+        cache = {"latent": memory} if use_cache else {}
+        return AttentionResult(self.o_proj(context.transpose(1, 2).flatten(2)), cache, weights)
 
     @staticmethod
     def _extend(current: Tensor, previous: Tensor | None, offset: int) -> Tensor:
@@ -279,6 +320,10 @@ class DeepseekV3Attention(nn.Module):
     ) -> AttentionResult:
         """Evaluate the explicit causal attention matrix with FP32 softmax."""
         query = self.project_queries(states, phases)
+        if self.config.mla_cache == "latent" and (offset or use_cache):
+            return self._latent_read(
+                states, phases, query, offset, prefix, attention_mask, use_cache, output_attentions,
+            )
         key, value = self.project_keys_values(states, phases)
         if offset:
             if prefix is None:

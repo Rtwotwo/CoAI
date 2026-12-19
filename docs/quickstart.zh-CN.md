@@ -78,6 +78,20 @@ states = torch.randn(2, 16, 64)
 assert layer(states).shape == states.shape
 ```
 
+## 压缩 DeepSeek-V3 和 Kimi K2 的解码缓存
+
+在配置中设置 `mla_cache="latent"`，每个 token 只保存一份归一化的低秩向量和旋转后的位置键。
+默认值仍是 `"expanded"`，两种方式使用相同的模型权重。可以先在 CPU 上运行以下命令。
+
+```sh
+python examples/mla_cache.py
+coai-bench mla --batch 2 --length 257 --suffix 3
+```
+
+RTX 3060 Laptop 上的单层随机权重测试中，DeepSeek-V3 的 2,048 个 token
+前缀在 FP32 下从 320 MiB 降至 4.5 MiB。32 个 token 的短前缀上，压缩模式反而更慢。
+这里统计的是逻辑缓存大小。峰值分配、测量边界和原始数据见[🗜️ MLA 缓存对照](mla_cache.md)。
+
 ## 按源码目录查找
 
 | 领域 | 模型举例 | 适合的任务 |

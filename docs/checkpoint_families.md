@@ -30,6 +30,10 @@ during development. GPT-2 implements its own projection and position layout.
 The [upstream source tree](https://github.com/huggingface/transformers/tree/v4.57.3/src/transformers/models)
 is the versioned reference for these contracts.
 
+DeepSeek-V3 and Kimi K2 can use [compressed MLA snapshots](mla_cache.md)
+with the same floating-point state dict. Existing configurations continue
+to store expanded keys and values.
+
 ## Run without downloading a model
 
 From the checkout, install the optional file format dependency and select the

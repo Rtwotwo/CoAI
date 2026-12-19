@@ -1,0 +1,107 @@
+{
+  "benchmark": "mla_attention_append",
+  "settings": {
+    "family": "deepseek_v3",
+    "backend": "eager",
+    "length": 2048,
+    "suffix": 1,
+    "batch": 1,
+    "device": "cuda",
+    "dtype": "float32",
+    "warmup": 5,
+    "repeats": 15,
+    "seed": 17,
+    "budget_mib": 64
+  },
+  "geometry": {
+    "hidden_size": 7168,
+    "num_attention_heads": 128,
+    "kv_lora_rank": 512,
+    "q_lora_rank": 1536,
+    "qk_nope_head_dim": 128,
+    "qk_rope_head_dim": 64,
+    "v_head_dim": 128
+  },
+  "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "torch": "2.5.1+cu121",
+  "cuda": "12.1",
+  "threads": 1,
+  "matmul_precision": "highest",
+  "reference": "expanded_fp32_online_128",
+  "results": [
+    {
+      "method": "expanded",
+      "eligible": false,
+      "status": "ok",
+      "checks": {
+        "passed": true,
+        "relative_l2": 4.588515594150522e-7,
+        "max_abs": 1.6763806343078613e-8,
+        "reference_max_abs": 0.03479967638850212,
+        "tolerance": 0.00002
+      },
+      "prefix_bytes": 335544320,
+      "updated_cache_bytes": 335708160,
+      "working_bytes": 677454848,
+      "peak_bytes": 341910528,
+      "elapsed_ms": [
+        9.435799998755101,
+        8.378700003959239,
+        9.428699995623901,
+        9.389699996972922,
+        7.899800002633128,
+        8.146500003931578,
+        7.468199997674674,
+        9.338500000012573,
+        9.604399994714186,
+        7.745199996861629,
+        7.433300001139287,
+        7.647400001587812,
+        7.955099994433112,
+        7.7525000015157275,
+        7.846800006518606
+      ],
+      "median_ms": 7.955099994433112
+    },
+    {
+      "method": "latent",
+      "eligible": true,
+      "status": "ok",
+      "checks": {
+        "passed": true,
+        "relative_l2": 0.0000010117666988662677,
+        "max_abs": 3.9814040064811707e-8,
+        "reference_max_abs": 0.03479967638850212,
+        "tolerance": 0.00002
+      },
+      "prefix_bytes": 4718592,
+      "updated_cache_bytes": 4720896,
+      "working_bytes": 14004736,
+      "peak_bytes": 9286144,
+      "elapsed_ms": [
+        5.536299999221228,
+        6.157800002256408,
+        6.236499997612555,
+        5.727600000682287,
+        5.026899998483714,
+        5.9385000058682635,
+        5.696200001693796,
+        5.882199999177828,
+        5.037400005676318,
+        6.041500004357658,
+        5.154099999344908,
+        5.85240000509657,
+        6.119500001659617,
+        5.656900000758469,
+        5.607099999906495
+      ],
+      "median_ms": 5.727600000682287
+    }
+  ],
+  "recommendation": {
+    "method": "latent",
+    "working_bytes": 14004736,
+    "median_ms": 5.727600000682287,
+    "peak_bytes": 9286144
+  }
+}

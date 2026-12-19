@@ -9,7 +9,7 @@ from .causal import CausalAttention, PackedCausalAttention, PrefixLMAttention
 from .heads import grouped_attention
 from .loop import GatedLoopAttention, LoopAttention, MixtureLoopAttention
 from .differential import DifferentialAttention
-from .latent import LatentAttention
+from .latent import LatentAttention, absorbed_mla
 from .gated_mla import GatedLatentAttention
 from .linear import (
     DeltaAttention, KimiDeltaAttention, LinearAttention, MiniMaxLightningAttention,
@@ -40,7 +40,7 @@ __all__ = [
     "grouped_attention",
     "GatedLoopAttention", "LoopAttention", "MixtureLoopAttention",
     "DifferentialAttention",
-    "LatentAttention",
+    "LatentAttention", "absorbed_mla",
     "Pattern", "SelfAttention",
     "DilatedAttention", "NativeSparseAttention", "PyramidAttention", "Route", "RoutedAttention", "SparseAttention",
 ]

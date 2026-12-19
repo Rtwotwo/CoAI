@@ -51,7 +51,7 @@ def test_example_index_is_complete():
 def test_navigation_targets_exist():
     for name in ("README.md", "docs/quickstart.zh-CN.md", "docs/modeling.md",
                  "docs/architecture.md", "docs/checkpoint_families.md",
-                 "docs/training.md", "docs/gram_muon.md",
+                 "docs/training.md", "docs/gram_muon.md", "docs/mla_cache.md",
                  "docs/development.md", "docs/sigreg.md", "docs/router_loss.md", "docs/hybrid_text.md", "docs/attention_lab.md",
                  "docs/distillation.md", "docs/masked_diffusion.md", "examples/README.md", "src/coai/models/jepa/README.md",
                  "src/coai/nn/attention/README.md", "docs/lineages.md", "docs/gpt_jepa.md"):

@@ -22,6 +22,7 @@ multi-process requirements.
 | How do I train GPT-2, BERT and T5 on token IDs? | [📚 text_families.py](text_families.py) |
 | How do I inspect attention and reuse a prefix across two requests? | [🔍 gpt2_family.py](gpt2_family.py) |
 | How do I train LLaDA and BD3-LM without projecting every token? | [🎭 masked_diffusion.py](masked_diffusion.py) |
+| How do I branch a compressed MLA prompt and check both continuations? | [🗜️ mla_cache.py](mla_cache.py) |
 | How do I update Kimi K2 projections with Gram Newton-Schulz and resume training? | [🧮 gram_muon.py](gram_muon.py) |
 | How do I train a hybrid language model? | [🌐 hybrid_lm.py](hybrid_lm.py) |
 | How do I train a sparse stack and attach video features? | [🎞️ frontier_models.py](frontier_models.py) |
