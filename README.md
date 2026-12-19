@@ -102,6 +102,21 @@ score gradients took **60.00 MiB and 4.07 ms** with pooled counts, down from
 and took 113.56 ms. These [📏 measurements](docs/benchmarks/router-512-3060.json)
 cover the auxiliary objective alone. Run `coai-bench router` for a small CPU check.
 
+### Project only masked tokens in diffusion training
+
+```sh
+coai-bench denoise
+python examples/masked_diffusion.py
+```
+
+[🎭 LLaDA and BD3-LM](docs/masked_diffusion.md) can gather corrupted positions
+before vocabulary projection. With 128 masked tokens out of 1,024 and a
+126,464-class synthetic LLaDA head, the selected-row path took **7.29 ms**
+and **185.32 MiB** on one RTX 3060 Laptop GPU. Tiling reduced the extra
+peak to **77.89 MiB** at 14.60 ms. The [📏 full projection baseline](docs/benchmarks/llada-3060.json)
+took 42.01 ms and 1,482 MiB. These figures include both gradients and exclude
+the encoder.
+
 ### Fit JEPA regularization in 8 MiB
 
 ```sh

@@ -57,6 +57,7 @@ and publishing.
 | Change an attention backend safely | Replay prefixes with padding, branch duplication, nonzero offsets and cache rollback | First divergent token, layer and cache entry, plus a minimal replay fixture |
 | Budget a text checkpoint on one device | Measure [Qwen text extraction](hybrid_text.md#load-text-from-multimodal-checkpoints) with several transfer sizes on identical local shards | Compare direct and sliced copies, report peak allocated bytes, resident memory and time separately, then check exact tensor equality |
 | Reduce recurrent prefill memory | Compare bounded workspaces or a fused kernel against [the batched delta solver](attention_lab.md#batching-delta-solves) at widths 16 and 128 | Match the six input gradients and cache branches, then compare peak bytes and latency on identical weights |
+| Train masked diffusion LMs with a large vocabulary | Vary the corruption rate and device with [the denoising benchmark](masked_diffusion.md) | Report the sampled token count, class support, both gradients, and memory and latency at each tile size |
 | Fit JEPA regularization in a small memory budget | Run [SIGReg](sigreg.md) on another device, vary batch size and compare the same quadrature | Include feature gradients, per-tile peak and time, runtime versions and the raw JSON |
 | Reuse a world-model or policy objective | Compare official target calculations on fixed trajectories | Explicit truncation rules, target and gradient tests, and a runnable training step |
 

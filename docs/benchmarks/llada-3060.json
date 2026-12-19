@@ -1,0 +1,195 @@
+{
+  "benchmark": "masked_diffusion_fp32",
+  "settings": {
+    "tokens": 1024,
+    "vocab": 126464,
+    "width": 128,
+    "device": "cuda",
+    "budget_mib": 82,
+    "repeats": 9,
+    "warmup": 3,
+    "seed": 23,
+    "include_dense": true,
+    "batch": 4,
+    "probability": 0.125,
+    "family": "llada",
+    "mask_id": 126336
+  },
+  "selected_tokens": 128,
+  "excluded_index": null,
+  "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "torch": "2.5.1+cu121",
+  "cuda": "12.1",
+  "threads": 1,
+  "matmul_precision": "highest",
+  "reference_loss": 12.209877336333578,
+  "results": [
+    {
+      "method": "dense",
+      "tile": null,
+      "eligible": false,
+      "status": "ok",
+      "loss": 12.209877014160156,
+      "checks": {
+        "loss": {
+          "max_abs_error": 3.2217342216256384e-7,
+          "limit": 0.0001220988733633358,
+          "passed": true
+        },
+        "features_grad": {
+          "max_abs_error": 1.2165397964176983e-8,
+          "limit": 5.465168785526721e-7,
+          "passed": true
+        },
+        "weight_grad": {
+          "max_abs_error": 1.5738151681182755e-8,
+          "limit": 0.000006280889030050656,
+          "passed": true
+        }
+      },
+      "peak_bytes": 1553990656,
+      "elapsed_ms": [
+        41.98969999561086,
+        42.00670000136597,
+        41.996299994934816,
+        42.044699999678414,
+        42.053900004248135,
+        42.000900000857655,
+        42.022699999506585,
+        41.95639999670675,
+        42.078200000105426
+      ],
+      "median_ms": 42.00670000136597,
+      "tokens_per_second": 24377.063658099818
+    },
+    {
+      "method": "selected",
+      "tile": null,
+      "eligible": false,
+      "status": "ok",
+      "loss": 12.209877014160156,
+      "checks": {
+        "loss": {
+          "max_abs_error": 3.2217342216256384e-7,
+          "limit": 0.0001220988733633358,
+          "passed": true
+        },
+        "features_grad": {
+          "max_abs_error": 4.57988139340032e-9,
+          "limit": 5.465168785526721e-7,
+          "passed": true
+        },
+        "weight_grad": {
+          "max_abs_error": 1.5738151681182755e-8,
+          "limit": 0.000006280889030050656,
+          "passed": true
+        }
+      },
+      "peak_bytes": 194317312,
+      "elapsed_ms": [
+        7.182999994256534,
+        7.891799999924842,
+        7.330699998419732,
+        7.561600003100466,
+        7.30469999689376,
+        7.223099994007498,
+        7.237300000269897,
+        7.2909000009531155,
+        7.182299996202346
+      ],
+      "median_ms": 7.2909000009531155,
+      "tokens_per_second": 140449.05291063324
+    },
+    {
+      "method": "tiled",
+      "tile": [
+        128,
+        8192
+      ],
+      "eligible": true,
+      "status": "ok",
+      "loss": 12.209877014160156,
+      "checks": {
+        "loss": {
+          "max_abs_error": 3.2217342216256384e-7,
+          "limit": 0.0001220988733633358,
+          "passed": true
+        },
+        "features_grad": {
+          "max_abs_error": 2.7027749465585726e-9,
+          "limit": 5.465168785526721e-7,
+          "passed": true
+        },
+        "weight_grad": {
+          "max_abs_error": 1.5738151681182755e-8,
+          "limit": 0.000006280889030050656,
+          "passed": true
+        }
+      },
+      "peak_bytes": 69085696,
+      "elapsed_ms": [
+        32.10479999688687,
+        33.317899993562605,
+        34.59139999904437,
+        34.171500003139954,
+        32.99859999970067,
+        34.289900002477225,
+        33.48850000475068,
+        36.08220000023721,
+        35.91819999564905
+      ],
+      "median_ms": 34.171500003139954,
+      "tokens_per_second": 29966.49254220349
+    },
+    {
+      "method": "tiled",
+      "tile": [
+        128,
+        32768
+      ],
+      "eligible": true,
+      "status": "ok",
+      "loss": 12.209877014160156,
+      "checks": {
+        "loss": {
+          "max_abs_error": 3.2217342216256384e-7,
+          "limit": 0.0001220988733633358,
+          "passed": true
+        },
+        "features_grad": {
+          "max_abs_error": 2.6726871649000727e-9,
+          "limit": 5.465168785526721e-7,
+          "passed": true
+        },
+        "weight_grad": {
+          "max_abs_error": 1.5738151681182755e-8,
+          "limit": 0.000006280889030050656,
+          "passed": true
+        }
+      },
+      "peak_bytes": 81668608,
+      "elapsed_ms": [
+        14.599599999201018,
+        14.240000004065223,
+        13.554000004660338,
+        15.253600002324674,
+        13.54659999924479,
+        15.142900003411341,
+        15.060899997479282,
+        14.48750000417931,
+        15.069699999003205
+      ],
+      "median_ms": 14.599599999201018,
+      "tokens_per_second": 70138.9079191238
+    }
+  ],
+  "recommendation": {
+    "method": "tiled",
+    "tile": [
+      128,
+      32768
+    ],
+    "median_ms": 14.599599999201018,
+    "peak_bytes": 81668608
+  }
+}

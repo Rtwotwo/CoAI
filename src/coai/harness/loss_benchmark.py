@@ -91,7 +91,12 @@ def _errors(actual, reference):
     for name, output, expected in zip(("loss", "features_grad", "weight_grad"),
                                       actual, reference, strict=True):
         output = torch.as_tensor(output).detach().cpu()
-        expected = torch.as_tensor(expected)
+        # Preserve a Python float from math.fsum or an FP64 oracle. Using
+        # the default dtype here can report a false zero scalar error.
+        if name == "loss":
+            expected = torch.as_tensor(expected, dtype=torch.float64, device="cpu")
+        else:
+            expected = torch.as_tensor(expected)
         if not (output.isfinite().all() and expected.isfinite().all()):
             return False, {name: {"nonfinite": True}}
         error = (output - expected).abs().amax().item()

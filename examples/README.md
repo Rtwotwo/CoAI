@@ -21,6 +21,7 @@ multi-process requirements.
 | How do recurrent decoding and masked diffusion differ? | [🔍 architecture_collection.py](architecture_collection.py) |
 | How do I train GPT-2, BERT and T5 on token IDs? | [📚 text_families.py](text_families.py) |
 | How do I inspect attention and reuse a prefix across two requests? | [🔍 gpt2_family.py](gpt2_family.py) |
+| How do I train LLaDA and BD3-LM without projecting every token? | [🎭 masked_diffusion.py](masked_diffusion.py) |
 | How do I train a hybrid language model? | [🌐 hybrid_lm.py](hybrid_lm.py) |
 | How do I train a sparse stack and attach video features? | [🎞️ frontier_models.py](frontier_models.py) |
 

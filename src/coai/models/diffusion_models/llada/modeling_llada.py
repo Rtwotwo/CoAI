@@ -218,6 +218,7 @@ class LLaDAForMaskedLM(LLaDAModel):
         valid: Tensor | None = None,
         probabilities: Tensor | None = None,
         generator: torch.Generator | None = None,
+        projection_loss=None,
     ) -> DiffusionLoss:
         """Estimate the clean-token objective by inverse-probability weighting.
 
@@ -225,6 +226,11 @@ class LLaDAForMaskedLM(LLaDAModel):
         independently per row and shared across its eligible positions. A
         draw with zero masked tokens intentionally contributes zero. Forcing
         one corruption would change the estimator for short responses.
+
+        Pass coai.losses.MaskedDiffusionLoss to project selected states
+        only. It receives the same sampled positions and the complete
+        output vocabulary. The default keeps the original forward path.
+        https://github.com/ML-GSAI/LLaDA/blob/9182493720ed723ef8031210d85959364e51cbe0/GUIDELINES.md
         """
         if tokens.ndim != 2 or tokens.dtype != torch.long or not tokens.numel():
             raise ValueError("Provide clean token rows")
@@ -244,6 +250,10 @@ class LLaDAForMaskedLM(LLaDAModel):
         draw = torch.rand(tokens.shape, device=tokens.device, generator=generator)
         selected = active & (draw < p[:, None])
         corrupted = tokens.masked_fill(selected, self.config.mask_token_id)
+        if projection_loss is not None:
+            hidden = super().forward(corrupted, valid)
+            loss = projection_loss(hidden, self.output, tokens, selected, p, eligible=active)
+            return DiffusionLoss(loss, corrupted, selected, p)
         logits = self(corrupted, valid)
         target = tokens.masked_fill(~selected, -100)
         errors = F.cross_entropy(logits.float().transpose(1, 2), target, reduction="none")

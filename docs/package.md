@@ -55,6 +55,10 @@ Run `coai-bench sigreg` to compare [🧩 JEPA regularization](https://github.com
 and feature gradients against a CPU complex128 reference. LeJEPA, LeWM,
 LeWAM and H-JEPA support recomputation and an optional NVIDIA CUDA backend.
 
+Run `coai-bench denoise` to check [🎭 masked diffusion training](https://github.com/Rtwotwo/CoAI/blob/main/docs/masked_diffusion.md).
+LLaDA and BD3-LM can project only corrupted positions and stream the output vocabulary
+with `coai.losses.MaskedDiffusionLoss`.
+
 ## Run a vision model
 
 ```python

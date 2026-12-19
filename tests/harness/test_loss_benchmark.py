@@ -47,6 +47,13 @@ def test_bad_backward_is_disqualified_even_when_loss_matches(monkeypatch):
     assert result["recommendation"]["method"] == "dense"
 
 
+def test_scalar_reference_is_not_rounded_to_the_candidate_precision():
+    delta = 2.0 ** -26
+    grad = torch.zeros(1)
+    ok, checks = loss_benchmark._errors((torch.tensor(1.), grad, grad), (1. + delta, grad, grad))
+    assert ok and checks["loss"]["max_abs_error"] == delta
+
+
 def test_selector_ignores_oom_and_over_budget_trials():
     entries = [dict(status="out_of_memory", eligible=False),
                dict(status="ok", eligible=False, median_ms=0.1)]

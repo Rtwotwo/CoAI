@@ -133,11 +133,15 @@ class BD3LMForMaskedLM(PreTrainedModel):
     def forward(self, noisy: Tensor, clean: Tensor, **options):
         return self._scores(self.model(noisy, clean, **options))
 
-    def training_objective(self, tokens: Tensor, *, time=None, generator=None):
+    def training_objective(self, tokens: Tensor, *, time=None, generator=None, projection_loss=None):
         """Average inverse-probability weighted CE over all token positions.
 
         Sample a separate corruption time for each sequence and block.
         Avoid forced corruption, which would bias the Monte Carlo estimator.
+        Pass coai.losses.MaskedDiffusionLoss for a tiled projection. The
+        absorbing mask has no output probability even when the head and
+        input embedding share weights. Its input gradient remains intact.
+        https://github.com/kuleshov-group/bd3lms/blob/1c3e8f43d88dfbcee5ff2aa6932a9e74b31ae1d7/diffusion.py
         """
         if tokens.ndim != 2 or not tokens.numel() or (tokens == self.config.mask_token_id).any():
             raise ValueError("Use clean sequences without reserved mask symbols")
@@ -152,6 +156,10 @@ class BD3LMForMaskedLM(PreTrainedModel):
         selected = torch.rand(tokens.shape, device=tokens.device, generator=generator) < probability
         noisy = tokens.masked_fill(selected, self.config.mask_token_id)
         hidden = self.model(noisy, tokens)
+        if projection_loss is not None:
+            loss = projection_loss(hidden, self.model.embedding.weight, tokens, selected, probability,
+                                   excluded_index=self.config.mask_token_id)
+            return BlockObjective(loss, selected, noisy, time)
         logits = self._scores(hidden[selected])
         ce = F.cross_entropy(logits.float(), tokens[selected], reduction="none")
         return BlockObjective((ce / probability[selected]).sum() / tokens.numel(), selected, noisy, time)

@@ -136,6 +136,24 @@ JS 蒸馏在 112 MiB 预算内选中的方案将额外分配峰值从 2,196.00 M
 不含骨干、采样和优化器。参见[双词表投影和梯度验证指南](distillation.md)
 及[原始实验记录](benchmarks/distill-jsd-3060.json)。
 
+## 只对掩码位置计算扩散语言模型的输出
+
+```sh
+python examples/masked_diffusion.py
+coai-bench denoise
+```
+
+训练示例会为 LLaDA 和 BD3-LM 重放同一批掩码，逐项核对原始损失和模型参数梯度，
+再用分块路径更新一次参数。可给 `model.loss` 传入
+`projection_loss=MaskedDiffusionLoss()`，显存较小时设置
+`MaskedDiffusionLoss(vocab_chunk_size=8192, token_chunk_size=128)`。
+从 `coai.losses` 导入该类，原有模型默认值和检查点不变。
+
+在 RTX 3060 Laptop GPU 上，以 1,024 个位置中 128 个被遮盖、词表大小 126,464、
+特征宽度 128 的合成输入为例，只投影被遮盖的位置将额外峰值从 1,482 MiB 降至
+185.32 MiB。按 8,192 列分块进一步降至 65.89 MiB，代价是增加反向重算。
+详见[🎭 训练方法和两组实测](masked_diffusion.md)。
+
 ## 降低 JEPA 训练时的显存开销
 
 ```sh

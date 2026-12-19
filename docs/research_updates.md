@@ -70,6 +70,9 @@ boundaries. Its spatial mean is parameter-free. An optional supervised
 
 ## Diffusion conventions
 
+For discrete text denoising, see [LLaDA and BD3-LM training](masked_diffusion.md).
+The same selected-row objective supports both normalization rules and a bounded vocabulary tile.
+
 | Path | First state | Prediction and update |
 | --- | --- | --- |
 | [DDPM / DDIM](../src/coai/components/diffusion/schedules.py) | Noisy discrete step | Reconstruct with the schedule's prediction parameterization |

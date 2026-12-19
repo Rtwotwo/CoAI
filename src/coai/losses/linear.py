@@ -6,7 +6,7 @@ https://arxiv.org/abs/2411.09009 (vocabulary tiling and recomputation)
 https://arxiv.org/abs/1805.02867 (online softmax normalization)
 https://arxiv.org/abs/2202.08906 (squared log-partition penalty)
 
-This PyTorch implementation visits every class. It uses no approximate
+This PyTorch implementation visits every retained class. It uses no approximate
 gradient filtering, external compiler or model-specific CUDA extension.
 Only one token-by-vocabulary tile is live at a time. The input activations,
 projection parameters and output gradients still have their normal sizes.
@@ -25,6 +25,29 @@ def _tiles(length: int, limit: int):
         yield slice(start, min(start + limit, length))
 
 
+def _validate_excluded_index(excluded_index, classes):
+    if excluded_index is not None and (type(excluded_index) is not int or classes < 2
+                                       or not 0 <= excluded_index < classes):
+        raise ValueError("Exclude at most one valid class and retain at least one other class")
+
+
+def _class_tiles(length, limit, excluded_index):
+    """Skip one physical row without cloning or renumbering the vocabulary.
+
+    A tile containing only an absorbing mask has no finite maximum. Splitting
+    around it avoids the undefined (-inf) - (-inf) online softmax update and
+    leaves its projection gradient exactly zero.
+    """
+    for cols in _tiles(length, limit):
+        if excluded_index is None or not cols.start <= excluded_index < cols.stop:
+            yield cols
+            continue
+        if cols.start < excluded_index:
+            yield slice(cols.start, excluded_index)
+        if excluded_index + 1 < cols.stop:
+            yield slice(excluded_index + 1, cols.stop)
+
+
 def _project(x, weight, bias, columns, cap):
     """Only promote the current part of a low-precision vocabulary matrix."""
     w = weight[columns].to(x.dtype)
@@ -36,7 +59,7 @@ def _project(x, weight, bias, columns, cap):
     return w, scores
 
 
-def _merge_partition(scores, target, cols, state, distances=None):
+def _merge_partition(scores, target, cols, state, distances=None, *, prior_classes=0):
     """Consume one score tile and update a stable row partition and target.
 
     The caller owns the tile. This reduction overwrites it with exponentials
@@ -52,8 +75,9 @@ def _merge_partition(scores, target, cols, state, distances=None):
     partition.mul_((maximum - updated).exp())
     scores.sub_(updated[:, None])
     if distances is not None:
-        if cols.start:
-            distances.add_(updated - maximum, alpha=cols.start)
+        # Physical column offsets can include a skipped absorbing mask.
+        if prior_classes:
+            distances.add_(updated - maximum, alpha=prior_classes)
         distances.sub_(scores.sum(1))
     partition.add_(scores.exp_().sum(1))
     return updated, partition, positive
@@ -63,7 +87,7 @@ def _empty_partition(x):
     return x.new_full((len(x),), -torch.inf), x.new_zeros(len(x)), x.new_zeros(len(x))
 
 
-def _statistics(x, weight, bias, target, tile_size, smoothing, z_loss, cap):
+def _statistics(x, weight, bias, target, tile_size, smoothing, z_loss, cap, excluded_index):
     """Merge tile-local partitions without subtracting large absolute scores.
 
     Maintain a running maximum m, sum(exp(score - m)), the target score
@@ -72,15 +96,17 @@ def _statistics(x, weight, bias, target, tile_size, smoothing, z_loss, cap):
     """
     state = _empty_partition(x)
     distances = x.new_zeros(len(x)) if smoothing else None
-    for cols in _tiles(len(weight), tile_size):
+    seen = 0
+    for cols in _class_tiles(len(weight), tile_size, excluded_index):
         scores = _project(x, weight, bias, cols, cap)[1]
-        state = _merge_partition(scores, target, cols, state, distances)
+        state = _merge_partition(scores, target, cols, state, distances, prior_classes=seen)
+        seen += cols.stop - cols.start
         del scores
     maximum, partition, positive = state
     log_partition = partition.log()
     result = log_partition + (1 - smoothing) * (maximum - positive)
     if smoothing:
-        result.add_(distances, alpha=smoothing / len(weight))
+        result.add_(distances, alpha=smoothing / seen)
     if z_loss:
         result.add_((maximum + log_partition).square(), alpha=z_loss)
     return result, maximum, log_partition
@@ -90,17 +116,18 @@ class _LinearCE(torch.autograd.Function):
     """First-order derivatives for the streamed projection and normalization."""
 
     @staticmethod
-    def forward(ctx, inputs, weight, bias, targets, rows, cols, smoothing, z_loss, cap):
+    def forward(ctx, inputs, weight, bias, targets, rows, cols, smoothing, z_loss, cap, excluded_index):
         dtype = torch.float64 if inputs.dtype == torch.float64 else torch.float32
         size = targets.numel()
         stats = torch.empty((3, size), device=inputs.device, dtype=dtype)
         with torch.autocast(device_type=inputs.device.type, enabled=False):
             for block in _tiles(size, rows):
                 x = inputs[block].to(dtype)
-                values = _statistics(x, weight, bias, targets[block], cols, smoothing, z_loss, cap)
+                values = _statistics(x, weight, bias, targets[block], cols, smoothing, z_loss, cap,
+                                     excluded_index)
                 for dest, value in zip(stats, values, strict=True):
                     dest[block].copy_(value)
-        ctx.options = rows, cols, smoothing, z_loss, cap
+        ctx.options = rows, cols, smoothing, z_loss, cap, excluded_index
         ctx.save_for_backward(inputs, weight, bias, targets, stats[1], stats[2])
         return stats[0]
 
@@ -108,7 +135,8 @@ class _LinearCE(torch.autograd.Function):
     @once_differentiable
     def backward(ctx, upstream):
         inputs, weight, bias, targets, maxima, log_partitions = ctx.saved_tensors
-        rows, cols, smoothing, z_loss, cap = ctx.options
+        rows, cols, smoothing, z_loss, cap, excluded_index = ctx.options
+        classes = len(weight) - int(excluded_index is not None)
         dtype = maxima.dtype
         dx = torch.zeros_like(inputs, dtype=dtype) if ctx.needs_input_grad[0] else None
         dw = torch.zeros_like(weight, dtype=dtype) if ctx.needs_input_grad[1] else None
@@ -119,12 +147,12 @@ class _LinearCE(torch.autograd.Function):
                 labels = targets[block]
                 maximum, log_z = maxima[block], log_partitions[block]
                 factor = 1 + 2 * z_loss * (maximum + log_z)
-                for columns in _tiles(len(weight), cols):
+                for columns in _class_tiles(len(weight), cols, excluded_index):
                     w, score = _project(x, weight, bias, columns, cap)
                     derivative = None if cap is None else 1 - (score / cap).square()
                     # dL/ds_i = (1 + 2 alpha log Z) p_i - smoothed_target_i
                     grad = score.sub_(maximum[:, None]).sub_(log_z[:, None]).exp_()
-                    grad.mul_(factor[:, None]).sub_(smoothing / len(weight))
+                    grad.mul_(factor[:, None]).sub_(smoothing / classes)
                     inside = (labels >= columns.start) & (labels < columns.stop)
                     index = (labels - columns.start).clamp(0, grad.size(1) - 1)
                     correction = inside.to(dtype).mul_(smoothing - 1)
@@ -139,7 +167,7 @@ class _LinearCE(torch.autograd.Function):
                     if db is not None:
                         db[columns].add_(grad.sum(0))
                     del grad, score, derivative
-        return dx, dw, db, None, None, None, None, None, None
+        return dx, dw, db, None, None, None, None, None, None, None
 
 
 def _validate_options(token_chunk_size, vocab_chunk_size, smoothing, z_loss, softcap):
@@ -163,6 +191,7 @@ def linear_cross_entropy(
     z_loss: float = 0.,
     softcap: float | None = None,
     ignore_index: int = -100,
+    excluded_index: int | None = None,
     reduction: Literal["none", "sum", "mean"] = "mean",
 ) -> Tensor:
     """Evaluate aligned targets without materializing all vocabulary logits.
@@ -174,10 +203,14 @@ def linear_cross_entropy(
         bias: Optional class offsets [V].
         token_chunk_size: Upper bound on active token rows per matrix product.
         vocab_chunk_size: Upper bound on class columns per matrix product.
-        label_smoothing: Mixture weight for a uniform target over V classes.
+        label_smoothing: Mixture with a uniform target over retained classes.
         z_loss: Coefficient of the squared log partition, after soft capping.
         softcap: Apply cap * tanh(logits / cap) before normalization.
         ignore_index: Exclude matching rows from both numerator and denominator.
+        excluded_index: Remove one output class from normalization and label
+            smoothing, as in the absorbing mask of BD3-LM. Retained target
+            IDs keep their original numbering. This differs from ignore_index,
+            which removes examples. See https://arxiv.org/abs/2503.09573.
         reduction: Unreduced values, their sum, or the mean over active rows.
 
     Returns:
@@ -190,6 +223,7 @@ def linear_cross_entropy(
         raise ValueError("Invalid reduction or ignore index")
     if hidden.ndim < 2 or weight.ndim != 2 or not weight.numel() or weight.size(1) != hidden.size(-1):
         raise ValueError("Expected features [..., D] and nonempty projection [V, D]")
+    _validate_excluded_index(excluded_index, len(weight))
     if targets.dtype != torch.long or targets.shape != hidden.shape[:-1]:
         raise ValueError("Expected one aligned int64 label per hidden vector")
     if bias is not None and bias.shape != (len(weight),):
@@ -204,11 +238,13 @@ def linear_cross_entropy(
     labels = flat.index_select(0, active)
     if ((labels < 0) | (labels >= len(weight))).any():
         raise ValueError("Target outside the vocabulary")
+    if excluded_index is not None and (labels == excluded_index).any():
+        raise ValueError("An active target cannot be the excluded class")
     features = hidden.reshape(-1, hidden.size(-1))
     if len(active) != len(features):
         features = features.index_select(0, active)
     loss = _LinearCE.apply(features, weight, bias, labels, token_chunk_size,
-                           vocab_chunk_size, label_smoothing, z_loss, softcap)
+                           vocab_chunk_size, label_smoothing, z_loss, softcap, excluded_index)
     if reduction == "none":
         return loss.new_zeros(flat.shape).index_copy(0, active, loss).reshape(targets.shape)
     return loss.sum() if reduction == "sum" else loss.sum() / max(1, len(labels))
