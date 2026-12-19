@@ -52,6 +52,7 @@ and publishing.
 | User need | Experiment | Acceptance evidence |
 | --- | --- | --- |
 | Train larger vocabularies on a single GPU | Compare a fused language-head loss with native and tiled PyTorch across FP32, BF16 and FP16 | Dense oracle, gradient tolerances, memory and time on identical shapes |
+| Train a student with limited memory | Compare a fused kernel against [vocabulary-tiled distillation](distillation.md) for unequal head widths | Keep both gradient checks, include dense and tiled costs, and report precision and saved tensors separately |
 | Reduce MoE routing overhead | Compare fused score reductions with [the router benchmark](router_loss.md) on padded inputs and skewed expert loads | Check all layer gradients, exact expert counts and the launch cost at both 512 and 4,096 rows |
 | Change an attention backend safely | Replay prefixes with padding, branch duplication, nonzero offsets and cache rollback | First divergent token, layer and cache entry, plus a minimal replay fixture |
 | Budget a text checkpoint on one device | Measure [Qwen text extraction](hybrid_text.md#load-text-from-multimodal-checkpoints) with several transfer sizes on identical local shards | Compare direct and sliced copies, report peak allocated bytes, resident memory and time separately, then check exact tensor equality |

@@ -2,6 +2,7 @@
 
 from .attention_benchmark import AttentionBenchmarkConfig, AttentionHarness
 from .loss_benchmark import LossBenchmarkConfig, benchmark_loss
+from .distillation_benchmark import DistillationBenchmarkConfig, benchmark_distillation
 from .router_benchmark import RouterBenchmarkConfig, benchmark_router
 from .jepa import JEPAHarness, JEPASettings
 from .responses import ResponsesHarness, TextCase, TextResult
@@ -18,6 +19,7 @@ from .backends import SGLangBackend
 __all__ = [
     "AttentionBenchmarkConfig", "AttentionHarness",
     "LossBenchmarkConfig", "benchmark_loss",
+    "DistillationBenchmarkConfig", "benchmark_distillation",
     "RouterBenchmarkConfig", "benchmark_router",
     "ResponsesHarness", "TextCase", "TextResult",
     "JEPAHarness", "JEPASettings",

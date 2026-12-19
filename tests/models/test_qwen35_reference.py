@@ -142,3 +142,45 @@ def test_real_multimodal_shard_export_and_text_gradients(tmp_path, sparse):
         torch.testing.assert_close(parameter.grad, ref.grad, atol=2e-6, rtol=1e-4)
     torch.testing.assert_close(local.lm_head.weight.grad, original.lm_head.weight.grad, atol=2e-6, rtol=1e-4)
     assert all(p.grad is None for p in original.model.visual.parameters())
+
+
+def test_tiled_opd_dense_student_and_moe_teacher_match_upstream_full_distributions():
+    """Compare a masked privileged-context JS update with two real upstream classes."""
+    from coai.rl import OPDConfig, OPDTrainer
+    from coai.rl.distillation import StudentTrajectory
+
+    def pair(sparse):
+        _, cfg, hf_cls, local_cls = _tiny_reference(sparse)
+        upstream = hf_cls(cfg).eval()
+        local = coai.AutoModelForCausalLM.from_config(local_cls.from_dict(cfg.to_dict())).eval()
+        local.load_state_dict(upstream.state_dict(), strict=True)
+        return upstream, local
+
+    upstream, student = pair(False)
+    expert, teacher = pair(True)
+    prompts = torch.tensor([[1, 3, 4], [5, 6, 7]])
+    privileged = torch.cat((prompts[:, :2] + 9, prompts), dim=1)
+    responses = torch.tensor([[2, 6, 4, 5, 1], [8, 9, 1, 1, 1]])
+    valid = torch.tensor([[1, 1, 1, 1, 1], [1, 1, 1, 0, 0]], dtype=torch.bool)
+    cfg = OPDConfig(method="jsd", teacher_weight=0.31, temperature=0.76, chunk_size=3, vocab_chunk_size=11)
+    trainer = OPDTrainer(student, teacher, torch.optim.SGD(student.parameters(), lr=0.1), cfg)
+    result = trainer.objective(prompts, StudentTrajectory(responses, valid), teacher_prompts=privileged)
+
+    def probabilities(model, prefix):
+        sequence = torch.cat((prefix, responses[:, :-1]), 1)
+        logits = model(sequence, use_cache=False).logits[:, prefix.size(1) - 1:]
+        return (logits / cfg.temperature).softmax(-1)
+
+    p = probabilities(upstream, prompts)
+    with torch.no_grad():
+        q = probabilities(expert, privileged)
+    w = cfg.teacher_weight
+    mixture = (1 - w) * p + w * q
+    terms = ((1 - w) * p * (p / mixture).log() + w * q * (q / mixture).log()).sum(-1)
+    expected = ((terms * valid).sum(1) / valid.sum(1)).mean()
+    torch.testing.assert_close(result.loss, expected, atol=2e-6, rtol=1e-4)
+    result.loss.backward()
+    expected.backward()
+    for name, parameter in student.named_parameters():
+        torch.testing.assert_close(parameter.grad, upstream.get_parameter(name).grad, rtol=1e-4, atol=2e-6)
+    assert all(p.grad is None for p in teacher.parameters())

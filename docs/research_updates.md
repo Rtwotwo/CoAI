@@ -102,7 +102,9 @@ EOS remains in the loss. Positions after EOS are ignored.
   `sampled`, `vopd` and `beta_opsd`. The last three are score-function
   surrogates. Track the reported reverse KL separately from surrogate loss.
 - `chunk_size` bounds divergence work on selected tokens. The model forward
-  still produces vocabulary logits. The trainers use synchronous sampling.
+  produces vocabulary logits by default. Set `vocab_chunk_size` to enable
+  [feature-level, tiled distillation](distillation.md) across all six methods.
+  The trainers use synchronous sampling.
   A tokenizer, remote teacher server and asynchronous rollout queue are outside this API.
 
 See [GKD](https://arxiv.org/abs/2306.13649), [OPSD](https://arxiv.org/abs/2601.18734),

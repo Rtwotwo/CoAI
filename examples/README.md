@@ -33,6 +33,7 @@ multi-process requirements.
 | How do I resume an I-JEPA or V-JEPA training run? | [🎥 train_reference_jepa.py](train_reference_jepa.py) |
 | How do I train LLM-JEPA and evaluate a hierarchical world model? | [🧬 model_lineages.py](model_lineages.py) |
 | How do I run multimodal prediction, diffusion, OPD and OPSD? | [🔬 research_updates.py](research_updates.py) |
+| How can I run OPD or OPSD without materializing both full response-logit tensors? | [🎓 tiled_distillation.py](tiled_distillation.py) |
 
 ## Attention, experts and generation
 

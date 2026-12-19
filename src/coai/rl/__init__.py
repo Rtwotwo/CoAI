@@ -3,7 +3,7 @@
 from .control import ControlConfig, ControlTrainer, PrioritizedReplay, TransitionBatch, multi_step_batch
 from .dreamer import DreamerTrainer, DreamerTrainingConfig
 from .dvpo import dvpo_advantages, dvpo_policy_loss, dvpo_value_loss
-from .distillation import OPDConfig, OPDTrainer, OPSDTrainer, distillation_loss
+from .distillation import OPDConfig, OPDTrainer, OPSDTrainer, distillation_loss, linear_distillation_loss
 from .diffusion import density_transport_loss, diffusion_dgpo_loss, dipole_guidance, dipole_loss, dppo_loss
 from .trajectory import TrajectoryTargets, reasoning_targets
 from .trpo import TrustRegionStep, conjugate_gradient, trpo_step
@@ -25,7 +25,7 @@ __all__ = [
     "density_transport_loss", "diffusion_dgpo_loss", "dipole_guidance", "dipole_loss", "dppo_loss",
     "TrajectoryTargets", "reasoning_targets", "TrustRegionStep", "conjugate_gradient", "trpo_step",
     "arpo_shared_credit", "distribution_guidance", "gdpo_advantages", "gfpo_indices", "stapo_mask",
-    "OPDConfig", "OPDTrainer", "OPSDTrainer", "distillation_loss",
+    "OPDConfig", "OPDTrainer", "OPSDTrainer", "distillation_loss", "linear_distillation_loss",
     "DiscreteQNetwork", "ValueUpdate", "dqn_loss", "project_atoms", "td_target",
     "ControlConfig", "ControlTrainer", "PrioritizedReplay", "TransitionBatch", "multi_step_batch",
     "DreamerTrainer", "DreamerTrainingConfig",

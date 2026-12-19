@@ -52,7 +52,7 @@ def test_navigation_targets_exist():
     for name in ("README.md", "docs/quickstart.zh-CN.md", "docs/modeling.md",
                  "docs/architecture.md", "docs/checkpoint_families.md",
                  "docs/development.md", "docs/router_loss.md", "docs/hybrid_text.md", "docs/attention_lab.md",
-                 "examples/README.md", "src/coai/models/jepa/README.md",
+                 "docs/distillation.md", "examples/README.md", "src/coai/models/jepa/README.md",
                  "src/coai/nn/attention/README.md", "docs/lineages.md", "docs/gpt_jepa.md"):
         page = ROOT / name
         text = page.read_text(encoding="utf-8")

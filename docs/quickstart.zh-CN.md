@@ -119,6 +119,23 @@ coai-bench loss --device cuda --tokens 2048 --width 256 --vocab 32768 --budget-m
 [训练示例](hybrid_text.md)展示如何把分块损失接到 Qwen3.5。
 两种文本模型都完成了公开规格的张量形状核对和小模型数值对照。现在可以从本地多模态 SafeTensors 分片中单独加载文本模型。
 
+## 用有限显存训练 OPD 和 OPSD
+
+```powershell
+coai-bench distill
+python examples/tiled_distillation.py
+python examples/tiled_distillation.py --self-distill --method beta_opsd
+```
+
+训练时设置 `OPDConfig(chunk_size=64, vocab_chunk_size=4096)` 即可对有效响应行和词表列分块，
+完整保留所有类别的概率贡献。默认仍使用原有的 logits 路径。
+
+在 RTX 3060 Laptop 上，使用 248,320 个类别、128 个响应位置及缩小的随机输出层，
+JS 蒸馏在 112 MiB 预算内选中的方案将额外分配峰值从 2,196.00 MiB 降至 86.74 MiB，
+中位耗时从 55.97 ms 增至 261.26 ms。测量包括师生两个输出层、损失与学生梯度，
+不含骨干、采样和优化器。参见[双词表投影和梯度验证指南](distillation.md)
+及[原始实验记录](benchmarks/distill-jsd-3060.json)。
+
 ## 对比 MoE 路由损失和梯度
 
 ```powershell

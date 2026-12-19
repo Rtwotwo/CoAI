@@ -47,6 +47,10 @@ against an independent CPU loss and gradient calculation. On a CUDA device,
 `coai-bench loss --device cuda --budget-mib 72` ranks verified options by
 median training time within an extra allocation budget.
 
+Run `coai-bench distill` for a small offline student and teacher comparison.
+[🎓 On-policy distillation](https://github.com/Rtwotwo/CoAI/blob/main/docs/distillation.md)
+supports tiled vocabulary projections with `OPDConfig(vocab_chunk_size=4096)`.
+
 ## Run a vision model
 
 ```python

@@ -43,6 +43,45 @@ def discounted_mismatch(mismatch: Tensor, valid: Tensor, gamma: float) -> Tensor
     return out
 
 
+def _validate_responses(tokens, valid, shape, device, vocab_size, method, chunk_size,
+                        temperature, teacher_weight, beta):
+    """Validate shared trajectory semantics before either scoring implementation."""
+    if method not in METHODS or type(chunk_size) is not int or chunk_size <= 0:
+        raise ValueError("Invalid distillation method or chunk size")
+    if tokens.shape != shape or tokens.dtype != torch.long or tokens.device != device:
+        raise ValueError("Expected aligned int64 sampled tokens")
+    if valid.shape != tokens.shape or valid.dtype != torch.bool or valid.device != tokens.device:
+        raise ValueError("Use a boolean mask aligned with sampled tokens")
+    if not valid[:, 0].all() or (valid[:, 1:] & ~valid[:, :-1]).any():
+        raise ValueError("Responses must be nonempty and right padded")
+    if not 0 < temperature < math.inf or not 0 < teacher_weight < 1 or not 0 < beta < math.inf:
+        raise ValueError("Invalid temperature, JS mixture or beta coefficient")
+    selected = tokens[valid]
+    if (selected < 0).any() or (selected >= vocab_size).any():
+        raise ValueError("Action outside the shared vocabulary")
+    return selected
+
+
+def _reduce_responses(values, diagnostics, coefficients, valid, method, gamma):
+    """Put compact rows back in order before assigning credit across time.
+
+    The objective averages each response separately. The diagnostic measures
+    reverse KL per valid action, irrespective of response length.
+    """
+    weights = None
+    if coefficients is not None:
+        weights = values.new_zeros(valid.shape).masked_scatter(valid, coefficients)
+        if method == "beta_opsd":
+            weights = discounted_mismatch(weights, valid, gamma)
+        values = weights[valid] * values
+    matrix = values.new_zeros(valid.shape).masked_scatter(valid, values)
+    loss = (matrix.sum(-1) / valid.sum(-1)).mean()
+    diagnostic = diagnostics.detach().mean()
+    if not torch.isfinite(loss) or not torch.isfinite(diagnostic):
+        raise FloatingPointError("Nonfinite divergence on a valid response position")
+    return DistillationResult(loss, diagnostic, matrix.detach(), weights, values.numel())
+
+
 def distillation_loss(
     student: Tensor, teacher: Tensor, tokens: Tensor, valid: Tensor, *,
     method: DistillationLoss = "reverse_kl", temperature: float = 1.0,
@@ -60,26 +99,17 @@ def distillation_loss(
     Their scalar surrogates can be negative. Reverse KL is reported separately
     against the original teacher even when using an interpolated target.
     """
-    if method not in METHODS or type(chunk_size) is not int or chunk_size <= 0:
-        raise ValueError("Invalid distillation method or chunk size")
     if student.ndim != 3 or student.shape != teacher.shape or not student.numel():
         raise ValueError("Use aligned [batch, time, vocab] logits")
     if not student.is_floating_point() or not teacher.is_floating_point() or student.device != teacher.device:
         raise ValueError("Use floating point logits on the same device")
-    if tokens.shape != student.shape[:2] or tokens.dtype != torch.long or tokens.device != student.device:
-        raise ValueError("Expected aligned int64 sampled tokens")
-    if valid.shape != tokens.shape or valid.dtype != torch.bool or valid.device != tokens.device:
-        raise ValueError("Use a boolean mask aligned with sampled tokens")
-    if not valid[:, 0].all() or (valid[:, 1:] & ~valid[:, :-1]).any():
-        raise ValueError("Responses must be nonempty and right padded")
-    if not 0 < temperature < math.inf or not 0 < teacher_weight < 1 or not 0 < beta < math.inf:
-        raise ValueError("Invalid temperature, JS mixture or beta coefficient")
+    selected = _validate_responses(
+        tokens, valid, student.shape[:2], student.device, student.size(-1),
+        method, chunk_size, temperature, teacher_weight, beta,
+    )
     if reference is not None and (method != "beta_opsd" or reference.shape != student.shape
                                   or reference.device != teacher.device):
         raise ValueError("Reference logits are only supported for aligned beta-OPSD")
-    selected = tokens[valid]
-    if (selected < 0).any() or (selected >= student.size(-1)).any():
-        raise ValueError("Action outside the shared vocabulary")
     dtype = torch.float64 if student.dtype == torch.float64 else torch.float32
     # Avoid evaluating even a single log-softmax on a padded NaN or an
     # ignored sentinel. Gradients at all excluded rows are exactly zero.
@@ -114,16 +144,7 @@ def distillation_loss(
                 ratio = ratio - reverse.detach()
             coefficients.append(ratio)
         losses.append(objective)
-    weights = None
-    values = torch.cat(losses)
-    if coefficients:
-        weights = values.new_zeros(tokens.shape).masked_scatter(valid, torch.cat(coefficients))
-        if method == "beta_opsd":
-            weights = discounted_mismatch(weights, valid, gamma)
-        values = weights[valid] * values
-    matrix = values.new_zeros(tokens.shape).masked_scatter(valid, values)
-    loss = (matrix.sum(-1) / valid.sum(-1)).mean()
-    diagnostic = torch.cat(diagnostics).mean()
-    if not torch.isfinite(loss) or not torch.isfinite(diagnostic):
-        raise FloatingPointError("Nonfinite divergence on a valid response position")
-    return DistillationResult(loss, diagnostic, matrix.detach(), weights, selected.numel())
+    return _reduce_responses(
+        torch.cat(losses), torch.cat(diagnostics),
+        torch.cat(coefficients) if coefficients else None, valid, method, gamma,
+    )

@@ -36,6 +36,33 @@ def _project(x, weight, bias, columns, cap):
     return w, scores
 
 
+def _merge_partition(scores, target, cols, state, distances=None):
+    """Consume one score tile and update a stable row partition and target.
+
+    The caller owns the tile. This reduction overwrites it with exponentials
+    relative to the new row maximum. Keep the maximum and log of the shifted
+    sum separate to avoid subtracting two rounded, large log partitions.
+    """
+    maximum, partition, positive = state
+    local = (target - cols.start).clamp(0, scores.size(1) - 1)
+    active = (target >= cols.start) & (target < cols.stop)
+    hit = scores.gather(1, local[:, None]).squeeze(1)
+    positive = torch.where(active, hit, positive)
+    updated = torch.maximum(maximum, scores.amax(1))
+    partition.mul_((maximum - updated).exp())
+    scores.sub_(updated[:, None])
+    if distances is not None:
+        if cols.start:
+            distances.add_(updated - maximum, alpha=cols.start)
+        distances.sub_(scores.sum(1))
+    partition.add_(scores.exp_().sum(1))
+    return updated, partition, positive
+
+
+def _empty_partition(x):
+    return x.new_full((len(x),), -torch.inf), x.new_zeros(len(x)), x.new_zeros(len(x))
+
+
 def _statistics(x, weight, bias, target, tile_size, smoothing, z_loss, cap):
     """Merge tile-local partitions without subtracting large absolute scores.
 
@@ -43,27 +70,13 @@ def _statistics(x, weight, bias, target, tile_size, smoothing, z_loss, cap):
     and, for label smoothing, sum(m - score). A change in m rescales the
     exponential sum and translates the running linear sum.
     """
-    n = len(x)
-    maximum = x.new_full((n,), -torch.inf)
-    partition = x.new_zeros(n)
-    positive = x.new_zeros(n)
-    distances = x.new_zeros(n)
+    state = _empty_partition(x)
+    distances = x.new_zeros(len(x)) if smoothing else None
     for cols in _tiles(len(weight), tile_size):
         scores = _project(x, weight, bias, cols, cap)[1]
-        local = (target - cols.start).clamp(0, scores.size(1) - 1)
-        active = (target >= cols.start) & (target < cols.stop)
-        hit = scores.gather(1, local[:, None]).squeeze(1)
-        positive = torch.where(active, hit, positive)
-        updated = torch.maximum(maximum, scores.amax(1))
-        partition.mul_((maximum - updated).exp())
-        scores.sub_(updated[:, None])
-        if smoothing:
-            if cols.start:
-                distances.add_(updated - maximum, alpha=cols.start)
-            distances.sub_(scores.sum(1))
-        partition.add_(scores.exp_().sum(1))
-        maximum = updated
+        state = _merge_partition(scores, target, cols, state, distances)
         del scores
+    maximum, partition, positive = state
     log_partition = partition.log()
     result = log_partition + (1 - smoothing) * (maximum - positive)
     if smoothing:
@@ -201,6 +214,17 @@ def linear_cross_entropy(
     return loss.sum() if reduction == "sum" else loss.sum() / max(1, len(labels))
 
 
+def _head_softcap(head: nn.Linear):
+    """Identify projections that can be evaluated by weight slices alone."""
+    if type(head) is not nn.Linear and not getattr(head, "supports_tiled_projection", False):
+        raise TypeError("Tiled projection requires a plain linear head or a supported soft cap")
+    if head._forward_hooks or head._forward_pre_hooks or head._backward_hooks or head._backward_pre_hooks:
+        raise ValueError("Tiled projection bypasses head hooks. Use the regular loss with hooks")
+    if getattr(head, "supports_tiled_projection", False):
+        return getattr(head, "cap", None)
+    return None
+
+
 class LinearCrossEntropyLoss(nn.Module):
     """Reusable loss policy. The projection remains owned by the calling model."""
 
@@ -217,12 +241,9 @@ class LinearCrossEntropyLoss(nn.Module):
     def forward(self, hidden: Tensor, head: nn.Linear, targets: Tensor, *, softcap=None,
                 reduction="mean") -> Tensor:
         """Consume aligned hidden states and labels, bypassing the dense head call."""
-        if type(head) is not nn.Linear and not getattr(head, "supports_tiled_projection", False):
-            raise TypeError("Tiled projection requires a plain linear head or a supported soft cap")
-        if head._forward_hooks or head._forward_pre_hooks:
-            raise ValueError("Tiled projection bypasses head hooks. Use the regular loss with hooks")
-        if softcap is None and getattr(head, "supports_tiled_projection", False):
-            softcap = getattr(head, "cap", None)
+        cap = _head_softcap(head)
+        if softcap is None:
+            softcap = cap
         return linear_cross_entropy(
             hidden, head.weight, targets, head.bias, token_chunk_size=self.token_chunk_size,
             vocab_chunk_size=self.vocab_chunk_size, label_smoothing=self.label_smoothing,

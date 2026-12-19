@@ -12,7 +12,9 @@ import math
 import torch
 from torch import Tensor
 
+from ...losses.linear import _head_softcap
 from ..rollout import response_mask
+from .linear import _last_action_scores, linear_distillation_loss
 from .objectives import METHODS, DistillationLoss, distillation_loss
 
 
@@ -31,8 +33,14 @@ class OPDConfig:
     schedule_steps: int = 1
     gamma: float = 1.0
     max_grad_norm: float = 1.0
+    # Opt into feature-level scoring. None keeps the dense logits API.
+    vocab_chunk_size: int | None = None
 
     def __post_init__(self):
+        if self.vocab_chunk_size is not None and (
+            type(self.vocab_chunk_size) is not int or self.vocab_chunk_size <= 0
+        ):
+            raise ValueError("vocab_chunk_size must be a positive integer or None")
         counts = self.max_new_tokens, self.chunk_size, self.schedule_steps
         if any(type(v) is not int or v <= 0 for v in counts) or self.method not in METHODS:
             raise ValueError("Invalid step count or objective")
@@ -69,14 +77,34 @@ def _scoring(*models):
             layer.training = value
 
 
-def response_logits(model, prompt: Tensor, responses: Tensor) -> Tensor:
-    """Align the logit at the last prompt token with the first sampled action."""
+def _response_inputs(prompt: Tensor, responses: Tensor):
+    """Build a causal input with exactly one prediction row per response ID."""
     if prompt.ndim != 2 or responses.ndim != 2 or not prompt.numel() or not responses.numel():
         raise ValueError("Expected two nonempty token batches")
     if prompt.size(0) != responses.size(0):
         raise ValueError("Prompt and response batch sizes must agree")
     sequence = torch.cat((prompt, responses[:, :-1]), dim=1)
-    return model(sequence)[:, prompt.size(1) - 1:]
+    return sequence, slice(prompt.size(1) - 1, None)
+
+
+def response_logits(model, prompt: Tensor, responses: Tensor) -> Tensor:
+    """Align the logit at the last prompt token with the first sampled action."""
+    sequence, suffix = _response_inputs(prompt, responses)
+    return model(sequence)[:, suffix]
+
+
+def _response_features(model, prompt, responses):
+    sequence, suffix = _response_inputs(prompt, responses)
+    return model.encode(sequence)[:, suffix]
+
+
+def _check_tiled_model(model):
+    """Require a decoder whose final map is exactly output(encode(tokens))."""
+    if not callable(getattr(model, "encode", None)) or not hasattr(model, "output"):
+        raise TypeError("Tiled scoring requires a decoder with encode(tokens) and a linear output")
+    if model._forward_hooks or model._forward_pre_hooks or model._backward_hooks or model._backward_pre_hooks:
+        raise ValueError("Use the dense path with model-level hooks")
+    _head_softcap(model.output)
 
 
 class OPDTrainer:
@@ -92,6 +120,9 @@ class OPDTrainer:
     def __init__(self, student, teacher, optimizer, config: OPDConfig = OPDConfig()):
         self.student, self.teacher, self.optimizer = student, teacher, optimizer
         self.config, self.updates = config, 0
+        if config.vocab_chunk_size is not None:
+            _check_tiled_model(student)
+            _check_tiled_model(teacher)
         vocab = student.config.vocab_size
         if teacher.config.vocab_size != vocab:
             raise ValueError("Distillation requires a shared token vocabulary")
@@ -114,11 +145,19 @@ class OPDTrainer:
             raise ValueError("Supply a nonempty matrix of int64 prompt IDs")
         with _scoring(self.student):
             cfg = self.config
+            if cfg.vocab_chunk_size is not None:
+                _check_tiled_model(self.student)
             seq = prompts
             done = torch.zeros(len(prompts), dtype=torch.bool, device=prompts.device)
             for _ in range(cfg.max_new_tokens):
-                scores = self.student(seq)[:, -1].float() / cfg.temperature
+                if cfg.vocab_chunk_size is None:
+                    scores = self.student(seq)[:, -1].float() / cfg.temperature
+                else:
+                    scores = _last_action_scores(
+                        self.student.encode(seq), self.student.output, cfg.temperature, cfg.vocab_chunk_size,
+                    )
                 token = torch.multinomial(scores.softmax(-1), 1, generator=generator)
+                del scores
                 if cfg.eos_token_id is not None:
                     token = token.masked_fill(done[:, None], cfg.eos_token_id)
                     done |= token[:, 0] == cfg.eos_token_id
@@ -137,10 +176,27 @@ class OPDTrainer:
         if self.self_distillation and torch.equal(prompts, teacher_prompts):
             raise ValueError("Identical conditioning would produce a trivial self-target")
         with _scoring(self.student, self.teacher):
+            c = self.config
+            if c.vocab_chunk_size is not None:
+                _check_tiled_model(self.student)
+                _check_tiled_model(self.teacher)
+                responses, valid = trajectory.responses, trajectory.valid
+                if valid.shape != responses.shape or valid.dtype != torch.bool or valid.device != responses.device:
+                    raise ValueError("Use a boolean mask aligned with sampled tokens")
+                # A masked sentinel must never reach the embedding lookup.
+                context = responses.masked_fill(~valid, 0)
+                with torch.no_grad():
+                    targets = _response_features(self.teacher, teacher_prompts, context)
+                features = _response_features(self.student, prompts, context)
+                return linear_distillation_loss(
+                    features, self.student.output, targets, self.teacher.output, responses, valid,
+                    method=c.method, temperature=c.temperature, teacher_weight=c.teacher_weight,
+                    beta=c.beta_at(self.updates), gamma=c.gamma, chunk_size=c.chunk_size,
+                    vocab_chunk_size=c.vocab_chunk_size,
+                )
             with torch.no_grad():
                 targets = response_logits(self.teacher, teacher_prompts, trajectory.responses)
             logits = response_logits(self.student, prompts, trajectory.responses)
-            c = self.config
             return distillation_loss(
                 logits, targets, trajectory.responses, trajectory.valid,
                 method=c.method, temperature=c.temperature, teacher_weight=c.teacher_weight,

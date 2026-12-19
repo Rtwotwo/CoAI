@@ -74,6 +74,21 @@ See the [📏 raw report](docs/benchmarks/linear-loss-3060.json) and
 [🧩 training example](docs/hybrid_text.md) to reproduce the trade-off or use
 `coai.linear_cross_entropy` with an existing PyTorch model.
 
+### Fit two distillation heads on one GPU
+
+```sh
+coai-bench distill
+python examples/tiled_distillation.py --self-distill --method beta_opsd
+```
+
+[🎓 Tiled OPD and OPSD](docs/distillation.md) score the full vocabulary from
+student and teacher hidden states. On an RTX 3060 Laptop GPU, a synthetic
+248,320-class JS workload used **86.74 MiB** of extra allocations under a
+112 MiB budget, down from **2,196 MiB**. Median time rose from 55.97 to
+261.26 ms. The [📊 measurements](docs/benchmarks/distill-jsd-3060.json)
+cover both projections, the loss and student gradients. Model backbones
+and sampling are excluded.
+
 ### Measure the cost of MoE routing
 
 ```sh

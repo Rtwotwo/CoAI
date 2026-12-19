@@ -196,12 +196,11 @@ def _tile_arg(raw):
         raise argparse.ArgumentTypeError("Use ROWSxCOLUMNS") from error
 
 
-def main(argv=None):
-    """Return a failure status for any numerical mismatch or no viable trial."""
-    parser = argparse.ArgumentParser(description=__doc__, prog="coai-bench loss")
+def run_projection_command(parser, config_type, benchmark, argv):
+    """Apply common shape, tiling, allocation and reporting options."""
     parser.add_argument("--device", default="cpu")
     for key in ("tokens", "width", "vocab", "seed", "warmup", "repeats"):
-        parser.add_argument("--" + key, type=int, default=getattr(LossBenchmarkConfig, key))
+        parser.add_argument("--" + key, type=int, default=getattr(config_type, key))
     parser.add_argument("--budget-mib", type=float, help="Filter by extra allocated CUDA memory")
     parser.add_argument("--include-dense", action="store_true", help="Try dense even above budget")
     parser.add_argument("--tile", action="append", type=_tile_arg, help="Repeat to compare several tiles")
@@ -211,8 +210,8 @@ def main(argv=None):
     if output and output.exists():
         parser.error("Choose a new output file")
     try:
-        config = LossBenchmarkConfig(**args)
-        report = benchmark_loss(config, tiles)
+        config = config_type(**args)
+        report = benchmark(config, tiles)
     except ValueError as error:
         parser.error(str(error))
     data = json.dumps(report, indent=2, allow_nan=False)
@@ -221,3 +220,9 @@ def main(argv=None):
             stream.write(data + "\n")
     print(data)
     return int(report["recommendation"] is None or any(r["status"] == "mismatch" for r in report["results"]))
+
+
+def main(argv=None):
+    """Return a failure status for any numerical mismatch or no viable trial."""
+    parser = argparse.ArgumentParser(description=__doc__, prog="coai-bench loss")
+    return run_projection_command(parser, LossBenchmarkConfig, benchmark_loss, argv)
