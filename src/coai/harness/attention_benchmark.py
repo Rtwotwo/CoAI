@@ -84,14 +84,16 @@ class _Mixer(nn.Module):
             )
             self.rotary = Qwen3_5TextRotaryEmbedding(geometry)
             self.layer = Qwen3_5Attention(geometry, 0)
-        elif name == "gdn":
+        elif name in ("gdn", "gdn_single"):
             self.layer = QwenGatedDeltaNet(
                 cfg.width, cfg.heads, key_heads=cfg.kv_heads, key_dim=dim, value_dim=dim,
                 chunk_size=0 if reference else cfg.chunk_size,
+                chunks_per_batch=1 if name.endswith("_single") else None,
             )
-        elif name == "kda":
+        elif name in ("kda", "kda_single"):
             self.layer = KimiDeltaAttention(
                 cfg.width, cfg.heads, head_dim=dim, chunk_size=0 if reference else cfg.chunk_size,
+                chunks_per_batch=1 if name.endswith("_single") else None,
             )
         else:
             raise ValueError(f"Unknown mixer {name!r}")
@@ -144,12 +146,16 @@ def _state_bytes(state):
 def _verify(candidate, reference, x):
     """Check the small oracle and replay a real suffix at the requested length.
 
-    The eager attention oracle sees at most 33 rows to avoid an accidental
+    The eager GQA oracle sees at most 33 rows to avoid an accidental
     quadratic reference allocation on long prompts. Every measured length
     is separately checked with the actual mixer and its cached continuation.
     """
     length = x.size(1) - 1
-    probe = x[:, :33]
+    # Include two complete chunk systems in the serial delta comparison
+    # for standard widths, even if the measured prompt has a partial tail.
+    size = getattr(candidate.layer, "chunk_size", 0)
+    limit = max(33, min(129, 2 * size + 1))
+    probe = x[:, :limit]
     output, state = candidate(probe)
     expected, expected_state = reference(probe)
     checks = {
@@ -209,7 +215,8 @@ def _case(candidate, reference, x, cfg):
 class AttentionHarness:
     """Measure the same prompts across families with independently verified outputs."""
 
-    names = ("gqa", "gqa_masked", "gdn", "kda")
+    defaults = ("gqa", "gqa_masked", "gdn", "kda")
+    names = defaults + ("gdn_single", "kda_single")
 
     def __init__(self, config: AttentionBenchmarkConfig):
         self.config = config
@@ -217,7 +224,7 @@ class AttentionHarness:
     @torch.inference_mode()
     def run(self, operators=None):
         cfg = self.config
-        names = self.names if operators is None else tuple(operators)
+        names = self.defaults if operators is None else tuple(operators)
         if not names or len(set(names)) != len(names) or set(names) - set(self.names):
             raise ValueError("Choose a nonempty list of unique attention operators")
         device, dtype = torch.device(cfg.device), getattr(torch, cfg.dtype)

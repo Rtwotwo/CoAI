@@ -50,7 +50,8 @@ the router auxiliary loss. Run `python examples/chinese_decoders.py` for both pa
 The default period contains three linear layers and one full-attention layer.
 An explicit `layer_types` sequence overrides this period. Choose
 `delta_chunk_size=0` for the serial recurrence. A positive value uses the
-triangular chunk solver. Full attention stores grouped keys and values that
+triangular chunk solver. Use [`delta_chunks_per_batch`](attention_lab.md#batching-delta-solves)
+to limit the number of systems solved together. Full attention stores grouped keys and values that
 grow with the prompt. Linear attention stores a fixed-size matrix plus the
 convolution history. The complete hybrid cache grows with sequence length.
 

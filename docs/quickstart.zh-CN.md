@@ -57,6 +57,17 @@ coai-bench attention --lengths 32 128
 结果按长度列出预填充耗时、单步解码耗时及缓存增长量。加入 `--device cuda` 可测额外峰值显存，
 用 `--output attention.json` 保存[同格式的原始记录](benchmarks/attention-3060.json)。
 
+要复测线性注意力的[批量三角求解](attention_lab.md#batching-delta-solves)，请在同一设备上运行以下命令。
+
+```powershell
+coai-bench attention --device cuda --operators gdn_single gdn kda_single kda --lengths 128 512 2048 --repeats 11 --warmup 3
+```
+
+在[本次单层 FP32 测量](benchmarks/delta-batches-3060.json)中，2,048 个 token 时，
+GDN 和 KDA 的批量预填充速度分别是每次处理一个分块的 4.76 倍和 6.21 倍。
+批量计算占用更多临时显存，持久缓存大小保持一致。独立算子使用 `chunks_per_batch=1`，
+CoAI 和 Qwen3.5 文本模型使用 `delta_chunks_per_batch=1` 即可限制每次求解的分块数。
+
 ```python
 import torch
 from coai import build_attention, list_attention

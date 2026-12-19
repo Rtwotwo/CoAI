@@ -11,6 +11,7 @@ from ....nn.layers import Activation, YaRN
 from ....nn.memory import NGramConfig
 from ....nn.experts import RouterConfig
 from ....nn.attention.linear import MemoryPattern
+from ....nn.attention.linear.delta_rule import validate_chunk_batch
 
 Mixer = Pattern | Route | MemoryPattern | Literal[
     "kimi_linear", "kimi_k3", "gated_mla", "qwen_gdn", "lightning",
@@ -88,12 +89,14 @@ class CoAIConfig(PretrainedConfig):
     delta_backend: Literal["torch", "cuda"] = "torch"
     candidate_blocks: int = 4
     candidate_block_size: int = 16
+    delta_chunks_per_batch: int | None = None
 
     def uses_experts(self, index: int) -> bool:
         """Return whether the given zero-based block routes to sparse experts."""
         return self.experts > 1 and index >= self.dense_layers
 
     def __post_init__(self) -> None:
+        validate_chunk_batch(self.delta_chunks_per_batch)
         if self.delta_backend not in ("torch", "cuda"):
             raise ValueError("Expected torch or cuda for the delta backend")
         if min(self.linear_kernel_size, self.candidate_blocks, self.candidate_block_size) < 1:

@@ -55,8 +55,12 @@ timings are recorded. Different operators can have different parameter counts.
 | `gdn` | Qwen Gated DeltaNet with grouped keys and a depthwise QKV filter | Serial scalar-decay delta recurrence |
 | `kda` | Kimi Delta Attention with channel-wise decay and three causal filters | Serial channel-decay delta recurrence |
 
-The harness checks the first 33 positions or fewer against the matching
-reference. This bounds the eager reference's quadratic score allocation.
+For a control run, `gdn_single` and `kda_single` limit the solver to one
+chunk per call. The default run lists the original four operators.
+
+GQA checks up to 33 positions against eager attention. The delta operators
+check up to two complete chunks plus one token against their serial oracle,
+with a probe length clamped to 33–129 positions and the available input.
 At every requested length it also compares the complete prompt and both
 branches with uncached full passes. A divergence identifies the phase and,
 when possible, the first zero-based token and batch row or the affected cache
@@ -89,7 +93,96 @@ The measured mixers follow the [Qwen3.5 text configuration](https://huggingface.
 [Kimi Linear](https://arxiv.org/abs/2510.26692). The recurrent cases exercise
 individual mixers, each with its own reference and parameterization.
 
+## Batching delta solves
+
+For `gdn` and `kda`, a chunk updates the incoming memory and sends one
+matrix to the next chunk. CoAI can **solve several independent triangular
+systems at once** and then propagate the state in order. To measure the
+scheduling trade-off, compare the automatic policy with one chunk per solve
+on the same hardware and random weights.
+
+```sh
+coai-bench attention --device cuda --operators gdn_single gdn kda_single kda --lengths 128 512 2048 --repeats 11 --warmup 3 --output delta-batches.json
+```
+
+The [raw comparison](benchmarks/delta-batches-3060.json) covers FP32, batch
+one, hidden width 64, four value heads, two grouped key heads in GDN, chunk
+length 32, PyTorch 2.5.1+cu121 and one RTX 3060 Laptop GPU. Preprocessing,
+projection, convolution, memory updates and output gating run for every
+trial. The controls and candidates use the same solver revision. The time
+ratio divides the control median by the automatic median.
+
+| Mixer | Tokens | Single ms | Auto ms | Ratio | Extra peak MiB, single / auto |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| GDN | 128 | 12.05 | 7.25 | 1.66× | 0.33 / 0.77 |
+| GDN | 512 | 39.58 | 8.64 | 4.58× | 1.04 / 3.05 |
+| GDN | 2048 | 143.80 | 30.19 | 4.76× | 4.16 / 5.79 |
+| KDA | 128 | 13.73 | 6.87 | 2.00× | 1.00 / 3.23 |
+| KDA | 512 | 37.45 | 9.64 | 3.88× | 1.77 / 12.90 |
+| KDA | 2048 | 157.62 | 25.40 | 6.21× | 4.81 / 15.95 |
+
+Batched prefill used more temporary memory in all six comparisons.
+Persistent cache size remained 5.50 KiB for GDN and 6.25 KiB for KDA.
+Single-token decoding uses the same direct recurrence in both modes.
+Hardware load and timing vary between runs. Use paired measurements from
+the same report and rerun for the head widths of your target model.
+
+### Control the schedule in Python
+
+```python
+import torch
+from coai import build_attention
+
+torch.manual_seed(17)
+inputs = torch.randn(1, 103, 64, requires_grad=True)
+layer = build_attention("qwen_gdn", dim=64, heads=4, key_heads=2,
+                        chunk_size=32, chunks_per_batch=3)
+result = layer(inputs)
+result.square().mean().backward()
+assert result.shape == inputs.shape and inputs.grad.isfinite().all()
+```
+
+Use `chunks_per_batch=1` for the smallest chunk count, a positive integer
+to set an explicit maximum, or `None` for automatic scheduling. Automatic
+mode groups up to 16 systems while targeting at most 16 MiB for the largest
+individual FP32 workspace array. A single large chunk can exceed that target.
+Other temporaries, parameters and the backward graph need additional memory.
+
+For `CoAIConfig`, `Qwen3_5TextConfig` and `Qwen3_5MoeTextConfig` the setting
+is called `delta_chunks_per_batch`. It applies to the chunked PyTorch path.
+A zero `delta_chunk_size` selects the serial recurrence. The separate native
+CUDA recurrence has its own dispatch and ignores the chunk schedule.
+
+### How the solve works
+
+Let S be the incoming key-by-value state, K' the keys discounted from the
+chunk start, V the targets, β the update rate, and L the unit lower
+triangular matrix of write dependencies. Each chunk has a local system
+
+```text
+L W = β (V - K' S)
+[U, P] = solve_triangular(L, β [V, K'])
+W = U - P S
+```
+
+The two right-hand sides depend only on the local tokens. After solving them
+together, each chunk corrects its writes with the actual incoming state.
+The solver combines all chunk readouts in batched matrix products. A short
+tail runs at its true length. Interval products keep the derivative of an
+exact zero retention gate, including the effect of writes preceding the reset.
+
+See [the shared solver](../src/coai/nn/attention/linear/delta_rule.py),
+[training and cache tests](../tests/nn/test_delta_batches.py),
+[FLA Gated DeltaNet](https://github.com/fla-org/flash-linear-attention/tree/main/fla/ops/gated_delta_rule)
+and [FLA KDA](https://github.com/fla-org/flash-linear-attention/tree/main/fla/ops/kda).
+The independent FP64 test oracle compares outputs, terminal memory and the
+six gradients for queries, keys, values, retention, update rates and initial
+state. Those checks run separately from the inference timing command.
+
 ## One measured GPU workload
+
+The following earlier sweep at revision `d2437b7` predates batched delta
+solves. Use the paired experiment above to evaluate chunk scheduling.
 
 The [recorded sweep](benchmarks/attention-3060.json) used PyTorch 2.5.1+cu121
 on an RTX 3060 Laptop GPU, FP32, batch one, width 64, four value heads, two

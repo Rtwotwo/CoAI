@@ -1,5 +1,7 @@
 """Kimi Delta Attention with channel-wise forgetting and low-rank time steps."""
 # Kimi Delta Attention reference: https://arxiv.org/abs/2510.26692
+# K3 gate settings: https://huggingface.co/moonshotai/Kimi-K3/blob/main/config.json
+# Bounded decay: https://github.com/fla-org/flash-linear-attention/blob/main/fla/ops/kda/gate.py
 
 import math
 
@@ -10,6 +12,7 @@ from torch.nn import functional as F
 from ...cache import LayerCache
 from ...layers import RMSNorm
 from .delta_common import CausalChannelFilter, mix_delta
+from .delta_rule import validate_chunk_batch
 
 
 class KimiDeltaAttention(nn.Module):
@@ -25,7 +28,7 @@ class KimiDeltaAttention(nn.Module):
         self, dim: int, heads: int, *, head_dim: int | None = None,
         rank: int | None = None, kernel_size: int = 4, chunk_size: int = 32,
         lower_bound: float | None = None, full_rank_gate: bool = False, eps: float = 1e-5,
-        backend: str = "torch",
+        backend: str = "torch", chunks_per_batch: int | None = None,
     ):
         super().__init__()
         if min(dim, heads) < 1 or chunk_size < 0 or (head_dim is None and dim % heads):
@@ -37,7 +40,9 @@ class KimiDeltaAttention(nn.Module):
         if min(self.head_dim, rank) <= 0:
             raise ValueError("Expected positive head and gate widths")
         self.heads = heads
+        validate_chunk_batch(chunks_per_batch)
         self.chunk_size = chunk_size
+        self.chunks_per_batch = chunks_per_batch
         if backend not in ("torch", "cuda"):
             raise ValueError("Expected torch or cuda for the delta backend")
         self.backend = backend
@@ -76,7 +81,7 @@ class KimiDeltaAttention(nn.Module):
         v = self.v_conv1d(self.v_proj(inputs), cache, "value_tail").unflatten(-1, shape)
         result = mix_delta(
             q, k, v, self.log_retention(inputs), self.b_proj(inputs), cache, self.chunk_size,
-            self.backend,
+            self.backend, chunks_per_batch=self.chunks_per_batch,
         )
         gate = self.g_b_proj(self.g_a_proj(inputs)).float().sigmoid()
         return self.o_proj((self.o_norm(result.float()).flatten(2) * gate).to(inputs.dtype))

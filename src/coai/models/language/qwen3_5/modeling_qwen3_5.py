@@ -89,6 +89,7 @@ class Qwen3_5LinearAttention(QwenGatedDeltaNet):
             key_dim=config.linear_key_head_dim, value_dim=config.linear_value_head_dim,
             kernel_size=config.linear_conv_kernel_dim, chunk_size=config.delta_chunk_size,
             eps=config.rms_norm_eps, backend=config.delta_backend,
+            chunks_per_batch=config.delta_chunks_per_batch,
         )
 
     def _empty_row(self, row):

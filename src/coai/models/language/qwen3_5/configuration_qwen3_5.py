@@ -8,6 +8,7 @@ https://github.com/huggingface/transformers/tree/v5.5.4/src/transformers/models/
 
 from dataclasses import dataclass
 
+from ....nn.attention.linear.delta_rule import validate_chunk_batch
 from ....nn.rotary_decoder import RotaryDecoderConfig
 
 
@@ -44,6 +45,7 @@ class Qwen3_5TextConfig(RotaryDecoderConfig):
     linear_num_value_heads: int = 16
     delta_chunk_size: int = 32
     delta_backend: str = "torch"
+    delta_chunks_per_batch: int | None = None
 
     @property
     def rotary_width(self) -> int:
@@ -73,6 +75,7 @@ class Qwen3_5TextConfig(RotaryDecoderConfig):
             raise ValueError("Each linear key head needs an equal number of value heads")
         if type(self.delta_chunk_size) is not int or self.delta_chunk_size < 0:
             raise ValueError("Use zero for the serial recurrence or a positive chunk length")
+        validate_chunk_batch(self.delta_chunks_per_batch)
         if self.delta_backend not in ("torch", "cuda"):
             raise ValueError("Unknown delta backend")
         factor = self.partial_rotary_factor

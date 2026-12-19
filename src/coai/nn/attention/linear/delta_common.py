@@ -59,6 +59,7 @@ def mix_delta(
     cache: LayerCache | None,
     chunk_size: int,
     backend: str = "torch",
+    *, chunks_per_batch: int | None = None,
 ) -> Tensor:
     """Normalize addresses, solve the innovation sequence and publish the new memory.
 
@@ -80,7 +81,7 @@ def mix_delta(
     elif backend != "torch":
         raise ValueError("Unknown delta backend")
     elif chunk_size and query.size(1) > 1:
-        result, memory = chunk_delta_scan(*args, chunk_size=chunk_size)
+        result, memory = chunk_delta_scan(*args, chunk_size=chunk_size, chunks_per_batch=chunks_per_batch)
     else:
         result, memory = delta_scan(*args)
     if cache is not None:

@@ -55,7 +55,8 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
         )
         compare(expected, files, sdist)
         for name in ("LICENSE", "docs/package.md", "pyproject.toml", "README.md",
-                     "docs/benchmarks/linear-loss-3060.json", "docs/benchmarks/attention-3060.json"):
+                     "docs/benchmarks/linear-loss-3060.json", "docs/benchmarks/attention-3060.json",
+                     "docs/benchmarks/delta-batches-3060.json"):
             if name not in members:
                 raise ValueError(f"Missing sdist file {name}")
         source_info = BytesParser().parsebytes(archive.extractfile(members["PKG-INFO"]).read())

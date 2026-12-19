@@ -8,6 +8,7 @@ from torch.nn import functional as F
 from ...cache import LayerCache
 from ...layers import RMSNorm
 from .delta_common import CausalChannelFilter, mix_delta
+from .delta_rule import validate_chunk_batch
 
 
 class QwenGatedDeltaNet(nn.Module):
@@ -27,7 +28,7 @@ class QwenGatedDeltaNet(nn.Module):
         self, dim: int, heads: int, *, key_heads: int | None = None,
         key_dim: int | None = None, value_dim: int | None = None,
         kernel_size: int = 4, chunk_size: int = 32, eps: float = 1e-6,
-        backend: str = "torch",
+        backend: str = "torch", chunks_per_batch: int | None = None,
     ):
         super().__init__()
         key_heads = heads if key_heads is None else key_heads
@@ -43,7 +44,9 @@ class QwenGatedDeltaNet(nn.Module):
         self.num_v_heads = heads
         self.key_dim = key_heads * self.head_k_dim
         self.value_dim = heads * self.head_v_dim
+        validate_chunk_batch(chunks_per_batch)
         self.chunk_size = chunk_size
+        self.chunks_per_batch = chunks_per_batch
         if backend not in ("torch", "cuda"):
             raise ValueError("Expected torch or cuda for the delta backend")
         self.backend = backend
@@ -73,7 +76,7 @@ class QwenGatedDeltaNet(nn.Module):
         mixed = mix_delta(
             share(q), share(k), values, log_decay.unsqueeze(-1),
             self.in_proj_b(inputs), cache, self.chunk_size,
-            self.backend,
+            self.backend, chunks_per_batch=self.chunks_per_batch,
         )
         normalized = self.norm(mixed.float()).flatten(2)
         hidden = normalized * F.silu(self.in_proj_z(inputs).float())

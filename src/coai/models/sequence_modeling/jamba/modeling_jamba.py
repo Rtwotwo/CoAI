@@ -721,14 +721,14 @@ def build_attention(config: JambaConfig, pattern: Mixer, index: int = 0) -> nn.M
             config.dim, config.heads, kernel_size=config.linear_kernel_size,
             chunk_size=config.delta_chunk_size, full_rank_gate=pattern == "kimi_k3",
             lower_bound=-5.0 if pattern == "kimi_k3" else None,
-            backend=config.delta_backend,
+            backend=config.delta_backend, chunks_per_batch=config.delta_chunks_per_batch,
         )
     if pattern == "qwen_gdn":
         return QwenGatedDeltaNet(
             config.dim, config.heads, key_heads=config.linear_key_heads,
             key_dim=config.linear_key_dim, value_dim=config.linear_value_dim,
             kernel_size=config.linear_kernel_size, chunk_size=config.delta_chunk_size,
-            backend=config.delta_backend,
+            backend=config.delta_backend, chunks_per_batch=config.delta_chunks_per_batch,
         )
     if pattern == "lightning":
         return MiniMaxLightningAttention(
@@ -794,7 +794,7 @@ def build_attention(config: JambaConfig, pattern: Mixer, index: int = 0) -> nn.M
         )
     if pattern in ("kda", "delta"):
         return DeltaAttention(config.dim, config.heads, channelwise=pattern == "kda",
-                              chunk_size=config.delta_chunk_size)
+                              chunk_size=config.delta_chunk_size, chunks_per_batch=config.delta_chunks_per_batch)
     if pattern in ("mla", "mla_nope"):
         width = config.rotary_dim if config.rotary_dim is not None else 16
         return LatentAttention(config.dim, config.heads, config.latent_rank,

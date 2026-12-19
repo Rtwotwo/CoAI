@@ -54,7 +54,7 @@ and publishing.
 | Train larger vocabularies on a single GPU | Compare a fused language-head loss with native and tiled PyTorch across FP32, BF16 and FP16 | Dense oracle, gradient tolerances, memory and time on identical shapes |
 | Change an attention backend safely | Replay prefixes with padding, branch duplication, nonzero offsets and cache rollback | First divergent token, layer and cache entry, plus a minimal replay fixture |
 | Reproduce a published text model locally | Add a shard reader for the text subset of a multimodal checkpoint | Strict key accounting, bounded peak memory and tiny upstream logits |
-| Accelerate recurrent prefill | Profile chunk scheduling in [Attention Lab](attention_lab.md) and compare the serial and chunked paths | Match output, final matrix, gradients and branch replay, then report per-length latency and peak bytes |
+| Reduce recurrent prefill memory | Compare bounded workspaces or a fused kernel against [the batched delta solver](attention_lab.md#batching-delta-solves) at widths 16 and 128 | Match the six input gradients and cache branches, then compare peak bytes and latency on identical weights |
 | Reuse a world-model or policy objective | Compare official target calculations on fixed trajectories | Explicit truncation rules, target and gradient tests, and a runnable training step |
 
 Contributions from new devices are most useful when accompanied by a raw JSON

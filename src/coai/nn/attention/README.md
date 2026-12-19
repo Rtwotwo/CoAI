@@ -77,7 +77,10 @@ forget factors. Predict the target with the current key. Multiply the
 prediction error by the write rate and add the outer product with the
 key. The query reads the updated matrix. The [sequential and triangular
 solvers](linear/delta_rule.py) implement the same update. The triangular
-solver parallelizes writes inside a chunk. Channel decay needs a separate
+solver batches independent systems while carrying the state in order. Choose
+`chunks_per_batch=1` to process one chunk at a time. The default automatic
+policy limits the number of systems according to tensor geometry.
+Channel decay needs a separate
 pairwise decay for every key dimension. Head decay factors out of the dot
 product, reducing intermediate storage.
 
@@ -99,7 +102,11 @@ attention's `kv_heads`. Rectangular memory is supported through
 heads with six value heads.
 
 Use `delta_chunk_size=0` for sequential training and a positive integer for
-chunked training. For `kimi_linear`, `kimi_k3` and `qwen_gdn`, choose
+chunked training. Set `delta_chunks_per_batch` on a decoder configuration
+to control the PyTorch workspace. The standalone key `kda` selects the
+CoAI channel-wise baseline. The Attention Lab benchmark names the Kimi
+implementation `kda`, corresponding to `build_attention("kimi_linear", ...)`.
+For `kimi_linear`, `kimi_k3` and `qwen_gdn`, choose
 `delta_backend="cuda"` during inference with gradients disabled to run
 [the native update](../../kernels/cuda/delta.cu). The update reads an FP32
 matrix and returns a fresh one. The [projection code](linear/delta_common.py)

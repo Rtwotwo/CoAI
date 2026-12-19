@@ -222,7 +222,7 @@ and [📐 weight validation notes](docs/packed.md) for migration and compatibili
 
 ## Attention
 
-Explore 38 standalone attention configurations in nine groups. A visibility rule controls
+Explore 40 standalone attention configurations in nine groups. A visibility rule controls
 what a query can read. Autoregressive decoding reuses past keys and values.
 A depth loop applies shared parameters repeatedly. These choices can coexist.
 
@@ -238,6 +238,15 @@ In a [📏 single-layer FP32 GPU run](docs/benchmarks/attention-3060.json), the
 Qwen3.5 GQA cache grew by 256 bytes per token. Gated DeltaNet and Kimi Delta
 Attention held their caches at 5.50 and 6.25 KiB, with slower PyTorch prefill.
 [📊 See the workload and timings](docs/attention_lab.md#one-measured-gpu-workload).
+
+Compare single and batched triangular solves on identical inputs with
+[📐 the delta prefill experiment](docs/attention_lab.md#batching-delta-solves).
+The report includes peak allocation and gradient checks are available in the
+[🧪 solver tests](tests/nn/test_delta_batches.py).
+
+```sh
+coai-bench attention --lengths 128 512 --operators gdn_single gdn kda_single kda
+```
 
 | Group | Implementations and behavior |
 | --- | --- |
