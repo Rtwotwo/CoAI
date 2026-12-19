@@ -21,6 +21,7 @@ from torch.nn import functional as F
 from ....cache_utils import DecoderCache
 from ....checkpoint_utils import checkpoint_files, read_weights, save_weights
 from ....generation import GenerationMixin
+from ....losses import router_load_balancing_loss
 from ....modeling_utils import PreTrainedModel
 from .configuration_mixtral import MixtralConfig
 
@@ -297,21 +298,11 @@ def routing_loss(
     router_logits: tuple[Tensor, ...],
     active: int,
     attention_mask: Tensor | None = None,
+    *,
+    token_chunk_size: int | None = None,
 ) -> Tensor:
-    """Compute load balancing over all layers, excluding padded token rows."""
-    if not router_logits:
-        raise ValueError("No sparse routing statistics were requested")
-    logits = torch.cat(router_logits, dim=0)
-    if attention_mask is not None:
-        valid = attention_mask.reshape(-1).bool().repeat(len(router_logits))
-        logits = logits[valid]
-    if not logits.size(0):
-        raise ValueError("Routing loss needs valid tokens")
-    probabilities = logits.float().softmax(-1)
-    chosen = probabilities.topk(active, dim=-1).indices
-    counts = F.one_hot(chosen, logits.size(-1)).float().mean(dim=0)
-    importance = probabilities.mean(dim=0)
-    return (counts * importance).sum() * logits.size(-1)
+    """Keep the historical top-k sum convention without a dense one-hot tensor."""
+    return router_load_balancing_loss(router_logits, active, attention_mask, token_chunk_size=token_chunk_size)
 
 
 class MixtralDecoderLayer(nn.Module):
@@ -670,7 +661,10 @@ class MixtralForCausalLM(GenerationMixin, MixtralPreTrainedModel):
         if result.router_logits:
             length = result.last_hidden_state.size(1)
             mask = None if attention_mask is None else attention_mask[:, -length:]
-            auxiliary = routing_loss(result.router_logits, self.config.num_experts_per_tok, mask)
+            auxiliary = routing_loss(
+                result.router_logits, self.config.num_experts_per_tok, mask,
+                token_chunk_size=self.config.router_token_chunk_size,
+            )
             if loss is not None:
                 loss = loss + self.config.router_aux_loss_coef * auxiliary
         return MixtralCausalLMOutput(
@@ -695,7 +689,10 @@ class MixtralForCausalLM(GenerationMixin, MixtralPreTrainedModel):
                                         output_router_logits=routers)
             loss = loss_fn.causal(result.last_hidden_state, self.lm_head, tokens if labels is None else labels)
             if result.router_logits:
-                auxiliary = routing_loss(result.router_logits, self.config.num_experts_per_tok, attention_mask)
+                auxiliary = routing_loss(
+                    result.router_logits, self.config.num_experts_per_tok, attention_mask,
+                    token_chunk_size=self.config.router_token_chunk_size,
+                )
                 loss = loss + self.config.router_aux_loss_coef * auxiliary
             return loss
         return self.inspect(

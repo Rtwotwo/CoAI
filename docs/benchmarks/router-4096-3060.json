@@ -1,0 +1,147 @@
+{
+  "benchmark": "router_load_balancing_fp32",
+  "settings": {
+    "layers": 40,
+    "tokens": 4096,
+    "experts": 256,
+    "top_k": 8,
+    "padding": 0,
+    "device": "cuda",
+    "warmup": 3,
+    "repeats": 9,
+    "seed": 73,
+    "dense_limit_mib": 512,
+    "budget_mib": 164
+  },
+  "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "torch": "2.5.1+cu121",
+  "cuda": "12.1",
+  "threads": 1,
+  "valid_layer_rows": 163840,
+  "score_bytes": 167772160,
+  "dense_one_hot_bytes": 2684354560,
+  "reference_loss": 9.400213203864151,
+  "results": [
+    {
+      "method": "one_hot",
+      "tile": null,
+      "eligible": false,
+      "status": "skipped",
+      "reason": "int64 one-hot tensor exceeds dense limit"
+    },
+    {
+      "method": "layerwise",
+      "tile": null,
+      "eligible": false,
+      "status": "ok",
+      "loss": 9.400213241577148,
+      "checks": {
+        "loss_abs_error": 3.77129971695922e-8,
+        "loss_limit": 0.00009401213203864152,
+        "max_grad_abs_error": 2.7284841053187847e-12,
+        "worst_grad_error_over_limit": 0.001570968387294833
+      },
+      "peak_bytes": 176428032,
+      "elapsed_ms": [
+        29.4930000018212,
+        29.501400000299327,
+        29.465699997672345,
+        29.583700001239777,
+        29.646999999386026,
+        29.508499999792548,
+        29.596699998364784,
+        29.511299999285256,
+        29.50290000080713
+      ],
+      "median_ms": 29.508499999792548,
+      "tokens_per_second": 5552298.490304551
+    },
+    {
+      "method": "compact",
+      "tile": null,
+      "eligible": false,
+      "status": "ok",
+      "loss": 9.400213241577148,
+      "checks": {
+        "loss_abs_error": 3.77129971695922e-8,
+        "loss_limit": 0.00009401213203864152,
+        "max_grad_abs_error": 2.7284841053187847e-12,
+        "worst_grad_error_over_limit": 0.001570968387294833
+      },
+      "peak_bytes": 503318528,
+      "elapsed_ms": [
+        28.50159999798052,
+        28.45570000135922,
+        28.52340000026743,
+        29.0050000003248,
+        28.38779999729013,
+        28.473000002122717,
+        28.694100001303013,
+        28.6828999996942,
+        29.265200002555503
+      ],
+      "median_ms": 28.52340000026743,
+      "tokens_per_second": 5744055.757674887
+    },
+    {
+      "method": "recompute",
+      "tile": 512,
+      "eligible": true,
+      "status": "ok",
+      "loss": 9.400213241577148,
+      "checks": {
+        "loss_abs_error": 3.77129971695922e-8,
+        "loss_limit": 0.00009401213203864152,
+        "max_grad_abs_error": 6.366462912410498e-12,
+        "worst_grad_error_over_limit": 0.002383057158412386
+      },
+      "peak_bytes": 169351168,
+      "elapsed_ms": [
+        277.42529999886756,
+        249.0326000006462,
+        238.78399999739486,
+        231.38560000006692,
+        237.91110000092885,
+        216.7561000023852,
+        221.59749999991618,
+        221.89739999885205,
+        220.3823999989254
+      ],
+      "median_ms": 231.38560000006692,
+      "tokens_per_second": 708082.0932674834
+    },
+    {
+      "method": "recompute",
+      "tile": 4096,
+      "eligible": false,
+      "status": "ok",
+      "loss": 9.400213241577148,
+      "checks": {
+        "loss_abs_error": 3.77129971695922e-8,
+        "loss_limit": 0.00009401213203864152,
+        "max_grad_abs_error": 6.366462912410498e-12,
+        "worst_grad_error_over_limit": 0.002383057158412386
+      },
+      "peak_bytes": 180375552,
+      "elapsed_ms": [
+        35.3517000003194,
+        40.38809999838122,
+        41.311699998914264,
+        43.06279999946128,
+        35.61660000195843,
+        38.2904000034614,
+        43.90690000218456,
+        41.99549999975716,
+        58.48909999986063
+      ],
+      "median_ms": 41.311699998914264,
+      "tokens_per_second": 3965946.6931718127
+    }
+  ],
+  "recommendation": {
+    "method": "recompute",
+    "tile": 512,
+    "median_ms": 231.38560000006692,
+    "peak_bytes": 169351168
+  }
+}

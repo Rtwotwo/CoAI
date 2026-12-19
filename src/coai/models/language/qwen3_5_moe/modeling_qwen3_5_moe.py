@@ -58,6 +58,7 @@ class Qwen3_5MoeSparseBlock(nn.Module):
     def __init__(self, config: Qwen3_5MoeTextConfig):
         super().__init__()
         self.top_k = config.num_experts_per_tok
+        self.router_score_mode = config.router_score_mode
         self.gate = nn.Linear(config.dim, config.num_experts, bias=False)
         self.experts = Qwen3_5MoeExperts(config)
         self.shared_expert = GatedMLP(config, intermediate_size=config.shared_expert_intermediate_size)
@@ -65,14 +66,18 @@ class Qwen3_5MoeSparseBlock(nn.Module):
 
     def forward(self, states: Tensor):
         flat = states.flatten(0, 1)
-        probabilities = self.gate(flat).float().softmax(-1)
+        logits = self.gate(flat)
+        probabilities = logits.float().softmax(-1)
         selected, experts = probabilities.topk(self.top_k, dim=-1)
         weights = selected / selected.sum(-1, keepdim=True)
         routed = self.experts(flat, experts, weights)
         shared = self.shared_expert(flat) * self.shared_expert_gate(flat).sigmoid()
-        # Transformers 5.5.4 records the router's probability tensor under
-        # router_logits. Keep this contract for the optional auxiliary loss.
-        return (routed + shared).view_as(states), probabilities
+        # The output captured by Transformers 5.5.4 was already normalized.
+        # Newer routers expose the raw gate, avoiding a second softmax in
+        # the balancing objective. Neither mode changes expert dispatch.
+        # https://github.com/huggingface/transformers/blob/cf82933a315976907510084fbd937499f5341c7a/src/transformers/models/qwen3_5_moe/modeling_qwen3_5_moe.py
+        scores = logits if self.router_score_mode == "logits" else probabilities
+        return (routed + shared).view_as(states), scores
 
 
 class Qwen3_5MoeDecoderLayer(Qwen3_5DecoderLayer):

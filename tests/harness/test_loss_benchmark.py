@@ -76,7 +76,13 @@ def test_invalid_config(options):
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA peak statistics")
 def test_cuda_peaks_and_budget_decisions():
-    result = benchmark_loss(_tiny(device="cuda", budget_mib=8), [(4, 5)])
+    # A fresh CUDA process can allocate a persistent cuBLAS workspace on
+    # its first matrix multiply. Compare the same steady-state budget
+    # regardless of whether a preceding test has already warmed up cuBLAS.
+    from dataclasses import replace
+
+    settings = replace(_tiny(device="cuda", budget_mib=8), warmup=1)
+    result = benchmark_loss(settings, [(4, 5)])
     assert all(r["peak_bytes"] > 0 and r["eligible"] for r in result["results"])
     impossible = benchmark_loss(_tiny(device="cuda", budget_mib=1e-6), [(4, 5)])
     assert impossible["recommendation"] is None

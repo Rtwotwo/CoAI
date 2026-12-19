@@ -236,3 +236,26 @@ def test_deepseek_selection_correction_only_affects_ranking():
 def test_invalid_mla_or_expert_geometry(overrides):
     with pytest.raises(ValueError):
         small_config("deepseek_v3", **overrides)
+
+
+def test_mixtral_chunked_router_matches_compact_cached_suffix_and_backward():
+    """The auxiliary mask must cover only new queries in a cached call."""
+    torch.manual_seed(381)
+    compact = coai.AutoModelForCausalLM.from_config(small_config("mixtral")).eval()
+    tiled_config = small_config("mixtral", router_token_chunk_size=2)
+    tiled = coai.AutoModelForCausalLM.from_config(tiled_config).eval()
+    tiled.load_state_dict(compact.state_dict())
+    ids = torch.tensor([[0, 1, 2, 3, 4, 5], [0, 0, 3, 1, 4, 2]])
+    mask = ids.ne(0)
+    full = compact.inspect(ids, attention_mask=mask)
+    first = tiled.inspect(ids[:, :3], attention_mask=mask[:, :3], use_cache=True)
+    suffix = tiled.inspect(ids[:, 3:], attention_mask=mask, past_key_values=first.past_key_values)
+    scores = [v.reshape(2, 6, -1)[:, 3:].flatten(0, 1) for v in full.router_logits]
+    reference = coai.router_load_balancing_loss(scores, 2, mask[:, 3:])
+    torch.testing.assert_close(suffix.aux_loss, reference)
+    exact = tiled.inspect(ids, attention_mask=mask).aux_loss
+    torch.testing.assert_close(exact, full.aux_loss)
+    for model, loss in ((compact, full.aux_loss), (tiled, exact)):
+        loss.backward()
+    for left, right in zip(compact.model.layers, tiled.model.layers, strict=True):
+        torch.testing.assert_close(left.block_sparse_moe.gate.weight.grad, right.block_sparse_moe.gate.weight.grad)

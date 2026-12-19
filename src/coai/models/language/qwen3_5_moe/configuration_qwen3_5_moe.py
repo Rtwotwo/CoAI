@@ -24,7 +24,14 @@ class Qwen3_5MoeTextConfig(Qwen3_5TextConfig):
     moe_intermediate_size: int = 512
     shared_expert_intermediate_size: int = 512
 
+    # Preserve the Transformers 5.5.4 score contract for saved CoAI models.
+    # Choose logits for a single softmax in the auxiliary objective.
+    router_score_mode: str = "probabilities"
+    router_token_chunk_size: int | None = None
+
     def __post_init__(self):
+        if self.router_score_mode not in ("probabilities", "logits"):
+            raise ValueError("router_score_mode must be probabilities or logits")
         sizes = (self.num_experts, self.num_experts_per_tok, self.moe_intermediate_size,
                  self.shared_expert_intermediate_size)
         if any(type(n) is not int or n < 1 for n in sizes):

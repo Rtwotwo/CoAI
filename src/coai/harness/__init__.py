@@ -2,6 +2,7 @@
 
 from .attention_benchmark import AttentionBenchmarkConfig, AttentionHarness
 from .loss_benchmark import LossBenchmarkConfig, benchmark_loss
+from .router_benchmark import RouterBenchmarkConfig, benchmark_router
 from .jepa import JEPAHarness, JEPASettings
 from .responses import ResponsesHarness, TextCase, TextResult
 from .benchmark import BenchmarkConfig, KernelHarness, compare_latency, verify_decoder
@@ -17,6 +18,7 @@ from .backends import SGLangBackend
 __all__ = [
     "AttentionBenchmarkConfig", "AttentionHarness",
     "LossBenchmarkConfig", "benchmark_loss",
+    "RouterBenchmarkConfig", "benchmark_router",
     "ResponsesHarness", "TextCase", "TextResult",
     "JEPAHarness", "JEPASettings",
     "CheckedBackend",

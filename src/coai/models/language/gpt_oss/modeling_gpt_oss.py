@@ -14,6 +14,7 @@ from torch import Tensor, nn
 from torch.nn import functional as F
 
 from ....kernels.mxfp4 import PackedExperts
+from ....losses import router_load_balancing_loss
 from ....modeling_causal import CausalBackbone, CausalLanguageModel, history, validate_suffix, visibility
 from ....nn.layers import RMSNorm
 from .configuration_gpt_oss import GptOssConfig
@@ -173,14 +174,18 @@ class GptOssMoE(nn.Module):
         return self.experts(tokens, route).view_as(x)
 
 
-def routing_balance(routes: list[ExpertRoute]) -> Tensor:
+def routing_balance(routes: list[ExpertRoute], *, token_chunk_size: int | None = None) -> Tensor:
     """Measure load and router probability across all tokens and layers."""
     if not routes:
         raise ValueError("Request routing diagnostics from a nonempty forward pass")
-    logits = torch.cat([item.logits for item in routes]).float()
-    chosen = torch.cat([item.indices for item in routes])
-    population = F.one_hot(chosen, logits.size(1)).float().mean((0, 1))
-    return logits.size(1) * torch.dot(population, logits.softmax(-1).mean(0))
+    # GPT-OSS diagnostics average over slots. Reuse the actual assignments,
+    # including the packed dispatcher's choices at ties.
+    return router_load_balancing_loss(
+        [route.logits for route in routes],
+        routes[0].indices.size(1),
+        expert_indices=[route.indices for route in routes],
+        normalize_top_k=True, token_chunk_size=token_chunk_size,
+    )
 
 
 class GptOssDecoderLayer(nn.Module):

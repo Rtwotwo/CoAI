@@ -36,7 +36,8 @@ assert cache.length == 31 and extended.length == 32
 For the sparse variant use `Qwen3_5MoeTextConfig` with the same arguments and
 explicitly set `num_experts=4`, `num_experts_per_tok=2`, `moe_intermediate_size=32`
 and `shared_expert_intermediate_size=48`. Set `output_router_logits=True` to add
-the router auxiliary loss. Run `python examples/chinese_decoders.py` for both paths.
+the router auxiliary loss. See the [router guide](router_loss.md#select-model-behavior)
+for the raw gate option, compatibility defaults and recomputation policy. Run `python examples/chinese_decoders.py` for both paths.
 
 ## How the two families share code
 

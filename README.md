@@ -74,6 +74,19 @@ See the [📏 raw report](docs/benchmarks/linear-loss-3060.json) and
 [🧩 training example](docs/hybrid_text.md) to reproduce the trade-off or use
 `coai.linear_cross_entropy` with an existing PyTorch model.
 
+### Measure the cost of MoE routing
+
+```sh
+coai-bench router --device cuda --layers 40 --tokens 512 --experts 256 --top-k 8 --tile 128 --tile 512 --warmup 3 --repeats 9
+```
+
+The [🧮 router loss](docs/router_loss.md) removes the dense one-hot assignment
+tensor. On one RTX 3060 Laptop GPU, the same synthetic FP32 balancing loss and
+score gradients took **60.00 MiB and 4.07 ms** with pooled counts, down from
+521.25 MiB and 8.57 ms. Recomputing 128 rows at a time used **20.38 MiB**
+and took 113.56 ms. These [📏 measurements](docs/benchmarks/router-512-3060.json)
+cover the auxiliary objective alone. Run `coai-bench router` for a small CPU check.
+
 ### Train an image classifier
 
 Use the task factory to attach a classification head to a small ViT.

@@ -12,11 +12,14 @@ def main():
     if sys.argv[1:2] == ["attention"]:
         from .attention_benchmark import main as attention_main
         return attention_main(sys.argv[2:])
+    if sys.argv[1:2] == ["router"]:
+        from .router_benchmark import main as router_main
+        return router_main(sys.argv[2:])
     if sys.argv[1:2] == ["loss"]:
         from .loss_benchmark import main as loss_main
         return loss_main(sys.argv[2:])
     parser = argparse.ArgumentParser(
-        description=__doc__, epilog="See coai-bench attention --help or coai-bench loss --help for sweeps.",
+        description=__doc__, epilog="See coai-bench attention, coai-bench loss or coai-bench router with --help.",
     )
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--dtype", default="float32", choices=("float32", "float16", "bfloat16"))

@@ -27,3 +27,4 @@ class MixtralConfig(RotaryDecoderConfig):
     num_experts_per_tok: int = 2
     bos_token_id: int | None = 1
     eos_token_id: int | list[int] | None = 2
+    router_token_chunk_size: int | None = None

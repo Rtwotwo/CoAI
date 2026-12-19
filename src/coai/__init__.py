@@ -3,7 +3,7 @@
 from .configuration_utils import PretrainedConfig
 from .generation import GenerationConfig
 from .modeling_utils import PreTrainedModel
-from .losses import LinearCrossEntropyLoss, linear_cross_entropy
+from .losses import LinearCrossEntropyLoss, linear_cross_entropy, router_load_balancing_loss
 from .models import (
     LeWMConfig,
     LeWMModel,
@@ -178,7 +178,7 @@ from .nn.attention import AttentionSpec, build_attention, list_attention
 from .lineage import Milestone, list_lineage
 
 __all__ = [
-    "LinearCrossEntropyLoss", "linear_cross_entropy",
+    "LinearCrossEntropyLoss", "linear_cross_entropy", "router_load_balancing_loss",
     "AttentionSpec", "build_attention", "list_attention",
     "LeWMConfig",
     "LeWMModel",

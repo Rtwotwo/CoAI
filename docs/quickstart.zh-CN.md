@@ -119,6 +119,22 @@ coai-bench loss --device cuda --tokens 2048 --width 256 --vocab 32768 --budget-m
 [训练示例](hybrid_text.md)展示如何把分块损失接到 Qwen3.5。
 两种文本模型都完成了公开规格的张量形状核对和小模型数值对照。现在可以从本地多模态 SafeTensors 分片中单独加载文本模型。
 
+## 对比 MoE 路由损失和梯度
+
+```powershell
+coai-bench router
+coai-bench router --device cuda --tokens 512 --layers 40 --experts 256 --top-k 8 --tile 128 --tile 512 --warmup 3 --repeats 9
+```
+
+第一条命令在 CPU 上核对损失和梯度。第二条使用 40 层、256 个专家、每个 token 选择 8 个专家的合成分数。
+在一台 RTX 3060 Laptop 上，默认实现的额外显存分配峰值从 521.25 MiB 降至 60.00 MiB，
+前向和反向的中位耗时从 8.57 ms 降至 4.07 ms。该结果只涵盖辅助损失。
+[显存预算与实测记录](router_loss.md)也展示了更省显存的分块重算及其额外耗时。
+
+Qwen3.5 MoE 和 Mixtral 通过 `router_token_chunk_size` 开启分块重算。
+Qwen3.5 MoE 默认保留原检查点的路由概率接口。设置 `router_score_mode="logits"` 后，
+辅助损失直接使用门控层原始输出，仅执行一次 softmax，专家选择和推理 logits 保持一致。
+
 ## 下载权重前先检查 Qwen 文本模型
 
 ```sh

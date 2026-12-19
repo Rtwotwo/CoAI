@@ -159,3 +159,56 @@ def test_sdpa_uses_identical_gate_and_causal_offset(family, device):
     assert loss.dtype == torch.float32 and loss.isfinite()
     loss.backward()
     assert all(p.grad is not None and p.grad.isfinite().all() for p in sdpa.parameters())
+
+
+@pytest.mark.parametrize("device", DEVICES)
+def test_raw_router_contract_and_joint_tiled_lm_loss(tmp_path, device):
+    """Keep legacy checkpoints stable while exposing single-softmax balancing."""
+    from coai.losses import LinearCrossEntropyLoss
+    from torch.nn import functional as F
+
+    torch.manual_seed(127)
+    cfg = tiny("qwen3_5_moe_text", router_aux_loss_coef=0.2)
+    legacy = coai.AutoModelForCausalLM.from_config(cfg).to(device).eval()
+    raw = replace(cfg, router_score_mode="logits", router_token_chunk_size=3)
+    current = coai.AutoModelForCausalLM.from_config(raw).to(device).eval()
+    current.load_state_dict(legacy.state_dict(), strict=True)
+    ids = torch.randint(0, 47, (2, 8), device=device)
+    mask = torch.tensor([[0, 0, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 0]], device=device)
+    captured = []
+    hooks = [layer.mlp.gate.register_forward_hook(lambda module, inputs, out: captured.append(out))
+             for layer in current.model.layers]
+    try:
+        output = current.inspect(ids, attention_mask=mask, labels=ids)
+    finally:
+        for hook in hooks:
+            hook.remove()
+    old = legacy.inspect(ids, attention_mask=mask, labels=ids)
+    torch.testing.assert_close(output.logits, old.logits, atol=0, rtol=0)
+    torch.testing.assert_close(output.router_logits, tuple(captured))
+    torch.testing.assert_close(old.router_logits, tuple(x.float().softmax(-1) for x in captured))
+
+    valid = mask.flatten().bool().repeat(len(captured))
+    probs = torch.cat(captured)[valid].float().softmax(-1)
+    ids_top = probs.topk(cfg.num_experts_per_tok, dim=-1).indices
+    counts = F.one_hot(ids_top, cfg.num_experts).float().mean(0)
+    auxiliary = cfg.num_experts * (counts * probs.mean(0)).sum()
+    torch.testing.assert_close(output.aux_loss, auxiliary)
+    assert not torch.isclose(output.aux_loss, old.aux_loss)
+    language = F.cross_entropy(output.logits[:, :-1].reshape(-1, cfg.vocab_size), ids[:, 1:].reshape(-1))
+    expected = language + cfg.router_aux_loss_coef * auxiliary
+    tiled = current.loss(ids, attention_mask=mask, loss_fn=LinearCrossEntropyLoss(3, 11))
+    torch.testing.assert_close(tiled, expected)
+    gates = [layer.mlp.gate.weight for layer in current.model.layers]
+    torch.testing.assert_close(torch.autograd.grad(tiled, gates), torch.autograd.grad(expected, gates),
+                               rtol=1e-4, atol=2e-6)
+    current.cpu().save_pretrained(tmp_path)
+    restored = coai.AutoModelForCausalLM.from_pretrained(tmp_path)
+    assert restored.config.router_score_mode == "logits"
+    assert restored.config.router_token_chunk_size == 3
+    with pytest.raises(ValueError, match="router_token_chunk_size"):
+        replace(cfg, router_token_chunk_size=0)
+    torch.testing.assert_close(restored.inspect(ids.cpu(), attention_mask=mask.cpu()).aux_loss, auxiliary.cpu(),
+                               rtol=1e-5, atol=1e-6)
+    with pytest.raises(ValueError, match="router_score_mode"):
+        replace(cfg, router_score_mode="unknown")
