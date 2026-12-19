@@ -1,5 +1,6 @@
 """Local model evaluation and controlled tool-use loops."""
 
+from .attention_benchmark import AttentionBenchmarkConfig, AttentionHarness
 from .loss_benchmark import LossBenchmarkConfig, benchmark_loss
 from .jepa import JEPAHarness, JEPASettings
 from .responses import ResponsesHarness, TextCase, TextResult
@@ -14,6 +15,7 @@ from .agent import AgentPlugin, compose_agent
 from .backends import SGLangBackend
 
 __all__ = [
+    "AttentionBenchmarkConfig", "AttentionHarness",
     "LossBenchmarkConfig", "benchmark_loss",
     "ResponsesHarness", "TextCase", "TextResult",
     "JEPAHarness", "JEPASettings",

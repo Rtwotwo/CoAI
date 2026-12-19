@@ -209,18 +209,29 @@ class Qwen2Attention(nn.Module):
                 softcap=self.softcap, backend="cuda",
             )
             return AttentionResult(finish(mixed), cache, None)
-        visible = decoder_mask(q.size(2), k.size(2), q.device, self.window, attention_mask)
         if self.groups > 1:
             k = k.repeat_interleave(self.groups, dim=1)
             v = v.repeat_interleave(self.groups, dim=1)
         # The explicit path supports inspecting the normalized score matrices.
         # Keys are repeated only after taking the grouped cache snapshot.
         if self.backend == "sdpa" and not output_attentions and self.softcap is None:
+            # PyTorch's non-square causal bias aligns to the upper left. A
+            # cached suffix instead occupies the last rows of the full matrix.
+            # Use implicit triangular visibility only for a square prefill.
+            # A single appended token can see every retained key. Padding
+            # and active local windows still require explicit visibility.
+            # https://github.com/pytorch/pytorch/blob/v2.5.1/torch/nn/functional.py
+            # https://github.com/huggingface/transformers/blob/v5.5.4/src/transformers/integrations/sdpa_attention.py
+            rows, columns = q.size(2), k.size(2)
+            unrestricted = attention_mask is None and (self.window is None or columns <= self.window)
+            implicit = unrestricted and (rows == columns or rows == 1)
+            visible = None if implicit else decoder_mask(rows, columns, q.device, self.window, attention_mask)
             mixed = F.scaled_dot_product_attention(
-                q, k, v, attn_mask=visible, dropout_p=self.dropout if self.training else 0.,
-                scale=self.scaling,
+                q, k, v, attn_mask=visible, is_causal=implicit and rows > 1,
+                dropout_p=self.dropout if self.training else 0., scale=self.scaling,
             )
             return AttentionResult(finish(mixed), cache, None)
+        visible = decoder_mask(q.size(2), k.size(2), q.device, self.window, attention_mask)
         scores = (q @ k.transpose(-2, -1)) * self.scaling
         if self.softcap is not None:
             scores = (scores / self.softcap).tanh() * self.softcap

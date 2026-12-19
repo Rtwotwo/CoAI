@@ -142,6 +142,14 @@ be unique. `after_tool` observes events, including denials, and `on_finish`
 receives the result. Replay checks policy decisions against recorded
 observations without running the original tools again.
 
+## Attention replay and measurements
+
+Run `coai-bench attention --lengths 32 128` for Qwen3.5 GQA, grouped Gated
+DeltaNet and Kimi Delta Attention. The [Attention Lab guide](attention_lab.md)
+covers the correctness checks, JSON schema, memory measurements and command
+to reproduce the GPU comparison. Python callers can import `AttentionHarness`
+and `AttentionBenchmarkConfig` directly from `coai.harness`.
+
 ## Training loss measurements
 
 Run `coai-bench loss --help` to select tile sizes, device and allocation budget.

@@ -226,6 +226,19 @@ Explore 38 standalone attention configurations in nine groups. A visibility rule
 what a query can read. Autoregressive decoding reuses past keys and values.
 A depth loop applies shared parameters repeatedly. These choices can coexist.
 
+[🔬 Attention Lab](docs/attention_lab.md) checks cached decoding and branched
+continuations before measuring prefill latency, one-token decode and cache growth.
+Start on CPU or use `--device cuda` to include peak allocations.
+
+```sh
+coai-bench attention --lengths 32 128 --operators gqa gqa_masked gdn kda
+```
+
+In a [📏 single-layer FP32 GPU run](docs/benchmarks/attention-3060.json), the
+Qwen3.5 GQA cache grew by 256 bytes per token. Gated DeltaNet and Kimi Delta
+Attention held their caches at 5.50 and 6.25 KiB, with slower PyTorch prefill.
+[📊 See the workload and timings](docs/attention_lab.md#one-measured-gpu-workload).
+
 | Group | Implementations and behavior |
 | --- | --- |
 | [📐 Scoring](src/coai/nn/attention/additive.py) | Additive and differential attention |

@@ -54,7 +54,7 @@ and publishing.
 | Train larger vocabularies on a single GPU | Compare a fused language-head loss with native and tiled PyTorch across FP32, BF16 and FP16 | Dense oracle, gradient tolerances, memory and time on identical shapes |
 | Change an attention backend safely | Replay prefixes with padding, branch duplication, nonzero offsets and cache rollback | First divergent token, layer and cache entry, plus a minimal replay fixture |
 | Reproduce a published text model locally | Add a shard reader for the text subset of a multimodal checkpoint | Strict key accounting, bounded peak memory and tiny upstream logits |
-| Compare recurrent and full attention | Sweep prompt and decode lengths on identical hardware | Time to first token, decode latency and per-layer cache bytes |
+| Accelerate recurrent prefill | Profile chunk scheduling in [Attention Lab](attention_lab.md) and compare the serial and chunked paths | Match output, final matrix, gradients and branch replay, then report per-length latency and peak bytes |
 | Reuse a world-model or policy objective | Compare official target calculations on fixed trajectories | Explicit truncation rules, target and gradient tests, and a runnable training step |
 
 Contributions from new devices are most useful when accompanied by a raw JSON

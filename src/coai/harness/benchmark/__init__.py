@@ -62,11 +62,16 @@ def _timings(fn, device, warmup, repeats):
     return dict(median_ms=median(samples), p95_ms=ordered[math.ceil(0.95 * repeats) - 1], samples_ms=samples)
 
 
+def _tolerance(dtype: torch.dtype) -> float:
+    """Use one numeric tolerance policy for kernel checks and replay diagnostics."""
+    return {torch.float16: 0.008, torch.bfloat16: 0.06}.get(dtype, 5e-5)
+
+
 def _error(observed: Tensor, expected: Tensor) -> float:
     """Fail before timing on shape, dtype, nonfinite or tolerance violations."""
     if not torch.isfinite(observed).all() or not torch.isfinite(expected).all():
         raise ValueError("Benchmark produced a nonfinite result")
-    tolerance = {torch.float16: 0.008, torch.bfloat16: 0.06}.get(observed.dtype, 5e-5)
+    tolerance = _tolerance(observed.dtype)
     torch.testing.assert_close(observed, expected, rtol=tolerance, atol=tolerance)
     return float((observed.float() - expected.float()).abs().max())
 

@@ -1,0 +1,850 @@
+{
+  "schema": "coai.attention.v1",
+  "settings": {
+    "lengths": [
+      128,
+      512,
+      2048
+    ],
+    "batch": 1,
+    "width": 64,
+    "heads": 4,
+    "kv_heads": 2,
+    "chunk_size": 32,
+    "repeats": 7,
+    "warmup": 2,
+    "seed": 17,
+    "device": "cuda",
+    "dtype": "float32"
+  },
+  "torch": "2.5.1+cu121",
+  "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "cuda": "12.1",
+  "threads": 1,
+  "timer": "cuda_event",
+  "matmul_precision": "highest",
+  "results": [
+    {
+      "operator": "gqa",
+      "length": 128,
+      "parameters": 16416,
+      "checks": {
+        "oracle_tokens": 33,
+        "oracle_max_abs": 8.940696716308594e-8,
+        "oracle_state_max_abs": {
+          "key": 0,
+          "value": 0
+        },
+        "prefill_max_abs": 0,
+        "step_max_abs": 2.421438694000244e-8,
+        "step_state_max_abs": {
+          "key": 2.384185791015625e-7,
+          "value": 2.384185791015625e-7
+        },
+        "branch_max_abs": 1.4901161193847656e-8,
+        "branch_state_max_abs": {
+          "key": 2.384185791015625e-7,
+          "value": 2.384185791015625e-7
+        },
+        "retained_state_max_abs": {
+          "key": 2.384185791015625e-7,
+          "value": 2.384185791015625e-7
+        }
+      },
+      "prefill": {
+        "median_ms": 1.07315194606781,
+        "p95_ms": 1.129472017288208,
+        "samples_ms": [
+          1.129472017288208,
+          1.0618879795074463,
+          1.1161600351333618,
+          1.07315194606781,
+          1.0792959928512573,
+          0.9963520169258118,
+          1.0578559637069702
+        ],
+        "tokens_per_second": 119274.81515456524,
+        "peak_bytes": 267264
+      },
+      "decode": {
+        "median_ms": 1.1704319715499878,
+        "p95_ms": 1.4765759706497192,
+        "samples_ms": [
+          1.1519999504089355,
+          1.1796480417251587,
+          1.381376028060913,
+          1.1367360353469849,
+          1.1704319715499878,
+          1.4765759706497192,
+          1.1438080072402954
+        ],
+        "tokens_per_second": 854.3854100941152,
+        "peak_bytes": 105472
+      },
+      "cache_tensors": {
+        "key": 16384,
+        "value": 16384
+      },
+      "cache_bytes": 32768,
+      "extended_bytes": 33024,
+      "growth_bytes": 256,
+      "status": "ok"
+    },
+    {
+      "operator": "gqa",
+      "length": 512,
+      "parameters": 16416,
+      "checks": {
+        "oracle_tokens": 33,
+        "oracle_max_abs": 8.940696716308594e-8,
+        "oracle_state_max_abs": {
+          "key": 0,
+          "value": 0
+        },
+        "prefill_max_abs": 0,
+        "step_max_abs": 1.862645149230957e-8,
+        "step_state_max_abs": {
+          "key": 2.384185791015625e-7,
+          "value": 1.6391277313232422e-7
+        },
+        "branch_max_abs": 1.30385160446167e-8,
+        "branch_state_max_abs": {
+          "key": 2.384185791015625e-7,
+          "value": 1.6391277313232422e-7
+        },
+        "retained_state_max_abs": {
+          "key": 2.384185791015625e-7,
+          "value": 1.6391277313232422e-7
+        }
+      },
+      "prefill": {
+        "median_ms": 1.3383680582046509,
+        "p95_ms": 2.677759885787964,
+        "samples_ms": [
+          2.677759885787964,
+          2.654207944869995,
+          1.3670400381088257,
+          1.3383680582046509,
+          1.1868159770965576,
+          1.2451839447021484,
+          1.1929600238800049
+        ],
+        "tokens_per_second": 382555.4539061703,
+        "peak_bytes": 1069056
+      },
+      "decode": {
+        "median_ms": 1.1571199893951416,
+        "p95_ms": 1.3056000471115112,
+        "samples_ms": [
+          1.2072960138320923,
+          1.1407040357589722,
+          1.1776000261306763,
+          1.100767970085144,
+          1.120255947113037,
+          1.1571199893951416,
+          1.3056000471115112
+        ],
+        "tokens_per_second": 864.2146096903291,
+        "peak_bytes": 400384
+      },
+      "cache_tensors": {
+        "key": 65536,
+        "value": 65536
+      },
+      "cache_bytes": 131072,
+      "extended_bytes": 131328,
+      "growth_bytes": 256,
+      "status": "ok"
+    },
+    {
+      "operator": "gqa",
+      "length": 2048,
+      "parameters": 16416,
+      "checks": {
+        "oracle_tokens": 33,
+        "oracle_max_abs": 8.940696716308594e-8,
+        "oracle_state_max_abs": {
+          "key": 0,
+          "value": 0
+        },
+        "prefill_max_abs": 0,
+        "step_max_abs": 1.4901161193847656e-8,
+        "step_state_max_abs": {
+          "key": 3.5762786865234375e-7,
+          "value": 1.1920928955078125e-7
+        },
+        "branch_max_abs": 2.2351741790771484e-8,
+        "branch_state_max_abs": {
+          "key": 3.5762786865234375e-7,
+          "value": 1.1920928955078125e-7
+        },
+        "retained_state_max_abs": {
+          "key": 3.5762786865234375e-7,
+          "value": 1.1920928955078125e-7
+        }
+      },
+      "prefill": {
+        "median_ms": 2.426815986633301,
+        "p95_ms": 2.5128960609436035,
+        "samples_ms": [
+          2.5128960609436035,
+          2.337791919708252,
+          2.3930881023406982,
+          2.4330239295959473,
+          2.3695359230041504,
+          2.426815986633301,
+          2.4432640075683594
+        ],
+        "tokens_per_second": 843904.1160434958,
+        "peak_bytes": 4276224
+      },
+      "decode": {
+        "median_ms": 1.6926720142364502,
+        "p95_ms": 1.9281920194625854,
+        "samples_ms": [
+          1.6926720142364502,
+          1.7233920097351074,
+          1.6383999586105347,
+          1.721343994140625,
+          1.6638720035552979,
+          1.619968056678772,
+          1.9281920194625854
+        ],
+        "tokens_per_second": 590.7819067068888,
+        "peak_bytes": 1580032
+      },
+      "cache_tensors": {
+        "key": 262144,
+        "value": 262144
+      },
+      "cache_bytes": 524288,
+      "extended_bytes": 524544,
+      "growth_bytes": 256,
+      "status": "ok"
+    },
+    {
+      "operator": "gqa_masked",
+      "length": 128,
+      "parameters": 16416,
+      "checks": {
+        "oracle_tokens": 33,
+        "oracle_max_abs": 8.940696716308594e-8,
+        "oracle_state_max_abs": {
+          "key": 0,
+          "value": 0
+        },
+        "prefill_max_abs": 0,
+        "step_max_abs": 2.421438694000244e-8,
+        "step_state_max_abs": {
+          "key": 2.384185791015625e-7,
+          "value": 2.384185791015625e-7
+        },
+        "branch_max_abs": 1.4901161193847656e-8,
+        "branch_state_max_abs": {
+          "key": 2.384185791015625e-7,
+          "value": 2.384185791015625e-7
+        },
+        "retained_state_max_abs": {
+          "key": 2.384185791015625e-7,
+          "value": 2.384185791015625e-7
+        }
+      },
+      "prefill": {
+        "median_ms": 1.3579519987106323,
+        "p95_ms": 1.5001599788665771,
+        "samples_ms": [
+          1.4909440279006958,
+          1.5001599788665771,
+          1.3332480192184448,
+          1.3486080169677734,
+          1.4644160270690918,
+          1.3230079412460327,
+          1.3579519987106323
+        ],
+        "tokens_per_second": 94259.59100287438,
+        "peak_bytes": 334336
+      },
+      "decode": {
+        "median_ms": 1.410048007965088,
+        "p95_ms": 1.4601600170135498,
+        "samples_ms": [
+          1.45305597782135,
+          1.410048007965088,
+          1.4601600170135498,
+          1.358847975730896,
+          1.3998080492019653,
+          1.378432035446167,
+          1.4489599466323853
+        ],
+        "tokens_per_second": 709.1957113170572,
+        "peak_bytes": 108544
+      },
+      "cache_tensors": {
+        "key": 16384,
+        "value": 16384
+      },
+      "cache_bytes": 32768,
+      "extended_bytes": 33024,
+      "growth_bytes": 256,
+      "status": "ok"
+    },
+    {
+      "operator": "gqa_masked",
+      "length": 512,
+      "parameters": 16416,
+      "checks": {
+        "oracle_tokens": 33,
+        "oracle_max_abs": 8.940696716308594e-8,
+        "oracle_state_max_abs": {
+          "key": 0,
+          "value": 0
+        },
+        "prefill_max_abs": 0,
+        "step_max_abs": 1.862645149230957e-8,
+        "step_state_max_abs": {
+          "key": 2.384185791015625e-7,
+          "value": 1.6391277313232422e-7
+        },
+        "branch_max_abs": 1.30385160446167e-8,
+        "branch_state_max_abs": {
+          "key": 2.384185791015625e-7,
+          "value": 1.6391277313232422e-7
+        },
+        "retained_state_max_abs": {
+          "key": 2.384185791015625e-7,
+          "value": 1.6391277313232422e-7
+        }
+      },
+      "prefill": {
+        "median_ms": 1.4469120502471924,
+        "p95_ms": 1.486847996711731,
+        "samples_ms": [
+          1.4428160190582275,
+          1.474560022354126,
+          1.486847996711731,
+          1.4469120502471924,
+          1.3455359935760498,
+          1.4171199798583984,
+          1.4755840301513672
+        ],
+        "tokens_per_second": 353857.02946666954,
+        "peak_bytes": 3301888
+      },
+      "decode": {
+        "median_ms": 1.4561280012130737,
+        "p95_ms": 2.3459839820861816,
+        "samples_ms": [
+          1.4264320135116577,
+          1.4325759410858154,
+          1.4561280012130737,
+          1.411072015762329,
+          1.5779839754104614,
+          2.3459839820861816,
+          1.5943679809570312
+        ],
+        "tokens_per_second": 686.7528123674006,
+        "peak_bytes": 411136
+      },
+      "cache_tensors": {
+        "key": 65536,
+        "value": 65536
+      },
+      "cache_bytes": 131072,
+      "extended_bytes": 131328,
+      "growth_bytes": 256,
+      "status": "ok"
+    },
+    {
+      "operator": "gqa_masked",
+      "length": 2048,
+      "parameters": 16416,
+      "checks": {
+        "oracle_tokens": 33,
+        "oracle_max_abs": 8.940696716308594e-8,
+        "oracle_state_max_abs": {
+          "key": 0,
+          "value": 0
+        },
+        "prefill_max_abs": 0,
+        "step_max_abs": 1.4901161193847656e-8,
+        "step_state_max_abs": {
+          "key": 3.5762786865234375e-7,
+          "value": 1.1920928955078125e-7
+        },
+        "branch_max_abs": 2.2351741790771484e-8,
+        "branch_state_max_abs": {
+          "key": 3.5762786865234375e-7,
+          "value": 1.1920928955078125e-7
+        },
+        "retained_state_max_abs": {
+          "key": 3.5762786865234375e-7,
+          "value": 1.1920928955078125e-7
+        }
+      },
+      "prefill": {
+        "median_ms": 4.518911838531494,
+        "p95_ms": 4.889599800109863,
+        "samples_ms": [
+          4.454400062561035,
+          4.518911838531494,
+          4.781023979187012,
+          4.889599800109863,
+          4.50764799118042,
+          4.429696083068848,
+          4.7032318115234375
+        ],
+        "tokens_per_second": 453206.45172523137,
+        "peak_bytes": 44664832
+      },
+      "decode": {
+        "median_ms": 2.02239990234375,
+        "p95_ms": 2.673664093017578,
+        "samples_ms": [
+          2.673664093017578,
+          2.2374401092529297,
+          2.136064052581787,
+          2.02239990234375,
+          1.9966720342636108,
+          1.99782395362854,
+          1.9496959447860718
+        ],
+        "tokens_per_second": 494.46204919269655,
+        "peak_bytes": 1619968
+      },
+      "cache_tensors": {
+        "key": 262144,
+        "value": 262144
+      },
+      "cache_bytes": 524288,
+      "extended_bytes": 524544,
+      "growth_bytes": 256,
+      "status": "ok"
+    },
+    {
+      "operator": "gdn",
+      "length": 128,
+      "parameters": 17432,
+      "checks": {
+        "oracle_tokens": 33,
+        "oracle_max_abs": 4.76837158203125e-7,
+        "oracle_state_max_abs": {
+          "conv": 0,
+          "memory": 7.450580596923828e-8
+        },
+        "prefill_max_abs": 0,
+        "step_max_abs": 6.332993507385254e-8,
+        "step_state_max_abs": {
+          "conv": 2.384185791015625e-7,
+          "memory": 1.4901161193847656e-8
+        },
+        "branch_max_abs": 5.960464477539063e-8,
+        "branch_state_max_abs": {
+          "conv": 2.384185791015625e-7,
+          "memory": 2.2351741790771484e-8
+        },
+        "retained_state_max_abs": {
+          "conv": 2.384185791015625e-7,
+          "memory": 1.4901161193847656e-8
+        }
+      },
+      "prefill": {
+        "median_ms": 6.112127780914307,
+        "p95_ms": 8.59443187713623,
+        "samples_ms": [
+          6.112127780914307,
+          5.541888236999512,
+          6.408192157745361,
+          5.532703876495361,
+          5.764095783233643,
+          6.305791854858398,
+          8.59443187713623
+        ],
+        "tokens_per_second": 20941.97055233237,
+        "peak_bytes": 395776
+      },
+      "decode": {
+        "median_ms": 1.4140160083770752,
+        "p95_ms": 1.5503360033035278,
+        "samples_ms": [
+          1.2830719947814941,
+          1.5503360033035278,
+          1.4755200147628784,
+          1.4346239566802979,
+          1.3670400381088257,
+          1.4140160083770752,
+          1.3547519445419312
+        ],
+        "tokens_per_second": 707.2055719848189,
+        "peak_bytes": 19456
+      },
+      "cache_tensors": {
+        "conv": 1536,
+        "memory": 4096
+      },
+      "cache_bytes": 5632,
+      "extended_bytes": 5632,
+      "growth_bytes": 0,
+      "status": "ok"
+    },
+    {
+      "operator": "gdn",
+      "length": 512,
+      "parameters": 17432,
+      "checks": {
+        "oracle_tokens": 33,
+        "oracle_max_abs": 4.76837158203125e-7,
+        "oracle_state_max_abs": {
+          "conv": 0,
+          "memory": 7.450580596923828e-8
+        },
+        "prefill_max_abs": 0,
+        "step_max_abs": 8.940696716308594e-8,
+        "step_state_max_abs": {
+          "conv": 1.7881393432617188e-7,
+          "memory": 2.2351741790771484e-8
+        },
+        "branch_max_abs": 1.043081283569336e-7,
+        "branch_state_max_abs": {
+          "conv": 1.7881393432617188e-7,
+          "memory": 1.4901161193847656e-8
+        },
+        "retained_state_max_abs": {
+          "conv": 1.7881393432617188e-7,
+          "memory": 2.2351741790771484e-8
+        }
+      },
+      "prefill": {
+        "median_ms": 18.64192008972168,
+        "p95_ms": 20.304895401000977,
+        "samples_ms": [
+          18.64192008972168,
+          18.717567443847656,
+          17.62918472290039,
+          18.388992309570312,
+          18.561023712158203,
+          20.03455924987793,
+          20.304895401000977
+        ],
+        "tokens_per_second": 27464.982015575417,
+        "peak_bytes": 1212928
+      },
+      "decode": {
+        "median_ms": 1.3015040159225464,
+        "p95_ms": 1.4878720045089722,
+        "samples_ms": [
+          1.4878720045089722,
+          1.311743974685669,
+          1.2974079847335815,
+          1.4315520524978638,
+          1.2974079847335815,
+          1.3015040159225464,
+          1.2235519886016846
+        ],
+        "tokens_per_second": 768.3418474058022,
+        "peak_bytes": 19456
+      },
+      "cache_tensors": {
+        "conv": 1536,
+        "memory": 4096
+      },
+      "cache_bytes": 5632,
+      "extended_bytes": 5632,
+      "growth_bytes": 0,
+      "status": "ok"
+    },
+    {
+      "operator": "gdn",
+      "length": 2048,
+      "parameters": 17432,
+      "checks": {
+        "oracle_tokens": 33,
+        "oracle_max_abs": 4.76837158203125e-7,
+        "oracle_state_max_abs": {
+          "conv": 0,
+          "memory": 7.450580596923828e-8
+        },
+        "prefill_max_abs": 0,
+        "step_max_abs": 8.940696716308594e-8,
+        "step_state_max_abs": {
+          "conv": 3.5762786865234375e-7,
+          "memory": 2.9802322387695312e-8
+        },
+        "branch_max_abs": 8.940696716308594e-8,
+        "branch_state_max_abs": {
+          "conv": 3.5762786865234375e-7,
+          "memory": 2.9802322387695312e-8
+        },
+        "retained_state_max_abs": {
+          "conv": 3.5762786865234375e-7,
+          "memory": 2.9802322387695312e-8
+        }
+      },
+      "prefill": {
+        "median_ms": 72.32614135742188,
+        "p95_ms": 76.87577819824219,
+        "samples_ms": [
+          66.30703735351562,
+          72.32614135742188,
+          69.55302429199219,
+          68.88236999511719,
+          72.34662628173828,
+          73.38502502441406,
+          76.87577819824219
+        ],
+        "tokens_per_second": 28316.179483143973,
+        "peak_bytes": 4481536
+      },
+      "decode": {
+        "median_ms": 1.4202879667282104,
+        "p95_ms": 1.627135992050171,
+        "samples_ms": [
+          1.4202879667282104,
+          1.3537280559539795,
+          1.627135992050171,
+          1.5924160480499268,
+          1.4336639642715454,
+          1.2862399816513062,
+          1.36080002784729
+        ],
+        "tokens_per_second": 704.0825687649879,
+        "peak_bytes": 19456
+      },
+      "cache_tensors": {
+        "conv": 1536,
+        "memory": 4096
+      },
+      "cache_bytes": 5632,
+      "extended_bytes": 5632,
+      "growth_bytes": 0,
+      "status": "ok"
+    },
+    {
+      "operator": "kda",
+      "length": 128,
+      "parameters": 21588,
+      "checks": {
+        "oracle_tokens": 33,
+        "oracle_max_abs": 2.980232238769531e-7,
+        "oracle_state_max_abs": {
+          "query_tail": 0,
+          "key_tail": 0,
+          "value_tail": 0,
+          "memory": 5.960464477539063e-8
+        },
+        "prefill_max_abs": 0,
+        "step_max_abs": 1.1920928955078125e-7,
+        "step_state_max_abs": {
+          "query_tail": 1.1920928955078125e-7,
+          "key_tail": 2.384185791015625e-7,
+          "value_tail": 2.086162567138672e-7,
+          "memory": 2.2351741790771484e-8
+        },
+        "branch_max_abs": 1.4901161193847656e-7,
+        "branch_state_max_abs": {
+          "query_tail": 1.1920928955078125e-7,
+          "key_tail": 2.384185791015625e-7,
+          "value_tail": 2.086162567138672e-7,
+          "memory": 4.842877388000488e-8
+        },
+        "retained_state_max_abs": {
+          "query_tail": 1.1920928955078125e-7,
+          "key_tail": 2.384185791015625e-7,
+          "value_tail": 2.086162567138672e-7,
+          "memory": 2.2351741790771484e-8
+        }
+      },
+      "prefill": {
+        "median_ms": 6.460415840148926,
+        "p95_ms": 7.757823944091797,
+        "samples_ms": [
+          5.876736164093018,
+          6.7942399978637695,
+          7.757823944091797,
+          6.48089599609375,
+          6.052864074707031,
+          6.460415840148926,
+          6.119455814361572
+        ],
+        "tokens_per_second": 19812.966094927,
+        "peak_bytes": 1761280
+      },
+      "decode": {
+        "median_ms": 1.7592320442199707,
+        "p95_ms": 2.040832042694092,
+        "samples_ms": [
+          1.7592320442199707,
+          1.738752007484436,
+          1.6977920532226562,
+          1.7991679906845093,
+          2.040832042694092,
+          1.9578880071640015,
+          1.7428480386734009
+        ],
+        "tokens_per_second": 568.4298460146523,
+        "peak_bytes": 20480
+      },
+      "cache_tensors": {
+        "query_tail": 768,
+        "key_tail": 768,
+        "value_tail": 768,
+        "memory": 4096
+      },
+      "cache_bytes": 6400,
+      "extended_bytes": 6400,
+      "growth_bytes": 0,
+      "status": "ok"
+    },
+    {
+      "operator": "kda",
+      "length": 512,
+      "parameters": 21588,
+      "checks": {
+        "oracle_tokens": 33,
+        "oracle_max_abs": 2.980232238769531e-7,
+        "oracle_state_max_abs": {
+          "query_tail": 0,
+          "key_tail": 0,
+          "value_tail": 0,
+          "memory": 5.960464477539063e-8
+        },
+        "prefill_max_abs": 0,
+        "step_max_abs": 1.4901161193847656e-7,
+        "step_state_max_abs": {
+          "query_tail": 1.7881393432617188e-7,
+          "key_tail": 1.6391277313232422e-7,
+          "value_tail": 1.1920928955078125e-7,
+          "memory": 2.2351741790771484e-8
+        },
+        "branch_max_abs": 1.341104507446289e-7,
+        "branch_state_max_abs": {
+          "query_tail": 1.7881393432617188e-7,
+          "key_tail": 1.6391277313232422e-7,
+          "value_tail": 1.1920928955078125e-7,
+          "memory": 2.2351741790771484e-8
+        },
+        "retained_state_max_abs": {
+          "query_tail": 1.7881393432617188e-7,
+          "key_tail": 1.6391277313232422e-7,
+          "value_tail": 1.1920928955078125e-7,
+          "memory": 2.2351741790771484e-8
+        }
+      },
+      "prefill": {
+        "median_ms": 20.165632247924805,
+        "p95_ms": 21.7805118560791,
+        "samples_ms": [
+          19.907583236694336,
+          20.35932731628418,
+          19.59014320373535,
+          21.7805118560791,
+          19.84614372253418,
+          20.176895141601562,
+          20.165632247924805
+        ],
+        "tokens_per_second": 25389.732080068487,
+        "peak_bytes": 2560000
+      },
+      "decode": {
+        "median_ms": 1.6957440376281738,
+        "p95_ms": 1.9865599870681763,
+        "samples_ms": [
+          1.6957440376281738,
+          1.627135992050171,
+          1.9865599870681763,
+          1.8256959915161133,
+          1.6783360242843628,
+          1.59334397315979,
+          1.7428480386734009
+        ],
+        "tokens_per_second": 589.7116415038047,
+        "peak_bytes": 20480
+      },
+      "cache_tensors": {
+        "query_tail": 768,
+        "key_tail": 768,
+        "value_tail": 768,
+        "memory": 4096
+      },
+      "cache_bytes": 6400,
+      "extended_bytes": 6400,
+      "growth_bytes": 0,
+      "status": "ok"
+    },
+    {
+      "operator": "kda",
+      "length": 2048,
+      "parameters": 21588,
+      "checks": {
+        "oracle_tokens": 33,
+        "oracle_max_abs": 2.980232238769531e-7,
+        "oracle_state_max_abs": {
+          "query_tail": 0,
+          "key_tail": 0,
+          "value_tail": 0,
+          "memory": 5.960464477539063e-8
+        },
+        "prefill_max_abs": 0,
+        "step_max_abs": 2.682209014892578e-7,
+        "step_state_max_abs": {
+          "query_tail": 3.5762786865234375e-7,
+          "key_tail": 2.980232238769531e-7,
+          "value_tail": 3.5762786865234375e-7,
+          "memory": 4.470348358154297e-8
+        },
+        "branch_max_abs": 1.4901161193847656e-7,
+        "branch_state_max_abs": {
+          "query_tail": 3.5762786865234375e-7,
+          "key_tail": 2.980232238769531e-7,
+          "value_tail": 3.5762786865234375e-7,
+          "memory": 5.960464477539063e-8
+        },
+        "retained_state_max_abs": {
+          "query_tail": 3.5762786865234375e-7,
+          "key_tail": 2.980232238769531e-7,
+          "value_tail": 3.5762786865234375e-7,
+          "memory": 4.470348358154297e-8
+        }
+      },
+      "prefill": {
+        "median_ms": 74.90262603759766,
+        "p95_ms": 79.51872253417969,
+        "samples_ms": [
+          72.33433532714844,
+          74.90262603759766,
+          75.55891418457031,
+          71.90528106689453,
+          75.47801971435547,
+          72.76441955566406,
+          79.51872253417969
+        ],
+        "tokens_per_second": 27342.165533315198,
+        "peak_bytes": 5754880
+      },
+      "decode": {
+        "median_ms": 1.6476160287857056,
+        "p95_ms": 1.7715840339660645,
+        "samples_ms": [
+          1.7715840339660645,
+          1.7326079607009888,
+          1.6455680131912231,
+          1.6476160287857056,
+          1.614848017692566,
+          1.6578559875488281,
+          1.6261119842529297
+        ],
+        "tokens_per_second": 606.9375282401209,
+        "peak_bytes": 20480
+      },
+      "cache_tensors": {
+        "query_tail": 768,
+        "key_tail": 768,
+        "value_tail": 768,
+        "memory": 4096
+      },
+      "cache_bytes": 6400,
+      "extended_bytes": 6400,
+      "growth_bytes": 0,
+      "status": "ok"
+    }
+  ]
+}

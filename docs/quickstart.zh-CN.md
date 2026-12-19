@@ -50,7 +50,12 @@ MiniMax Lightning、MSA2、Qwen Gated DeltaNet 和 DeepSeek CSA2 等实现可通
 coai-attention --group linear
 coai-attention --group sparse --json
 coai-models --series attention
+coai-bench attention --lengths 32 128
 ```
+
+[🔬 Attention Lab](attention_lab.md) 会先对照参考实现，再验证完整前向、单步续写和共享前缀的两条分支。
+结果按长度列出预填充耗时、单步解码耗时及缓存增长量。加入 `--device cuda` 可测额外峰值显存，
+用 `--output attention.json` 保存[同格式的原始记录](benchmarks/attention-3060.json)。
 
 ```python
 import torch
