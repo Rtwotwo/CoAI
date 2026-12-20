@@ -48,12 +48,14 @@ def tiny(name):
 
 
 @pytest.mark.parametrize("name", [a.model_type for a in coai.list_architectures(task="causal_lm")])
-def test_grouped_sampling_all_families(name):
+@pytest.mark.parametrize("vocab_chunk_size", [None, 7])
+def test_grouped_sampling_all_families(name, vocab_chunk_size):
     net = coai.AutoModelForCausalLM.from_config(tiny(name)).train()
     net.embedding.eval()
     flags = [layer.training for layer in net.modules()]
     opt = torch.optim.AdamW(net.parameters(), lr=0.0003)
-    runner = GRPOTrainer(net, opt, GRPOConfig(group_size=3, max_new_tokens=4, epochs=1))
+    runner = GRPOTrainer(net, opt, GRPOConfig(group_size=3, max_new_tokens=4, epochs=1,
+                                               vocab_chunk_size=vocab_chunk_size))
     batch = runner.collect(torch.tensor([[1, 4], [2, 3]]), reward)
     loss, stats = runner.objective(batch)
     assert stats["approx_kl"].abs() < 1e-6

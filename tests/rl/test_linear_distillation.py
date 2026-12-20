@@ -10,6 +10,7 @@ from torch import nn
 
 import coai
 from coai.models.language.gemma2.modeling_gemma2 import Gemma2Logits
+from coai.rl import projection
 from coai.rl import OPDConfig, OPDTrainer, OPSDTrainer, distillation_loss, linear_distillation_loss
 from coai.rl.distillation import StudentTrajectory, linear
 from coai.rl.distillation.objectives import METHODS
@@ -275,11 +276,14 @@ def test_sampling_projects_only_the_last_position_and_rejects_new_hooks(monkeypa
         shapes.append(result[1].shape)
         return result
 
+    # Sampling and distillation resolve the projection in different modules.
+    monkeypatch.setattr(projection, "_project", measured)
     monkeypatch.setattr(linear, "_project", measured)
     sample = runner.collect(prompts)
     assert shapes == ([(1, 5)] * 8 + [(1, 3)]) * 3
+    shapes.clear()
     runner.objective(prompts, sample, teacher_prompts=prompts + 2)
-    assert all(width <= 5 for _, width in shapes)
+    assert shapes and all(width <= 5 for _, width in shapes)
     student.output.register_forward_hook(lambda m, i, o: -o)
     with pytest.raises(ValueError, match="hooks"):
         runner.objective(prompts, sample, teacher_prompts=prompts + 2)

@@ -22,7 +22,8 @@ import torch
 from torch import Tensor, nn
 from torch.autograd.function import once_differentiable
 
-from ...losses.linear import _empty_partition, _head_softcap, _merge_partition, _project, _tiles
+from ...losses.linear import _empty_partition, _merge_partition, _project, _tiles
+from ..projection import _last_action_scores, _validate_projection
 from .objectives import DistillationLoss, DistillationResult, _reduce_responses, _validate_responses
 
 
@@ -226,46 +227,6 @@ class _LinearDistillation(torch.autograd.Function):
                     db[cols].copy_(gb)
                 del gw, gb, w, tw
         return dx, dw, db, None, None, None, None, None
-
-
-def _validate_projection(hidden, head):
-    cap = _head_softcap(head)
-    if cap is not None and not 0 < cap < math.inf:
-        raise ValueError("A logit soft cap must be positive and finite")
-    if hidden.ndim != 3 or not hidden.numel() or hidden.shape[-1] != head.in_features:
-        raise ValueError("Expected nonempty [batch, time, head input width] features")
-    if head.out_features < 1 or head.weight.shape != (head.out_features, head.in_features):
-        raise ValueError("Expected a nonempty [vocab, width] language head")
-    tensors = [hidden, head.weight]
-    if head.bias is not None:
-        if head.bias.shape != (head.out_features,):
-            raise ValueError("Expected a vocabulary-sized bias")
-        tensors.append(head.bias)
-    if any(t.device != hidden.device or t.dtype not in (
-        torch.float16, torch.bfloat16, torch.float32, torch.float64,
-    ) for t in tensors):
-        raise ValueError("Use floating features and projection parameters on the same device")
-    return cap
-
-
-@torch.no_grad()
-def _last_action_scores(hidden, head, temperature, columns):
-    """Project only the last prefix position with the rescoring precision.
-
-    Multinomial sampling still needs one [batch, vocabulary] distribution.
-    Tiling the projection avoids casting the entire low-precision head to
-    FP32. The output receives the temperature and cap in training order.
-    """
-    cap = _validate_projection(hidden, head)
-    dtype = torch.float64 if hidden.dtype == torch.float64 else torch.float32
-    with torch.autocast(device_type=hidden.device.type, enabled=False):
-        x = hidden[:, -1].to(dtype)
-        scores = x.new_empty((len(x), head.out_features))
-        for cols in _tiles(head.out_features, columns):
-            tile = _project(x, head.weight, head.bias, cols, cap)[1]
-            scores[:, cols].copy_(tile.div_(temperature))
-            del tile
-    return scores
 
 
 def linear_distillation_loss(

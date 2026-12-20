@@ -8,6 +8,30 @@ workflows are described in [training.md](training.md).
 See [distillation and policy extensions](research_updates.md#on-policy-distillation)
 for OPD, OPSD, multi-reward training, token credit, TRPO and diffusion policies.
 
+## Score large vocabularies in tiles
+
+PPO and GRPO accept the same optional scoring settings. Leave
+`vocab_chunk_size=None` to keep the default dense path.
+
+```python
+from coai.rl import GRPOConfig, GRPOTrainer
+
+config = GRPOConfig(token_chunk_size=128, vocab_chunk_size=4096, entropy_coef=0.01)
+trainer = GRPOTrainer(model, optimizer, config)
+```
+
+The tiled path projects only valid response positions and visits the full
+vocabulary. It computes the selected log probability and Shannon entropy
+together and recomputes score tiles for first derivatives. DGPO also streams
+the policy and reference distributions. Sampling still uses a full vocabulary
+row per request. Trainable head gradients retain the original parameter size.
+Use a plain linear or supported soft-capped output head without custom hooks.
+
+For direct calls, [linear_action_stats](../src/coai/rl/scoring.py) expects
+pre-action features aligned to the response IDs. The final prompt position
+predicts the first response token. Keep the first EOS in the boolean mask
+and exclude any padding that follows it.
+
 ## Clip whole responses
 
 ```python

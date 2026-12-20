@@ -59,12 +59,16 @@ def _project(x, weight, bias, columns, cap):
     return w, scores
 
 
-def _merge_partition(scores, target, cols, state, distances=None, *, prior_classes=0):
+def _merge_partition(scores, target, cols, state, distances=None, *, prior_classes=0,
+                     temperature=1., entropy_moment=None):
     """Consume one score tile and update a stable row partition and target.
 
     The caller owns the tile. This reduction overwrites it with exponentials
     relative to the new row maximum. Keep the maximum and log of the shifted
     sum separate to avoid subtracting two rounded, large log partitions.
+    Optional entropy state stores sum(exp(u) * u) with u = (s - max) / T.
+    A new maximum translates all previous u by the same amount before
+    rescaling their mass. Positive logits and maxima stay in raw units.
     """
     maximum, partition, positive = state
     local = (target - cols.start).clamp(0, scores.size(1) - 1)
@@ -72,14 +76,29 @@ def _merge_partition(scores, target, cols, state, distances=None, *, prior_class
     hit = scores.gather(1, local[:, None]).squeeze(1)
     positive = torch.where(active, hit, positive)
     updated = torch.maximum(maximum, scores.amax(1))
-    partition.mul_((maximum - updated).exp())
+    shift = maximum - updated
     scores.sub_(updated[:, None])
+    if temperature != 1.:
+        shift.div_(temperature)
+        scores.div_(temperature)
+    factor = shift.exp()
+    if entropy_moment is not None:
+        # The initial maximum is -inf. A partition whose rescaling factor
+        # underflows to zero also contributes no mass or entropy.
+        entropy_moment.addcmul_(partition, shift.masked_fill(factor == 0, 0.)).mul_(factor)
+    partition.mul_(factor)
     if distances is not None:
         # Physical column offsets can include a skipped absorbing mask.
         if prior_classes:
             distances.add_(updated - maximum, alpha=prior_classes)
         distances.sub_(scores.sum(1))
-    partition.add_(scores.exp_().sum(1))
+    if entropy_moment is None:
+        partition.add_(scores.exp_().sum(1))
+    else:
+        mass = scores.exp()
+        partition.add_(mass.sum(1))
+        scores.masked_fill_(mass == 0, 0.)
+        entropy_moment.add_(scores.mul_(mass).sum(1))
     return updated, partition, positive
 
 

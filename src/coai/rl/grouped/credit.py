@@ -83,6 +83,11 @@ def distribution_guidance(current: Tensor, reference: Tensor, mask: Tensor, *, t
     q = reference[mask].float().log_softmax(-1)
     distance = (1 - ((p + q) * 0.5).exp().sum(-1)).clamp(0, 1)
     entropy = -(p.exp() * p).sum(-1)
+    return _guidance_weights(distance, entropy, mask, temperature)
+
+
+def _guidance_weights(distance, entropy, mask, temperature):
+    """Normalize active-token credit within each response, excluding padding."""
     score = (distance * entropy) / temperature
     if not score.isfinite().all():
         raise ValueError("Nonfinite vocabulary scores")

@@ -17,6 +17,7 @@ from .grouped.vespo import VESPOConfig, vespo_weights
 from .off_policy import VTraceTargets, vtrace, vtrace_loss
 from .objectives import gae, group_advantages, ppo_loss, token_log_probs
 from .preference import PreferenceBatch, PreferenceResult, preference_loss
+from .scoring import ActionStatistics, linear_action_stats
 from .rollout import ActorCritic, Rollout, response_mask
 from .trainers import GRPOConfig, GRPOTrainer, PPOConfig, PPOTrainer
 
@@ -35,6 +36,7 @@ __all__ = [
     "SequenceObjective", "gspo_loss", "relative_advantages", "sequence_log_ratio",
     "VTraceTargets", "vtrace", "vtrace_loss",
     "PreferenceBatch", "PreferenceResult", "preference_loss",
+    "ActionStatistics", "linear_action_stats",
     "ActorCritic", "GRPOConfig", "GRPOTrainer", "PPOConfig", "PPOTrainer", "Rollout",
     "gae", "group_advantages", "ppo_loss", "response_mask", "token_log_probs",
 ]

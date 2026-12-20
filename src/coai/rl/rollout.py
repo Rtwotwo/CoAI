@@ -7,6 +7,8 @@ import torch
 from torch import Tensor, nn
 
 from ..generation import GenerationMixin
+from .projection import _check_tiled_model
+from .scoring import linear_action_stats
 
 
 @dataclass(frozen=True)
@@ -86,10 +88,33 @@ def evaluate_actions(
     tokens: Tensor,
     prompt_length: int,
     temperature: float,
+    *,
+    mask: Tensor | None = None,
+    token_chunk_size: int = 128,
+    vocab_chunk_size: int | None = None,
 ) -> tuple[Tensor, Tensor, Tensor | None]:
-    """Score the exact temperature-adjusted distribution used for on-policy sampling."""
+    """Score the temperature-adjusted distribution used for on-policy sampling.
+
+    With a vocabulary tile size, project only the response features. Masked
+    statistics are zero in that path. Value estimates cover the full response
+    in either mode, including the pre-action baseline at the first EOS.
+    """
     actions = tokens[:, prompt_length:]
     offset = prompt_length - 1
+    if vocab_chunk_size is not None:
+        critic = isinstance(actor, ActorCritic)
+        if critic and (type(actor) is not ActorCritic or actor._forward_hooks or actor._forward_pre_hooks
+                       or actor._backward_hooks or actor._backward_pre_hooks):
+            raise ValueError("Use dense scoring for a custom or hooked ActorCritic")
+        policy = actor.policy if critic else actor
+        _check_tiled_model(policy)
+        hidden = policy.encode(tokens[:, :-1])[:, offset:]
+        selected, entropy = linear_action_stats(
+            hidden, policy.output, actions, mask, temperature=temperature,
+            token_chunk_size=token_chunk_size, vocab_chunk_size=vocab_chunk_size,
+        )
+        values = actor.value(hidden).squeeze(-1).float() if critic else None
+        return selected, entropy, values
     if isinstance(actor, ActorCritic):
         logits, values = actor(tokens[:, :-1])
         values = values[:, offset:]

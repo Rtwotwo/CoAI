@@ -9,7 +9,7 @@ See grouped/credit.py for GFPO filtering, GDPO and token-level credit sources.
 from collections.abc import Callable, Iterable
 from functools import wraps
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 import torch
@@ -22,11 +22,13 @@ from .grouped import (
     POLICY_LOSSES, Baseline, PolicyLoss, grouped_policy_loss, overlength_penalty, relative_advantages,
 )
 from .grouped.objectives import reduce_policy
-from .grouped.credit import distribution_guidance, gdpo_advantages, gfpo_indices, stapo_mask
+from .grouped.credit import _guidance_weights, distribution_guidance, gdpo_advantages, gfpo_indices, stapo_mask
 from .distillation import response_logits
 from .grouped.sampling import DynamicBatch, select_dynamic_groups
 from .grouped.vespo import VESPOConfig
 from .objectives import gae
+from .projection import _check_tiled_model, _TiledSampler
+from .scoring import _linear_hellinger, _validate_chunks
 from .rollout import ActorCritic, Rollout, evaluate_actions, masked_mean, response_mask, whiten
 
 Reward = Callable[[Tensor, Tensor, Tensor], Tensor]
@@ -73,11 +75,17 @@ class PolicyConfig:
     entropy_coef: float = 0.0
     max_grad_norm: float = 1.0
     target_kl: float | None = None
+    # Keyword-only options leave positional PPO and GRPO constructors intact.
+    # Set a vocabulary tile to opt into the projected full-support scorer.
+    token_chunk_size: int = field(default=128, kw_only=True)
+    vocab_chunk_size: int | None = field(default=None, kw_only=True)
 
     def __post_init__(self):
         if min(self.epochs, self.batch_size, self.max_new_tokens) < 1:
             raise ValueError("Batch size, epochs and horizon must be positive")
-        if not self.temperature > 0 or not self.max_grad_norm > 0:
+        columns = 1 if self.vocab_chunk_size is None else self.vocab_chunk_size
+        _validate_chunks(self.token_chunk_size, columns, self.temperature)
+        if not self.max_grad_norm > 0:
             raise ValueError("Training requires positive temperature and gradient bound")
         if not 0 <= self.clip_low < 1 or not 0 <= self.clip_high:
             raise ValueError("Invalid asymmetric policy clipping interval")
@@ -192,6 +200,10 @@ class _PolicyTrainer:
             raise ValueError("The reference must be a registered decoder with the same vocabulary size")
         if isinstance(config, GRPOConfig) and config.dgpo_temperature is not None and reference is None:
             raise ValueError("DGPO needs an independent reference distribution")
+        if config.vocab_chunk_size is not None:
+            _check_tiled_model(self.policy)
+            if reference is not None:
+                _check_tiled_model(reference)
         self.reference = reference
         if config.kl_coef and reference is None:
             raise ValueError("KL regularization requires an independent reference policy")
@@ -202,6 +214,13 @@ class _PolicyTrainer:
             raise ValueError("Reference parameters must not receive optimizer updates")
         if any(param.requires_grad and param not in optimized for param in actor.parameters()):
             raise ValueError("Include all trainable policy and critic parameters in the optimizer")
+
+    def _score_actions(self, actor, tokens, length, mask):
+        """Apply the same projection policy to behavior, reference and update passes."""
+        return evaluate_actions(
+            actor, tokens, length, self.config.temperature, mask=mask,
+            token_chunk_size=self.config.token_chunk_size, vocab_chunk_size=self.config.vocab_chunk_size,
+        )
 
     @torch.no_grad()
     @_policy_scoring
@@ -219,7 +238,10 @@ class _PolicyTrainer:
         if isinstance(config, GRPOConfig):
             prompts = prompts.repeat_interleave(config.sample_size or config.group_size, dim=0)
         length = prompts.size(1)
-        tokens = self.policy.generate(
+        sampler = self.policy
+        if config.vocab_chunk_size is not None:
+            sampler = _TiledSampler(self.policy, config.vocab_chunk_size)
+        tokens = sampler.generate(
             prompts, config.max_new_tokens, temperature=config.temperature,
             eos_token_id=config.eos_token_id, generator=generator,
         )
@@ -238,10 +260,10 @@ class _PolicyTrainer:
             rewards = rewards @ weights
         if rewards.shape != (tokens.size(0),) or not rewards.isfinite().all():
             raise ValueError("Reward must be a finite vector with one score per sequence")
-        previous, _, values = evaluate_actions(self.actor, tokens, length, config.temperature)
+        previous, _, values = self._score_actions(self.actor, tokens, length, mask)
         baseline = None
         if self.reference is not None:
-            baseline = evaluate_actions(self.reference, tokens, length, config.temperature)[0]
+            baseline = self._score_actions(self.reference, tokens, length, mask)[0]
         if isinstance(config, GRPOConfig):
             if config.length_buffer:
                 rewards = rewards + overlength_penalty(mask.sum(1), config.max_new_tokens, config.length_buffer)
@@ -270,9 +292,7 @@ class _PolicyTrainer:
     def objective(self, batch: Rollout) -> tuple[Tensor, dict[str, Tensor]]:
         """Compute clipped policy, optional clipped value, entropy and reference KL terms."""
         config = self.config
-        current, entropy, values = evaluate_actions(
-            self.actor, batch.tokens, batch.prompt_length, config.temperature
-        )
+        current, entropy, values = self._score_actions(self.actor, batch.tokens, batch.prompt_length, batch.mask)
         per_sequence = isinstance(config, GRPOConfig) and config.per_sequence
 
         def reduce(items: Tensor) -> Tensor:
@@ -292,9 +312,25 @@ class _PolicyTrainer:
                 with torch.no_grad():
                     prompts = batch.tokens[:, :batch.prompt_length]
                     responses = batch.tokens[:, batch.prompt_length:]
-                    policy = response_logits(self.actor, prompts, responses) / config.temperature
-                    reference = response_logits(self.reference, prompts, responses) / config.temperature
-                    weights = distribution_guidance(policy, reference, batch.mask, temperature=config.dgpo_temperature)
+                    if config.vocab_chunk_size is None:
+                        policy = response_logits(self.actor, prompts, responses) / config.temperature
+                        reference = response_logits(self.reference, prompts, responses) / config.temperature
+                        weights = distribution_guidance(
+                            policy, reference, batch.mask, temperature=config.dgpo_temperature,
+                        )
+                    else:
+                        _check_tiled_model(self.reference)
+                        sequence = batch.tokens[:, :-1]
+                        suffix = slice(batch.prompt_length - 1, None)
+                        distance = _linear_hellinger(
+                            self.policy.encode(sequence)[:, suffix], self.policy.output,
+                            self.reference.encode(sequence)[:, suffix], self.reference.output, batch.mask,
+                            temperature=config.temperature, rows=config.token_chunk_size,
+                            columns=config.vocab_chunk_size,
+                        )
+                        weights = _guidance_weights(
+                            distance, entropy[batch.mask], batch.mask, config.dgpo_temperature,
+                        )
                     advantages = advantages * weights
             keep = batch.mask
             if config.stapo_probability is not None:

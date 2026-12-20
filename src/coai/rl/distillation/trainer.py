@@ -12,7 +12,7 @@ import math
 import torch
 from torch import Tensor
 
-from ...losses.linear import _head_softcap
+from ..projection import _check_tiled_model
 from ..rollout import response_mask
 from .linear import _last_action_scores, linear_distillation_loss
 from .objectives import METHODS, DistillationLoss, distillation_loss
@@ -96,15 +96,6 @@ def response_logits(model, prompt: Tensor, responses: Tensor) -> Tensor:
 def _response_features(model, prompt, responses):
     sequence, suffix = _response_inputs(prompt, responses)
     return model.encode(sequence)[:, suffix]
-
-
-def _check_tiled_model(model):
-    """Require a decoder whose final map is exactly output(encode(tokens))."""
-    if not callable(getattr(model, "encode", None)) or not hasattr(model, "output"):
-        raise TypeError("Tiled scoring requires a decoder with encode(tokens) and a linear output")
-    if model._forward_hooks or model._forward_pre_hooks or model._backward_hooks or model._backward_pre_hooks:
-        raise ValueError("Use the dense path with model-level hooks")
-    _head_softcap(model.output)
 
 
 class OPDTrainer:
