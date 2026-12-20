@@ -54,7 +54,7 @@ with the corresponding vendor checkpoint, kernel suite or serving system.
 | How is a suffix appended or a prefix forked? | [Autoregressive appends](autoregressive) and [streaming windows](streaming.py) |
 | How does a layer reuse its own weights across depth? | [Fixed, gated and mixture loops](loop) |
 | Can the history fit into a fixed-size matrix? | [Linear attention](linear) |
-| Can the decoder compress each token's KV channels? | [MLA](latent.py), [DeepSeek-V3 and Kimi K2 cache comparison](../../../../docs/mla_cache.md) and [NoPE gated MLA](gated_mla.py) |
+| Can the decoder compress each token's KV channels? | [MLA](latent.py), [native CUDA read](../../../../docs/mla_cuda.md), [DeepSeek-V3 and Kimi K2 cache comparison](../../../../docs/mla_cache.md) and [NoPE gated MLA](gated_mla.py) |
 | How are historical positions or groups retrieved? | [Sparse readers and indexers](sparse) |
 
 ## Visibility and generation

@@ -1,0 +1,136 @@
+{
+  "benchmark": "mla_attention_append",
+  "settings": {
+    "family": "deepseek_v3",
+    "backend": "eager",
+    "length": 2048,
+    "suffix": 1,
+    "batch": 1,
+    "device": "cuda",
+    "dtype": "float32",
+    "warmup": 4,
+    "repeats": 13,
+    "seed": 17,
+    "budget_mib": null,
+    "include_cuda": true
+  },
+  "geometry": {
+    "hidden_size": 7168,
+    "num_attention_heads": 128,
+    "kv_lora_rank": 512,
+    "q_lora_rank": 1536,
+    "qk_nope_head_dim": 128,
+    "qk_rope_head_dim": 64,
+    "v_head_dim": 128
+  },
+  "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "torch": "2.5.1+cu121",
+  "cuda": "12.1",
+  "threads": 1,
+  "matmul_precision": "highest",
+  "reference": "expanded_fp32_online_128",
+  "results": [
+    {
+      "method": "expanded",
+      "eligible": true,
+      "status": "ok",
+      "checks": {
+        "passed": true,
+        "relative_l2": 4.588515594150522e-7,
+        "max_abs": 1.6763806343078613e-8,
+        "reference_max_abs": 0.03479967638850212,
+        "tolerance": 0.00002
+      },
+      "prefix_bytes": 335544320,
+      "updated_cache_bytes": 335708160,
+      "working_bytes": 677454848,
+      "peak_bytes": 341910528,
+      "elapsed_ms": [
+        8.025800001632888,
+        8.426799999142531,
+        8.754999995289836,
+        8.060300002398435,
+        8.749499997065868,
+        8.759500000451226,
+        9.224599998560734,
+        8.847199998854194,
+        8.027500000025611,
+        8.323599999130238,
+        10.689999995520338,
+        8.001200003491249,
+        9.236700003384613
+      ],
+      "median_ms": 8.749499997065868
+    },
+    {
+      "method": "latent",
+      "eligible": true,
+      "status": "ok",
+      "checks": {
+        "passed": true,
+        "relative_l2": 0.0000010117666988662677,
+        "max_abs": 3.9814040064811707e-8,
+        "reference_max_abs": 0.03479967638850212,
+        "tolerance": 0.00002
+      },
+      "prefix_bytes": 4718592,
+      "updated_cache_bytes": 4720896,
+      "working_bytes": 14004736,
+      "peak_bytes": 9286144,
+      "elapsed_ms": [
+        5.325899997842498,
+        4.925300003378652,
+        4.8687000016798265,
+        5.306099999870639,
+        5.40750000072876,
+        6.384100001014303,
+        5.669700003636535,
+        4.816900000150781,
+        5.6578000003355555,
+        5.117300002893899,
+        5.393999999796506,
+        5.469199997605756,
+        4.999500000849366
+      ],
+      "median_ms": 5.325899997842498
+    },
+    {
+      "method": "latent_cuda",
+      "eligible": true,
+      "status": "ok",
+      "checks": {
+        "passed": true,
+        "relative_l2": 9.97096663013508e-7,
+        "max_abs": 3.259629011154175e-8,
+        "reference_max_abs": 0.03479967638850212,
+        "tolerance": 0.00002
+      },
+      "prefix_bytes": 4718592,
+      "updated_cache_bytes": 4720896,
+      "working_bytes": 10621440,
+      "peak_bytes": 5902848,
+      "elapsed_ms": [
+        8.83320000139065,
+        7.673700005398132,
+        7.648500002687797,
+        7.58730000234209,
+        8.839599999191705,
+        7.87809999746969,
+        7.722599999397062,
+        7.584200000565033,
+        7.06989999889629,
+        6.121699996583629,
+        7.537700003013015,
+        5.644400000164751,
+        6.944699998712167
+      ],
+      "median_ms": 7.58730000234209
+    }
+  ],
+  "recommendation": {
+    "method": "latent",
+    "working_bytes": 14004736,
+    "median_ms": 5.325899997842498,
+    "peak_bytes": 9286144
+  }
+}

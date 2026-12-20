@@ -61,7 +61,9 @@ with `coai.losses.MaskedDiffusionLoss`.
 
 Run `coai-bench mla` to compare [🗜️ DeepSeek-V3 and Kimi K2 caches](https://github.com/Rtwotwo/CoAI/blob/main/docs/mla_cache.md)
 against an expanded FP32 reference. Start with a tiny CPU layer or select a
-full-width attention module on CUDA.
+full-width attention module on CUDA. Add `--device cuda --include-cuda` for
+the [⚙️ native online MLA read](https://github.com/Rtwotwo/CoAI/blob/main/docs/mla_cuda.md)
+with first-order gradients.
 
 Use `coai-bench muon` to compare [🧮 Gram Newton-Schulz](https://github.com/Rtwotwo/CoAI/blob/main/docs/gram_muon.md)
 and the standard matrix update. Both Muon and NorMuon support the opt-in

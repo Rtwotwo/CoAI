@@ -30,7 +30,7 @@ def absorbed_mla(
     projection: Tensor,
     *,
     content_dim: int,
-    visible: Tensor,
+    visible: Tensor | None,
     scale: float | None = None,
     backend: str = "eager",
     dropout_p: float = 0.,
@@ -49,9 +49,11 @@ def absorbed_mla(
         projection: [H*(C+V),R] rows ordered by head, then key and value.
         content_dim: Content key width C. The value width V can differ.
         visible: Boolean [B or 1,1,Q,S] visibility, including causality.
+            CUDA also accepts None for an implicit right-aligned causal mask.
         scale: Score multiplier including any YaRN correction. The default
             uses the original query width, even when R differs from C.
-        backend: Eager or SDPA. Exposing attention maps requires eager math.
+        backend: Eager, SDPA or native CUDA. Native reads require zero
+            dropout and do not materialize attention maps.
         dropout_p: Probability dropout, explicitly set to zero at inference.
         output_attentions: Return post-dropout probabilities [B,H,Q,S].
 
@@ -70,16 +72,27 @@ def absorbed_mla(
         raise ValueError("Invalid MLA head dimensions or projection layout")
     if memory.shape != (batch, 1, length, rank + width - content_dim):
         raise ValueError("Expected one latent and one shared positional key per token")
-    if (visible.dtype != torch.bool or visible.ndim != 4 or visible.size(0) not in (1, batch)
-            or visible.shape[1:] != (1, steps, length)):
+    if visible is None and backend != "cuda":
+        raise ValueError("Implicit causal visibility requires native CUDA")
+    if visible is not None and (
+        visible.dtype != torch.bool or visible.ndim != 4 or visible.size(0) not in (1, batch)
+        or visible.shape[1:] != (1, steps, length)
+    ):
         raise ValueError("Expected boolean visibility with shape [B or 1,1,Q,S]")
-    if backend not in ("eager", "sdpa") or not 0. <= dropout_p <= 1.:
+    if backend not in ("eager", "sdpa", "cuda") or not 0. <= dropout_p <= 1.:
         raise ValueError("Invalid MLA backend or dropout probability")
     scale = width ** -0.5 if scale is None else scale
     if not 0 < scale < math.inf:
         raise ValueError("Expected a positive finite attention scale")
 
+    if backend == "cuda" and (dropout_p or output_attentions):
+        raise ValueError("Native MLA requires zero dropout and disabled attention maps")
     address, values = _absorb_queries(query, projection, content_dim)
+    if backend == "cuda":
+        from ...kernels.mla import cuda_mla_read
+
+        mixed = cuda_mla_read(address, memory, rank=rank, visible=visible, scale=scale)
+        return torch.einsum("bhqr,hvr->bhqv", mixed, values), None
     # Group queries instead of expanding memory over heads. A broadcast
     # matmul can silently allocate B*H*S*R elements when B exceeds one.
     address = address.flatten(1, 2)

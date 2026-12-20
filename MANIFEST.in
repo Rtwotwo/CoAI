@@ -17,6 +17,11 @@ include docs/benchmarks/muon-square-3060.json
 include docs/benchmarks/mla-v3-3060.json
 include docs/benchmarks/mla-k2-3060.json
 include docs/benchmarks/mla-short-3060.json
+include docs/benchmarks/mla-cuda-v3-3060.json
+include docs/benchmarks/mla-cuda-k2-3060.json
+include docs/benchmarks/mla-cuda-single-3060.json
+include docs/benchmarks/mla-cuda-sdpa-3060.json
+include docs/benchmarks/mla-cuda-vjp-3060.json
 recursive-include tests *.py
 recursive-include examples *.py *.jsonl *.md
 recursive-include tools *.py *.mjs

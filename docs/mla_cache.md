@@ -122,6 +122,14 @@ share the exact command, commit and raw output. Try `--backend sdpa`,
 different suffix lengths or a short prompt as a control. The benchmark
 retains failures and out-of-budget samples in the report.
 
+## Native CUDA read
+
+Use [the native CUDA path](mla_cuda.md) with `mla_cache="latent_cuda"`
+to avoid materializing per-head probability matrices. It keeps the same
+packed snapshot, supports first derivatives and requires zero dropout and
+disabled attention diagnostics. Compare all three implementations using
+`coai-bench mla --device cuda --include-cuda`.
+
 ## Limits and validation
 
 - The compressed path expects an ordinary bias-free linear KV up projection.
@@ -130,7 +138,7 @@ retains failures and out-of-budget samples in the report.
 - A full prefill still has quadratic attention work. Use chunked prefill for
   long prompts. The eager path materializes scores. The SDPA path can
   materialize a head-specific mask for a multi-token suffix. Explicit
-  attention maps use eager math. Dynamic snapshots copy history on append.
+  attention maps on the portable path use eager math. Dynamic snapshots copy history on append.
 - A padded suffix supplies the complete attention mask and the new position
   IDs. The branch API duplicates selected rows. Discarding a child leaves
   its parent available for another continuation.

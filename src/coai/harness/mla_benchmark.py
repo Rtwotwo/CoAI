@@ -36,6 +36,7 @@ class MLABenchmarkConfig:
     repeats: int = 7
     seed: int = 17
     budget_mib: float | None = None
+    include_cuda: bool = False
 
     def __post_init__(self):
         if self.family not in ("tiny", "deepseek_v3", "kimi_k2"):
@@ -51,6 +52,8 @@ class MLABenchmarkConfig:
         kind = torch.device(self.device).type
         if kind not in ("cpu", "cuda"):
             raise ValueError("Choose CPU or CUDA")
+        if type(self.include_cuda) is not bool or (self.include_cuda and kind != "cuda"):
+            raise ValueError("Comparing native MLA requires a CUDA device")
         if self.budget_mib is not None and (kind != "cuda" or not 0 < self.budget_mib < math.inf):
             raise ValueError("A positive allocation budget requires CUDA")
 
@@ -119,7 +122,7 @@ def _prefix(layer, states, phases, tile=128):
     prompt. Exactly the same prefix is reused for each timed append.
     """
     cfg = layer.config
-    if cfg.mla_cache == "latent":
+    if cfg.mla_cache != "expanded":
         return {"latent": layer.project_latent(states, phases)}
     shape = (states.size(0), cfg.num_attention_heads, states.size(1))
     key = states.new_empty(*shape, cfg.qk_head_dim)
@@ -199,7 +202,8 @@ def benchmark_mla(config: MLABenchmarkConfig) -> dict:
         layer = layer.to(dtype)
         states = states.to(dtype)
         phases = tuple(x.to(dtype) for x in phases)
-        for method in ("expanded", "latent"):
+        methods = ("expanded", "latent", "latent_cuda") if config.include_cuda else ("expanded", "latent")
+        for method in methods:
             layer.config = replace(cfg, mla_cache=method)
             row = dict(method=method, eligible=False)
             results.append(row)
@@ -233,6 +237,8 @@ def main(argv=None):
     for key in ("length", "suffix", "batch", "warmup", "repeats", "seed"):
         parser.add_argument("--" + key, type=int, default=getattr(MLABenchmarkConfig, key))
     parser.add_argument("--budget-mib", type=float, help="Resident prefix plus append peak on CUDA")
+    parser.add_argument("--include-cuda", action="store_true",
+                        help="Also time the native CUDA kernel on the same packed cache geometry")
     parser.add_argument("--output", type=Path)
     args = vars(parser.parse_args(argv))
     path = args.pop("output")

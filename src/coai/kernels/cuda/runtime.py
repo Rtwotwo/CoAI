@@ -52,7 +52,7 @@ def _check(status, operation):
 def _compile(compiler, architecture: str, scalar: int) -> bytes:
     root = Path(__file__).parent
     sources = ("primitives.cu", "training.cu", "attention.cu", "optimizer.cu", "delta.cu", "mxfp4.cu",
-               "layer_norm.cu", "sigreg.cu")
+               "layer_norm.cu", "sigreg.cu", "mla.cu")
     # Architecture-specific instructions are built in an isolated module.
     # Request a CUBIN so that ptxas validates the inline assembly at build time.
     native = architecture == "120a"

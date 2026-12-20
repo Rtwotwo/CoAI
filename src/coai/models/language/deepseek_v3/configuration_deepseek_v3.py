@@ -15,7 +15,8 @@ class DeepseekV3Config(RotaryDecoderConfig):
     Set q_lora_rank to None for a single query projection. Each routed group
     must contain enough experts to rank it by its two highest adjusted scores.
     Set mla_cache to "latent" to retain one normalized code and one rotary
-    key per token. The default keeps the original expanded K/V cache.
+    key per token. "latent_cuda" keeps this layout but performs cached
+    reads with the native NVIDIA kernel. The default stores expanded K/V.
     The default geometry is large. Use the tiny example for CPU experiments.
     """
 
@@ -58,8 +59,12 @@ class DeepseekV3Config(RotaryDecoderConfig):
             raise ValueError("DeepSeek-V3 head_dim denotes only the rotary channels")
         object.__setattr__(self, "head_dim", self.qk_rope_head_dim)
         super().__post_init__()
-        if self.mla_cache not in ("expanded", "latent"):
-            raise ValueError("mla_cache must be expanded or latent")
+        if self.mla_cache not in ("expanded", "latent", "latent_cuda"):
+            raise ValueError("mla_cache must be expanded, latent or latent_cuda")
+        if self.mla_cache == "latent_cuda" and type(self.kv_lora_rank) is int and (
+            self.kv_lora_rank > 512 or self.kv_lora_rank + self.qk_rope_head_dim > 576
+        ):
+            raise ValueError("Native MLA supports rank <= 512 and packed width <= 576")
         sizes = (
             self.kv_lora_rank, self.qk_nope_head_dim, self.v_head_dim, self.moe_intermediate_size,
             self.n_shared_experts, self.n_routed_experts, self.n_group, self.topk_group, self.num_experts_per_tok,

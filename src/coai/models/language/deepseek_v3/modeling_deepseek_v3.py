@@ -288,10 +288,15 @@ class DeepseekV3Attention(nn.Module):
             if prefix is None or set(prefix) != {"latent"}:
                 raise ValueError("Missing or incompatible DeepSeek-V3 latent prefix")
             memory = self._extend(memory, prefix["latent"], offset)
-        valid = decoder_mask(query.size(2), memory.size(2), memory.device, None, attention_mask)
+        backend = "cuda" if self.config.mla_cache == "latent_cuda" else self.config.attention_backend
+        # A native read can compute the causal boundary inside the token loop.
+        # Only materialize a mask for padded inputs or the original backends.
+        valid = None
+        if attention_mask is not None or backend != "cuda":
+            valid = decoder_mask(query.size(2), memory.size(2), memory.device, None, attention_mask)
         context, weights = absorbed_mla(
             query, memory, up.weight, content_dim=self.config.qk_nope_head_dim,
-            visible=valid, scale=self.scaling, backend=self.config.attention_backend,
+            visible=valid, scale=self.scaling, backend=backend,
             dropout_p=self.config.attention_dropout if self.training else 0.,
             output_attentions=output_attentions,
         )
@@ -320,7 +325,7 @@ class DeepseekV3Attention(nn.Module):
     ) -> AttentionResult:
         """Evaluate the explicit causal attention matrix with FP32 softmax."""
         query = self.project_queries(states, phases)
-        if self.config.mla_cache == "latent" and (offset or use_cache):
+        if self.config.mla_cache != "expanded" and (offset or use_cache):
             return self._latent_read(
                 states, phases, query, offset, prefix, attention_mask, use_cache, output_attentions,
             )

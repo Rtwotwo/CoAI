@@ -33,6 +33,7 @@ use FP32, FP16 or BF16 on supported devices. Keep operands on one device.
 | `fused_add_rms_norm` | Returns the rounded residual and the normalized result, first derivatives for both paths and the channel gain |
 | `rotary_pairs` | Partial or full rotation, adjacent pairs or split halves, input gradient with fixed phases |
 | `token_cross_entropy` | Aligned int64 labels, ignore index -100, first derivative for logits, zero loss for an all-ignored batch |
+| [`cuda_mla_read`](mla_cuda.md) | Packed latent attention, optional split-KV reduction, first derivatives for addresses and shared memory |
 | `grouped_causal_attention` | Forward inference with online softmax, optional window, soft cap and sparse block layout |
 | `paged_causal_attention` | Forward inference with a logical page table and physical key and value storage |
 | `cuda_delta_scan` | Forward recurrent KDA or Gated DeltaNet inference with FP32 state and a fresh snapshot |
@@ -63,7 +64,11 @@ already projected inputs. The PyTorch reference performs a Python loop over
 tokens. The native kernel runs the suffix in one launch. These measurements
 exclude projection, convolution, normalization, gating and output projection.
 
-Use the PyTorch training path for attention gradients. For inference, choose
+For DeepSeek-V3 and Kimi K2, `mla_cache="latent_cuda"` uses an online
+kernel for cached reads, including first derivatives. Compare its memory
+and latency with [the CUDA MLA benchmark](mla_cuda.md).
+
+Use the PyTorch training path for grouped attention gradients. For inference, choose
 `attention_backend="cuda"` with Gemma, Gemma 2, Llama, Mistral, Mixtral, Qwen2
 or Qwen3, call `eval()` and disable gradients. See the
 [Gemma 2 architecture](https://huggingface.co/docs/transformers/v4.57.3/en/model_doc/gemma2)

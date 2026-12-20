@@ -92,6 +92,22 @@ RTX 3060 Laptop 上的单层随机权重测试中，DeepSeek-V3 的 2,048 个 to
 前缀在 FP32 下从 320 MiB 降至 4.5 MiB。32 个 token 的短前缀上，压缩模式反而更慢。
 这里统计的是逻辑缓存大小。峰值分配、测量边界和原始数据见[🗜️ MLA 缓存对照](mla_cache.md)。
 
+### 用原生 CUDA 降低注意力中间张量的显存占用
+
+在支持 NVRTC 的 NVIDIA 环境里，设置 `mla_cache="latent_cuda"`。
+这条路径沿用相同的压缩缓存，分段计算 softmax，反向传播时重新计算概率。
+启用时需要关闭注意力 dropout 和注意力图输出。
+
+```sh
+coai-bench mla --device cuda --include-cuda
+python examples/mla_backward.py --device cuda
+```
+
+在 RTX 3060 Laptop 上测试 DeepSeek-V3 单层随机权重，FP32 下已有 4,096 个
+token，再追加 8 个 token。原生 CUDA 将前缀和追加过程的合计峰值从 69.92 MiB
+降至 24.27 MiB，中位耗时从 10.34 ms 增至 15.36 ms。两个数字均不计模型权重。
+完整命令、梯度误差和适用范围见[⚙️ CUDA MLA 实验](mla_cuda.md)。
+
 ## 按源码目录查找
 
 | 领域 | 模型举例 | 适合的任务 |

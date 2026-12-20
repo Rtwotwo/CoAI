@@ -293,6 +293,13 @@ attention layer, the 2,048-token FP32 prefix fell from **320 MiB to 4.5 MiB**.
 The [📏 32-token control](docs/benchmarks/mla-short-3060.json) was slower
 with compression. Try [🌿 branching a shared prompt](examples/mla_cache.py).
 
+For a tighter memory budget, try [⚙️ native CUDA MLA](docs/mla_cuda.md)
+with `coai-bench mla --device cuda --include-cuda`. On an RTX 3060 Laptop GPU,
+a 4,096-token FP32 DeepSeek-V3 prefix plus an eight-token append used
+24.27 MiB of working memory with the native read and 69.92 MiB with the
+eager latent read. Eager finished faster. The [🧪 backward example](examples/mla_backward.py)
+checks query, packed memory and weight gradients against an FP64 oracle.
+
 [🔬 Attention Lab](docs/attention_lab.md) checks cached decoding and branched
 continuations before measuring prefill latency, one-token decode and cache growth.
 Start on CPU or use `--device cuda` to include peak allocations.
