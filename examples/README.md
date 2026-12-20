@@ -14,6 +14,8 @@ multi-process requirements.
 | --- | --- |
 | How do I train and reload Qwen2, Qwen3, Qwen3.5 dense and MoE text, GLM-4, DeepSeek-V3 and Kimi K2? | [📝 chinese_decoders.py](chinese_decoders.py) |
 | Can I check a public Qwen index before downloading weights or extract just the text model offline? | [📦 qwen_text_checkpoint.py](qwen_text_checkpoint.py) |
+| How do I compare H-JEPA predictor contexts after multi-step training? | [🧭 hjepa_context.py](hjepa_context.py) |
+| How do I verify an independent draft decoder against a target? | [🔍 speculative_decoding.py](speculative_decoding.py) |
 | How do I train LeWM and refine a LeWAM action plan? | [🧭 world_action.py](world_action.py) |
 | How much memory does the vocabulary projection use during training? | [📏 benchmark_linear_loss.py](benchmark_linear_loss.py) |
 | Which backbone or task head does a configuration create? | [🧩 auto_models.py](auto_models.py) |
@@ -60,6 +62,7 @@ multi-process requirements.
 | How can I compare group policy updates and preference losses? | [🎯 policy_objectives.py](policy_objectives.py) |
 | How do I train preference adapters on an INT4 base? | [🪶 preference_tuning.py](preference_tuning.py) |
 | Can I reproduce an evaluation from separate partitions? | [🔬 evaluate_shards.py](evaluate_shards.py) |
+| How do I update a Qwen policy from assistant and local tool turns? | [🛠️ agent_grpo.py](agent_grpo.py) |
 | What happens when a requested tool is not authorized? | [🛡️ agent_harness.py](agent_harness.py) |
 
 ## Training systems and kernels

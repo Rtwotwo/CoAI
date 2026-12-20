@@ -218,7 +218,7 @@ class MJEPAForPreTraining(PreTrainedModel):
         fused input concatenates the same masks, so a hidden token cannot
         re-enter the context through another view of its own modality.
         """
-        from ...self_supervised.vjepa import sample_tube_mask
+        from ..vjepa import sample_tube_mask
 
         cfg = self.config
         if audio.ndim != 4 or video.ndim != 5 or len(audio) != len(video) or audio.device != video.device:

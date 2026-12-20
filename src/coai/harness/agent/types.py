@@ -33,5 +33,16 @@ class AgentResult:
     events: tuple[Event, ...]
 
 
-Policy = Callable[[str, tuple[Event, ...]], Action | str]
+@dataclass(frozen=True)
+class AgentStop:
+    """Stop without dispatching a partial request or fabricating an answer."""
+
+    reason: str
+
+    def __post_init__(self):
+        if self.reason not in {"observation_limit", "context_limit", "token_limit", "invalid_action"}:
+            raise ValueError("Unknown policy stop reason")
+
+
+Policy = Callable[[str, tuple[Event, ...]], Action | str | AgentStop]
 Tool = Callable[..., str]

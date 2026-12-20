@@ -1,7 +1,7 @@
 """Reinforcement learning objectives and rollout estimators."""
 
 from .control import ControlConfig, ControlTrainer, PrioritizedReplay, TransitionBatch, multi_step_batch
-from .dreamer import DreamerTrainer, DreamerTrainingConfig
+from ..models.jepa.dreamer.trainer import DreamerTrainer, DreamerTrainingConfig
 from .dvpo import dvpo_advantages, dvpo_policy_loss, dvpo_value_loss
 from .distillation import OPDConfig, OPDTrainer, OPSDTrainer, distillation_loss, linear_distillation_loss
 from .diffusion import density_transport_loss, diffusion_dgpo_loss, dipole_guidance, dipole_loss, dppo_loss
@@ -21,7 +21,10 @@ from .scoring import ActionStatistics, linear_action_stats
 from .rollout import ActorCritic, Rollout, response_mask
 from .trainers import GRPOConfig, GRPOTrainer, PPOConfig, PPOTrainer
 
+from .agentic import AgentBatch, AgentGRPOTrainer, pack_traces
+
 __all__ = [
+    "AgentBatch", "AgentGRPOTrainer", "pack_traces",
     "dvpo_advantages", "dvpo_policy_loss", "dvpo_value_loss",
     "density_transport_loss", "diffusion_dgpo_loss", "dipole_guidance", "dipole_loss", "dppo_loss",
     "TrajectoryTargets", "reasoning_targets", "TrustRegionStep", "conjugate_gradient", "trpo_step",

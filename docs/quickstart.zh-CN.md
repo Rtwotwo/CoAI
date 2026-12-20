@@ -21,7 +21,7 @@ coai-models --mechanism jepa
 | 系列 | 可直接调用的模型 | 使用方法 |
 | --- | --- | --- |
 | [🧩 JEPA](../src/coai/models/jepa/README.md) | I-JEPA、LeJEPA、V-JEPA、V-JEPA 2.1、P-JEPA、MJEPA、VL-JEPA、LeWM、LeWAM、H-JEPA | 导入 `coai.models.jepa`，用 `JEPAHarness` 训练 |
-| [🌍 JEPA 世界模型对照](../src/coai/models/world_models/dreamer) | DreamerV3 | 使用 RSSM 和想象轨迹，对比联合嵌入预测方法 |
+| [🌍 JEPA 世界模型对照](../src/coai/models/jepa/dreamer) | DreamerV3 | 使用 RSSM 和想象轨迹，对比联合嵌入预测方法 |
 | [💬 GPT](lineages.md#gpt-implementations-and-evaluation) | GPT-1、GPT-2、GPT-3、GPT-oss | 用 `AutoModelForCausalLM` 创建本地模型 |
 | [🇨🇳 国产语言模型](lineages.md#chinese-language-model-families) | Qwen2、Qwen3、Qwen3.5 稠密与 MoE 文本模型、DeepSeek-V3、GLM-4-0414、Kimi K2 | 运行七个小模型的训练、保存和重载示例 |
 
@@ -108,6 +108,19 @@ token，再追加 8 个 token。原生 CUDA 将前缀和追加过程的合计峰
 降至 24.27 MiB，中位耗时从 10.34 ms 增至 15.36 ms。两个数字均不计模型权重。
 完整命令、梯度误差和适用范围见[⚙️ CUDA MLA 实验](mla_cuda.md)。
 
+## 分层规划、工具调用与语言模型推理
+
+以下三个示例使用本地小模型，无需下载权重。
+
+| 实验 | 命令 | 检查内容 |
+| --- | --- | --- |
+| [🧭 H-JEPA 多步训练](gpt_jepa.md#hierarchical-rollouts) | `python examples/hjepa_context.py` | 逐层设置历史窗口，对照预测误差与控制动作 |
+| [🛠️ Agent GRPO](agentic_generation.md#from-tool-calls-to-policy-updates) | `python examples/agent_grpo.py` | Qwen3 调用本地查询工具，策略损失只计算模型生成的 token |
+| [🔍 双模型推测解码](agentic_generation.md#verify-an-independent-draft-decoder) | `python examples/speculative_decoding.py` | 对照贪心结果，查看随机采样的接受率和目标模型调用次数 |
+
+`coai-models --domain jepa` 列出集中存放的 11 个家族，包括 Dreamer 对照模型。
+`coai-models --series generation` 查看工具交互和推测解码的来源与调用入口。
+
 ## 按源码目录查找
 
 | 领域 | 模型举例 | 适合的任务 |
@@ -115,17 +128,15 @@ token，再追加 8 个 token。原生 CUDA 将前缀和追加过程的合计峰
 | [📚 语言](../src/coai/models/language) | BERT、T5、GPT 系列、Qwen2/3/3.5、DeepSeek-V3、GLM-4、Kimi K2 | 文本编码、自回归生成、稀疏专家 |
 | [🌊 序列建模](../src/coai/models/sequence_modeling) | Encoder、Mamba-2、Jamba | 连续特征编码、递推和混合序列建模 |
 | [🖼️ 计算机视觉](../src/coai/models/computer_vision) | ResNet、ViT、MoonViT | 图像分类、视频特征提取 |
-| [🎧 多模态学习](../src/coai/models/multimodal_learning) | MJEPA、VL-JEPA | 音视频联合表征、图文检索 |
-| [🧩 自监督学习](../src/coai/models/self_supervised) | I-JEPA、V-JEPA、LeJEPA、P-JEPA | 遮挡预测、多视图和过程表征 |
+| [🧩 JEPA 与世界模型](../src/coai/models/jepa) | I-JEPA、V-JEPA、MJEPA、VL-JEPA、LeWM、LeWAM、H-JEPA、Dreamer | 表征学习、潜状态推演、分层规划 |
 | [🎨 扩散与流匹配](../src/coai/models/diffusion_models) | LLaDA、BD3-LM、DiT、JiT | 文本补全、图像生成 |
-| [🌍 世界模型](../src/coai/models/world_models) | LeWM、LeWAM、H-JEPA、Dreamer | 潜状态推演、分层规划 |
 
-同一个家族只维护一份源码。例如 VL-JEPA 位于多模态学习目录，按视频输入或 JEPA 机制查询也能找到它。用 `list_architectures` 查看配置名、必填参数和可用任务，无需加载权重。
+同一个家族只维护一份源码。例如 VL-JEPA 位于 `models/jepa/vljepa`，按视频输入或 JEPA 机制查询也能找到它。用 `list_architectures` 查看配置名、必填参数和可用任务，无需加载权重。
 
 ```python
 from coai import list_architectures
 
-for entry in list_architectures(domain="world_models"):
+for entry in list_architectures(domain="jepa", task="world_modeling"):
     print(entry.package, entry.config, entry.required, entry.tasks)
 ```
 

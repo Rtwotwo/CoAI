@@ -46,13 +46,15 @@ def _api(year, name, model):
 
 
 _INDEX = (
-    _part("jepa", 2018, "CPC precursor", "components.cpc:ContrastivePredictiveCoding", _paper("1807.03748")),
+    _part("generation", 2022, "ReAct tool loop", "harness.agent:generate_agent", _paper("2210.03629")),
+    _part("generation", 2022, "Speculative decoding", "generation:speculative_generate", _paper("2211.17192")),
+    _part("jepa", 2018, "CPC precursor", "models.jepa.cpc:ContrastivePredictiveCoding", _paper("1807.03748")),
     _model("jepa", 2023, "DreamerV3 (RSSM comparison)", "dreamer", "DreamerModel", _paper("2301.04104")),
     _model("jepa", 2023, "I-JEPA", "ijepa", "IJepaForPreTraining", "https://github.com/facebookresearch/ijepa"),
     _model("jepa", 2024, "V-JEPA", "vjepa", "VJEPAForPreTraining", "https://github.com/facebookresearch/jepa"),
-    _part("jepa", 2025, "V-JEPA 2 action prediction", "models.self_supervised.vjepa:ActionConditionedPredictor",
+    _part("jepa", 2025, "V-JEPA 2 action prediction", "models.jepa.vjepa:ActionConditionedPredictor",
           "https://github.com/facebookresearch/vjepa2"),
-    _part("jepa", 2025, "LLM-JEPA", "components.llm_jepa:LLMJEPA", _paper("2509.14252")),
+    _part("jepa", 2025, "LLM-JEPA", "models.jepa.llm_jepa:LLMJEPA", _paper("2509.14252")),
     _model("jepa", 2025, "LeJEPA", "lejepa", "LeJEPAForPreTraining", _paper("2511.08544")),
     _model("jepa", 2025, "VL-JEPA", "vljepa", "VLJEPAForPreTraining", _paper("2512.10942")),
     _model("jepa", 2026, "LeWorldModel (LeWM)", "lewm", "LeWMModel", _paper("2603.19312")),
@@ -112,6 +114,7 @@ _INDEX = (
     _part("rl", 2024, "GRPO", "rl:GRPOTrainer", _paper("2402.03300")),
     _part("rl", 2024, "DPPO denoising surrogate", "rl:dppo_loss", _paper("2409.00588")),
     _part("rl", 2025, "DVPO", "rl:dvpo_policy_loss", _paper("2502.16944")),
+    _part("rl", 2025, "Search-R1 observation masking", "rl:AgentGRPOTrainer", _paper("2503.09516")),
     _part("rl", 2025, "DAPO", "rl:GRPOTrainer", _paper("2503.14476")),
     _part("rl", 2025, "VAPO advantage targets", "rl:reasoning_targets", _paper("2504.05118")),
     _part("rl", 2025, "Truncated PPO targets", "rl:reasoning_targets", _paper("2506.15050")),

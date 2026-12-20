@@ -14,6 +14,7 @@ from typing import NamedTuple
 import torch
 from torch import Tensor
 
+from .configuration_hjepa import PredictorContext
 from .modeling_hjepa import HJEPAModel
 from .training import Episode
 
@@ -60,13 +61,13 @@ class _Accumulation:
         self.total = torch.zeros(horizon, config.dim, dtype=torch.float64, device=device)
         self.square = torch.zeros_like(self.total)
 
-    def observe(self, predictor, states: Tensor, actions: Tensor) -> None:
+    def observe(self, predictor, states: Tensor, actions: Tensor, context: int) -> None:
         length = min(self.count.numel(), actions.size(1))
         controls = actions[:, :length]
         expected = states[:, 1:length + 1]
         # Only the teacher-forced metric can use observations after t=0.
         # The other two predictions share the same starting representation.
-        rollout = predictor.rollout(states[:, 0], controls)
+        rollout = predictor.rollout(states[:, 0], controls, predictor_context=context)
         teacher = predictor(states[:, :length], controls)
         fixed = states[:, :1].expand_as(rollout)
         errors = torch.stack([rollout, teacher, fixed]).float() - expected.float()
@@ -90,6 +91,7 @@ class _Accumulation:
 
 def evaluate_forecasts(
     model: HJEPAModel, batches: Iterable[Episode], *, horizon: int = 8,
+    predictor_context: PredictorContext = "train",
 ) -> tuple[Forecast, ...]:
     """Compare autoregressive prediction, teacher forcing and state persistence.
 
@@ -101,6 +103,7 @@ def evaluate_forecasts(
     if type(horizon) is not int or horizon <= 0:
         raise ValueError("Use a positive forecast horizon")
     device = next(model.parameters()).device
+    contexts = model.config.contexts(predictor_context)
     records = [
         _Accumulation(model.config, index, horizon, device)
         for index in range(model.config.levels)
@@ -110,8 +113,8 @@ def evaluate_forecasts(
             if not observations.size(0):
                 raise ValueError("Empty forecast batch")
             levels = model.encode(observations.to(device), actions.to(device))
-            for record, predictor, level in zip(records, model.predictors, levels):
-                record.observe(predictor, *level)
+            for record, predictor, level, context in zip(records, model.predictors, levels, contexts):
+                record.observe(predictor, *level, context)
     if not records[0].count[0]:
         raise ValueError("Provide at least one evaluation batch")
     return tuple(record.finish() for record in records)

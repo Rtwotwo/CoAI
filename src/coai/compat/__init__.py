@@ -4,6 +4,14 @@ from importlib import import_module
 import sys
 
 
+# Keep historical filters and nested pickle paths synchronized.
+JEPA_DOMAINS = {
+    "self_supervised": ("ijepa", "lejepa", "pjepa", "vjepa", "vjepa21"),
+    "multimodal_learning": ("mjepa", "vljepa"),
+    "world_models": ("dreamer", "hjepa", "lewam", "lewm"),
+}
+
+
 def install_model_aliases() -> None:
     """Map historical imports to the canonical modules during package initialization."""
     from ..models.auto.configuration_auto import BUILTIN_PACKAGES
@@ -20,6 +28,7 @@ def install_model_aliases() -> None:
         "coai": ("attention_factory",),
         "gpt1": ("conversion",),
         "gpt_oss": ("checkpoint", "conversion"),
+        "dreamer": ("trainer",),
         "hjepa": ("evaluation", "planning", "training"),
         "qwen3_5": ("checkpoint_qwen3_5",),
     }
@@ -37,3 +46,13 @@ def install_model_aliases() -> None:
         sys.modules.setdefault(f"{root}.{old}", module)
         if "." not in old:
             setattr(sys.modules[root], old, module)
+
+    # A serialized global may point directly to a child module. Resolve
+    # that path without importing a second copy of the class definition.
+    for domain, families in JEPA_DOMAINS.items():
+        parent = import_module(f"{root}.{domain}")
+        for family in families:
+            setattr(parent, family, sys.modules[f"{root}.{family}"])
+            for alias in aliases:
+                if alias.partition(".")[0] == family:
+                    sys.modules[f"{parent.__name__}.{alias}"] = sys.modules[f"{root}.{alias}"]

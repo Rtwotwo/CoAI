@@ -6,7 +6,7 @@ import torch
 
 import coai
 from coai.components.llm_jepa import LLMJEPA
-from coai.models.world_models.hjepa import (
+from coai.models.jepa.hjepa import (
     Episode, EpisodeClips, Transition, WorldTrainer, evaluate_forecasts, evaluate_planning, summarize_planning,
 )
 

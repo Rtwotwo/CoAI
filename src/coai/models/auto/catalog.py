@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, fields, MISSING
 
+from ...compat import JEPA_DOMAINS
 from ...native_modeling import NativeModel
 
 from .configuration_auto import BUILTIN_PACKAGES
@@ -143,7 +144,7 @@ def list_architectures(
     """
     if family is not None and family not in FAMILIES:
         raise ValueError(f"Unknown family {family}. Choose from {', '.join(FAMILIES)}")
-    if domain is not None and domain not in {*_DOMAINS.values(), "custom"}:
+    if domain is not None and domain not in {*_DOMAINS.values(), *JEPA_DOMAINS, "custom"}:
         raise ValueError(f"Unknown model domain {domain}. See list_domains()")
     if task is not None and task not in TASKS:
         raise ValueError(f"Unknown task {task}. Choose from {', '.join(TASKS)}")
@@ -153,7 +154,10 @@ def list_architectures(
         if family is not None and family not in groups:
             continue
         primary = _DOMAINS.get(name, "custom")
-        if domain is not None and primary != domain:
+        if domain in JEPA_DOMAINS:
+            if primary != "jepa" or BUILTIN_PACKAGES[name].split(".")[-1] not in JEPA_DOMAINS[domain]:
+                continue
+        elif domain is not None and primary != domain:
             continue
         modalities, mechanisms = _TAGS.get(name, ("", ""))
         modalities, mechanisms = tuple(modalities.split()), tuple(mechanisms.split())

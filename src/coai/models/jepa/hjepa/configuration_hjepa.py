@@ -3,9 +3,25 @@
 
 from dataclasses import dataclass
 import math
+from typing import Literal
 
 from ....configuration_utils import PretrainedConfig
 from ....losses.sigreg import validate_sigreg_options
+
+
+# Predictor history follows the official planning configuration.
+# https://github.com/kevinghst/H-JEPA/commit/f74aa98c5aba3e7c4739850b62c19d2232041a7a
+Context = int | Literal["train"]
+PredictorContext = Context | tuple[Context, ...]
+
+
+def resolve_context(value: Context, limit: int) -> int:
+    """Resolve one planning horizon against the trained positional table."""
+    if isinstance(value, str) and value == "train":
+        return limit
+    if type(value) is not int or not 1 <= value <= limit:
+        raise ValueError(f"predictor_context must be 'train' or an integer in [1, {limit}]")
+    return value
 
 
 @dataclass(frozen=True)
@@ -39,11 +55,24 @@ class HJEPAConfig(PretrainedConfig):
     sigreg_quadrature: str = "legacy"
     sigreg_chunk_size: int = 64
 
+    # Empty overrides preserve the original common positional table size.
+    level_history: tuple[int, ...] = ()
+    rollout_n: int | None = None
+    rollout_loss_weight: float = 1.0
+
     def __post_init__(self):
+        if not isinstance(self.level_history, tuple) or (
+            self.level_history and len(self.level_history) != self.levels
+        ):
+            raise ValueError("Provide one level_history entry per predictor")
+        if self.rollout_n is not None and (type(self.rollout_n) is not int or self.rollout_n < 1):
+            raise ValueError("rollout_n must be a positive integer or None")
+        if not 0 < self.rollout_loss_weight < math.inf:
+            raise ValueError("Use a positive finite rollout_loss_weight")
         validate_sigreg_options(self.sigreg_backend, self.sigreg_quadrature, self.sigreg_chunk_size)
         sizes = (self.action_dim, self.channels, self.patch_size, self.dim, self.hidden_dim,
                  self.heads, self.encoder_layers, self.predictor_layers, self.macro_dim,
-                 self.history, self.projections, *self.strides, *self.windows)
+                 self.history, *self.level_history, self.projections, *self.strides, *self.windows)
         if self.observation_dim is not None:
             sizes += (self.observation_dim,)
         if any(type(x) is not int or x < 1 for x in sizes) or self.dim % self.heads or self.dim % 4:
@@ -57,6 +86,35 @@ class HJEPAConfig(PretrainedConfig):
     def levels(self) -> int:
         return len(self.strides) + 1
 
+    @property
+    def histories(self) -> tuple[int, ...]:
+        """Predictor capacities ordered from primitive to coarsest level."""
+        return self.level_history or (self.history,) * self.levels
+
+    def contexts(self, predictor_context: PredictorContext = "train") -> tuple[int, ...]:
+        """Validate the entire plan before allocating samples or advancing an RNG."""
+        values = predictor_context
+        if not isinstance(values, (tuple, list)):
+            values = (values,) * self.levels
+        if len(values) != self.levels:
+            raise ValueError("Expected one predictor_context per level")
+        return tuple(resolve_context(v, n) for v, n in zip(values, self.histories))
+
+    @property
+    def training_frames(self) -> int:
+        """Smallest raw clip covering every level's own history and target suffix.
+
+        An unusually long fine-level history may impose a stronger minimum
+        than the length derived by lifting the coarsest level alone.
+        """
+        if self.rollout_n is None:
+            return self.required_frames()
+        needed = self.histories[-1] + self.rollout_n
+        for index in reversed(range(self.levels - 1)):
+            lifted = (needed - 1) * self.strides[index] + self.windows[index]
+            needed = max(lifted, self.histories[index] + self.rollout_n)
+        return needed
+
     def required_frames(self, top_states: int = 2) -> int:
         """Invert each complete-window extraction to obtain the minimum clip length."""
         if type(top_states) is not int or top_states < 1:
@@ -69,7 +127,7 @@ class HJEPAConfig(PretrainedConfig):
     @classmethod
     def from_dict(cls, values):
         options = dict(values)
-        for key in ("strides", "windows"):
+        for key in ("strides", "windows", "level_history"):
             if key in options:
                 options[key] = tuple(options[key])
         return super().from_dict(options)

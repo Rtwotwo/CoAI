@@ -16,8 +16,8 @@ import torch
 
 from coai.harness.jepa import JEPAHarness, JEPASettings
 from coai.kernels import enable_cuda_layer_norm
-from coai.models.self_supervised.ijepa import IJepaConfig, IJepaForPreTraining
-from coai.models.self_supervised.vjepa import VJEPAConfig, VJEPAForPreTraining
+from coai.models.jepa.ijepa import IJepaConfig, IJepaForPreTraining
+from coai.models.jepa.vjepa import VJEPAConfig, VJEPAForPreTraining
 from coai.optim import AdamW
 
 

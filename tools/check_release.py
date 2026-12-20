@@ -59,6 +59,8 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/delta-batches-3060.json", "docs/router_loss.md",
                      "docs/benchmarks/router-512-3060.json", "docs/benchmarks/router-4096-3060.json",
                      "docs/sigreg.md", "docs/benchmarks/sigreg-3060.json",
+                     "docs/agentic_generation.md", "examples/hjepa_context.py",
+                     "examples/agent_grpo.py", "examples/speculative_decoding.py",
                      "docs/mla_cuda.md", "examples/mla_backward.py",
                      "docs/benchmarks/mla-cuda-v3-3060.json", "docs/benchmarks/mla-cuda-sdpa-3060.json",
                      "docs/benchmarks/mla-cuda-k2-3060.json", "docs/benchmarks/mla-cuda-single-3060.json",

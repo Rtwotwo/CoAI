@@ -94,6 +94,24 @@ Discrete text diffusion, image denoising and continuous flow models. Filter with
 | [JiT](../src/coai/models/diffusion_models/jit/modeling_jit.py) | `coai_jit` | [`JiTConfig`](../src/coai/models/diffusion_models/jit/configuration_jit.py) | Predict clean pixels, derive velocities and learn interval-dependent flows. |
 | [LLaDA](../src/coai/models/diffusion_models/llada/modeling_llada.py) | `coai_llada` | [`LLaDAConfig`](../src/coai/models/diffusion_models/llada/configuration_llada.py) | Fill masked text spans through iterative, confidence-ranked token refinement. |
 
+### JEPA and latent world models
+
+Image, video, multimodal and action-conditioned predictors, with Dreamer as an RSSM comparison. Filter with `coai-models --domain jepa`.
+
+| Implementation | Model type | Configuration | Core methods |
+| --- | --- | --- |
+| [Dreamer](../src/coai/models/jepa/dreamer/modeling_dreamer.py) | `coai_dreamer` | [`DreamerConfig`](../src/coai/models/jepa/dreamer/configuration_dreamer.py) | Learn categorical latent dynamics and train a policy on imagined trajectories. |
+| [H-JEPA](../src/coai/models/jepa/hjepa/modeling_hjepa.py) | `coai_hjepa` | [`HJEPAConfig`](../src/coai/models/jepa/hjepa/configuration_hjepa.py) | Predict states over multiple timescales and plan actions through a temporal hierarchy. |
+| [I-JEPA](../src/coai/models/jepa/ijepa/modeling_ijepa.py) | `coai_ijepa` | [`IJepaConfig`](../src/coai/models/jepa/ijepa/configuration_ijepa.py) | Predict several masked image regions from one context using an exponential moving average teacher. |
+| [LeJEPA](../src/coai/models/jepa/lejepa/modeling_lejepa.py) | `coai_lejepa` | [`LeJEPAConfig`](../src/coai/models/jepa/lejepa/configuration_lejepa.py) | Align multiple views with a shared encoder and sliced Gaussian regularization. |
+| [LeWAM](../src/coai/models/jepa/lewam/modeling_lewam.py) | `coai_lewam` | [`LeWAMConfig`](../src/coai/models/jepa/lewam/configuration_lewam.py) | Learn latent dynamics and a goal-conditioned action flow, then refine sampled trajectories. |
+| [LeWorldModel (LeWM)](../src/coai/models/jepa/lewm/modeling_lewm.py) | `coai_lewm` | [`LeWMConfig`](../src/coai/models/jepa/lewm/configuration_lewm.py) | Predict future ViT embeddings with action-conditioned causal blocks and SIGReg. |
+| [MJEPA](../src/coai/models/jepa/mjepa/modeling_mjepa.py) | `coai_mjepa` | [`MJEPAConfig`](../src/coai/models/jepa/mjepa/configuration_mjepa.py) | Learn joint audio and video embeddings through nine masked prediction objectives. |
+| [P-JEPA](../src/coai/models/jepa/pjepa/modeling_pjepa.py) | `coai_pjepa` | [`PJEPAConfig`](../src/coai/models/jepa/pjepa/configuration_pjepa.py) | Use clip-causal attention and action pooling to learn representations of procedural video. |
+| [V-JEPA](../src/coai/models/jepa/vjepa/modeling_vjepa.py) | `coai_vjepa` | [`VJEPAConfig`](../src/coai/models/jepa/vjepa/configuration_vjepa.py) | Predict masked video tubelets with a momentum teacher and multi-scale target masks. |
+| [V-JEPA 2.1](../src/coai/models/jepa/vjepa21/modeling_vjepa21.py) | `coai_vjepa21` | [`VJEPA21Config`](../src/coai/models/jepa/vjepa21/configuration_vjepa21.py) | Supervise dense image and video predictions at several encoder depths. |
+| [VL-JEPA](../src/coai/models/jepa/vljepa/modeling_vljepa.py) | `coai_vljepa` | [`VLJEPAConfig`](../src/coai/models/jepa/vljepa/configuration_vljepa.py) | Retrieve text embeddings from image or video features and detect changes across frames. |
+
 ### Language
 
 Autoregressive decoders, bidirectional text encoders and text-to-text models. Filter with `coai-models --domain language`.
@@ -121,27 +139,6 @@ Autoregressive decoders, bidirectional text encoders and text-to-text models. Fi
 | [Qwen3.5 MoE Text](../src/coai/models/language/qwen3_5_moe/modeling_qwen3_5_moe.py) | `qwen3_5_moe_text` | [`Qwen3_5MoeTextConfig`](../src/coai/models/language/qwen3_5_moe/configuration_qwen3_5_moe.py) | Reuse the hybrid text stack with packed top-k experts and a gated shared expert. |
 | [T5](../src/coai/models/language/t5/modeling_t5.py) | `coai_t5` | [`T5Config`](../src/coai/models/language/t5/configuration_t5.py) | A shared embedding table and relative position biases support cached encoder-decoder generation. |
 
-### Multimodal learning
-
-Joint audio, video and text representations across input modalities. Filter with `coai-models --domain multimodal_learning`.
-
-| Implementation | Model type | Configuration | Core methods |
-| --- | --- | --- |
-| [MJEPA](../src/coai/models/multimodal_learning/mjepa/modeling_mjepa.py) | `coai_mjepa` | [`MJEPAConfig`](../src/coai/models/multimodal_learning/mjepa/configuration_mjepa.py) | Learn joint audio and video embeddings through nine masked prediction objectives. |
-| [VL-JEPA](../src/coai/models/multimodal_learning/vljepa/modeling_vljepa.py) | `coai_vljepa` | [`VLJEPAConfig`](../src/coai/models/multimodal_learning/vljepa/configuration_vljepa.py) | Retrieve text embeddings from image or video features and detect changes across frames. |
-
-### Self-supervised learning
-
-Image and video representation learning from context, masks and multiple views. Filter with `coai-models --domain self_supervised`.
-
-| Implementation | Model type | Configuration | Core methods |
-| --- | --- | --- |
-| [I-JEPA](../src/coai/models/self_supervised/ijepa/modeling_ijepa.py) | `coai_ijepa` | [`IJepaConfig`](../src/coai/models/self_supervised/ijepa/configuration_ijepa.py) | Predict several masked image regions from one context using an exponential moving average teacher. |
-| [LeJEPA](../src/coai/models/self_supervised/lejepa/modeling_lejepa.py) | `coai_lejepa` | [`LeJEPAConfig`](../src/coai/models/self_supervised/lejepa/configuration_lejepa.py) | Align multiple views with a shared encoder and sliced Gaussian regularization. |
-| [P-JEPA](../src/coai/models/self_supervised/pjepa/modeling_pjepa.py) | `coai_pjepa` | [`PJEPAConfig`](../src/coai/models/self_supervised/pjepa/configuration_pjepa.py) | Use clip-causal attention and action pooling to learn representations of procedural video. |
-| [V-JEPA](../src/coai/models/self_supervised/vjepa/modeling_vjepa.py) | `coai_vjepa` | [`VJEPAConfig`](../src/coai/models/self_supervised/vjepa/configuration_vjepa.py) | Predict masked video tubelets with a momentum teacher and multi-scale target masks. |
-| [V-JEPA 2.1](../src/coai/models/self_supervised/vjepa21/modeling_vjepa21.py) | `coai_vjepa21` | [`VJEPA21Config`](../src/coai/models/self_supervised/vjepa21/configuration_vjepa21.py) | Supervise dense image and video predictions at several encoder depths. |
-
 ### Sequence modeling
 
 Feature encoders, structured state spaces and hybrid attention stacks. Filter with `coai-models --domain sequence_modeling`.
@@ -151,17 +148,6 @@ Feature encoders, structured state spaces and hybrid attention stacks. Filter wi
 | [Encoder](../src/coai/models/sequence_modeling/encoder/modeling_encoder.py) | `coai_encoder` | [`EncoderConfig`](../src/coai/models/sequence_modeling/encoder/configuration_encoder.py) | Continuous feature sequences drive bidirectional encoding and teacher-forced sequence decoding. |
 | [Jamba](../src/coai/models/sequence_modeling/jamba/modeling_jamba.py) | `coai_jamba` | [`JambaConfig`](../src/coai/models/sequence_modeling/jamba/configuration_jamba.py) | Interleave attention and state space layers with dense or sparsely routed feed-forward blocks. |
 | [Mamba-2](../src/coai/models/sequence_modeling/mamba2/modeling_mamba2.py) | `coai_mamba2` | [`Mamba2Config`](../src/coai/models/sequence_modeling/mamba2/configuration_mamba2.py) | Compare chunked state space duality with recurrent updates and isolate packed document boundaries. |
-
-### World models
-
-Action-conditioned dynamics, action flow matching, latent imagination and hierarchical planning. Filter with `coai-models --domain world_models`.
-
-| Implementation | Model type | Configuration | Core methods |
-| --- | --- | --- |
-| [Dreamer](../src/coai/models/world_models/dreamer/modeling_dreamer.py) | `coai_dreamer` | [`DreamerConfig`](../src/coai/models/world_models/dreamer/configuration_dreamer.py) | Learn categorical latent dynamics and train a policy on imagined trajectories. |
-| [H-JEPA](../src/coai/models/world_models/hjepa/modeling_hjepa.py) | `coai_hjepa` | [`HJEPAConfig`](../src/coai/models/world_models/hjepa/configuration_hjepa.py) | Predict states over multiple timescales and plan actions through a temporal hierarchy. |
-| [LeWAM](../src/coai/models/world_models/lewam/modeling_lewam.py) | `coai_lewam` | [`LeWAMConfig`](../src/coai/models/world_models/lewam/configuration_lewam.py) | Learn latent dynamics and a goal-conditioned action flow, then refine sampled trajectories. |
-| [LeWorldModel (LeWM)](../src/coai/models/world_models/lewm/modeling_lewm.py) | `coai_lewm` | [`LeWMConfig`](../src/coai/models/world_models/lewm/configuration_lewm.py) | Predict future ViT embeddings with action-conditioned causal blocks and SIGReg. |
 
 <!-- END MODEL INDEX -->
 

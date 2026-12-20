@@ -210,17 +210,19 @@ weights unless you explicitly load a checkpoint.
 ### JEPA and world models
 
 The [🧩 JEPA collection](src/coai/models/jepa/README.md) brings image, video,
-multimodal and action-conditioned predictors together under one import path.
-The [🧪 training harness](src/coai/harness/jepa.py) supports all ten JEPA models.
+multimodal and action-conditioned predictors together in one source directory.
+The [🧪 training harness](src/coai/models/jepa/harness.py) supports all ten JEPA models.
 Dreamer is included as an RSSM comparison for world modeling.
+[🧭 H-JEPA rollouts](docs/gpt_jepa.md#hierarchical-rollouts) covers multi-step training
+and separate planning histories at each level.
 
 | What to predict | Implementations | Where to start |
 | --- | --- | --- |
-| Image regions and representations across views | I-JEPA, LeJEPA | [🖼️ Self-supervised learning](src/coai/models/self_supervised) |
+| Image regions and representations across views | I-JEPA, LeJEPA | [🖼️ JEPA sources](src/coai/models/jepa) |
 | Video regions, features and procedure steps | V-JEPA, V-JEPA 2.1, P-JEPA | [🎞️ Video training](docs/gpt_jepa.md) |
-| Audio, video and language embeddings | MJEPA, VL-JEPA | [🎧 Multimodal learning](src/coai/models/multimodal_learning) |
-| Latent transitions, actions and plans | LeWorldModel (LeWM), LeWAM, H-JEPA | [🧭 World models](src/coai/models/world_models) |
-| Rewards and continuations in imagined trajectories | DreamerV3 (RSSM baseline) | [🌍 Dreamer](src/coai/models/world_models/dreamer) |
+| Audio, video and language embeddings | MJEPA, VL-JEPA | [🎧 Multimodal learning](src/coai/models/jepa/mjepa) |
+| Latent transitions, actions and plans | LeWorldModel (LeWM), LeWAM, H-JEPA | [🧭 Hierarchical planning](src/coai/models/jepa/hjepa) |
+| Rewards and continuations in imagined trajectories | DreamerV3 (RSSM baseline) | [🌍 Dreamer](src/coai/models/jepa/dreamer) |
 
 Use `--family jepa` to include the comparison model. Use `--mechanism jepa` to
 limit results to joint-embedding predictors. The [🧬 research timeline](docs/lineages.md#predicting-representations)
@@ -357,15 +359,20 @@ Run `coai-attention --json` for constructor arguments, presets and sources.
 
 These packages can be used independently of the model registry.
 
+[🛠️ Train a tool-using Qwen policy](examples/agent_grpo.py) with assistant-only
+loss masks, or [🔎 verify a draft decoder](examples/speculative_decoding.py)
+against an independent target. The [📖 guide](docs/agentic_generation.md)
+explains token ownership, cache repair and sampling correctness.
+
 | Area | Algorithms and components | Start here |
 | --- | --- | --- |
 | [📐 Losses](src/coai/losses) | Tiled vocabulary projection, cross entropy, label smoothing, z-loss and soft capping | [📏 Measure memory and gradients](docs/hybrid_text.md#choose-a-loss-under-a-memory-budget) |
 | [🧠 Neural layers](src/coai/nn) | RoPE, YaRN, gated feed-forward layers, sparse experts and memory | [🔬 Mechanisms](docs/mechanisms.md) |
 | [🔗 Representation learning](src/coai/components) | Contrastive learning, predictive objectives, point clouds and vision-language heads | [🎬 JEPA training](docs/gpt_jepa.md) |
-| [🎯 Reinforcement learning](src/coai/rl) | DQN, SAC, TD3, PPO, GRPO, preference losses and on-policy distillation | [📈 Policy objectives](docs/policy.md) |
+| [🎯 Reinforcement learning](src/coai/rl) | DQN, SAC, TD3, PPO, agentic GRPO, preference losses and on-policy distillation | [📈 Policy objectives](docs/policy.md) |
 | [🛠️ Optimization](src/coai/optim) | AdamW, Adafactor, Lion, Muon, NorMuon and Shampoo | [🏋️ Training](docs/training.md) · [🧮 Gram Newton-Schulz](docs/gram_muon.md) |
 | [🎛️ Adaptation](src/coai/tuning) | LoRA, DoRA, quantization and calibration | [🧰 Tuning](docs/tuning.md) |
-| [⚡ Inference](src/coai/inference) | KV caching, paged decoding, prefix sharing and generation | [🌊 Streaming](docs/streaming.md) |
+| [⚡ Inference](src/coai/inference) | KV caching, paged decoding, prefix sharing and speculative decoding | [🌊 Streaming](docs/streaming.md) |
 | [⚙️ CUDA kernels](src/coai/kernels) | Attention, LayerNorm, rotary embeddings and packed MXFP4 experts | [🧮 Hardware and precision](docs/accelerated.md) |
 | [🖧 Distributed training](src/coai/distributed) | Tensor, pipeline, context and optimizer-state partitioning | [🗺️ Systems](docs/systems.md) |
 | [🧪 Evaluation](src/coai/harness) | Likelihood, generation, regression reports, SGLang and agent tool traces | [📋 Harness](docs/harness.md) |

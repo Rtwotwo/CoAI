@@ -76,7 +76,7 @@ Use `sigreg_quadrature="epps_pulley"` to select the mirrored grid and
 `sigreg_backend="recompute"` or `"cuda"` to reduce saved activations.
 The original grid and PyTorch implementation remain the defaults.
 
-The [training harness](../src/coai/harness/jepa.py) accepts a tensor, a
+The [training harness](../src/coai/models/jepa/harness.py) accepts a tensor, a
 mapping of model arguments, or a list of microbatches. Its state contains
 the sampling generator, model, optimizer, settings and update number.
 A successful optimizer step advances an EMA teacher exactly once for
@@ -90,15 +90,69 @@ families with a teacher. A missing scalar metric is returned as None.
 | LeJEPA | A tensor [B,V,C,H,W] or `dict(views=[global1, global2, local])`. Characteristic-function moments span the logical batch | [Paper](https://arxiv.org/abs/2511.08544) |
 | VL-JEPA | `dict(pixels=x, query=q, answers=y)`. Contrastive negatives span the logical batch. `selective_decode` calls a supplied decoder only at selected frame events | [Paper](https://arxiv.org/abs/2512.10942) |
 | MJEPA | `dict(audio=a, video=v)`. Supply both `audio_block` and `video_block` in mask options to share structured masks across nine losses | [Paper](https://arxiv.org/abs/2606.25225) |
-| P-JEPA | `dict(features=x, segments=s, valid=v)`. [ActionPooler](../src/coai/models/self_supervised/pjepa/modeling_pjepa.py) learns from detached patch windows and supervised action labels | [Section 3.1](https://arxiv.org/abs/2606.23256) |
+| P-JEPA | `dict(features=x, segments=s, valid=v)`. [ActionPooler](../src/coai/models/jepa/pjepa/modeling_pjepa.py) learns from detached patch windows and supervised action labels | [Section 3.1](https://arxiv.org/abs/2606.23256) |
 | LeWM | `dict(frames=x, actions=a)`. Pair T+1 image observations with T actions. Each time step has its own SIGReg population | [Paper](https://arxiv.org/abs/2603.19312) |
 | LeWAM | `dict(history=x, target=y, actions=a)`. Add `goal` and `remaining` together for goal-conditioned actions. The dynamics target is K steps ahead | [Paper](https://arxiv.org/abs/2610.12818) |
 | H-JEPA | `dict(observations=x, actions=a)`. `rollout_errors` reports one differentiable free-running trace per local time scale | [Paper](https://arxiv.org/abs/2610.06805) |
 
 The supervised action pooler expects windows already split at segment
-boundaries. The [frozen encoder probe](../src/coai/components/jepa.py)
+boundaries. The [frozen encoder probe](../src/coai/models/jepa/probes.py)
 accepts token backbones and a learnable [attention classifier](https://github.com/facebookresearch/vjepa2/blob/main/src/models/attentive_pooler.py).
 Construct it from a dedicated copy if the original encoder must continue training.
+
+### Hierarchical rollouts
+
+[H-JEPA](https://arxiv.org/abs/2610.06805) learns a hierarchy of predictive
+latent spaces. The [upstream planning change](https://github.com/kevinghst/H-JEPA/commit/f74aa98c5aba3e7c4739850b62c19d2232041a7a)
+controls how much predicted history is available at each level. The
+[training description](https://github.com/kevinghst/H-JEPA/blob/3cae9e340b2a9c8e00f2302ed1af8f9e9ab7f7c7/h_jepa/ARCHITECTURE.md)
+also defines the multi-step regression and one-step anchor.
+
+Run [hjepa_context.py](../examples/hjepa_context.py) for a complete
+optimization step followed by forecasts and planning with identical
+candidate seeds. The synthetic trajectories illustrate the tensor contract.
+
+```python
+import torch
+from coai.models.jepa.hjepa import HJEPAConfig, HJEPAModel
+
+cfg = HJEPAConfig(
+    observation_dim=2, action_dim=2, dim=16, hidden_dim=32, heads=2,
+    strides=(2,), windows=(2,), level_history=(4, 2),
+    rollout_n=3, rollout_loss_weight=0.5, projections=8,
+)
+model = HJEPAModel(cfg)
+x = torch.randn(4, cfg.training_frames, 2)
+a = torch.randn(4, cfg.training_frames - 1, 2)
+model(x, a).loss.backward()
+plan = model.eval().plan(x[:, 0], x[:, -1], predictor_context=(1, "train"))
+print(plan.actions[:, 0])
+```
+
+- Histories and planning contexts run from primitive controls to coarse
+  actions. An empty `level_history` uses the former global `history`.
+  Changing a training history changes the learned position table shape.
+- `rollout_n=None` preserves the original whole-clip training objective.
+  An integer selects a training clip of H + N states at each level. With
+  N = 1, train the H teacher-forced transitions. With N > 1, roll out
+  N predictions from H observed states and scale their MSE by
+  `rollout_loss_weight`. Add the teacher-forced MSE only when H > 1.
+  Upper encoders see the full clip before the per-level loss is trimmed.
+- `predictor_context` is a per-call setting. The CoAI default `"train"`
+  preserves the former full-history behavior. Use 1 for a Markov rollout
+  or pass one value per level. A three-state planning context starts with
+  one measured state, grows to three and then evicts the oldest state.
+  The candidate scorer, winning plan, `rollout_errors` and
+  `evaluate_forecasts` use the same convention. Teacher-forced forecast
+  baselines keep their trained history.
+- `parallel_unroll` on a predictor produces all refinement passes with
+  shape [passes, batch, frames, dim]. Simulated states are detached
+  between passes. The sequential training rollout retains the graph
+  through the predicted suffix. See the [independent tests](../tests/models/test_hjepa_context.py).
+
+CoAI retains its own encoders, checkpoint schema and CEM planner. The tests
+cover numerical and interface behavior. They do not measure PushT success
+or qualify official checkpoints.
 
 ### Original image and video ViT layouts
 
@@ -128,7 +182,7 @@ scaling and axis-specific positional frequency allocation. Use
 This path uses noisy teacher features explicitly. For context-only
 prediction use a positive token count.
 
-The [Meta mapping helper](../src/coai/components/jepa_checkpoint.py)
+The [Meta mapping helper](../src/coai/models/jepa/checkpoint.py)
 accepts in-memory floating tensor dictionaries. Supply the exact number
 of heads and original grid. It rejects mismatched position tables,
 missing tensors and ambiguous names. Grid dimensions are in patch units.

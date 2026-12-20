@@ -111,10 +111,10 @@ They do not establish throughput against FlashAttention or a serving engine.
 ## Representation learning and diffusion
 
 - [I-JEPA](https://arxiv.org/abs/2301.08243) uses disjoint context and target
-  patches with a frozen moving-average teacher. The [JEPA harness](../src/coai/harness/jepa.py)
+  patches with a frozen moving-average teacher. The [JEPA harness](../src/coai/models/jepa/harness.py)
   supports image and video batches, microbatch accumulation, teacher momentum
   scheduling and checkpointed mask sampling.
-- The [action-conditioned video predictor](../src/coai/models/self_supervised/vjepa/modeling_vjepa.py)
+- The [action-conditioned video predictor](../src/coai/models/jepa/vjepa/modeling_vjepa.py)
   follows the latent prediction approach of [V-JEPA 2](https://arxiv.org/abs/2506.09985).
   It ranks candidate action sequences by their predicted distance to goal
   features. This is a local implementation with its own parameter layout.

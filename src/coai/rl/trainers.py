@@ -250,7 +250,17 @@ class _PolicyTrainer:
         if isinstance(config, GRPOConfig) and config.sample_size is not None:
             rows = gfpo_indices(mask, config.sample_size, config.group_size)
             prompts, responses, mask, tokens = (item[rows] for item in (prompts, responses, mask, tokens))
-        rewards = reward(prompts, responses, mask).to(device=tokens.device, dtype=torch.float32)
+        return self._finish_rollout(tokens, length, mask, reward(prompts, responses, mask))
+
+    def _finish_rollout(self, tokens: Tensor, length: int, mask: Tensor, rewards: Tensor) -> Rollout:
+        """Share behavior scoring, reference scores and reward transforms.
+
+        Agentic GRPO may have multiple disjoint action spans. PPO still
+        consumes contiguous trajectories with a single terminal reward.
+        Both callers collect under no_grad with dropout disabled.
+        """
+        config = self.config
+        rewards = rewards.to(device=tokens.device, dtype=torch.float32)
         grouped = None
         if isinstance(config, GRPOConfig) and config.reward_weights is not None:
             if rewards.shape != (len(tokens), len(config.reward_weights)):
@@ -275,6 +285,9 @@ class _PolicyTrainer:
             if grouped is None:
                 grouped = relative_advantages(rewards.reshape(-1, config.group_size), reward_baseline)
             advantages = grouped.flatten()[:, None].expand_as(previous).masked_fill(~mask, 0)
+            previous = previous.masked_fill(~mask, 0)
+            if baseline is not None:
+                baseline = baseline.masked_fill(~mask, 0)
             return Rollout(tokens, length, mask, previous, advantages, rewards, baseline)
 
         # Only the final valid transition receives the sequence-level reward.

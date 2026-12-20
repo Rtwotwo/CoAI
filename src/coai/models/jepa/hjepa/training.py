@@ -57,7 +57,7 @@ class EpisodeClips(Dataset):
         if type(step) is not int or step < 1 or type(top_states) is not int or top_states < 2:
             raise ValueError("Use a positive sampling step and at least two coarse states")
         self.step = step
-        self.clip_length = config.required_frames(top_states)
+        self.clip_length = max(config.required_frames(top_states), config.training_frames)
         self.episodes = tuple(episodes)
         self.ends = []
         count = 0

@@ -11,9 +11,9 @@ from pathlib import Path
 
 import torch
 
-from coai.components.jepa_checkpoint import load_meta_jepa
+from coai.models.jepa.checkpoint import load_meta_jepa
 from coai.kernels import enable_cuda_layer_norm
-from coai.models.self_supervised.vjepa import VJEPAConfig, VideoMask
+from coai.models.jepa.vjepa import VJEPAConfig, VideoMask
 
 
 # Recorded for this specific release artifact, independent of PyTorch's deserializer.

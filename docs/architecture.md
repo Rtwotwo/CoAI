@@ -20,7 +20,14 @@ src/coai/
       configuration_auto.py       model_type -> configuration class
       modeling_auto.py            configuration class -> task model
       catalog.py                  Discover domains, tasks, inputs, mechanisms and weights
-    jepa/                         Public imports across JEPA domains and a comparison baseline
+    jepa/                         Image, video, multimodal and action-conditioned families
+      hjepa/                      Hierarchical prediction, planning and evaluation
+      dreamer/                    RSSM comparison model and trainer
+      cpc.py                      Contrastive prediction across horizons
+      probes.py                   Learned attention pooling and frozen probes
+      checkpoint.py               Image and video ViT tensor conversion
+      llm_jepa.py                 Paired text views and shared predictor tokens
+      harness.py                  Ten JEPA training paths and checkpointed sampling
     language/                     Language encoders, decoders and sequence-to-sequence models
       gpt2/
         configuration_gpt2.py     Architecture and task settings
@@ -28,10 +35,7 @@ src/coai/
       coai/                       Configurable mixer schedules and expert routing
     sequence_modeling/            Feature encoders, state space and hybrid models
     computer_vision/              Classification, image and video backbones
-    multimodal_learning/          Audio-video and vision-language objectives
-    self_supervised/              Image and video representation learning
     diffusion_models/             Discrete text diffusion, image diffusion and flow
-    world_models/                 Latent simulation, action prediction and planning
   compat/                         Flat family names and historical component imports
   components/                     Reusable heads and standalone modules without an AutoConfig
     vision/                       Point-cloud, distillation and compatibility exports
@@ -39,10 +43,6 @@ src/coai/
     multi_token/                  Future-token objectives and verification
     diffusion/                    Conditional diffusion transformer
     sequence/                     Gated recurrent baselines
-    cpc.py                        Contrastive prediction across horizons
-    jepa.py                       Learned attention pooling and frozen probes
-    jepa_checkpoint.py            Image and video ViT tensor conversion
-    llm_jepa.py                   Paired text views and shared predictor tokens
   nn/                             Stateless layers and explicit request-local caches
     rotary_decoder.py             Source for specialized rotary model implementations
     attention/                    Projections, windows, routing, latent keys and depth loops
@@ -55,6 +55,7 @@ src/coai/
     recurrent/                    State spaces, WKV and legacy linear imports
     experts/                      Top-k dispatch, shared paths and bidirectional slots
   generation/                     Configuration, prefill, sampling, beams and stopping
+    speculative.py                Draft verification and residual sampling
   inference/                      Request management and paged storage
   kernels/                        Optional native CUDA operators and references
   distributed/                    Explicit multi-process training primitives
@@ -63,13 +64,13 @@ src/coai/
   tuning/                         Weight conversion and trainable adapters
   rl/                             Policy and preference optimization
     control/                      SAC, IQL, TD3, TD3+BC and replay
-    dreamer.py                    World and behavior updates with resumable optimizer state
+    agentic.py                    Observation-masked GRPO from local tool traces
     grouped/                      Group baselines and sequence importance ratios
     off_policy/                   V-trace targets and critic regression
   harness/                        Evaluation backends, reports and controlled tool loops
     benchmark/                    Kernel latency distributions and cache checks
-    jepa.py                       Ten JEPA training paths and checkpointed sampling
     agent/                        Permissions, tool dispatch, plugins and replay
+      token_agent.py              Causal policy and tool token boundaries
     backends/                     Cached, full recomputation and SGLang scoring
     tasks/                        Likelihood, choice, rolling and greedy generation
     reports/                      Metrics, partition merging and regression checks
@@ -80,7 +81,7 @@ src/coai/
 Every shipped family has one primary location, `coai.models.<domain>.<family>`.
 The catalog derives this location from its registered configuration. Modality,
 mechanism, task and checkpoint filters are independent of the folder. For
-example, VL-JEPA lives in `multimodal_learning` and also appears in queries
+example, VL-JEPA lives in `jepa/vljepa` and also appears in queries
 for video inputs or the JEPA mechanism.
 
 ```python
@@ -96,10 +97,20 @@ groups model types by domain. `coai-models --series jepa` searches the research
 index, including standalone methods. Configuration classes registered by
 applications after import are listed under `custom` without a CoAI source path.
 
+### JEPA import compatibility
+
+The [JEPA directory](../src/coai/models/jepa) owns all eleven family
+implementations, LLM-JEPA, CPC, the Dreamer trainer, the JEPA harness,
+checkpoint conversion and probes. Old imports from `self_supervised`,
+`multimodal_learning` and `world_models` resolve to those same classes,
+including public child modules. Old domain filters still select their
+original subsets. The catalog reports the canonical `jepa` domain.
+The shared SIGReg operator remains in the loss and kernel packages.
+
 ### Families and attention
 
-`coai-models --family jepa` and `list_architectures(family="jepa")` aggregate
-multiple domains, including the RSSM comparison model. Add a task or modality
+`coai-models --family jepa` and `list_architectures(family="jepa")` list
+all families in the JEPA directory, including the RSSM comparison model. Add a task or modality
 filter to narrow the result. `--family gpt` and `--family chinese_llm` select
 locally executable language models. The corresponding `--series` queries
 also show reusable components or hosted records and link to source material.

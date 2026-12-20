@@ -6,6 +6,8 @@ import math
 import torch
 from torch import Tensor
 
+from .configuration_hjepa import PredictorContext
+
 
 class LevelPlan(NamedTuple):
     actions: Tensor
@@ -51,8 +53,13 @@ def hierarchical_plan(
     candidates: int = 64, elites: int = 8, iterations: int = 3, chunk_size: int = 32,
     intermediate_weight: float = 0.5, min_std: float = 0.05,
     action_limit: float | None = 1.0, generator: torch.Generator | None = None,
+    predictor_context: PredictorContext = "train",
 ) -> HierarchicalPlan:
     """Optimize macro-actions first, then match their predictions at each finer level.
+
+    Use 1 for Markov rollouts, "train" for full history, or a tuple of
+    per-level settings ordered from primitive controls to coarse actions.
+    The same context governs candidate scoring and the winning replay.
 
     Candidate chunks only bound model activation memory. Elite selection
     uses the whole population for each batch row. Intermediate actions
@@ -70,6 +77,7 @@ def hierarchical_plan(
         raise ValueError("Provide matching batches of initial and goal observations")
     if not initial.isfinite().all() or not goal.isfinite().all():
         raise ValueError("Planning observations must be finite")
+    contexts = model.config.contexts(predictor_context)
     starts, targets = _endpoints(model, initial), _endpoints(model, goal)
     batch = initial.size(0)
     device = initial.device
@@ -96,7 +104,9 @@ def hierarchical_plan(
             for tile in samples.split(chunk_size, 1):
                 count = tile.size(1)
                 origin = starts[level].repeat_interleave(count, 0)
-                trajectory = predictor.rollout(origin, tile.flatten(0, 1))
+                trajectory = predictor.rollout(
+                    origin, tile.flatten(0, 1), predictor_context=contexts[level],
+                )
                 if plans:
                     cost = subgoal_cost(
                         trajectory, guide.repeat_interleave(count, 0), model.state_encoders[level],
@@ -116,5 +126,6 @@ def hierarchical_plan(
             best_cost = torch.minimum(best_cost, low)
             mean = elite.mean(1)
             std = elite.std(1, unbiased=False).clamp_min(min_std)
-        plans.append(LevelPlan(best, predictor.rollout(starts[level], best), best_cost))
+        predictions = predictor.rollout(starts[level], best, predictor_context=contexts[level])
+        plans.append(LevelPlan(best, predictions, best_cost))
     return HierarchicalPlan(plans[-1].actions, tuple(reversed(plans)))

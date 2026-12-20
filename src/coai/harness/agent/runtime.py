@@ -3,7 +3,7 @@
 from typing import Callable, Mapping
 
 from .dispatch import dispatch, encode_action
-from .types import Action, AgentResult, Event, Policy, Tool
+from .types import Action, AgentResult, AgentStop, Event, Policy, Tool
 
 
 class AgentHarness:
@@ -44,6 +44,8 @@ class AgentHarness:
         calls = 0
         for step in range(1, self.max_steps + 1):
             decision = policy(prompt, tuple(events))
+            if isinstance(decision, AgentStop):
+                return AgentResult(decision.reason, None, calls, tuple(events))
             if isinstance(decision, str):
                 return AgentResult("final", decision, calls, tuple(events))
             if not isinstance(decision, Action) or not isinstance(decision.tool, str):

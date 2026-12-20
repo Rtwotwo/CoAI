@@ -1,4 +1,1 @@
-"""Multimodal learning
-
-Joint audio, video and text representations across input modalities.
-"""
+"""Legacy domain imports. Canonical implementations live in coai.models.jepa."""

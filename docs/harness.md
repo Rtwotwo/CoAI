@@ -182,3 +182,9 @@ response raises an error. A text result contains no teacher-forced token
 likelihood, KV snapshot or local weights. See the
 [model guide](https://developers.openai.com/api/docs/guides/latest-model)
 for the available API identifiers.
+
+## Train from local tool interactions
+
+The [agent policy guide](agentic_generation.md) covers token protocols,
+trace ownership, observation budgets and GRPO updates. Run
+[agent_grpo.py](../examples/agent_grpo.py) with no external tools.

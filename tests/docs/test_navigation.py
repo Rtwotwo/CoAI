@@ -35,7 +35,7 @@ def test_homepage_has_dedicated_series_and_attention_groups():
     collection = (ROOT / "src/coai/models/jepa/README.md").read_text(encoding="utf-8")
     for record in coai.list_architectures(family="jepa"):
         domain, name = record.package.rsplit(".", 2)[-2:]
-        assert f"](../{domain}/{name})" in collection
+        assert domain == "jepa" and f"](./{name})" in collection
     assert f"{len(coai.list_attention())} standalone attention" in home
     section = home.split("## Attention\n")[1].split("## Algorithms")[0]
     for group in {spec.group for spec in coai.list_attention()}:
@@ -49,7 +49,7 @@ def test_example_index_is_complete():
 
 
 def test_navigation_targets_exist():
-    for name in ("README.md", "docs/quickstart.zh-CN.md", "docs/modeling.md",
+    for name in ("README.md", "docs/agentic_generation.md", "docs/quickstart.zh-CN.md", "docs/modeling.md",
                  "docs/architecture.md", "docs/checkpoint_families.md",
                  "docs/training.md", "docs/gram_muon.md", "docs/mla_cache.md",
                  "docs/mla_cuda.md", "docs/accelerated.md",

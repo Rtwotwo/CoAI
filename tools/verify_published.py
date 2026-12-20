@@ -14,7 +14,8 @@ from types import SimpleNamespace
 import torch
 
 from checkpoint_inputs import DIGESTS, RELEASES, fetch, verify
-from coai.components.transformers_checkpoint import gpt1_from_transformers, ijepa_from_transformers
+from coai.components.transformers_checkpoint import gpt1_from_transformers
+from coai.models.jepa import ijepa_from_transformers
 
 from coai.models.language.gpt_oss.checkpoint import _plan, read_config
 from coai.models.language.gpt_oss import GptOssForCausalLM
@@ -26,7 +27,7 @@ def compare(root, label):
     import transformers
     from safetensors.torch import load_file
     from coai.models.language.gpt1 import GPT1Config
-    from coai.models.self_supervised.ijepa import IJepaConfig
+    from coai.models.jepa.ijepa import IJepaConfig
     config = str(root / (label + ".json"))
     state = load_file(root / (label + ".safetensors"))
     if label == "gpt1":

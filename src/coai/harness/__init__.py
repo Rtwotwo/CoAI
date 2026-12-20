@@ -8,10 +8,11 @@ from .denoising_benchmark import DenoisingBenchmarkConfig, benchmark_denoising
 from .distillation_benchmark import DistillationBenchmarkConfig, benchmark_distillation
 from .router_benchmark import RouterBenchmarkConfig, benchmark_router
 from .sigreg_benchmark import SIGRegBenchmarkConfig, benchmark_sigreg
-from .jepa import JEPAHarness, JEPASettings
+from ..models.jepa.harness import JEPAHarness, JEPASettings
 from .responses import ResponsesHarness, TextCase, TextResult
 from .benchmark import BenchmarkConfig, KernelHarness, compare_latency, verify_decoder
 from .agent import Action, AgentHarness, AgentResult, Event, replay_trace
+from .agent import AgentProtocol, AgentStop, AgentTrace, generate_agent
 from .backends import Backend, CheckedBackend, DecoderBackend, TeacherForcingBackend
 from .evaluation import EvaluationHarness
 from .reports import compare_reports, merge_shards
@@ -21,6 +22,7 @@ from .agent import AgentPlugin, compose_agent
 from .backends import SGLangBackend
 
 __all__ = [
+    "AgentProtocol", "AgentStop", "AgentTrace", "generate_agent",
     "AttentionBenchmarkConfig", "AttentionHarness",
     "LossBenchmarkConfig", "benchmark_loss",
     "MLABenchmarkConfig", "benchmark_mla",

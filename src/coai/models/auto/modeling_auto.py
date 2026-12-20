@@ -6,8 +6,8 @@ from ...configuration_utils import PretrainedConfig
 from ...modeling_utils import PreTrainedModel
 from ..language.qwen3_5 import Qwen3_5TextConfig, Qwen3_5TextModel, Qwen3_5ForCausalLM
 from ..language.qwen3_5_moe import Qwen3_5MoeTextConfig, Qwen3_5MoeTextModel, Qwen3_5MoeForCausalLM
-from ..world_models.lewm import LeWMConfig, LeWMModel
-from ..world_models.lewam import LeWAMConfig, LeWAMModel
+from ..jepa.lewm import LeWMConfig, LeWMModel
+from ..jepa.lewam import LeWAMConfig, LeWAMModel
 from ..language.glm4 import (
     Glm4Config,
     Glm4Model,
@@ -60,24 +60,24 @@ from ..language.qwen3 import (
     Qwen3Config, Qwen3Model, Qwen3ForCausalLM,
     Qwen3ForSequenceClassification, Qwen3ForTokenClassification,
 )
-from ..world_models.dreamer import DreamerConfig, DreamerModel
+from ..jepa.dreamer import DreamerConfig, DreamerModel
 from ..sequence_modeling.jamba import JambaConfig, JambaForCausalLM, JambaModel
 from ..diffusion_models.llada import LLaDAConfig, LLaDAForMaskedLM, LLaDAModel
 from ..sequence_modeling.mamba2 import Mamba2Config, Mamba2ForCausalLM, Mamba2Model
-from ..self_supervised.vjepa import VJEPAConfig, VJEPAForPreTraining, VJEPAModel
+from ..jepa.vjepa import VJEPAConfig, VJEPAForPreTraining, VJEPAModel
 from ..language.gpt1 import GPT1Config, GPT1Model, GPT1ForCausalLM, GPT1DoubleHeadsModel
 from ..language.gpt3 import GPT3Config, GPT3Model, GPT3ForCausalLM
 from ..language.gpt_oss import GptOssConfig, GptOssModel, GptOssForCausalLM
-from ..world_models.hjepa import HJEPAConfig, HJEPAModel
-from ..self_supervised.lejepa import LeJEPAConfig, LeJEPAModel, LeJEPAForPreTraining
-from ..self_supervised.vjepa21 import VJEPA21Config, VJEPA21Model, VJEPA21ForPreTraining
-from ..multimodal_learning.vljepa import VLJEPAConfig, VLJEPAModel, VLJEPAForPreTraining
+from ..jepa.hjepa import HJEPAConfig, HJEPAModel
+from ..jepa.lejepa import LeJEPAConfig, LeJEPAModel, LeJEPAForPreTraining
+from ..jepa.vjepa21 import VJEPA21Config, VJEPA21Model, VJEPA21ForPreTraining
+from ..jepa.vljepa import VLJEPAConfig, VLJEPAModel, VLJEPAForPreTraining
 from ..diffusion_models.dit import DiTConfig, DiTForImageGeneration, DiTModel
-from ..self_supervised.ijepa import IJepaConfig, IJepaForPreTraining, IJepaModel
+from ..jepa.ijepa import IJepaConfig, IJepaForPreTraining, IJepaModel
 from ..diffusion_models.bd3lm import BD3LMConfig, BD3LMModel, BD3LMForMaskedLM
 from ..language.modernbert import ModernBertConfig, ModernBertModel, ModernBertForMaskedLM
-from ..multimodal_learning.mjepa import MJEPAConfig, MJEPAModel, MJEPAForPreTraining
-from ..self_supervised.pjepa import PJEPAConfig, PJEPAModel, PJEPAForPreTraining
+from ..jepa.mjepa import MJEPAConfig, MJEPAModel, MJEPAForPreTraining
+from ..jepa.pjepa import PJEPAConfig, PJEPAModel, PJEPAForPreTraining
 from ..diffusion_models.jit import JiTConfig, JiTModel, JiTForImageGeneration
 from ..language.bert import (
     BertForPreTraining, BertForQuestionAnswering, BertForMultipleChoice,

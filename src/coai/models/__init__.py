@@ -29,8 +29,8 @@ from .auto import (
     AutoModelForWorldModeling,
 )
 from .auto.catalog import Architecture, list_architectures, list_domains
-from .world_models.lewm import LeWMConfig, LeWMModel
-from .world_models.lewam import LeWAMConfig, LeWAMModel
+from .jepa.lewm import LeWMConfig, LeWMModel
+from .jepa.lewam import LeWAMConfig, LeWAMModel
 from .language.glm4 import (
     Glm4Config,
     Glm4Model,
@@ -72,8 +72,8 @@ from .language.deepseek_v3 import (
     DeepseekV3Model,
 )
 from .diffusion_models.dit import DiTConfig, DiTForImageGeneration, DiTModel
-from .self_supervised.ijepa import IJepaConfig, IJepaForPreTraining, IJepaModel
-from .world_models.dreamer import DreamerConfig, DreamerModel
+from .jepa.ijepa import IJepaConfig, IJepaForPreTraining, IJepaModel
+from .jepa.dreamer import DreamerConfig, DreamerModel
 from .sequence_modeling.encoder import Encoder, EncoderBlock, EncoderConfig, Seq2SeqTransformer
 from .language.gpt2 import (
     GPT2Config,
@@ -143,19 +143,19 @@ from .language.qwen3 import (
 from .computer_vision.resnet import ResNetConfig, ResNetForImageClassification, ResNetModel
 from .language.t5 import T5Config, T5ForConditionalGeneration, T5Model
 from .computer_vision.vit import ViTConfig, ViTForImageClassification, ViTModel
-from .self_supervised.vjepa import VJEPAConfig, VJEPAForPreTraining, VJEPAModel
+from .jepa.vjepa import VJEPAConfig, VJEPAForPreTraining, VJEPAModel
 from .language.gpt1 import GPT1Config, GPT1Model, GPT1ForCausalLM, GPT1DoubleHeadsModel
 from .diffusion_models.bd3lm import BD3LMConfig, BD3LMModel, BD3LMForMaskedLM
 from .language.modernbert import ModernBertConfig, ModernBertModel, ModernBertForMaskedLM
-from .multimodal_learning.mjepa import MJEPAConfig, MJEPAModel, MJEPAForPreTraining
-from .self_supervised.pjepa import PJEPAConfig, PJEPAModel, PJEPAForPreTraining
+from .jepa.mjepa import MJEPAConfig, MJEPAModel, MJEPAForPreTraining
+from .jepa.pjepa import PJEPAConfig, PJEPAModel, PJEPAForPreTraining
 from .diffusion_models.jit import JiTConfig, JiTModel, JiTForImageGeneration
 from .language.gpt3 import GPT3Config, GPT3Model, GPT3ForCausalLM
 from .language.gpt_oss import GptOssConfig, GptOssModel, GptOssForCausalLM
-from .world_models.hjepa import HJEPAConfig, HJEPAModel
-from .self_supervised.lejepa import LeJEPAConfig, LeJEPAModel, LeJEPAForPreTraining
-from .self_supervised.vjepa21 import VJEPA21Config, VJEPA21Model, VJEPA21ForPreTraining
-from .multimodal_learning.vljepa import VLJEPAConfig, VLJEPAModel, VLJEPAForPreTraining
+from .jepa.hjepa import HJEPAConfig, HJEPAModel
+from .jepa.lejepa import LeJEPAConfig, LeJEPAModel, LeJEPAForPreTraining
+from .jepa.vjepa21 import VJEPA21Config, VJEPA21Model, VJEPA21ForPreTraining
+from .jepa.vljepa import VLJEPAConfig, VLJEPAModel, VLJEPAForPreTraining
 
 # Keep flat family imports and historical component names available.
 from ..compat import install_model_aliases as _install_model_aliases

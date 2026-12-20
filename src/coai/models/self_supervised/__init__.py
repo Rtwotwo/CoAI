@@ -1,4 +1,1 @@
-"""Self-supervised learning
-
-Image and video representation learning from context, masks and multiple views.
-"""
+"""Legacy domain imports. Canonical implementations live in coai.models.jepa."""

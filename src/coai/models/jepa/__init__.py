@@ -1,22 +1,32 @@
-"""Cross-domain JEPA family and the Dreamer RSSM comparison baseline.
+"""JEPA and latent world models
 
-Sources and implementation boundaries are available in coai.list_lineage("jepa").
-Re-export the original classes so checkpoints retain their canonical paths.
+Image, video, multimodal and action-conditioned predictors, with Dreamer as an RSSM comparison.
+
+See coai.list_lineage("jepa") for sources and implementation boundaries.
 """
 
-from ..self_supervised.ijepa import IJepaConfig, IJepaModel, IJepaForPreTraining
-from ..self_supervised.vjepa import VJEPAConfig, VJEPAModel, VJEPAForPreTraining
-from ..self_supervised.vjepa21 import VJEPA21Config, VJEPA21Model, VJEPA21ForPreTraining
-from ..self_supervised.lejepa import LeJEPAConfig, LeJEPAModel, LeJEPAForPreTraining
-from ..self_supervised.pjepa import PJEPAConfig, PJEPAModel, PJEPAForPreTraining
-from ..multimodal_learning.mjepa import MJEPAConfig, MJEPAModel, MJEPAForPreTraining
-from ..multimodal_learning.vljepa import VLJEPAConfig, VLJEPAModel, VLJEPAForPreTraining
-from ..world_models.hjepa import HJEPAConfig, HJEPAModel
-from ..world_models.lewm import LeWMConfig, LeWMModel
-from ..world_models.lewam import LeWAMConfig, LeWAMModel
-from ..world_models.dreamer import DreamerConfig, DreamerModel
+from .ijepa import IJepaConfig, IJepaModel, IJepaForPreTraining
+from .vjepa import VJEPAConfig, VJEPAModel, VJEPAForPreTraining
+from .vjepa21 import VJEPA21Config, VJEPA21Model, VJEPA21ForPreTraining
+from .lejepa import LeJEPAConfig, LeJEPAModel, LeJEPAForPreTraining
+from .pjepa import PJEPAConfig, PJEPAModel, PJEPAForPreTraining
+from .mjepa import MJEPAConfig, MJEPAModel, MJEPAForPreTraining
+from .vljepa import VLJEPAConfig, VLJEPAModel, VLJEPAForPreTraining
+from .hjepa import HJEPAConfig, HJEPAModel
+from .lewm import LeWMConfig, LeWMModel
+from .lewam import LeWAMConfig, LeWAMModel
+from .dreamer import DreamerConfig, DreamerModel
+
+from .cpc import ContrastivePredictiveCoding
+from .llm_jepa import LLMJEPA
+from .harness import JEPAHarness, JEPASettings
+from .probes import AttentiveClassifier, AttentivePooler, FrozenEncoderProbe
+from .checkpoint import ijepa_from_transformers, load_meta_jepa
 
 __all__ = [
+    "ContrastivePredictiveCoding", "ijepa_from_transformers",
+    "LLMJEPA", "JEPAHarness", "JEPASettings", "load_meta_jepa",
+    "AttentiveClassifier", "AttentivePooler", "FrozenEncoderProbe",
     "IJepaConfig", "IJepaModel", "IJepaForPreTraining",
     "VJEPAConfig", "VJEPAModel", "VJEPAForPreTraining",
     "VJEPA21Config", "VJEPA21Model", "VJEPA21ForPreTraining",

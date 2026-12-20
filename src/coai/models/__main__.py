@@ -6,6 +6,7 @@ import json
 import sys
 
 from .auto.catalog import FAMILIES, TASKS, list_architectures, list_domains
+from ..compat import JEPA_DOMAINS
 from ..lineage import SERIES, list_lineage
 
 
@@ -33,7 +34,7 @@ def main() -> int:
     )
     parser.add_argument("--list-domains", action="store_true", help="Group matching model types by domain")
     parser.add_argument("--family", choices=sorted(FAMILIES), help="Cross-domain collection of local models")
-    parser.add_argument("--domain", choices=list_domains(), help="Primary source directory")
+    parser.add_argument("--domain", choices=(*list_domains(), *JEPA_DOMAINS), help="Primary source directory")
     parser.add_argument("--task", choices=sorted(TASKS))
     parser.add_argument("--series", choices=SERIES, help="Show milestones, implementation scope and sources")
     parser.add_argument("--checkpoint-format", choices=["model.pt", "safetensors", "native_safetensors"])

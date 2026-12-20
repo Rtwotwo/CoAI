@@ -54,7 +54,7 @@ def test_multi_filter_catalog_and_task_construction():
                         image_size=16, patch_size=4, num_labels=3)
     assert isinstance(model, coai.ViTForImageClassification)
     video = coai.list_architectures(modality="video", mechanism="jepa")
-    assert {"multimodal_learning", "world_models", "self_supervised"} <= {row.domain for row in video}
+    assert {row.domain for row in video} == {"jepa"}
     assert not coai.list_architectures(domain="computer_vision", task="causal_lm")
     with pytest.raises(ValueError, match="domain"):
         coai.list_architectures(domain="missing")

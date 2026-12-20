@@ -15,8 +15,8 @@ from torch.nn import functional as F
 
 from ....losses import sigreg
 from ....modeling_utils import PreTrainedModel
-from ...self_supervised.ijepa import IJepaConfig, IJepaModel
-from .configuration_hjepa import HJEPAConfig
+from ..ijepa import IJepaConfig, IJepaModel
+from .configuration_hjepa import Context, HJEPAConfig, PredictorContext, resolve_context
 
 
 class LevelTrajectory(NamedTuple):
@@ -152,12 +152,12 @@ class ConditionalBlock(nn.Module):
 class ActionPredictor(nn.Module):
     """Predict the next latent from a finite history and the outgoing action."""
 
-    def __init__(self, config: HJEPAConfig, action_dim: int):
+    def __init__(self, config: HJEPAConfig, action_dim: int, *, level: int = 0):
         super().__init__()
-        self.history = config.history
+        self.history = config.histories[level]
         self.action_dim = action_dim
         self.embed = _mlp(action_dim, config.hidden_dim, config.dim)
-        self.position = nn.Parameter(torch.randn(config.history, config.dim) * 0.02)
+        self.position = nn.Parameter(torch.randn(self.history, config.dim) * 0.02)
         self.layers = nn.ModuleList(ConditionalBlock(config) for _ in range(config.predictor_layers))
         self.head = nn.Sequential(nn.LayerNorm(config.dim), nn.Linear(config.dim, config.dim))
 
@@ -183,17 +183,62 @@ class ActionPredictor(nn.Module):
         predictions = self.head(x).unflatten(0, (batch, -1))
         return torch.cat((predictions[:, 0], predictions[:, 1:, -1]), 1)
 
-    def rollout(self, initial: Tensor, actions: Tensor) -> Tensor:
-        """Autoregress over a candidate action sequence, excluding the given state."""
+    def parallel_unroll(self, states: Tensor, actions: Tensor, passes: int) -> Tensor:
+        """Refine all next-state predictions in parallel along the time axis.
+
+        The first pass uses teacher forcing. Later passes reinsert the real
+        first state and stop gradients through earlier synthetic inputs.
+        After T passes the first T successors match a sequential rollout.
+        The result has shape [passes, batch, frames, dim], including the seed.
+
+        Reference implementation in h_jepa/models/jepa.py at
+        https://github.com/kevinghst/H-JEPA/tree/3cae9e340b2a9c8e00f2302ed1af8f9e9ab7f7c7
+        """
+        if type(passes) is not int or passes < 1:
+            raise ValueError("Use a positive number of prediction passes")
+        if states.ndim != 3 or actions.ndim != 3 or states.size(1) != actions.size(1) + 1:
+            raise ValueError("Supply one more state than action")
+        seed = states[:, :1]
+        inputs = states[:, :-1]
+        outputs = []
+        for _ in range(passes):
+            estimates = self(inputs, actions)
+            outputs.append(torch.cat((seed, estimates), 1))
+            inputs = torch.cat((seed, estimates[:, :-1].detach()), 1)
+        return torch.stack(outputs)
+
+    def rollout_from_history(
+        self, observed: Tensor, actions: Tensor, *, predictor_context: Context = "train",
+    ) -> Tensor:
+        """Continue H observed latents using H-1 past and N future controls.
+
+        Retain only the latest state-action pairs at each step. The first
+        prediction uses the action leaving the final observed state. Future
+        observed latents are never supplied. Keep the computation graph
+        through simulated states for multi-step training.
+        """
+        context = resolve_context(predictor_context, self.history)
+        if (observed.ndim != 3 or actions.ndim != 3 or observed.size(0) != actions.size(0)
+                or not 1 <= observed.size(1) <= actions.size(1)
+                or observed.size(-1) != self.position.size(1) or actions.size(-1) != self.action_dim):
+            raise ValueError("Provide aligned history and controls including at least one future action")
+        tail = observed[:, -context:]
+        predictions = []
+        for end in range(observed.size(1), actions.size(1) + 1):
+            controls = actions[:, end - tail.size(1):end]
+            successor = self(tail, controls)[:, -1:]
+            predictions.append(successor)
+            tail = torch.cat((tail[:, 1 - context:] if context > 1 else tail[:, :0], successor), 1)
+        return torch.cat(predictions, 1)
+
+    def rollout(
+        self, initial: Tensor, actions: Tensor, *, predictor_context: Context = "train",
+    ) -> Tensor:
+        """Start planning from a single measured latent. Grow the context with predictions."""
         if (initial.ndim != 2 or actions.ndim != 3 or not actions.size(1)
                 or initial.size(0) != actions.size(0) or actions.size(-1) != self.action_dim):
             raise ValueError("Expected matching initial states and a nonempty action plan")
-        predicted = [initial]
-        for t in range(actions.size(1)):
-            start = max(0, t + 1 - self.history)
-            states = torch.stack(predicted[start:], 1)
-            predicted.append(self(states, actions[:, start:t + 1])[:, -1])
-        return torch.stack(predicted[1:], 1)
+        return self.rollout_from_history(initial[:, None], actions, predictor_context=predictor_context)
 
 
 class HJEPAModel(PreTrainedModel):
@@ -218,7 +263,7 @@ class HJEPAModel(PreTrainedModel):
                 self.action_encoders.append(TemporalEncoder(
                     config, previous, config.strides[level - 1], config.macro_dim,
                 ))
-            self.predictors.append(ActionPredictor(config, action_width))
+            self.predictors.append(ActionPredictor(config, action_width, level=level))
             if config.inverse_weight:
                 self.inverse_heads.append(_mlp(config.dim * 2, config.hidden_dim, action_width))
 
@@ -243,11 +288,34 @@ class HJEPAModel(PreTrainedModel):
         the supervised action. SIGReg sees the full batch and time population.
         """
         outputs = []
+        steps = self.config.rollout_n
+        if steps is not None and observations.ndim >= 2 and observations.size(1) < self.config.training_frames:
+            raise ValueError(f"Training requires at least {self.config.training_frames} frames")
         for i, trajectory in enumerate(self.encode(observations, actions)):
             z, a = trajectory
-            predicted = self.predictors[i](z[:, :-1], a)
-            target = z[:, 1:].detach() if self.config.detach_targets else z[:, 1:]
-            regression = F.mse_loss(predicted.float(), target.float())
+            predictor = self.predictors[i]
+            # Construct upper levels from complete clips before trimming each
+            # local objective to its own history and target horizon.
+            # https://github.com/kevinghst/H-JEPA/blob/3cae9e340b2a9c8e00f2302ed1af8f9e9ab7f7c7/h_jepa/ARCHITECTURE.md
+            if steps is not None:
+                length = predictor.history + steps
+                z, a = z[:, :length], a[:, :length - 1]
+                trajectory = LevelTrajectory(z, a)
+            target = z.detach() if self.config.detach_targets else z
+            if steps is None or steps == 1:
+                predicted = predictor(z[:, :-1], a)
+                regression = F.mse_loss(predicted.float(), target[:, 1:].float())
+            else:
+                history = predictor.history
+                future = predictor.rollout_from_history(z[:, :history], a)
+                regression = F.mse_loss(future.float(), target[:, history:].float())
+                regression = self.config.rollout_loss_weight * regression
+                predicted = future
+                if history > 1:
+                    anchor = predictor(z[:, :history], a[:, :history])
+                    regression = regression + F.mse_loss(anchor.float(), target[:, 1:history + 1].float())
+                    # The last anchor and the first rollout step coincide.
+                    predicted = torch.cat((anchor[:, :-1], future), 1)
             penalty = sigreg(
                 z.flatten(0, 1), self.config.projections, generator=generator,
                 backend=self.config.sigreg_backend, quadrature=self.config.sigreg_quadrature,
@@ -271,7 +339,10 @@ class HJEPAModel(PreTrainedModel):
 
         return hierarchical_plan(self, initial, goal, **kwargs)
 
-    def rollout_errors(self, observations: Tensor, actions: Tensor, *, horizon: int, detach_targets=True):
+    def rollout_errors(
+        self, observations: Tensor, actions: Tensor, *, horizon: int, detach_targets=True,
+        predictor_context: PredictorContext = "train",
+    ):
         """Report free-running prediction error at each depth and local horizon.
 
         This CoAI diagnostic applies the learned H-JEPA predictors to their
@@ -282,9 +353,11 @@ class HJEPAModel(PreTrainedModel):
         if type(horizon) is not int or horizon <= 0:
             raise ValueError("Expected a positive prediction horizon")
         traces = []
-        for predictor, stream in zip(self.predictors, self.encode(observations, actions), strict=True):
+        contexts = self.config.contexts(predictor_context)
+        streams = self.encode(observations, actions)
+        for predictor, stream, context in zip(self.predictors, streams, contexts, strict=True):
             count = min(horizon, stream.actions.size(1))
-            predictions = predictor.rollout(stream.states[:, 0], stream.actions[:, :count])
+            predictions = predictor.rollout(stream.states[:, 0], stream.actions[:, :count], predictor_context=context)
             target = stream.states[:, 1:count + 1]
             if detach_targets:
                 target = target.detach()

@@ -13,8 +13,8 @@ from torch import Tensor, nn
 from torch.nn import functional as F
 
 from ....modeling_utils import PreTrainedModel
-from ...self_supervised.vjepa21 import VJEPA21Config, VJEPA21Model
-from ...self_supervised.vjepa.modeling_vjepa import Encoder, EncoderConfig
+from ..vjepa21 import VJEPA21Config, VJEPA21Model
+from ..vjepa.modeling_vjepa import Encoder, EncoderConfig
 from .configuration_vljepa import VLJEPAConfig
 
 

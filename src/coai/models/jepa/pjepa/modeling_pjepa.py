@@ -200,7 +200,7 @@ class ActionPooler(nn.Module):
 
     def __init__(self, dim: int, heads: int, frames: int, classes: int, *, depth: int = 2):
         super().__init__()
-        from ....components.jepa import AttentiveClassifier, AttentivePooler
+        from ..probes import AttentiveClassifier, AttentivePooler
 
         self.pooler = AttentivePooler(dim, heads, queries=frames, depth=depth)
         self.head = AttentiveClassifier(dim, heads, classes)
