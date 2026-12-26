@@ -6,6 +6,7 @@ for the corresponding family. The Auto factories remain the only model builders.
 
 from dataclasses import dataclass
 from functools import lru_cache, partial
+from pathlib import Path
 from typing import Callable
 
 from ...configuration_utils import PretrainedConfig
@@ -27,6 +28,42 @@ class ModelScale:
         if result.model_type != self.model_type:
             raise RuntimeError(f"Inconsistent family for {self.name}")
         return result
+
+    def validate_config(self, directory: str | Path) -> PretrainedConfig:
+        """Compare native, normalized model fields without opening any weight shard.
+
+        An upstream JSON file may omit defaults and include tokenizer or
+        runtime metadata. Use the same local loader as the model builder.
+        This checks configuration compatibility only. It cannot verify the
+        presence or contents of weight tensors.
+        """
+        expected = self.config()
+        # The original SmolVLM Instruct releases identify as Idefics3 in
+        # config.json. Resolve the requested native family before parsing
+        # its nested tower tags. The loader checks both legacy geometries.
+        if self.name in ("smolvlm-256m", "smolvlm-500m"):
+            actual = type(expected).from_pretrained(directory)
+        else:
+            actual = AutoConfig.from_pretrained(directory)
+
+        def differences(left, right, prefix=""):
+            if isinstance(left, dict) and isinstance(right, dict):
+                for key in sorted(left.keys() | right.keys()):
+                    path = f"{prefix}.{key}" if prefix else key
+                    if key not in left or key not in right:
+                        yield path
+                    else:
+                        yield from differences(left[key], right[key], path)
+            elif left != right:
+                yield prefix
+
+        if actual.model_type != self.model_type:
+            raise ValueError(f"Expected {self.model_type} for {self.name}, got {actual.model_type}")
+        changed = list(differences(expected.to_dict(), actual.to_dict()))
+        if changed:
+            fields = ", ".join(changed[:8])
+            raise ValueError(f"Initial checkpoint differs from the recipe geometry for {self.name} in {fields}")
+        return actual
 
 
 def _fixtures():

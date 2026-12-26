@@ -130,13 +130,13 @@ class RecipeTrainer:
             raise ValueError(f"{self.plan.parameters} parameters exceed max_parameters={max_parameters}")
         profile = get_scale(recipe.model)
         if isinstance(model, (str, Path)):
-            from ..models.auto.configuration_auto import AutoConfig
             from ..models.auto.modeling_auto import AutoModelForCausalLM, AutoModelForImageTextToText
 
-            if AutoConfig.from_pretrained(model).to_dict() != profile.config().to_dict():
-                raise ValueError("Initial checkpoint differs from the recipe geometry")
+            normalized = profile.validate_config(model)
             factory = AutoModelForImageTextToText if profile.task == "image_text_to_text" else AutoModelForCausalLM
-            model = factory.from_pretrained(model)
+            # Preserve an explicitly selected legacy family when two
+            # checkpoints share the same upstream model_type.
+            model = factory._resolve(normalized).from_pretrained(model)
         if model is None:
             with torch.random.fork_rng(devices=[]):
                 torch.random.default_generator.manual_seed(recipe.seed)

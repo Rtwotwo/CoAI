@@ -72,6 +72,7 @@ def main(argv=None):
     inputs.add_argument("--model")
     inputs.add_argument("--recipe", type=Path)
     plan.add_argument("--world-size", type=int, default=1)
+    plan.add_argument("--config-dir", type=Path, help="Check local config.json before constructing the graph")
     run = sub.add_parser("run", help="Train on pretokenized JSON Lines")
     run.add_argument("--recipe", type=Path, required=True)
     run.add_argument("--data", type=Path, required=True)
@@ -90,6 +91,8 @@ def main(argv=None):
                           for s in list_scales(args.family)], indent=2))
     elif args.command == "plan":
         recipe = TrainingRecipe.load(args.recipe) if args.recipe else TrainingRecipe(args.model)
+        if args.config_dir is not None:
+            get_scale(recipe.model).validate_config(args.config_dir)
         print(json.dumps(asdict(recipe.plan(args.world_size)), indent=2))
     else:
         recipe = TrainingRecipe.load(args.recipe)

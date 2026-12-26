@@ -11,8 +11,24 @@ from ...models.vision_language.qwen3_5_moe_vl import Qwen3_5MoeConfig
 from ...models.vision_language.smolvlm import SmolVLMConfig, smolvlm2_config
 
 
+# Pin configuration metadata independently of generation and weight files.
+# A subsequent repository update must not change the meaning of a recipe.
+_REVISIONS = {
+    "llava-hf/llava-1.5-7b-hf": "b234b804b114d9e37bb655e11cbbb5f5e971b7a9",
+    "llava-hf/llava-1.5-13b-hf": "5dda2880bda009266dda7c4baff660b95ca64540",
+    "HuggingFaceTB/SmolVLM2-256M-Video-Instruct": "9cda5c165b28c68a52e9bb542d2b89f0f6963709",
+    "HuggingFaceTB/SmolVLM2-500M-Video-Instruct": "4cde9d208e19519c36917aa170fffc7e381aa0ad",
+    "HuggingFaceTB/SmolVLM2-2.2B-Instruct": "be92141c8d0ceb98596a923c308ac2bbb4a7c466",
+    "Qwen/Qwen3.5-35B-A3B": "2508b2437e382c605eb0fc52b83f5545960f6b4a",
+    "Qwen/Qwen3.5-122B-A10B": "dc4d348443bc740c68e2d77492492c11606384d5",
+    "Qwen/Qwen3.5-397B-A17B": "8472618112abcbd45acbcdc58436aff4233c23f7",
+    "HuggingFaceTB/SmolVLM-256M-Instruct": "d039ab0d4b9311b617e8ffec1d06c8464364aeb3",
+    "HuggingFaceTB/SmolVLM-500M-Instruct": "753c1752602b5e739af7a7fa6947a635051897a3",
+}
+
+
 def _profile(factory, size, repo):
-    return partial(factory, size), f"https://huggingface.co/{repo}/blob/main/config.json"
+    return partial(factory, size), f"https://huggingface.co/{repo}/blob/{_REVISIONS[repo]}/config.json"
 
 
 PROFILES = {

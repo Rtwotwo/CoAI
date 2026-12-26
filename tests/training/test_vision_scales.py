@@ -23,7 +23,8 @@ def test_public_geometry_uses_native_auto_factory(name, total, tmp_path):
     profile = get_scale(name)
     profile.config().save_pretrained(tmp_path)
     config = AutoConfig.from_pretrained(tmp_path)
-    assert config == profile.config() and profile.source.startswith("https://huggingface.co/")
+    assert config == profile.validate_config(tmp_path) == profile.config()
+    assert profile.source.startswith("https://huggingface.co/") and "/main/" not in profile.source
     plan = TrainingRecipe(name, sequence_length=4096).plan(world_size=8)
     assert plan.parameters == total and plan.task == "image_text_to_text"
     assert plan.weight_bytes_per_rank == 4 * total
@@ -110,6 +111,43 @@ def test_restore_pre_draft_recipe(name, tmp_path):
         saved["config"]["vision_config"].pop("position_bucket_policy", None)
     torch.save(saved, path)
     trainer.restore(path)
+
+
+@pytest.mark.parametrize("size", ["256m", "500m"])
+def test_explicit_small_instruct_recipe_accepts_legacy_wrapper(tmp_path, size):
+    import json
+
+    profile = get_scale(f"smolvlm-{size}")
+    legacy = profile.config().to_transformers_dict()
+    legacy["model_type"] = "idefics3"
+    (tmp_path / "config.json").write_text(json.dumps(legacy), encoding="utf8")
+    assert profile.validate_config(tmp_path) == profile.config()
+    # The public legacy wrapper omits the nested vision tag. Its general
+    # Auto dispatch remains unchanged even after recipe validation.
+    legacy["vision_config"].pop("model_type", None)
+    (tmp_path / "config.json").write_text(json.dumps(legacy), encoding="utf8")
+    assert profile.validate_config(tmp_path) == profile.config()
+    assert AutoConfig.from_pretrained(tmp_path).model_type == "idefics3"
+    with pytest.raises(ValueError):
+        get_scale(f"smolvlm2-{size}").validate_config(tmp_path)
+
+
+def test_config_only_plan_identifies_nested_mismatch_without_loading_weights(tmp_path, capsys):
+    import json
+    from coai.training.__main__ import main
+
+    profile = get_scale("llava-1.5-7b")
+    profile.config().save_pretrained(tmp_path)
+    (tmp_path / "model.safetensors").write_bytes(b"unreadable")
+    args = ["plan", "--model", profile.name, "--config-dir", str(tmp_path)]
+    assert main(args) == 0
+    assert json.loads(capsys.readouterr().out)["parameters"] == 7_063_427_072
+    get_scale("llava-1.5-13b").config().save_pretrained(tmp_path)
+    with pytest.raises(ValueError, match=r"text_config\.hidden_size"):
+        main(args)
+    get_scale("smolvlm2-2.2b").config().save_pretrained(tmp_path)
+    with pytest.raises(ValueError, match="Expected llava"):
+        main(args)
 
 
 def test_unknown_sizes_and_incompatible_training_modes_fail_early():

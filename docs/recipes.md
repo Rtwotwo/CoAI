@@ -33,6 +33,14 @@ assert plan.parameters == sum(p.numel() for p in backbone.parameters())
 assert plan.parameters == 405_853_388_800
 ```
 
+Use `coai-train plan --model llava-1.5-7b --config-dir /local/llava`
+to check a local configuration before building the graph. The equivalent
+Python call is `get_scale("llava-1.5-7b").validate_config(directory)`.
+The check reads only `config.json`, restores the family's default fields
+and names differences such as `text_config.hidden_size`. A match says
+nothing about the contents of weight shards. [Vision profile sources](../src/coai/training/scales/vision.py)
+pin the exact public configuration revisions used for the checks.
+
 Planning constructs the actual parameter graph on the meta device. Python
 modules still consume host memory. Large sparse models can take a minute
 or longer to inspect. Counts deduplicate tied weights and loop visits.
