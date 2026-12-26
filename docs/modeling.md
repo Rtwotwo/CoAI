@@ -73,6 +73,14 @@ family summary or registering a model, run `python tools/update_model_index.py`.
 
 <!-- BEGIN MODEL INDEX -->
 
+### Audio language
+
+Models that combine speech tokens and text for spoken interaction. Filter with `coai-models --domain audio_language`.
+
+| Implementation | Model type | Configuration | Core methods |
+| --- | --- | --- |
+| [Moshi](../src/coai/models/audio_language/moshi/modeling_moshi.py) | `moshi` | [`MoshiConfig`](../src/coai/models/audio_language/moshi/configuration_moshi.py) | A temporal transformer listens to both speakers and predicts text. A causal depth decoder then generates the model's speech one codebook at a time. |
+
 ### Computer vision
 
 Image classifiers, patch encoders and visual backbones for images and video. Filter with `coai-models --domain computer_vision`.
@@ -132,11 +140,13 @@ Autoregressive decoders, bidirectional text encoders and text-to-text models. Fi
 | [GPT-3](../src/coai/models/language/gpt3/modeling_gpt3.py) | `coai_gpt3` | [`GPT3Config`](../src/coai/models/language/gpt3/configuration_gpt3.py) | Global attention alternates with locally banded layers in a configurable decoder. |
 | [gpt-oss](../src/coai/models/language/gpt_oss/modeling_gpt_oss.py) | `coai_gpt_oss` | [`GptOssConfig`](../src/coai/models/language/gpt_oss/configuration_gpt_oss.py) | Grouped queries, attention sinks and routed experts support floating-point and packed MXFP4 weights. |
 | [HRM-Text](../src/coai/models/language/hrm_text/modeling_hrm_text.py) | `hrm_text` | [`HrmTextConfig`](../src/coai/models/language/hrm_text/configuration_hrm_text.py) | Two recurrent transformer stacks with gated MHA, selective backpropagation and a distinct KV snapshot per logical layer. |
+| [Huginn](../src/coai/models/language/huginn/modeling_huginn.py) | `huginn_raven` | [`HuginnConfig`](../src/coai/models/language/huginn/configuration_huginn.py) | A causal language model with a recurrent Transformer core, an input injection adapter, truncated backpropagation and separate KV histories at each visit. |
 | [Kimi K2](../src/coai/models/language/kimi_k2/modeling_kimi_k2.py) | `kimi_k2` | [`KimiK2Config`](../src/coai/models/language/kimi_k2/configuration_kimi_k2.py) | Latent attention and shared experts with global sigmoid routing, a dense prefix and K2 YaRN geometry. |
 | [Llama](../src/coai/models/language/llama/modeling_llama.py) | `llama` | [`LlamaConfig`](../src/coai/models/language/llama/configuration_llama.py) | Grouped queries share keys and values across heads with configurable rotary frequency scaling. |
 | [Mistral](../src/coai/models/language/mistral/modeling_mistral.py) | `mistral` | [`MistralConfig`](../src/coai/models/language/mistral/configuration_mistral.py) | Windowed attention evicts expired keys and values during incremental decoding. |
 | [Mixtral](../src/coai/models/language/mixtral/modeling_mixtral.py) | `mixtral` | [`MixtralConfig`](../src/coai/models/language/mixtral/configuration_mixtral.py) | Top-k expert routing dispatches tokens through gated MLPs and exposes load-balancing statistics. |
 | [ModernBERT](../src/coai/models/language/modernbert/modeling_modernbert.py) | `coai_modernbert` | [`ModernBertConfig`](../src/coai/models/language/modernbert/configuration_modernbert.py) | A bidirectional encoder alternates global and local rotary attention for masked prediction. |
+| [Ouro](../src/coai/models/language/ouro/modeling_ouro.py) | `ouro` | [`OuroConfig`](../src/coai/models/language/ouro/configuration_ouro.py) | A shared decoder stack refines each token over recurrent steps. A learned gate assigns exit probabilities for fixed, adaptive or weighted predictions. |
 | [Qwen2](../src/coai/models/language/qwen2/modeling_qwen2.py) | `qwen2` | [`Qwen2Config`](../src/coai/models/language/qwen2/configuration_qwen2.py) | Biased query, key and value projections support per-layer window settings. |
 | [Qwen3](../src/coai/models/language/qwen3/modeling_qwen3.py) | `qwen3` | [`Qwen3Config`](../src/coai/models/language/qwen3/configuration_qwen3.py) | Per-head query and key normalization allow an independent attention head width. |
 | [Qwen3.5 Text](../src/coai/models/language/qwen3_5/modeling_qwen3_5.py) | `qwen3_5_text` | [`Qwen3_5TextConfig`](../src/coai/models/language/qwen3_5/configuration_qwen3_5.py) | Combine Gated DeltaNet with gated full attention and a dense SwiGLU block. |

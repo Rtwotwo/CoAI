@@ -10,6 +10,9 @@ from ..vision_language.gemma3_vl.configuration_gemma3_vl import Gemma3Config
 from ..vision_language.idefics3.configuration_idefics3 import Idefics3Config
 from ..vision_language.loopvl.configuration_loopvl import LoopVLConfig
 from ..language.hrm_text.configuration_hrm_text import HrmTextConfig
+from ..language.ouro.configuration_ouro import OuroConfig
+from ..audio_language.moshi.configuration_moshi import MoshiConfig
+from ..language.huginn.configuration_huginn import HuginnConfig
 from ..jepa.music_jepa.configuration_music_jepa import MusicJEPAConfig
 from ..vision_language.paligemma.configuration_paligemma import PaliGemmaConfig
 from ..vision_language.qwen2_5_vl.configuration_qwen2_5_vl import Qwen2_5_VLConfig
@@ -66,6 +69,8 @@ class AutoConfig:
         MllamaConfig,
         Gemma3Config, Gemma3TextConfig, Idefics3Config,
         LoopVLConfig, HrmTextConfig, MusicJEPAConfig,
+        OuroConfig, MoshiConfig,
+        HuginnConfig,
         PaliGemmaConfig,
         LeWMConfig, LeWAMConfig, Glm4Config, KimiK2Config, Qwen2_5_VLConfig, Qwen3VLConfig,
         GemmaConfig, Gemma2Config,

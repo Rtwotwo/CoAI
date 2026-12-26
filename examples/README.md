@@ -39,6 +39,11 @@ multi-process requirements.
 | How do I train Llama 3.2 visual gates and reuse projected image KV? | [🖼️ mllama.py](mllama.py) |
 | How do I train a Qwen3 MoE decoder and inspect routed assignments? | [🧩 qwen3_moe.py](qwen3_moe.py) |
 | Do segment scores and KV growth agree across dense, sparse and hybrid decoders? | [📊 long_context.py](long_context.py) |
+| What does activation checkpointing save on the full decoder? | [🔬 loop_training.py](loop_training.py) |
+| How can I replay the same latent noise at different depths? | [🔁 huginn.py](huginn.py) |
+| How do I fit exit gates on a shared Transformer stack? | [🔀 ouro.py](ouro.py) |
+| How do I predict speech while listening to another stream? | [🎧 moshi.py](moshi.py) |
+| How do CUDA score tiles affect training memory and gradients? | [⚙️ linear_ce.py](linear_ce.py) |
 | What is the KV cost of shared Transformer blocks? | [🔁 hrm_text.py](hrm_text.py) |
 | Can I reuse unchanged parts of a video and train on feedback? | [🧩 qwen2_5_vl_cache.py](qwen2_5_vl_cache.py) |
 | How do I train and decode video using elapsed time in Qwen2.5-VL? | [🎞️ qwen2_5_vl.py](qwen2_5_vl.py) |

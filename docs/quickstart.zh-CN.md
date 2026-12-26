@@ -86,6 +86,17 @@ coai-bench page-profile --family paligemma2 --history 47 --page-size 4
 [缓存实验](gemma3.md#cross-request-measurements) 区分了单个请求持有的 KV、
 跨请求存储开销和实测延迟。
 
+用 `coai-models --family loop` 查找循环 Transformer。
+[Huginn](huginn.md) 支持按请求选择循环次数和截断反向传播。
+[Ouro](ouro.md) 为每个位置预测退出概率，保留全部循环计算。
+两者的 `loss` 都支持 `backend="tiled"` 和 [CUDA 词表分块](linear_ce.md)。
+`python examples/huginn.py` 会用同一份初始噪声比较整段与分段计算。
+
+[Moshi](moshi.md) 同时建模对话双方的语音编码和文本。
+通过 `AutoModelForAudioTextToAudio` 构建，调用 `generate_chunk` 接续会话。
+[双工评测](duplex.md) 检查插话前的输出是否受到未来输入影响。
+用 `python examples/moshi.py` 可以训练一步并逐帧生成。
+
 [HRM-Text 与 LoopVL](recurrent_depth.md) 都会多次调用同一组 Transformer 层。
 每次调用保留独立的 KV。用同一张图回答不同问题时，可以用 `prepare_images`
 预先编码一次图像，再按问题重建双向前缀。同一个问题有多个候选答案时，
@@ -417,7 +428,7 @@ python examples/evaluate_shards.py
 
 ## 查找模型和加载本地权重
 
-使用以下命令查看 53 个已注册家族，再筛选支持上游权重交换的模型。
+使用以下命令查看 56 个已注册家族，再筛选支持上游权重交换的模型。
 示例会用随机权重完成训练、分片保存、重新加载和增量解码。
 
 ```powershell
@@ -457,7 +468,7 @@ python examples/model_lineages.py
 [对应示例](../examples/gpt2_family.py) 训练一步后，对照两条共享前缀的分支，
 再迁移骨干权重做问答。
 
-[家族源码导航](modeling.md) 列出了 53 个模型目录。修改带有
+[家族源码导航](modeling.md) 列出了 56 个模型目录。修改带有
 `BEGIN GENERATED` 标记的公共层时，请编辑生成源，再运行
 `python tools/expand_models.py` 和 `python tools/expand_models.py --check`。
 其中 12 个家族支持单独复制目录，使用 `coai-models --checkpoint-format native_safetensors`

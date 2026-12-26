@@ -4,6 +4,7 @@ from .configuration_auto import AutoConfig
 from .modeling_auto import (
     AutoModelForImageGeneration,
     AutoModelForImageTextToText,
+    AutoModelForAudioTextToAudio,
     AutoModelForQuestionAnswering, AutoModelForMultipleChoice,
     AutoModelForPreTraining,
     AutoModelForWorldModeling,
@@ -14,6 +15,7 @@ from .modeling_auto import (
 __all__ = [
     "AutoModelForImageGeneration",
     "AutoModelForImageTextToText",
+    "AutoModelForAudioTextToAudio",
     "AutoModelForQuestionAnswering",
     "AutoModelForMultipleChoice",
     "AutoModelForPreTraining",

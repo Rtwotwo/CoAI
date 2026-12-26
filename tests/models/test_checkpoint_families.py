@@ -171,6 +171,8 @@ def test_family_packages_and_dispatch():
         "coai_gpt2", "gemma", "gemma2", "qwen3_moe", "qwen3_5_text", "qwen3_5_moe_text",
         "qwen2_5_vl", "qwen3_vl", "paligemma", "mllama", "idefics3",
         "hrm_text", "loopvl", "gemma3_text", "gemma3",
+        "ouro",
+        "huginn_raven",
     }
     assert set(FAMILIES) | other == {item.model_type for item in portable}
     entries = coai.list_architectures()

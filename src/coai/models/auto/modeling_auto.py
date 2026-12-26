@@ -10,6 +10,9 @@ from ..vision_language.gemma3_vl import Gemma3Config, Gemma3Model, Gemma3ForCond
 from ..vision_language.idefics3 import Idefics3Config, Idefics3Model, Idefics3ForConditionalGeneration
 from ..vision_language.loopvl import LoopVLConfig, LoopVLModel, LoopVLForConditionalGeneration
 from ..language.hrm_text import HrmTextConfig, HrmTextModel, HrmTextForCausalLM
+from ..language.ouro import OuroConfig, OuroModel, OuroForCausalLM
+from ..audio_language.moshi import MoshiConfig, MoshiModel, MoshiForConditionalGeneration
+from ..language.huginn import HuginnConfig, HuginnModel, HuginnForCausalLM
 from ..jepa.music_jepa import MusicJEPAConfig, MusicJEPAModel, MusicJEPAForPreTraining
 from ..vision_language.paligemma import PaliGemmaConfig, PaliGemmaModel, PaliGemmaForConditionalGeneration
 from ..vision_language.qwen2_5_vl import Qwen2_5_VLConfig, Qwen2_5_VLModel, Qwen2_5_VLForConditionalGeneration
@@ -148,6 +151,9 @@ class AutoModel(_AutoFactory):
         Gemma3Config: Gemma3Model, Gemma3TextConfig: Gemma3TextModel,
         Idefics3Config: Idefics3Model,
         LoopVLConfig: LoopVLModel, HrmTextConfig: HrmTextModel, MusicJEPAConfig: MusicJEPAModel,
+        OuroConfig: OuroModel,
+        MoshiConfig: MoshiModel,
+        HuginnConfig: HuginnModel,
         PaliGemmaConfig: PaliGemmaModel,
         Qwen2_5_VLConfig: Qwen2_5_VLModel,
         Qwen3VLConfig: Qwen3VLModel,
@@ -174,6 +180,12 @@ class AutoModel(_AutoFactory):
         BertConfig: BertModel, GPT2Config: GPT2Model, T5Config: T5Model,
         MoonViTConfig: MoonViTModel,
     }
+
+
+class AutoModelForAudioTextToAudio(_AutoFactory):
+    """Select a streaming codec language model with simultaneous input and output."""
+
+    _registry = {MoshiConfig: MoshiForConditionalGeneration}
 
 
 class AutoModelForImageTextToText(_AutoFactory):
@@ -259,6 +271,8 @@ class AutoModelForCausalLM(_AutoFactory):
         Qwen3MoeConfig: Qwen3MoeForCausalLM,
         Gemma3TextConfig: Gemma3ForCausalLM,
         HrmTextConfig: HrmTextForCausalLM,
+        OuroConfig: OuroForCausalLM,
+        HuginnConfig: HuginnForCausalLM,
         Qwen3_5TextConfig: Qwen3_5ForCausalLM, Qwen3_5MoeTextConfig: Qwen3_5MoeForCausalLM,
         Mamba2Config: Mamba2ForCausalLM, JambaConfig: JambaForCausalLM,
     }

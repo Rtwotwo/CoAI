@@ -21,6 +21,8 @@ a local wheel, pass its path to `python -m pip install`.
 coai-models --list-domains
 coai-models --domain computer_vision --task image_classification
 coai-models --task image_text_to_text
+coai-models --family loop
+coai-models --task audio_text_to_audio
 coai-bench multimodal --choices 4
 coai-bench cross --tokens 64
 coai-bench long-context --family qwen3_moe --lengths 63 64 65

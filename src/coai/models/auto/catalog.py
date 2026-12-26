@@ -14,6 +14,7 @@ from . import (
     AutoModelForCausalLM,
     AutoModelForImageGeneration,
     AutoModelForImageTextToText,
+    AutoModelForAudioTextToAudio,
     AutoModelForImageClassification,
     AutoModelForMaskedLM,
     AutoModelForPreTraining,
@@ -40,6 +41,7 @@ TASKS = {
     "token_classification": AutoModelForTokenClassification,
     "image_generation": AutoModelForImageGeneration,
     "image_text_to_text": AutoModelForImageTextToText,
+    "audio_text_to_audio": AutoModelForAudioTextToAudio,
     "image_classification": AutoModelForImageClassification,
     "pretraining": AutoModelForPreTraining,
     "world_modeling": AutoModelForWorldModeling,
@@ -54,6 +56,9 @@ _TAGS = {
     "idefics3": ("image text", "attention rotary pixel_shuffle siglip vision_language"),
     "loopvl": ("image text", "attention loop recurrent_depth rotary prefix_lm penguin vision_language"),
     "hrm_text": ("text", "attention loop recurrent_depth rotary gated_attention prefix_lm"),
+    "ouro": ("text", "attention loop recurrent_depth rotary early_exit"),
+    "moshi": ("audio text", "attention rotary full_duplex temporal_transformer depth_decoder"),
+    "huginn_raven": ("text", "attention loop recurrent_depth rotary input_injection sandwich_norm"),
     "coai_music_jepa": ("audio action", "jepa encoder ema action_prediction cross_attention"),
     "paligemma": ("image text", "attention gqa rotary siglip prefix_lm bidirectional vision_language"),
     "qwen2_5_vl": ("image video text", "attention gqa mrope window_attention vision_language"),
@@ -108,6 +113,7 @@ _TAGS = {
 # includes Dreamer for comparison. Only predictive encoders carry the jepa
 # mechanism tag. This prevents a family filter from relabeling RSSM as JEPA.
 FAMILIES = {
+    "loop": frozenset(key for key, (_, tags) in _TAGS.items() if "recurrent_depth" in tags.split()),
     "jepa": frozenset(key for key, (_, tags) in _TAGS.items() if "jepa" in tags.split())
             | {"coai_dreamer"},
     "gpt": frozenset(key for key, (_, tags) in _TAGS.items() if "gpt" in tags.split()),

@@ -45,7 +45,26 @@ eight steps reduced metadata traffic for long rows but did not consistently
 reduce latency. Keep incremental updates opt-in. [PaliGemma](paligemma.md)
 now restores PrefixLM boundaries across packed hits and branch retries.
 
-Next, connect the Qwen3.5 text stack to multimodal inputs. Verify the
+## Recurrent training and simultaneous speech
+
+[Huginn](huginn.md) replays complete and segmented prompts with identical
+noise. [Ouro](ouro.md) adds learned exits, weighted readout and separate
+pretraining and adaptive objectives. Both use [CUDA linear cross entropy](linear_ce.md)
+for bounded score storage. The public header checker covers the three
+published base geometries. [Moshi](moshi.md) adds a temporal speech model
+and a depth decoder. [Duplex replay](duplex.md) tests overlapping speech,
+delayed responses, visibility before an interruption and bounded KV.
+
+The [training benchmark](loop_training.md) separates the effect of
+activation checkpointing and tiling for two recurrent depths and all
+three head implementations. [Mimi](moshi_codec.md) verifies offline
+waveform conversion, right padding and reconstruction lengths.
+
+Next, measure temporal attention, depth decoding and codec buffering
+separately for simultaneous speech. Compare streaming and offline
+decoding with the same audio codes and explicit convolution state.
+
+Also connect the Qwen3.5 text stack to multimodal inputs. Verify the
 published vision merger, rotary coordinates and language-layer schedule
 against upstream code before sharing any request state. Compare full
 prefill with chunked private answers for both recurrent and attention

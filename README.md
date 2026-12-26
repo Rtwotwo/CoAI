@@ -75,6 +75,12 @@ See the [📏 raw report](docs/benchmarks/linear-loss-3060.json) and
 [🧩 training example](docs/hybrid_text.md) to reproduce the trade-off or use
 `coai.linear_cross_entropy` with an existing PyTorch model.
 
+For a bias-free language head, [⚙️ CUDA linear cross entropy](docs/linear_ce.md)
+uses one reusable score tile in the forward and backward passes. An RTX 3060
+Laptop GPU run with 2,048 tokens and 32,768 classes used 50.04 MiB of extra
+memory at a 1,024 × 4,096 tile size. Dense PyTorch used 768 MiB and ran
+faster. Reproduce the comparison with `python examples/linear_ce.py --token-chunk-size 1024`.
+
 ### Fit two distillation heads on one GPU
 
 ```sh
@@ -278,16 +284,33 @@ before downloading weights. Run `python examples/qwen_text_checkpoint.py --publi
 to audit three public layouts using six JSON files. For local SafeTensors,
 check the text parameter budget and load only the language weights on CPU or CUDA.
 
+### Loop Transformers
+
+Compare weight sharing, recurrent state and cache growth with
+`coai-models --family loop`. All four models keep independent KV for
+each visit to a shared layer. The [🔬 training comparison](docs/loop_training.md)
+checks losses and all parameter gradients with and without activation checkpointing.
+
+| Model | What to inspect | Run locally |
+| --- | --- | --- |
+| [🔁 Huginn](docs/huginn.md) | Input injection, sampled depth and truncated gradients | `python examples/huginn.py` |
+| [🔀 Ouro](docs/ouro.md) | Token exit distributions and two stages of gate training | `python examples/ouro.py` |
+| [🧠 HRM-Text](docs/recurrent_depth.md) | Repeated low and high stacks | `python examples/hrm_text.py` |
+| [🖼️ LoopVL](docs/recurrent_depth.md) | Image prefixes and text continuation | `python examples/loopvl.py` |
+
 ### Vision, sequences and generation
 
 | Field | Selected models | Tasks |
 | --- | --- | --- |
+| [🎧 Audio and language](src/coai/models/audio_language) | [Moshi](docs/moshi.md), [Mimi adapter](docs/moshi_codec.md) | Overlapping speech streams, text and codec prediction, [interruption replay](docs/duplex.md) |
 | [🖼️ Computer vision](src/coai/models/computer_vision) | ResNet, ViT, MoonViT | Image classification and visual tokenization |
 | [📷 Vision and language](src/coai/models/vision_language) | [Qwen2.5-VL](docs/qwen2_5_vl.md), [Qwen3-VL](docs/vision_language.md), [PaliGemma and PaliGemma 2](docs/paligemma.md), [Llama 3.2 Vision](docs/mllama.md), [LoopVL](docs/recurrent_depth.md), [Gemma 3](docs/gemma3.md), [Idefics3](docs/idefics3.md) | Causal, bidirectional and cross-attention, answer training and KV reuse |
 | [🌊 Sequence modeling](src/coai/models/sequence_modeling) | Encoder, Mamba-2, Jamba | Feature encoding, state-space recurrence and hybrid MoE |
 | [🎨 Diffusion and flow](src/coai/models/diffusion_models) | LLaDA, BD3-LM, DiT, JiT | Text infilling, image denoising and flow integration |
 
 ```sh
+coai-models --task audio_text_to_audio
+python examples/moshi.py
 coai-models --domain computer_vision --task image_classification
 coai-models --task image_text_to_text
 python examples/qwen2_5_vl.py

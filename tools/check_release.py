@@ -104,6 +104,9 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/loopvl-precision-3060.json", "docs/benchmarks/gemma3-prefix-3060.json",
                      "docs/benchmarks/loopvl-prefix-3060.json",
                      "docs/recurrent_depth.md", "docs/benchmarks/loopvl-3060.json", "tools/check_recurrent_headers.py",
+                     "docs/loop_training.md", "examples/loop_training.py", "docs/benchmarks/loop-training-3060.json",
+                     "examples/huginn.py", "examples/ouro.py", "examples/moshi.py", "examples/linear_ce.py",
+                     "docs/huginn.md", "docs/ouro.md", "docs/moshi.md", "docs/duplex.md", "docs/linear_ce.md", "docs/moshi_codec.md",
                      "examples/hrm_text.py", "examples/loopvl.py", "docs/music_jepa.md", "examples/music_jepa.py",
                      "examples/advanced_policy.py", "examples/advanced_opd.py", "docs/advanced_opd.md", "docs/advanced_policy.md",
                      "docs/qwen3_moe.md", "examples/qwen3_moe.py",
@@ -173,7 +176,7 @@ if catalog.load()() != 0:
 families = {item.model_type for item in list_architectures(checkpoint_format='safetensors')}
 if not {'coai_gpt2', 'deepseek_v3', 'glm4', 'kimi_k2', 'gemma', 'gemma2', 'llama', 'mistral',
         'mixtral', 'qwen2', 'qwen3', 'qwen3_moe', 'qwen2_5_vl', 'qwen3_vl', 'paligemma', 'mllama',
-        'hrm_text', 'loopvl', 'gemma3_text', 'gemma3', 'idefics3'} <= families:
+        'huginn_raven', 'ouro', 'hrm_text', 'loopvl', 'gemma3_text', 'gemma3', 'idefics3'} <= families:
     raise RuntimeError('A required checkpoint family is missing')
 cfg = AutoConfig.for_model(
     'qwen3', vocab_size=32, hidden_size=16, intermediate_size=32, num_hidden_layers=1,

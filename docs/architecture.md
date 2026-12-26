@@ -28,6 +28,7 @@ src/coai/
       checkpoint.py               Image and video ViT tensor conversion
       llm_jepa.py                 Paired text views and shared predictor tokens
       harness.py                  Eleven JEPA training paths and checkpointed sampling
+    audio_language/               Simultaneous speech streams and temporal text prediction
     language/                     Language encoders, decoders and sequence-to-sequence models
       gpt2/
         configuration_gpt2.py     Architecture and task settings
@@ -141,6 +142,9 @@ families work with `AutoModel`. A task factory narrows the valid inputs.
 | `qwen3_5_text`, `qwen3_5_moe_text` | [Hybrid text decoder](hybrid_text.md) with token IDs or embeddings | CausalLM |
 | `gemma3_text` | [Grouped local and global attention](gemma3.md) | CausalLM |
 | `gemma3` | [Pooled SigLIP patches and per-image bidirectional attention](gemma3.md) | ImageTextToText |
+| `moshi` | [Text and two simultaneous codec streams](moshi.md) | AudioTextToAudio |
+| `huginn_raven` | [Prelude, recurrent latent updates and coda](huginn.md) | CausalLM |
+| `ouro` | [Shared layers with learned token exits](ouro.md) | CausalLM |
 | `hrm_text` | [Shared low and high stacks with per-visit KV](recurrent_depth.md) | CausalLM |
 | `loopvl` | [Recurrent image prefix with a text output head](recurrent_depth.md) | ImageTextToText |
 | `qwen3_moe` | [Rotary GQA with periodic sparse SwiGLU experts](qwen3_moe.md) | CausalLM |

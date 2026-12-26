@@ -35,6 +35,7 @@ def install_model_aliases() -> None:
         "qwen3_5": ("checkpoint_qwen3_5",),
         "mllama": ("processing_mllama", "memory", "vision"),
         "gemma3_vl": ("processing_gemma3_vl",),
+        "moshi": ("codec",),
         "loopvl": ("processing_loopvl", "vision", "prefix"),
         "paligemma": ("processing_paligemma",),
         "qwen2_5_vl": ("position", "processing_qwen2_5_vl", "vision", "prefix_qwen2_5_vl"),

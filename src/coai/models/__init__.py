@@ -19,6 +19,7 @@ from .auto import (
     AutoModelForCausalLM,
     AutoModelForImageGeneration,
     AutoModelForImageTextToText,
+    AutoModelForAudioTextToAudio,
     AutoModelForImageClassification,
     AutoModelForMaskedLM,
     AutoModelForMultipleChoice,
@@ -190,6 +191,9 @@ from .vision_language.gemma3_vl import (
     Gemma3Processor, Gemma3ImageFeatures, PanAndScan,
 )
 from .language.hrm_text import HrmTextConfig, HrmTextModel, HrmTextForCausalLM
+from .language.ouro import OuroConfig, OuroModel, OuroForCausalLM
+from .audio_language.moshi import MoshiConfig, MoshiModel, MoshiForConditionalGeneration
+from .language.huginn import HuginnConfig, HuginnModel, HuginnForCausalLM
 from .vision_language.idefics3 import (
     Idefics3Processor,
     Idefics3Config, Idefics3TextConfig, Idefics3VisionConfig, Idefics3Model, Idefics3ForConditionalGeneration,
@@ -248,6 +252,15 @@ __all__ = [
     "HrmTextConfig",
     "HrmTextModel",
     "HrmTextForCausalLM",
+    "OuroConfig",
+    "OuroModel",
+    "OuroForCausalLM",
+    "MoshiConfig",
+    "MoshiModel",
+    "MoshiForConditionalGeneration",
+    "HuginnConfig",
+    "HuginnModel",
+    "HuginnForCausalLM",
     "Idefics3Processor",
     "Idefics3Config",
     "Idefics3TextConfig",
@@ -278,6 +291,7 @@ __all__ = [
     "AutoModelForCausalLM",
     "AutoModelForImageGeneration",
     "AutoModelForImageTextToText",
+    "AutoModelForAudioTextToAudio",
     "MllamaConfig",
     "MllamaTextConfig",
     "MllamaVisionConfig",

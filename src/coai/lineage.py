@@ -48,8 +48,11 @@ def _api(year, name, model):
 _INDEX = (
     _part("generation", 2022, "ReAct tool loop", "harness.agent:generate_agent", _paper("2210.03629")),
     _part("generation", 2022, "Speculative decoding", "generation:speculative_generate", _paper("2211.17192")),
+    _model("generation", 2024, "Moshi", "moshi", "MoshiForConditionalGeneration", _paper("2410.00037")),
     _model("generation", 2025, "Gemma 3 text", "gemma3_text", "Gemma3ForCausalLM", _paper("2503.19786")),
     _model("generation", 2025, "Gemma 3 vision", "gemma3", "Gemma3ForConditionalGeneration", _paper("2503.19786")),
+    _model("generation", 2025, "Ouro", "ouro", "OuroForCausalLM", _paper("2510.25741")),
+    _model("generation", 2025, "Huginn-0125", "huginn_raven", "HuginnForCausalLM", _paper("2502.05171")),
     _model("generation", 2026, "HRM-Text", "hrm_text", "HrmTextForCausalLM",
            "https://huggingface.co/sapientinc/HRM-Text-1B"),
     _model("generation", 2026, "LoopVL", "loopvl", "LoopVLForConditionalGeneration", _paper("2609.38426")),

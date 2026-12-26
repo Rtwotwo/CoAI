@@ -5,6 +5,9 @@ from .loss_benchmark import LossBenchmarkConfig, benchmark_loss
 from .cross_benchmark import benchmark_cross_attention
 from .long_context import LongContextHarness, benchmark_long_context
 from .recurrent_depth import benchmark_recurrent_depth
+from .huginn import DepthReplay, replay_huginn
+from .loop_training import benchmark_loop_training
+from .duplex import DuplexReplay, replay_duplex
 from .attention_precision import benchmark_attention_precision
 from .image_batching import MllamaBatcher, MllamaBucket
 from .mla_benchmark import MLABenchmarkConfig, benchmark_mla
@@ -29,6 +32,8 @@ from .backends import SGLangBackend
 
 __all__ = [
     "benchmark_attention_precision",
+    "DepthReplay", "replay_huginn", "benchmark_loop_training",
+    "DuplexReplay", "replay_duplex",
     "LongContextHarness", "benchmark_long_context", "benchmark_recurrent_depth", "benchmark_cross_attention",
     "MllamaBatcher", "MllamaBucket",
     "ChoiceScores", "MultimodalHarness", "MultimodalReport", "PrefixStatistics", "VisualPrefix",
