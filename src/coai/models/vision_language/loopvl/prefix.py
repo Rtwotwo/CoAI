@@ -11,7 +11,7 @@ from dataclasses import dataclass
 import torch
 
 from ....generation.prefix.features import ProjectedInput
-from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity
+from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity, prompt_metadata
 from ....generation.prefix.store import model_revision
 from ...language.hrm_text.modeling_hrm_text import binary_mask
 from .processing_loopvl import LoopVLImageFeatures, layout
@@ -62,33 +62,32 @@ def plan_loop_prefix(model, prompt):
     }:
         raise ValueError("Cache only raw processed LoopVL prompts without answers or feature banks")
     ids = prompt["input_ids"]
-    model._ids(ids, allow_images=True)
-    valid = prompt.get("attention_mask")
-    valid = (torch.ones_like(ids, dtype=torch.bool) if valid is None else
-             binary_mask(valid, ids.shape, ids.device, "attention mask"))
-    if not valid.any(1).all():
-        raise ValueError("Each prefix must contain a visible token")
-    types = prompt.get("token_type_ids")
-    if types is not None and (binary_mask(types, ids.shape, ids.device, "token types") & valid).any():
+    host, valid, types, physical = prompt_metadata(prompt, model.embedding.weight.device)
+    if ((host < 0) | (host > model.config.vocab_size)).any():
+        raise ValueError("Expected valid input IDs on the model device")
+    if types is not None and (binary_mask(types, host.shape, host.device, "token types") & valid).any():
         raise ValueError("Do not include answers in an image prompt")
     images, shapes = _split_images(model, prompt.get("pixel_values"), prompt.get("grids"))
     counts = tuple(prompt.get("image_counts", (0,) * len(ids)))
     headers = tuple(prompt.get("header_lengths", (0,) * len(ids)))
-    _, cursor, _, _ = layout(ids, valid, valid, counts, shapes, headers, model.config.image_token_id)
+    _, cursor, _, _ = layout(host, valid, valid, counts, shapes, headers, model.config.image_token_id)
     if (cursor > model.config.text_config.max_position_embeddings).any():
         raise ValueError("Multimodal positions exceed the rotary limit")
     rows, offset = [], 0
-    for tokens, mask, count, header in zip(ids, valid, counts, headers, strict=True):
-        compact = tokens[mask]
+    for row, (tokens, mask, count, header) in enumerate(zip(host, valid, counts, headers, strict=True)):
+        values = tokens[mask].tolist()
+        # Ordinary processor batches have left padding. Preserve support
+        # for internal gaps by falling back to the original device gather.
+        compact = ids[row, -len(values):] if mask[-len(values):].all() else ids[row, physical[row]]
         selected = images[offset:offset + count]
         offset += count
         # Every digest has a fixed width. Count and order are part of the
         # key, as is the header boundary that controls instruction pooling.
-        key = block_identity(compact.tolist(), kind="loopvl", grid=(header, count))
+        key = block_identity(values, kind="loopvl", grid=(header, count))
         key += b"".join(item.identity for item in selected)
         block = PrefixBlock(compact.numel(), key, "image" if count else "text", media_count=count)
         rows.append(_LoopRow(compact, (block,), selected, header))
-    return rows, valid
+    return rows, physical
 
 
 def cached_loop_inputs(model, row, matched, features, namespace):

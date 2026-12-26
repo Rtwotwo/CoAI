@@ -94,12 +94,14 @@ class MultimodalReport:
 def _evaluate(model):
     modes = {part: part.training for part in model.modules()}
     try:
-        model.eval()
+        if any(modes.values()):
+            model.eval()
         with torch.no_grad():
             yield
     finally:
         for part, flag in modes.items():
-            part.training = flag
+            if part.training != flag:
+                part.training = flag
 
 
 _versions = model_revision

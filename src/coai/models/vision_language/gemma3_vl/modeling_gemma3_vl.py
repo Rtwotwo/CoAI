@@ -19,7 +19,7 @@ from torch import Tensor, nn
 from ....checkpoint_utils import checkpoint_files, read_weights, save_weights
 from ....generation.multimodal import MultimodalCache
 from ....generation.prefix.features import ProjectedInput
-from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity
+from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity, prompt_metadata
 from ....generation.prefix.store import model_revision
 from ....generation.sampling import sample_next
 from ....modeling_utils import PreTrainedModel
@@ -188,9 +188,8 @@ class Gemma3Model(Gemma3PreTrainedModel):
 
     def validate(self, ids, valid, types):
         cfg = self.config
-        if (ids.ndim != 2 or not ids.numel() or ids.dtype not in (torch.int32, torch.long)
-                or ids.device != self.embedding.weight.device):
-            raise ValueError("Expected nonempty [batch, time] token IDs on the model device")
+        if ids.ndim != 2 or not ids.numel() or ids.dtype not in (torch.int32, torch.long):
+            raise ValueError("Expected nonempty integer [batch, time] token IDs")
         markers = ids == cfg.image_token_id
         if (((ids < 0) | (ids >= cfg.vocab_size)) & ~markers).any():
             raise ValueError("Text ID outside the vocabulary")
@@ -228,8 +227,8 @@ class Gemma3Model(Gemma3PreTrainedModel):
         rotary positions count only visible tokens. This preserves each
         row's phase when the scheduler moves it between batches.
         """
-        if input_ids.ndim != 2:
-            raise ValueError("Use a two-dimensional token batch")
+        if input_ids.ndim != 2 or input_ids.device != self.embedding.weight.device:
+            raise ValueError("Use a two-dimensional token batch on the model device")
         past = past_key_values
         revision = model_revision(self) if use_cache or past is not None else None
         if past is not None and (not isinstance(past, Gemma3ImageCache) or past.revision != revision
@@ -357,18 +356,18 @@ class Gemma3ForConditionalGeneration(Gemma3PreTrainedModel):
         }:
             raise ValueError("Cache only raw Gemma 3 processor prompts")
         ids = prompt["input_ids"]
-        valid = _valid_keys(ids, prompt.get("attention_mask"))
-        if not valid.any(1).all() or ((~valid) & valid.long().cumsum(1).bool()).any():
+        host, valid, types, physical = prompt_metadata(prompt, self.embedding.weight.device)
+        if ((~valid) & valid.long().cumsum(1).bool()).any():
             raise ValueError("Cached local-window prompts require nonempty left-padded rows")
         if (valid.sum(1) > self.config.text_config.max_position_embeddings).any():
             raise ValueError("The prompt exceeds the context limit")
-        _, starts = self.model.validate(ids, valid, prompt.get("token_type_ids"))
+        _, starts = self.model.validate(host, valid, types)
         pixels = prompt.get("pixel_values")
         self.model.validate_pixels(pixels, len(starts[0]))
         image, rows = 0, []
-        for tokens, mask in zip(ids, valid, strict=True):
-            compact = tokens[mask]
-            values, blocks = compact.tolist(), []
+        for row, (tokens, mask) in enumerate(zip(host, valid, strict=True)):
+            values, blocks = tokens[mask].tolist(), []
+            compact = ids[row, -len(values):]
             begin = 0
             while begin < len(values):
                 if values[begin] == self.config.image_token_id:
@@ -385,7 +384,7 @@ class Gemma3ForConditionalGeneration(Gemma3PreTrainedModel):
                     blocks.append(PrefixBlock(end, block_identity(values[begin:end])))
                 begin = end
             rows.append(PrefixRow(compact, tuple(blocks)))
-        return rows, valid
+        return rows, physical
 
     def cached_suffix(self, row, matched, features, namespace):
         """Reuse only the missing suffix's pre-fusion images in request order."""

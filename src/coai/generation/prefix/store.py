@@ -20,8 +20,10 @@ from ...cache_utils import DecoderCache
 from ..multimodal import MultimodalCache
 from .features import FeatureCacheInfo, ProjectionStore
 from .plan import PrefixRow
+from .profiling import measured, phase
 
 
+@measured("revision", host_only=True)
 def model_revision(model) -> tuple:
     """Catch optimizer steps, object replacement, precision and device changes.
 
@@ -29,7 +31,11 @@ def model_revision(model) -> tuple:
     cannot be safely tracked across requests. Construct the model outside
     that context and enable inference_mode only around its forward calls.
     """
-    weights = tuple(model.parameters()) + tuple(model.buffers())
+    # Walk the module tree once. Include nonpersistent rotary tables and
+    # every registration of a tied weight. state_dict() would drop the former.
+    weights = tuple(t for module in model.modules()
+                    for slots in (module._parameters, module._buffers)
+                    for t in slots.values() if t is not None)
     if any(t.is_inference() for t in weights):
         raise ValueError("Prefix reuse requires model tensors with version counters")
     device = model.embedding.weight.device.type
@@ -101,15 +107,44 @@ class _Node:
     size: int
     path_size: int
     children: int = 0
+    packed: Tensor | None = None
 
 
-def _materialize(path: list[_Node]) -> MultimodalCache:
+def _planes(kv):
+    """Flatten homogeneous decoder histories in stable K, V, K, V order."""
+    if not kv.layers or any(layer.keys() != {"key", "value"} for layer in kv.layers):
+        return None
+    entries = tuple(x for layer in kv.layers for x in (layer["key"], layer["value"]))
+    first = entries[0]
+    if first.ndim != 4 or first.size(2) != kv.length or any(
+        x.shape != first.shape or x.device != first.device or x.dtype != first.dtype for x in entries
+    ):
+        return None
+    return entries
+
+
+def _layer_views(packed):
+    """Create disjoint logical layers over one owned physical allocation."""
+    entries = iter(packed.unbind(0))
+    return tuple({"key": k, "value": v} for k, v in zip(entries, entries, strict=True))
+
+
+@measured("materialize")
+def _materialize(path: list[_Node], separate_layers: bool) -> MultimodalCache:
     """Return a private contiguous decoder snapshot, including for a single edge."""
     tail = path[-1]
-    layers = tuple(
-        {key: torch.cat([node.layers[i][key] for node in path], dim=2) for key in layer}
-        for i, layer in enumerate(tail.layers)
-    )
+    if not separate_layers and all(node.packed is not None for node in path):
+        # Every issue owns a copy, even when the complete prefix is one
+        # edge. Returned tensors can never mutate the persistent tree.
+        packed = tail.packed.clone() if len(path) == 1 else torch.cat([node.packed for node in path], dim=3)
+        layers = _layer_views(packed)
+    else:
+        # With independent sliding windows a surviving global view could
+        # pin the discarded local history if the allocation were shared.
+        layers = tuple(
+            {key: torch.cat([node.layers[i][key] for node in path], dim=2) for key in layer}
+            for i, layer in enumerate(tail.layers)
+        )
     kv = DecoderCache(tail.owner, tail.stop, 1, layers)
     device = tail.hidden.device
     return MultimodalCache(kv, torch.ones(1, tail.stop, dtype=torch.bool, device=device),
@@ -146,16 +181,25 @@ class MultimodalPrefixCache:
     Python metadata, temporary concatenations and issued snapshots are
     outside the budget. The store never persists input tensors.
 
-    Set max_feature_bytes to enable a separate projected-image LRU on
+    Set max_feature_bytes to enable a separate projected-media LRU on
     models that implement cached_suffix. The sum of the two budgets bounds
     persistent tensor bytes. A complete KV hit skips the vision LRU entirely.
+    With packed_kv=True, each homogeneous edge uses one K/V allocation.
+    Mixed shapes and dtypes always retain independent storage. Select
+    packed_kv=False to compare with per-layer copies.
 
     Use eval mode. Calls on this store are serialized. Coordinate training,
     device transfers and changes to model behavior externally. Clear after
     changes to hooks, external adapters or untracked parameter storage.
     """
 
-    def __init__(self, model, *, max_bytes: int, block_size: int = 64, max_feature_bytes: int = 0):
+    def __init__(self, model, *, max_bytes: int, block_size: int = 64, max_feature_bytes: int = 0,
+                 packed_kv: bool = True):
+        if type(packed_kv) is not bool:
+            raise ValueError("packed_kv must be a boolean")
+        self._packed = packed_kv
+        text = getattr(getattr(model, "config", None), "text_config", None)
+        self._separate_layers = getattr(text, "per_layer_window", False)
         if type(max_bytes) is not int or max_bytes <= 0 or type(block_size) is not int or block_size <= 0:
             raise ValueError("max_bytes and block_size must be positive integers")
         if not all(callable(getattr(model, name, None)) for name in ("plan_prefix", "prefill_suffix")):
@@ -222,6 +266,7 @@ class MultimodalPrefixCache:
                     self._leaves[ancestor] = None
         return True
 
+    @measured("insert")
     def _insert(self, row, namespace, path, result):
         """Copy only new columns. A tiny slice must never pin a whole prefill."""
         parent = path[-1] if path else None
@@ -229,6 +274,7 @@ class MultimodalPrefixCache:
         missing = row.blocks[len(path):]
         kv = result.past_key_values.kv
         hidden = result.last_hidden_state[0]
+        planes = _planes(kv) if self._packed else None
         bytes_per_token = kv.nbytes // kv.length
         hidden_bytes = hidden.size(-1) * hidden.element_size()
         ends = [item.stop - offset - 1 for item in missing]
@@ -237,7 +283,7 @@ class MultimodalPrefixCache:
         positions = result.position_ids
         if positions.ndim == 3:
             positions = positions[0]  # First axis of interleaved MRoPE.
-        cursors = (positions[0, ends] + 1).tolist()
+        cursors = (positions[0, ends] + 1).tolist() if len(ends) > 1 else [0]
         # An image-only LoopVL prompt may end on a non-diagonal coordinate.
         # The last cursor is authoritative even for a rectangular final grid.
         cursors[-1] = int(result.past_key_values.next_position[0])
@@ -248,13 +294,19 @@ class MultimodalPrefixCache:
                 break
             key = (namespace, parent, item.identity)
             try:
-                layers = tuple(
-                    {k: v[:, :, start:item.stop].clone(memory_format=torch.contiguous_format)
-                     for k, v in layer.items()}
-                    for layer in kv.layers
-                )
+                if planes is not None:
+                    # Stack only this edge, never a view of all prompt slots.
+                    packed = torch.stack([x[:, :, start:item.stop] for x in planes])
+                    layers = _layer_views(packed)
+                else:
+                    packed = None
+                    layers = tuple(
+                        {k: v[:, :, start:item.stop].clone(memory_format=torch.contiguous_format)
+                         for k, v in layer.items()}
+                        for layer in kv.layers
+                    )
                 node = _Node(key, parent, kv.owner, layers, hidden[end].clone(), cursor,
-                             item.stop, size, size + (parent.path_size if parent else 0))
+                             item.stop, size, size + (parent.path_size if parent else 0), packed=packed)
             except BaseException:
                 if parent is not None and not parent.children:
                     self._leaves[parent] = None
@@ -266,7 +318,8 @@ class MultimodalPrefixCache:
             self._bytes += size
             parent, start = node, item.stop
 
-    def _request(self, row: PrefixRow, namespace: str):
+    @measured("lookup", host_only=True)
+    def _lookup(self, row: PrefixRow, namespace: str):
         path = []
         parent = None
         for item in row.blocks:
@@ -277,15 +330,21 @@ class MultimodalPrefixCache:
             parent = found
         if parent is not None and not parent.children:
             self._leaves.move_to_end(parent)
-        previous = _materialize(path) if path else None
+        return path
+
+    def _request(self, row: PrefixRow, namespace: str):
+        path = self._lookup(row, namespace)
+        previous = _materialize(path, self._separate_layers) if path else None
         if len(path) == len(row.blocks):
             self._hits += 1
-            return parent.hidden, previous, len(path)
-        if self._features.info().max_bytes:
-            inputs = self.model.cached_suffix(row, len(path), self._features, namespace)
-        else:
-            inputs = row.suffix(len(path))
-        result = self.model.prefill_suffix(inputs, previous)
+            return path[-1].hidden, previous, len(path)
+        with phase("projection_lookup"):
+            if self._features.info().max_bytes:
+                inputs = self.model.cached_suffix(row, len(path), self._features, namespace)
+            else:
+                inputs = row.suffix(len(path))
+        with phase("decoder"):
+            result = self.model.prefill_suffix(inputs, previous)
         self._insert(row, namespace, path, result)
         if path:
             self._partial += 1
@@ -306,7 +365,8 @@ class MultimodalPrefixCache:
                 self.clear()
                 self._invalidations += 1
             self._revision = version
-            rows, valid = self.model.plan_prefix(prompt, self._block_size)
+            with phase("plan"):
+                rows, valid = self.model.plan_prefix(prompt, self._block_size)
             before = self._features.info()
             vectors, snapshots, matches = [], [], []
             for row in rows:
@@ -322,9 +382,11 @@ class MultimodalPrefixCache:
                 tuple(sum(b.kind == "video" for b in path) for path in matches),
                 after.hits - before.hits, after.misses - before.misses, after.coalesced - before.coalesced,
             )
-            logits = self.model.lm_head(torch.stack(vectors))
-            snapshot = _restore_batch(snapshots, valid)
-            restore = getattr(self.model, "restore_prefix", None)
-            if restore is not None:
-                snapshot = restore(snapshot, version)
+            with phase("head"):
+                logits = self.model.lm_head(torch.stack(vectors))
+            with phase("restore"):
+                snapshot = _restore_batch(snapshots, valid)
+                restore = getattr(self.model, "restore_prefix", None)
+                if restore is not None:
+                    snapshot = restore(snapshot, version)
             return PrefixResult(logits, snapshot, usage)

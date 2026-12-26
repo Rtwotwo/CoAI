@@ -15,6 +15,7 @@ import torch
 from torch import Tensor
 
 from .plan import block_identity
+from .profiling import phase
 
 
 @dataclass(frozen=True)
@@ -119,7 +120,8 @@ class ProjectionStore:
             else:
                 missing[key] = item
         if missing:
-            outputs = tuple(encode(list(missing.values())))
+            with phase("vision"):
+                outputs = tuple(encode(list(missing.values())))
             if len(outputs) != len(missing) or any(
                 not isinstance(x, Tensor) or x.ndim != 2 or not x.numel() or not x.is_floating_point()
                 for x in outputs

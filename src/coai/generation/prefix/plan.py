@@ -17,7 +17,10 @@ from typing import Literal
 import torch
 from torch import Tensor
 
+from .profiling import measured
 
+
+@measured("fingerprint", host_only=True)
 def block_identity(tokens: list[int], *, kind: str = "text", grid: tuple[int, ...] = (),
                    pixels: Tensor | None = None) -> bytes:
     """Fingerprint a validated segment including its exact preprocessed pixels.
@@ -41,6 +44,38 @@ def block_identity(tokens: list[int], *, kind: str = "text", grid: tuple[int, ..
         else:
             digest.update(view)
     return digest.digest()
+
+
+def prompt_metadata(prompt, device):
+    """Stage short metadata tensors together with CPU-side cache planning.
+
+    Segment identities already require the token IDs on the host. Running
+    validation on these copies avoids a GPU round trip per scalar assertion
+    or grid. Image tensors and decoder state stay on the original device.
+    Only call this at the serving boundary, outside training and decoding.
+    """
+    ids = prompt["input_ids"]
+    if (not isinstance(ids, Tensor) or ids.ndim != 2 or not ids.numel()
+            or ids.device != device or ids.dtype not in (torch.long, torch.int32)):
+        raise ValueError("Expected integer prompt IDs on the model device")
+    mask = prompt.get("attention_mask")
+    types = prompt.get("token_type_ids")
+    for tensor in (mask, types):
+        if tensor is not None and (not isinstance(tensor, Tensor) or tensor.device != device
+                                   or tensor.shape != ids.shape):
+            raise ValueError("Expected aligned prompt metadata on the input device")
+    tokens = ids.detach().cpu()
+    if mask is None:
+        valid = torch.ones_like(tokens, dtype=torch.bool)
+    else:
+        valid = mask.detach().cpu()
+        if valid.dtype != torch.bool and not ((valid == 0) | (valid == 1)).all():
+            raise ValueError("Expected a binary attention mask")
+        valid = valid.bool()
+    if not valid.any(1).all():
+        raise ValueError("Each prefix must contain a visible token")
+    physical = torch.ones_like(ids, dtype=torch.bool) if mask is None else mask.bool()
+    return tokens, valid, None if types is None else types.detach().cpu(), physical
 
 
 @dataclass(frozen=True)
