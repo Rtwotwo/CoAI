@@ -2,6 +2,7 @@
 
 Architectures and cache policy
 https://arxiv.org/abs/2511.21631
+https://arxiv.org/abs/2502.13923
 https://arxiv.org/abs/2412.03555
 https://arxiv.org/abs/2503.19786
 https://github.com/Tier-Flow/LoopVL/tree/main/runtime/hrm_penguin
@@ -21,15 +22,17 @@ import torch
 
 from ..generation import MultimodalPrefixCache
 from ..models import (
-    AutoConfig, AutoModelForImageTextToText, Gemma3Processor, LoopVLProcessor, PaliGemmaProcessor, Qwen3VLProcessor,
+    AutoConfig, AutoModelForImageTextToText, Gemma3Processor, LoopVLProcessor, PaliGemmaProcessor,
+    Qwen2_5_VLProcessor, Qwen3VLProcessor,
 )
+from ..models.vision_language.qwen2_5_vl import Video as TimedVideo
 from ..models.vision_language.qwen3_vl import Video
 from .multimodal import MultimodalHarness
 from .multimodal_benchmark import _measure
 from .prefix_profile import profile_transitions
 
 
-_FAMILIES = ("qwen3_vl", "paligemma", "paligemma2", "gemma3", "loopvl")
+_FAMILIES = ("qwen2_5_vl", "qwen3_vl", "paligemma", "paligemma2", "gemma3", "loopvl")
 
 
 @torch.no_grad()
@@ -83,17 +86,18 @@ def benchmark_prefix(
     device = torch.device(device)
     if device.type not in ("cpu", "cuda"):
         raise ValueError("Use CPU or CUDA for timed runs")
-    qwen = family == "qwen3_vl"
-    projections = family in ("gemma3", "loopvl", "qwen3_vl")
+    timed = family == "qwen2_5_vl"
+    qwen = timed or family == "qwen3_vl"
+    projections = qwen or family in ("gemma3", "loopvl")
     if type(frames) is not int or frames < 0 or (frames and not qwen):
-        raise ValueError("Use nonnegative frames with Qwen3-VL only")
+        raise ValueError("Use nonnegative frames with Qwen2.5-VL or Qwen3-VL only")
     if profile and not projections:
         raise ValueError("Phase profiling requires a family with independent projection caching")
     if attention_tile_size is not None and family != "paligemma2":
         raise ValueError("The capped score benchmark requires paligemma2")
     if qwen:
-        config = AutoConfig.for_model("qwen3_vl")
-        processor = Qwen3VLProcessor(config)
+        config = AutoConfig.for_model(family)
+        processor = Qwen2_5_VLProcessor(config) if timed else Qwen3VLProcessor(config)
     elif family == "gemma3":
         config = AutoConfig.for_model("gemma3", mm_tokens_per_image=(image_size // 8) ** 2,
                                       vision_config={"image_size": image_size})
@@ -115,9 +119,16 @@ def benchmark_prefix(
     pixels = torch.randn((frames, *shape) if frames else shape, generator=rng, device="cpu").to(device)
     common = torch.randint(5, 119, (text_length,), generator=rng).tolist()
 
+    units = 1
+    if timed and frames:
+        stride = config.vision_config.temporal_patch_size
+        units = (frames + stride - 1) // stride
+
     def pack(question, image=pixels, header=1, *, relabel=False):
         header = [header] if isinstance(header, int) else header
-        if frames:
+        if timed and frames:
+            image = TimedVideo(image, 3. if relabel else 1.)
+        elif frames:
             stride = config.vision_config.temporal_patch_size
             stamps = [[31, i % 64 + 5] for i in range((frames + stride - 1) // stride)]
             if relabel:
@@ -155,14 +166,26 @@ def benchmark_prefix(
         prompt = pack(common + [121, 122], header=3)
         checks["different_header"] = compare_prefix(model, prompt, prepare(prompt))
         usage = checks["different_header"]["usage"]
-        if usage[media] != (0,) or usage["projected_hits"] != 1:
+        if usage[media] != (0,) or usage["projected_hits"] != units:
             raise RuntimeError("Context-dependent KV and independent features were conflated")
         if frames:
             relabelled = pack(common + [121, 122], relabel=True)
             checks["different_timestamp"] = compare_prefix(model, relabelled, prepare(relabelled))
             usage = checks["different_timestamp"]["usage"]
-            if usage[media] != (0,) or usage["projected_hits"] != 1:
+            if usage[media] != (0,) or usage["projected_hits"] != units:
                 raise RuntimeError("Timestamp edits must invalidate contextual KV but preserve visual features")
+
+    if timed and frames:
+        # Modify only the final raw frame. The last temporal group may
+        # contain repeated copies of this frame after processor padding.
+        edited = pixels.clone()
+        edited[-1].mul_(0.5)
+        edit = pack(common + [121, 122], edited)
+        checks["edited_frame"] = compare_prefix(model, edit, prepare(edit))
+        usage = checks["edited_frame"]["usage"]
+        if (usage["matched_videos"] != (0,) or usage["projected_hits"] != units - 1
+                or usage["projected_misses"] != 1):
+            raise RuntimeError("A single edited frame must invalidate exactly one vision group")
 
     profiles = {}
 
@@ -202,7 +225,7 @@ def benchmark_prefix(
         hardware=torch.cuda.get_device_name(device) if device.type == "cuda" else "CPU",
         dtype=str(model.embedding.weight.dtype), device=str(device), threads=torch.get_num_threads(),
         text_length=text_length, image_size=image_size, block_size=block_size, frames=frames,
-        attention_tile_size=attention_tile_size,
+        attention_tile_size=attention_tile_size, projected_units_per_item=units if projections else None,
         prefix_slots=state.statistics.width, visual_slots=state.statistics.visual_tokens[0],
         image_feature_bytes=image_bytes, original_tensor_bytes=initial["tensor_bytes"],
         issued_kv_bytes=kv.nbytes, full_kv_bytes=full_bytes, layer_slots=layer_slots,
@@ -214,6 +237,8 @@ def benchmark_prefix(
                      different_header=pack(common + [121, 122], header=3))
         if frames:
             cases["different_timestamp"] = relabelled
+            if timed:
+                cases["edited_frame"] = edit
         control = MultimodalPrefixCache(model, max_bytes=128 << 20, block_size=block_size,
                                          max_feature_bytes=16 << 20, packed_kv=False)
         report["transitions"] = profile_transitions(
@@ -231,7 +256,7 @@ def main(argv=None):
     parser.add_argument("--family", choices=_FAMILIES, default="qwen3_vl")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--attention-tile-size", type=int)
-    parser.add_argument("--frames", type=int, default=0, help="Use a timestamped Qwen3-VL video")
+    parser.add_argument("--frames", type=int, default=0, help="Use a timed Qwen2.5-VL or timestamped Qwen3-VL video")
     parser.add_argument("--profile", action="store_true",
                         help="Replay paired transitions with separate phase instrumentation")
     for name, default in (("text-length", 64), ("image-size", 32), ("block-size", 32),

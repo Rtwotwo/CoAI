@@ -13,14 +13,16 @@ from pathlib import Path
 import torch
 
 from ..models import (
-    AutoConfig, AutoModelForImageTextToText, Gemma3Processor, Idefics3Processor, LoopVLProcessor, Qwen3VLProcessor,
+    AutoConfig, AutoModelForImageTextToText, Gemma3Processor, Idefics3Processor, LoopVLProcessor,
+    Qwen2_5_VLProcessor, Qwen3VLProcessor,
 )
+from ..models.vision_language.qwen2_5_vl import Video as TimedVideo
 from ..models.vision_language.qwen3_vl import Video
 from .multimodal import MultimodalHarness
 from .multimodal_benchmark import _measure
 
 
-_FAMILIES = ("qwen3_vl", "gemma3", "loopvl", "idefics3")
+_FAMILIES = ("qwen2_5_vl", "qwen3_vl", "gemma3", "loopvl", "idefics3")
 
 
 def _workload(family, device, seed, text_length, requests, width):
@@ -35,6 +37,9 @@ def _workload(family, device, seed, text_length, requests, width):
         prompt = LoopVLProcessor(cfg)([question], images=[[pixels]], headers=[[4]], device=device)
     elif family == "idefics3":
         prompt = Idefics3Processor(cfg)([[[4], pixels[:, :, :16], question]], device=device)
+    elif family == "qwen2_5_vl":
+        clip = torch.randn((3, 3, 16, 16), generator=rng).to(device)
+        prompt = Qwen2_5_VLProcessor(cfg)([[[4], pixels, TimedVideo(clip, 2.), question]], device=device)
     elif family == "gemma3":
         prompt = Gemma3Processor(cfg)([[[4], pixels, question]], device=device)
     else:

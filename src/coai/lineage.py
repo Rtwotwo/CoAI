@@ -84,6 +84,8 @@ _INDEX = (
     _part("chinese_llm", 2025, "MiniMax Lightning", "nn.attention:MiniMaxLightningAttention", _paper("2501.08313")),
     _model("chinese_llm", 2025, "GLM-4-0414", "glm4", "Glm4ForCausalLM",
            "https://huggingface.co/zai-org/GLM-4-9B-0414"),
+    _model("chinese_llm", 2025, "Qwen2.5-VL", "qwen2_5_vl", "Qwen2_5_VLForConditionalGeneration",
+           _paper("2502.13923")),
     _model("chinese_llm", 2025, "Qwen3", "qwen3", "Qwen3ForCausalLM", _paper("2505.09388")),
     _model("chinese_llm", 2025, "Qwen3 MoE", "qwen3_moe", "Qwen3MoeForCausalLM",
            "https://huggingface.co/Qwen/Qwen3-30B-A3B/blob/main/config.json"),

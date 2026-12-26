@@ -258,7 +258,7 @@ python examples/world_action.py
 | Series | Local architectures | Core mechanisms |
 | --- | --- | --- |
 | [📝 GPT](docs/lineages.md#gpt-implementations-and-evaluation) | [GPT-1](src/coai/models/language/gpt1), [GPT-2](src/coai/models/language/gpt2), [GPT-3](src/coai/models/language/gpt3), [GPT-oss](src/coai/models/language/gpt_oss) | Post-norm, pre-norm, alternating local layers, routed experts and attention sinks |
-| [🇨🇳 Chinese LLMs](docs/lineages.md#chinese-language-model-families) | [Qwen2](src/coai/models/language/qwen2), [Qwen3](src/coai/models/language/qwen3), [Qwen3 MoE](docs/qwen3_moe.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 dense and MoE text](docs/hybrid_text.md), [DeepSeek-V3](src/coai/models/language/deepseek_v3), [GLM-4-0414](src/coai/models/language/glm4), [Kimi K2](src/coai/models/language/kimi_k2) | GQA, Gated DeltaNet, latent attention, partial RoPE and expert routing |
+| [🇨🇳 Chinese LLMs](docs/lineages.md#chinese-language-model-families) | [Qwen2](src/coai/models/language/qwen2), [Qwen3](src/coai/models/language/qwen3), [Qwen3 MoE](docs/qwen3_moe.md), [Qwen2.5-VL](docs/qwen2_5_vl.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 dense and MoE text](docs/hybrid_text.md), [DeepSeek-V3](src/coai/models/language/deepseek_v3), [GLM-4-0414](src/coai/models/language/glm4), [Kimi K2](src/coai/models/language/kimi_k2) | GQA, Gated DeltaNet, latent attention, partial RoPE and expert routing |
 | [📚 More language models](src/coai/models/language) | BERT, ModernBERT, T5, Llama, Gemma, Gemma 2, [Gemma 3 text](docs/gemma3.md), Mistral, Mixtral, CoAI | Encoder, encoder-decoder, sliding windows and configurable decoder layers |
 
 `--family` lists models you can build locally. `--series` adds individual
@@ -317,6 +317,10 @@ by each strategy and the memory used while computing the answers.
 The [🖼️ Idefics3 example](examples/idefics3.py) trains one step, then
 selects a continuation without encoding its images again. The
 [🔁 cross-request cache](docs/idefics3_prefix.md) also checks pixel masks.
+
+[🎬 Qwen2.5-VL video edits](docs/qwen2_5_vl.md#reuse-a-video-across-questions)
+reuse unchanged temporal groups. Run [🧪 the example](examples/qwen2_5_vl_cache.py)
+to compare retiming with changing a frame, then train on sampled feedback.
 
 [🎞️ Qwen3-VL media reuse](docs/qwen3_media_cache.md) retains both final
 and intermediate visual features when a timestamp changes. Inspect the

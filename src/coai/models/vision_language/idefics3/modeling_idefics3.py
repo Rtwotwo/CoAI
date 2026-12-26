@@ -321,7 +321,7 @@ class Idefics3ForConditionalGeneration(Idefics3PreTrainedModel):
 
     @torch.no_grad()
     def generate(self, input_ids, max_new_tokens, *, temperature=0., top_k=None, top_p=1.,
-                 eos_token_id=None, generator=None, **inputs):
+                 eos_token_id=None, generator=None, prefix_cache=None, namespace=None, **inputs):
         """Append text without re-encoding images or sampling visual markers."""
         if type(max_new_tokens) is not int or max_new_tokens < 0:
             raise ValueError("Expected a nonnegative generation budget")
@@ -334,7 +334,15 @@ class Idefics3ForConditionalGeneration(Idefics3PreTrainedModel):
         modes = {m: m.training for m in self.modules()}
         try:
             self.eval()
-            logits, cache = self.prefill(input_ids, **inputs)
+            if prefix_cache is None:
+                if namespace is not None:
+                    raise ValueError("A namespace requires a prefix cache")
+                logits, cache = self.prefill(input_ids, **inputs)
+            else:
+                if prefix_cache.model is not self:
+                    raise ValueError("Prefix cache belongs to a different model")
+                result = prefix_cache.prefill(dict(input_ids=input_ids, **inputs), namespace=namespace)
+                logits, cache = result.logits, result.cache
             parts = [input_ids]
             done = torch.zeros(len(input_ids), dtype=torch.bool, device=input_ids.device)
             for step in range(max_new_tokens):

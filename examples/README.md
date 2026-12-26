@@ -40,6 +40,7 @@ multi-process requirements.
 | How do I train a Qwen3 MoE decoder and inspect routed assignments? | [🧩 qwen3_moe.py](qwen3_moe.py) |
 | Do segment scores and KV growth agree across dense, sparse and hybrid decoders? | [📊 long_context.py](long_context.py) |
 | What is the KV cost of shared Transformer blocks? | [🔁 hrm_text.py](hrm_text.py) |
+| Can I reuse unchanged parts of a video and train on feedback? | [🧩 qwen2_5_vl_cache.py](qwen2_5_vl_cache.py) |
 | How do I train and decode video using elapsed time in Qwen2.5-VL? | [🎞️ qwen2_5_vl.py](qwen2_5_vl.py) |
 | How can I reuse Idefics3 image features across requests? | [🔁 idefics3_prefix.py](idefics3_prefix.py) |
 | How do I keep shared KV across steps and stop each answer independently? | [🌱 branch_decode.py](branch_decode.py) |

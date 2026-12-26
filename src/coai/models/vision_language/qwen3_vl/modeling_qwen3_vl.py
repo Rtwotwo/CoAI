@@ -18,12 +18,11 @@ from torch.utils.checkpoint import checkpoint
 
 from ....cache_utils import DecoderCache
 from ....checkpoint_utils import checkpoint_files, read_weights, save_weights
-from ....generation.branches import BranchPrefill, branch_context
+from ....generation.rotary_branches import RotaryBranchMixin
 from ....generation.multimodal import MultimodalCache
 from ....generation.sampling import sample_next
 from ....losses import linear_cross_entropy
 from ....modeling_utils import PreTrainedModel
-from ....nn.attention.autoregressive import shared_prefix_attention
 from ...language.qwen3.modeling_qwen3 import Qwen3DecoderLayer, Qwen3RMSNorm, next_token_loss
 from .configuration_qwen3_vl import Qwen3VLConfig
 from .position import interleaved_rope, multimodal_positions, read_grid
@@ -272,7 +271,7 @@ class Qwen3VLModel(Qwen3VLPreTrainedModel):
         return self.inspect(input_ids, **inputs).last_hidden_state
 
 
-class Qwen3VLForConditionalGeneration(Qwen3VLPreTrainedModel):
+class Qwen3VLForConditionalGeneration(RotaryBranchMixin, Qwen3VLPreTrainedModel):
     """Answer-only tuning, request-local prefill, continuation scoring and generation.
 
     This task consumes prepared media and integer IDs. The language projection
@@ -355,69 +354,7 @@ class Qwen3VLForConditionalGeneration(Qwen3VLPreTrainedModel):
         result = self.model.inspect(tokens, attention_mask=attention_mask, past_key_values=cache, use_cache=True)
         return self.lm_head(result.last_hidden_state), result.past_key_values
 
-    @torch.no_grad()
-    def branch_logits(
-        self, tokens: Tensor, cache: MultimodalCache, *, attention_mask: Tensor | None = None,
-        tile_size: int = 128,
-    ) -> Tensor:
-        """Evaluate text continuations without duplicating or appending to prompt KV.
-
-        Input shape is [batch, candidates, time]. Logits at time t predict
-        the token at t+1. Use the prefill logits for the first answer token.
-        For resumable branches use branch_prefill.
-        See https://arxiv.org/abs/2402.05099 for the prefix decomposition.
-        """
-        return self._branches(tokens, cache, attention_mask, tile_size, retain=False)
-
-    @torch.no_grad()
-    def branch_prefill(self, tokens, cache, *, attention_mask=None, tile_size=128) -> BranchPrefill:
-        """Return next logits and private KV for right-padded text branches.
-
-        The prompt stays read-only. Use MultimodalHarness.fork to schedule
-        different request lengths and issue isolated decoder snapshots.
-        """
-        return self._branches(tokens, cache, attention_mask, tile_size, retain=True)
-
-    def _branches(self, tokens, cache, attention_mask, tile_size, *, retain, past=None):
-        decoder = self.model.language_model
-        if self.training:
-            raise ValueError("Shared prefix scoring requires eval mode")
-        if not isinstance(cache, MultimodalCache) or cache.kv.owner is not decoder.owner:
-            raise ValueError("Cache belongs to a different model")
-        if (tokens.ndim != 3 or not tokens.numel() or len(tokens) != cache.kv.batch_size
-                or tokens.device != cache.key_mask.device or tokens.dtype not in (torch.int32, torch.int64)):
-            raise ValueError("Expected integer continuations [batch, candidates, time] on the cache device")
-        valid = torch.ones_like(tokens, dtype=torch.bool) if attention_mask is None else attention_mask
-        if valid.shape != tokens.shape or valid.dtype != torch.bool or valid.device != tokens.device:
-            raise ValueError("Expected a boolean mask for each continuation")
-        if ((tokens < 0) | (tokens >= self.config.vocab_size)
-                | torch.isin(tokens, tokens.new_tensor(self.config.media_ids))).any():
-            raise ValueError("Continuations must contain text IDs only")
-
-        batch, choices, _ = tokens.shape
-        steps = valid.long().cumsum(-1)
-        origin, histories = branch_context(cache, valid, past)
-        position = (origin + steps - 1).masked_fill(~valid, 1)
-        positions = position.flatten(0, 1).unsqueeze(0).expand(3, -1, -1)
-        states = decoder.embed_tokens(tokens.flatten(0, 1))
-        phases = interleaved_rope(positions, decoder.config, states.dtype)
-        layers = []
-        for block, history in zip(decoder.layers, histories, strict=True):
-            attention = block.self_attn
-            projected = attention.project(block.input_layernorm(states), phases)
-            if retain:
-                layers.append(dict(key=projected[1], value=projected[2]))
-            mixed = shared_prefix_attention(
-                *(x.unflatten(0, (batch, choices)) for x in projected),
-                history["key"], history["value"], prefix_mask=cache.key_mask,
-                suffix_mask=valid, private=history.get("private"), tile_size=tile_size,
-            )
-            merged = mixed.flatten(0, 1).transpose(1, 2).flatten(2)
-            states = states + attention.o_proj(merged)
-            states = states + block.mlp(block.post_attention_layernorm(states))
-        if retain:
-            return BranchPrefill.project(decoder.norm(states), valid, self.lm_head, layers)
-        return self.lm_head(decoder.norm(states)).unflatten(0, (batch, choices))
+    _branch_phases = staticmethod(interleaved_rope)
 
     @torch.no_grad()
     def generate(

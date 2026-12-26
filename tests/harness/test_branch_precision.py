@@ -20,7 +20,7 @@ if torch.cuda.is_available():
 
 
 @pytest.mark.parametrize("device,dtype", MODES)
-@pytest.mark.parametrize("family", ["idefics3", "qwen3_vl", "gemma3", "loopvl"])
+@pytest.mark.parametrize("family", ["idefics3", "qwen2_5_vl", "qwen3_vl", "gemma3", "loopvl"])
 @torch.no_grad()
 def test_autocast_fork_matches_ordinary_continuation(family, device, dtype):
     model, batch, ids, sizes = _workload(family, torch.device(device), 638, 23, 4, 9)

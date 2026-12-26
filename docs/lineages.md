@@ -173,6 +173,7 @@ use small, explicit dimensions and can train, save and reload without a network.
 | [Qwen2](https://arxiv.org/abs/2407.10671) | [Qwen2](../src/coai/models/language/qwen2) | Biased QKV projections, grouped heads and per-layer windows |
 | [Qwen3](https://arxiv.org/abs/2505.09388) | [Qwen3](../src/coai/models/language/qwen3) | Dense decoder with QK normalization and independent head width |
 | [Qwen3-30B-A3B](https://huggingface.co/Qwen/Qwen3-30B-A3B/blob/main/config.json) | [Qwen3 MoE](qwen3_moe.md) | Per-head QK normalization, top-k routing and independent SwiGLU experts |
+| [Qwen2.5-VL](https://arxiv.org/abs/2502.13923) | [Windowed visual decoder](../src/coai/models/vision_language/qwen2_5_vl) | Contiguous rotary bands, absolute time and [temporal group reuse](qwen2_5_vl.md#reuse-a-video-across-questions) |
 | [Qwen3-VL](https://arxiv.org/abs/2511.21631) | [Dense multimodal decoder](../src/coai/models/vision_language/qwen3_vl) | DeepStack, interleaved MRoPE and [shared prefix scoring](vision_language.md) |
 | [Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/config.json) | [Dense text](../src/coai/models/language/qwen3_5) | Gated DeltaNet, gated full attention, partial RoPE and SwiGLU |
 | [Qwen3.5-35B-A3B](https://huggingface.co/Qwen/Qwen3.5-35B-A3B/blob/main/config.json) | [MoE text](../src/coai/models/language/qwen3_5_moe) | Packed top-k experts and gated shared expert on the same hybrid stack |

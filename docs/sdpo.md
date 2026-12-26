@@ -89,7 +89,9 @@ EMA. An externally supplied response must be nonempty and right padded.
 
 The [multimodal example](../examples/multimodal_sdpo.py) makes two updates
 with synthetic feedback and a byte-bounded collection cache. The adapter
-supports Gemma 3, LoopVL and Qwen3-VL, including timestamped video.
+supports Gemma 3, LoopVL, [Idefics3](idefics3.md), [Qwen2.5-VL](qwen2_5_vl.md)
+and Qwen3-VL, including video. The [timed video example](../examples/qwen2_5_vl_cache.py)
+reuses a prompt for collection and rebuilds the vision graph for training.
 Use the same tokenizer, response IDs and positive temperature on both
 sides. Generate before adding any observations from a verifier.
 

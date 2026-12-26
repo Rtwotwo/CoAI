@@ -78,6 +78,11 @@ class Qwen2_5_VLTextConfig:
     eos_token_id: int | None = None
 
     @property
+    def per_layer_window(self) -> bool:
+        """Keep issued global KV independent from local layers evicted at decode time."""
+        return "sliding_attention" in self.layer_types
+
+    @property
     def head_dim(self) -> int:
         return self.hidden_size // self.num_attention_heads
 

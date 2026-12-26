@@ -8,7 +8,7 @@ import pytest
 from coai.harness.bench import main
 
 
-@pytest.mark.parametrize("family", ["qwen3_vl", "paligemma", "paligemma2", "gemma3", "loopvl"])
+@pytest.mark.parametrize("family", ["qwen2_5_vl", "qwen3_vl", "paligemma", "paligemma2", "gemma3", "loopvl"])
 def test_prefix_cli(family, monkeypatch, tmp_path):
     path = tmp_path / "reuse.json"
     monkeypatch.setattr(sys, "argv", [
@@ -25,10 +25,10 @@ def test_prefix_cli(family, monkeypatch, tmp_path):
         assert report["layer_slots"] == [15, 15, report["prefix_slots"]]
         assert report["issued_kv_bytes"] < report["full_kv_bytes"]
     else:
-        expected = 2 if family == "qwen3_vl" else report["prefix_slots"]
+        expected = 2 if family in ("qwen2_5_vl", "qwen3_vl") else report["prefix_slots"]
         assert check["different_question"]["computed_tokens"] == expected
         assert report["issued_kv_bytes"] == report["full_kv_bytes"]
-    if family in ("gemma3", "loopvl", "qwen3_vl"):
+    if family in ("gemma3", "loopvl", "qwen2_5_vl", "qwen3_vl"):
         assert check["different_header"]["usage"]["projected_hits"] == 1
         assert check["different_header"]["usage"]["matched_images"] == [0]
         assert check["different_image"]["usage"]["projected_misses"] == 1

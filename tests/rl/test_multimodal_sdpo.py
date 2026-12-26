@@ -6,22 +6,25 @@ import pytest
 import torch
 
 from coai import (
-    AutoConfig, AutoModelForImageTextToText, Gemma3Processor, LoopVLProcessor, Qwen3VLProcessor,
+    AutoConfig, AutoModelForImageTextToText, Gemma3Processor, Idefics3Processor,
+    LoopVLProcessor, Qwen2_5_VLProcessor, Qwen3VLProcessor,
 )
 from coai.generation import MultimodalPrefixCache
+from coai.models.vision_language.qwen2_5_vl import Video as TimedVideo
 from coai.models.vision_language.qwen3_vl import Video
 from coai.rl import multimodal_sdpo_loss, sample_multimodal_answers
 
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
-FAMILIES = ("gemma3", "loopvl", "qwen3_vl")
+FAMILIES = ("gemma3", "loopvl", "qwen3_vl", "qwen2_5_vl", "idefics3")
 
 
 def build(family, device="cpu"):
     torch.manual_seed(43)
     cfg = AutoConfig.for_model(family)
     model = AutoModelForImageTextToText.from_config(cfg).to(device)
-    factory = dict(gemma3=Gemma3Processor, loopvl=LoopVLProcessor, qwen3_vl=Qwen3VLProcessor)
+    factory = dict(gemma3=Gemma3Processor, loopvl=LoopVLProcessor, qwen3_vl=Qwen3VLProcessor,
+                   qwen2_5_vl=Qwen2_5_VLProcessor, idefics3=Idefics3Processor)
     proc = factory[family](cfg)
     image = torch.rand(3, 16, 16, device=device)
     frames = Video(torch.stack((image, -image, image)), [[33], [34]])
@@ -29,6 +32,11 @@ def build(family, device="cpu"):
     def pack(answers=None, feedback=False):
         first = [4, 5] + ([14, 15, 16] if feedback else [])
         second = [7, 8, 9] + ([20] if feedback else [])
+        if family == "idefics3":
+            return proc([[[2], image, first], [second]], answers=answers, device=device)
+        if family == "qwen2_5_vl":
+            video = TimedVideo(torch.stack((image, -image, image)), 2.)
+            return proc([[[2], image, video, first], [second]], answers=answers, device=device)
         if family == "qwen3_vl":
             return proc([[[2], image, frames, first], [second]], answers=answers, device=device)
         return proc([first, second], images=[[image], []], answers=answers, device=device)

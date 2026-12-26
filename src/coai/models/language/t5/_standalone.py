@@ -564,7 +564,14 @@ def inspect_checkpoint(
         model = model_class(config)
     expected = {name: tuple(value.shape) for name, value in model.state_dict().items()}
     count = sum(parameter.numel() for parameter in model.parameters())
-    observed = {name: header.shape for name, header in tensor_headers(files).items()}
+    headers = tensor_headers(files)
+    # Some public archives predate the current module hierarchy. Apply
+    # the loader's one-to-one key mapping before comparing shapes. Alias
+    # conflicts are invalid even when both headers report the same size.
+    normalize = getattr(model_class, "canonicalize_checkpoint", None)
+    if normalize is not None:
+        headers = normalize(headers)
+    observed = {name: header.shape for name, header in headers.items()}
     missing = expected.keys() - observed.keys()
     if getattr(model_class, "has_lm_head", False) and config.tie_word_embeddings:
         aliases = {getattr(model_class, "embedding_key", "model.embed_tokens.weight"), "lm_head.weight"}

@@ -23,8 +23,8 @@ from .trainer import _scoring
 
 def _support(model):
     cfg = model.config
-    if cfg.model_type not in ("gemma3", "loopvl", "qwen3_vl"):
-        raise ValueError("Use Gemma 3, LoopVL or Qwen3-VL for multimodal SDPO")
+    if cfg.model_type not in ("gemma3", "loopvl", "qwen3_vl", "qwen2_5_vl", "idefics3"):
+        raise ValueError("Use Gemma 3, LoopVL, Idefics3, Qwen2.5-VL or Qwen3-VL for multimodal SDPO")
     # generate() excludes media IDs. A sentinel beyond the embedding table
     # is already absent from the output distribution and needs no removal.
     return cfg.vocab_size, tuple(sorted(i for i in cfg.media_ids if 0 <= i < cfg.vocab_size))
@@ -105,7 +105,8 @@ def _positions(model, batch, support):
 
 def _scores(model, batch, response, columns):
     inputs = {k: v for k, v in batch.items() if k != "labels"}
-    if any(k in inputs for k in ("past_key_values", "use_cache", "image_features", "projected", "video_features")):
+    if any(k in inputs for k in ("past_key_values", "use_cache", "image_features", "projected",
+                                 "video_features", "image_hidden_states", "prefix_cache")):
         raise ValueError("Use uncached processor inputs for the differentiable replay")
     backbone = model if model.config.model_type == "loopvl" else model.model
     hidden = backbone.inspect(**inputs).last_hidden_state

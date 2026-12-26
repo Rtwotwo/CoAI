@@ -11,15 +11,16 @@ import torch
 
 from coai import (
     AutoConfig, AutoModelForImageTextToText, Gemma3Processor, Idefics3Processor, LoopVLProcessor,
-    Qwen3VLProcessor,
+    Qwen2_5_VLProcessor, Qwen3VLProcessor,
 )
 from coai.generation import BranchBatch
 from coai.harness import MultimodalHarness
+from coai.models.vision_language.qwen2_5_vl import Video as TimedVideo
 from coai.models.vision_language.qwen3_vl import Video
 
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
-FAMILIES = ("qwen3_vl", "loopvl", "gemma3", "idefics3")
+FAMILIES = ("qwen2_5_vl", "qwen3_vl", "loopvl", "gemma3", "idefics3")
 
 
 def build(family, device, window=None):
@@ -33,6 +34,9 @@ def build(family, device, window=None):
     if family == "qwen3_vl":
         clip = Video(torch.randn(5, 3, 16, 24, device=device), [[18], [19], [22]])
         prompt = Qwen3VLProcessor(cfg)([[[1], image, clip, [3]], [[1, 7]]], device=device)
+    elif family == "qwen2_5_vl":
+        clip = TimedVideo(torch.randn(5, 3, 16, 24, device=device), 3.)
+        prompt = Qwen2_5_VLProcessor(cfg)([[[1], image, clip, [3]], [[1, 7]]], device=device)
     elif family == "loopvl":
         prompt = LoopVLProcessor(cfg)([[2, 3, 6], [9]], headers=[[4], [2]], images=[[image, second], []],
                                        device=device)
