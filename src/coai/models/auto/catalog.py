@@ -13,6 +13,7 @@ from . import (
     AutoModel,
     AutoModelForCausalLM,
     AutoModelForImageGeneration,
+    AutoModelForImageTextToText,
     AutoModelForImageClassification,
     AutoModelForMaskedLM,
     AutoModelForPreTraining,
@@ -38,6 +39,7 @@ TASKS = {
     "sequence_classification": AutoModelForSequenceClassification,
     "token_classification": AutoModelForTokenClassification,
     "image_generation": AutoModelForImageGeneration,
+    "image_text_to_text": AutoModelForImageTextToText,
     "image_classification": AutoModelForImageClassification,
     "pretraining": AutoModelForPreTraining,
     "world_modeling": AutoModelForWorldModeling,
@@ -46,6 +48,7 @@ TASKS = {
 # Mechanisms describe supported configurations, including optional layers.
 # Actual task availability is always taken from the live factory mappings.
 _TAGS = {
+    "qwen3_vl": ("image video text", "attention gqa qk_norm mrope deepstack vision_language"),
     "coai_lewm": ("image video action", "jepa sigreg causal adaln world_model"),
     "coai_lewam": ("image video action", "jepa sigreg flow planning world_model mixture_of_transformers"),
     "glm4": ("text", "attention gqa partial_rotary interleaved_rope swiglu"),
@@ -98,7 +101,7 @@ FAMILIES = {
             | {"coai_dreamer"},
     "gpt": frozenset(key for key, (_, tags) in _TAGS.items() if "gpt" in tags.split()),
     "chinese_llm": frozenset({"deepseek_v3", "qwen2", "qwen3", "glm4", "kimi_k2",
-                              "qwen3_5_text", "qwen3_5_moe_text"}),
+                              "qwen3_5_text", "qwen3_5_moe_text", "qwen3_vl"}),
 }
 
 

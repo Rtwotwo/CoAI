@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from ...configuration_utils import PretrainedConfig
+from ..vision_language.qwen3_vl.configuration_qwen3_vl import Qwen3VLConfig
 from ..jepa.lewm.configuration_lewm import LeWMConfig
 from ..jepa.lewam.configuration_lewam import LeWAMConfig
 from ..language.glm4.configuration_glm4 import Glm4Config
@@ -51,7 +52,7 @@ class AutoConfig:
     """Resolve only built-in or explicitly registered configuration classes."""
 
     _registry = {config.model_type: config for config in (
-        LeWMConfig, LeWAMConfig, Glm4Config, KimiK2Config,
+        LeWMConfig, LeWAMConfig, Glm4Config, KimiK2Config, Qwen3VLConfig,
         GemmaConfig, Gemma2Config,
         DiTConfig, IJepaConfig,
         BD3LMConfig, ModernBertConfig, MJEPAConfig, PJEPAConfig, JiTConfig,

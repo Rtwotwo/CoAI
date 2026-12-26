@@ -78,6 +78,8 @@ _INDEX = (
     _model("chinese_llm", 2025, "GLM-4-0414", "glm4", "Glm4ForCausalLM",
            "https://huggingface.co/zai-org/GLM-4-9B-0414"),
     _model("chinese_llm", 2025, "Qwen3", "qwen3", "Qwen3ForCausalLM", _paper("2505.09388")),
+    _model("chinese_llm", 2025, "Qwen3-VL", "qwen3_vl", "Qwen3VLForConditionalGeneration",
+           _paper("2511.21631")),
     _model("chinese_llm", 2025, "Kimi K2", "kimi_k2", "KimiK2ForCausalLM", _paper("2507.20534")),
     _part("chinese_llm", 2025, "Kimi Linear", "nn.attention:KimiDeltaAttention", _paper("2510.26692")),
     _part("chinese_llm", 2025, "DeepSeek V3.2 indexer", "nn.attention:LightningIndexer",

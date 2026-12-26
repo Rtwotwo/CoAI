@@ -4,6 +4,7 @@ from pathlib import Path
 
 from ...configuration_utils import PretrainedConfig
 from ...modeling_utils import PreTrainedModel
+from ..vision_language.qwen3_vl import Qwen3VLConfig, Qwen3VLModel, Qwen3VLForConditionalGeneration
 from ..language.qwen3_5 import Qwen3_5TextConfig, Qwen3_5TextModel, Qwen3_5ForCausalLM
 from ..language.qwen3_5_moe import Qwen3_5MoeTextConfig, Qwen3_5MoeTextModel, Qwen3_5MoeForCausalLM
 from ..jepa.lewm import LeWMConfig, LeWMModel
@@ -132,6 +133,7 @@ class AutoModel(_AutoFactory):
 
     _registry = {
         Glm4Config: Glm4Model, KimiK2Config: KimiK2Model,
+        Qwen3VLConfig: Qwen3VLModel,
         LeWMConfig: LeWMModel, LeWAMConfig: LeWAMModel,
         DiTConfig: DiTModel, IJepaConfig: IJepaModel,
         BD3LMConfig: BD3LMModel, ModernBertConfig: ModernBertModel,
@@ -154,6 +156,12 @@ class AutoModel(_AutoFactory):
         BertConfig: BertModel, GPT2Config: GPT2Model, T5Config: T5Model,
         MoonViTConfig: MoonViTModel,
     }
+
+
+class AutoModelForImageTextToText(_AutoFactory):
+    """Generate text from interleaved media and language sequences."""
+
+    _registry = {Qwen3VLConfig: Qwen3VLForConditionalGeneration}
 
 
 class AutoModelForWorldModeling(_AutoFactory):

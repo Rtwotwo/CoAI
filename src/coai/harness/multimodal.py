@@ -1,0 +1,259 @@
+"""Multi-candidate text likelihood and KV validation for visual prompts.
+
+Scoring follows conditional log likelihood with all prompt positions
+excluded from the numerator. Reference for evaluation conventions
+https://github.com/EleutherAI/lm-evaluation-harness
+Qwen3-VL position conventions https://arxiv.org/abs/2511.21631
+
+One prepared prefix may serve several independent scoring requests.
+The uncached path reconstructs every prompt and completion, including
+vision features, without using any intermediate state from the fast path.
+"""
+
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass
+
+import torch
+from torch import Tensor
+
+from ..generation.multimodal import MultimodalCache
+
+
+@dataclass(frozen=True)
+class PrefixStatistics:
+    """Physical lengths include padding. Reported bytes are logical tensor bytes."""
+
+    width: int
+    valid_tokens: tuple[int, ...]
+    visual_tokens: tuple[int, ...]
+    next_positions: tuple[int, ...]
+    layer_kv_bytes: tuple[int, ...]
+    metadata_bytes: int
+    logits_bytes: int
+
+    @property
+    def kv_bytes(self) -> int:
+        return sum(self.layer_kv_bytes)
+
+
+@dataclass(frozen=True)
+class VisualPrefix:
+    """Request-local state retained after scoring the last valid prompt position.
+
+    This object contains no raw pixel tensors. Its logits may be reused for
+    the first token of multiple continuations. Discard after weight updates.
+    """
+
+    logits: Tensor
+    cache: MultimodalCache
+    statistics: PrefixStatistics
+    versions: tuple[tuple[int, int], ...]
+
+
+@dataclass(frozen=True)
+class ChoiceScores:
+    """Conditional scores for right-padded answers shaped [batch, choices, length]."""
+
+    log_probs: Tensor
+    lengths: Tensor
+
+    @property
+    def sums(self) -> Tensor:
+        return self.log_probs.sum(-1)
+
+    @property
+    def means(self) -> Tensor:
+        return self.sums / self.lengths
+
+    def best(self, *, length_normalize: bool = False) -> Tensor:
+        return (self.means if length_normalize else self.sums).argmax(dim=-1)
+
+
+@dataclass(frozen=True)
+class MultimodalReport:
+    prefix: PrefixStatistics
+    choices: int
+    tokens: int
+    max_log_prob_error: float
+    max_sum_error: float
+    max_shared_log_prob_error: float | None
+    same_winners: bool
+    passed: bool
+
+    def to_dict(self) -> dict:
+        result = asdict(self)
+        result["prefix"]["kv_bytes"] = self.prefix.kv_bytes
+        return result
+
+
+@contextmanager
+def _evaluate(model):
+    modes = {part: part.training for part in model.modules()}
+    try:
+        model.eval()
+        with torch.no_grad():
+            yield
+    finally:
+        for part, flag in modes.items():
+            part.training = flag
+
+
+def _versions(model):
+    """Detect standard parameter replacement and in-place optimizer updates."""
+    return tuple((id(p), p._version) for p in model.parameters())
+
+
+def _gather(logits: Tensor, answers: Tensor) -> Tensor:
+    return logits.float().log_softmax(-1).gather(-1, answers.long().unsqueeze(-1)).squeeze(-1)
+
+
+class MultimodalHarness:
+    """Compare forked KV scoring with independent teacher forcing.
+
+    Provide a processor output without labels. Choice lengths are per row
+    and per alternative. Candidate padding may use a sentinel such as -100.
+    chunk_size bounds the number of duplicated cache rows per decoder call.
+    With shared=True it bounds candidates per prompt in one attention call.
+    Reuse requires the exact same prepared prefix object. Token IDs alone
+    cannot identify an image because distinct images share placeholder IDs.
+    """
+
+    def __init__(self, model, *, chunk_size: int = 4):
+        if type(chunk_size) is not int or chunk_size < 1:
+            raise ValueError("Expected a positive number of branch rows")
+        self.model = model
+        self.chunk_size = chunk_size
+
+    def prepare(self, prompt: dict[str, Tensor]) -> VisualPrefix:
+        """Run the vision tower once per present modality and retain no pixels."""
+        if "labels" in prompt:
+            raise ValueError("Remove labels and the answer tokens from evaluation prompts")
+        with _evaluate(self.model):
+            logits, cache = self.model.prefill(**prompt)
+        ids = prompt["input_ids"]
+        cfg = self.model.config
+        media = (ids == cfg.image_token_id) | (ids == cfg.video_token_id)
+        layers = tuple(sum(x.numel() * x.element_size() for x in layer.values()) for layer in cache.kv.layers)
+        stats = PrefixStatistics(
+            cache.length, tuple(cache.key_mask.sum(1).tolist()),
+            tuple((media & cache.key_mask).sum(1).tolist()), tuple(cache.next_position.tolist()),
+            layers, cache.nbytes - sum(layers), logits.numel() * logits.element_size(),
+        )
+        return VisualPrefix(logits, cache, stats, _versions(self.model))
+
+    def _choices(self, answers: Tensor, lengths: Tensor | None, batch: int, device):
+        if (answers.ndim != 3 or answers.size(0) != batch or not answers.numel()
+                or answers.dtype not in (torch.long, torch.int32) or answers.device != device):
+            raise ValueError("Expected integer answers [batch, choices, time] on the prompt device")
+        if lengths is None:
+            lengths = answers.new_full(answers.shape[:2], answers.size(2), dtype=torch.long)
+        if (lengths.shape != answers.shape[:2] or lengths.device != device
+                or lengths.dtype not in (torch.long, torch.int32)
+                or (lengths < 1).any() or (lengths > answers.size(-1)).any()):
+            raise ValueError("Every answer requires a valid positive length")
+        valid = torch.arange(answers.size(-1), device=device) < lengths[..., None]
+        cfg = self.model.config
+        values = answers[valid]
+        if ((values < 0).any() or (values >= cfg.vocab_size).any()
+                or torch.isin(values, values.new_tensor(cfg.media_ids)).any()):
+            raise ValueError("Only text vocabulary IDs are allowed in active answer positions")
+        fill = next(i for i in range(cfg.vocab_size) if i not in cfg.media_ids)
+        return answers.masked_fill(~valid, fill), valid, lengths
+
+    def _shared_scores(self, prefix, choices, valid, sizes):
+        """Read one prompt KV per owner and gather first tokens without forks."""
+        if not callable(getattr(self.model, "branch_logits", None)):
+            raise ValueError("This model does not implement shared prefix attention")
+        with _evaluate(self.model):
+            scores = prefix.logits.new_zeros(choices.shape, dtype=torch.float32)
+            first = prefix.logits.float().log_softmax(-1)
+            scores[:, :, 0] = first.gather(1, choices[:, :, 0].long())
+            for start in range(0, choices.size(1), self.chunk_size):
+                span = slice(start, start + self.chunk_size)
+                width = int(sizes[:, span].max().item())
+                if width > 1:
+                    logits = self.model.branch_logits(
+                        choices[:, span, :width - 1], prefix.cache,
+                        attention_mask=valid[:, span, :width - 1],
+                    )
+                    scores[:, span, 1:width] = _gather(logits, choices[:, span, 1:width])
+        return ChoiceScores(scores.masked_fill(~valid, 0), sizes)
+
+    def score(
+        self, prefix: VisualPrefix, answers: Tensor, lengths: Tensor | None = None, *, shared: bool = False,
+    ) -> ChoiceScores:
+        """Score answers using cache forks or a read-only shared attention path."""
+        if prefix.versions != _versions(self.model):
+            raise ValueError("Prefix belongs to a different or updated model")
+        choices, valid, sizes = self._choices(answers, lengths, len(prefix.logits), prefix.logits.device)
+        if shared:
+            return self._shared_scores(prefix, choices, valid, sizes)
+        flat, mask = choices.flatten(0, 1), valid.flatten(0, 1)
+        indices = torch.arange(len(flat), device=flat.device) // choices.size(1)
+        rows = []
+        with _evaluate(self.model):
+            for begin in range(0, len(flat), self.chunk_size):
+                group = slice(begin, begin + self.chunk_size)
+                tokens, active, owners = flat[group], mask[group], indices[group]
+                first = _gather(prefix.logits.index_select(0, owners), tokens[:, 0])
+                width = int(active.sum(1).max().item())
+                scores = first.new_zeros(tokens.shape)
+                scores[:, 0] = first
+                if width > 1:
+                    logits, _ = self.model.decode(
+                        tokens[:, :width - 1], prefix.cache.select(owners),
+                        attention_mask=active[:, :width - 1],
+                    )
+                    scores[:, 1:width] = _gather(logits, tokens[:, 1:width])
+                rows.append(scores.masked_fill(~active, 0))
+        return ChoiceScores(torch.cat(rows).reshape_as(choices), sizes)
+
+    def teacher_force(
+        self, prompt: dict[str, Tensor], answers: Tensor, lengths: Tensor | None = None,
+    ) -> ChoiceScores:
+        """Score every candidate from scratch, preserving media order across rows."""
+        ids = prompt["input_ids"]
+        choices, valid, sizes = self._choices(answers, lengths, len(ids), ids.device)
+        mask = prompt.get("attention_mask", torch.ones_like(ids)).bool()
+        last = torch.arange(ids.size(1), device=ids.device).masked_fill(~mask, -1).amax(1)
+        if (last < 0).any():
+            raise ValueError("Empty prompts have no answer distribution")
+        rows = torch.arange(len(ids), device=ids.device)
+        scores = []
+        with _evaluate(self.model):
+            for tokens, active in zip(choices.unbind(1), valid.unbind(1)):
+                batch = dict(prompt)
+                batch["input_ids"] = torch.cat((ids, tokens), 1)
+                batch["attention_mask"] = torch.cat((mask, active), 1)
+                logits = self.model(**batch)
+                first = logits[rows, last][:, None]
+                shifted = torch.cat((first, logits[:, ids.size(1):-1]), 1)
+                scores.append(_gather(shifted, tokens).masked_fill(~active, 0))
+        return ChoiceScores(torch.stack(scores, 1), sizes)
+
+    def verify(
+        self, prompt: dict[str, Tensor], answers: Tensor, lengths: Tensor | None = None, *,
+        atol: float = 1e-5, rtol: float = 1e-5,
+    ) -> MultimodalReport:
+        """Report token-level deviations and raw sequence winner changes."""
+        prefix = self.prepare(prompt)
+        actual = self.score(prefix, answers, lengths)
+        expected = self.teacher_force(prompt, answers, lengths)
+        shared_error = None
+        paths = [actual]
+        if callable(getattr(self.model, "branch_logits", None)):
+            shared = self.score(prefix, answers, lengths, shared=True)
+            shared_error = float((shared.log_probs - expected.log_probs).abs().max().item())
+            paths.append(shared)
+        same = all(torch.equal(x.best(), expected.best()) for x in paths)
+        close = all(
+            torch.isfinite(x.log_probs).all()
+            and torch.allclose(x.log_probs, expected.log_probs, atol=atol, rtol=rtol)
+            for x in paths
+        )
+        return MultimodalReport(
+            prefix.statistics, answers.size(1), int(actual.lengths.sum().item()),
+            float((actual.log_probs - expected.log_probs).abs().max().item()),
+            float((actual.sums - expected.sums).abs().max().item()), shared_error, same,
+            bool(same and close),
+        )

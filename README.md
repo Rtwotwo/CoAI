@@ -24,6 +24,7 @@
   <a href="#model-families">🗂️ Model families</a> &nbsp;·&nbsp;
   <a href="#jepa-and-world-models">🧩 JEPA</a> &nbsp;·&nbsp;
   <a href="#gpt-and-other-language-models">💬 LLMs</a> &nbsp;·&nbsp;
+  <a href="docs/vision_language.md">📷 Vision-language KV</a> &nbsp;·&nbsp;
   <a href="#attention">🔭 Attention</a> &nbsp;·&nbsp;
   <a href="#algorithms">🔬 Algorithms</a> &nbsp;·&nbsp;
   <a href="examples/README.md">🧪 Examples</a> &nbsp;·&nbsp;
@@ -239,7 +240,7 @@ python examples/world_action.py
 | Series | Local architectures | Core mechanisms |
 | --- | --- | --- |
 | [📝 GPT](docs/lineages.md#gpt-implementations-and-evaluation) | [GPT-1](src/coai/models/language/gpt1), [GPT-2](src/coai/models/language/gpt2), [GPT-3](src/coai/models/language/gpt3), [GPT-oss](src/coai/models/language/gpt_oss) | Post-norm, pre-norm, alternating local layers, routed experts and attention sinks |
-| [🇨🇳 Chinese LLMs](docs/lineages.md#chinese-language-model-families) | [Qwen2](src/coai/models/language/qwen2), [Qwen3](src/coai/models/language/qwen3), [Qwen3.5 dense and MoE text](docs/hybrid_text.md), [DeepSeek-V3](src/coai/models/language/deepseek_v3), [GLM-4-0414](src/coai/models/language/glm4), [Kimi K2](src/coai/models/language/kimi_k2) | GQA, Gated DeltaNet, latent attention, partial RoPE and expert routing |
+| [🇨🇳 Chinese LLMs](docs/lineages.md#chinese-language-model-families) | [Qwen2](src/coai/models/language/qwen2), [Qwen3](src/coai/models/language/qwen3), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 dense and MoE text](docs/hybrid_text.md), [DeepSeek-V3](src/coai/models/language/deepseek_v3), [GLM-4-0414](src/coai/models/language/glm4), [Kimi K2](src/coai/models/language/kimi_k2) | GQA, Gated DeltaNet, latent attention, partial RoPE and expert routing |
 | [📚 More language models](src/coai/models/language) | BERT, ModernBERT, T5, Llama, Gemma, Gemma 2, Mistral, Mixtral, CoAI | Encoder, encoder-decoder, sliding windows and configurable decoder layers |
 
 `--family` lists models you can build locally. `--series` adds individual
@@ -264,11 +265,15 @@ check the text parameter budget and load only the language weights on CPU or CUD
 | Field | Selected models | Tasks |
 | --- | --- | --- |
 | [🖼️ Computer vision](src/coai/models/computer_vision) | ResNet, ViT, MoonViT | Image classification and visual tokenization |
+| [📷 Vision and language](src/coai/models/vision_language) | [Dense Qwen3-VL](docs/vision_language.md) | Image, video and text inputs, text generation and shared KV scoring |
 | [🌊 Sequence modeling](src/coai/models/sequence_modeling) | Encoder, Mamba-2, Jamba | Feature encoding, state-space recurrence and hybrid MoE |
 | [🎨 Diffusion and flow](src/coai/models/diffusion_models) | LLaDA, BD3-LM, DiT, JiT | Text infilling, image denoising and flow integration |
 
 ```sh
 coai-models --domain computer_vision --task image_classification
+coai-models --task image_text_to_text
+python examples/qwen3_vl.py
+coai-bench multimodal --choices 4 --frames 4
 coai-models --modality video --json
 ```
 

@@ -3,6 +3,7 @@
 from .attention_benchmark import AttentionBenchmarkConfig, AttentionHarness
 from .loss_benchmark import LossBenchmarkConfig, benchmark_loss
 from .mla_benchmark import MLABenchmarkConfig, benchmark_mla
+from .multimodal import ChoiceScores, MultimodalHarness, MultimodalReport, PrefixStatistics, VisualPrefix
 from .muon_benchmark import MuonBenchmarkConfig, benchmark_muon
 from .denoising_benchmark import DenoisingBenchmarkConfig, benchmark_denoising
 from .distillation_benchmark import DistillationBenchmarkConfig, benchmark_distillation
@@ -22,6 +23,7 @@ from .agent import AgentPlugin, compose_agent
 from .backends import SGLangBackend
 
 __all__ = [
+    "ChoiceScores", "MultimodalHarness", "MultimodalReport", "PrefixStatistics", "VisualPrefix",
     "AgentProtocol", "AgentStop", "AgentTrace", "generate_agent",
     "AttentionBenchmarkConfig", "AttentionHarness",
     "LossBenchmarkConfig", "benchmark_loss",

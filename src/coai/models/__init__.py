@@ -18,6 +18,7 @@ from .auto import (
     AutoModel,
     AutoModelForCausalLM,
     AutoModelForImageGeneration,
+    AutoModelForImageTextToText,
     AutoModelForImageClassification,
     AutoModelForMaskedLM,
     AutoModelForMultipleChoice,
@@ -29,6 +30,14 @@ from .auto import (
     AutoModelForWorldModeling,
 )
 from .auto.catalog import Architecture, list_architectures, list_domains
+from .vision_language.qwen3_vl import (
+    Qwen3VLConfig,
+    Qwen3VLTextConfig,
+    Qwen3VLVisionConfig,
+    Qwen3VLModel,
+    Qwen3VLForConditionalGeneration,
+    Qwen3VLProcessor,
+)
 from .jepa.lewm import LeWMConfig, LeWMModel
 from .jepa.lewam import LeWAMConfig, LeWAMModel
 from .language.glm4 import (
@@ -198,6 +207,13 @@ __all__ = [
     "AutoModel",
     "AutoModelForCausalLM",
     "AutoModelForImageGeneration",
+    "AutoModelForImageTextToText",
+    "Qwen3VLConfig",
+    "Qwen3VLTextConfig",
+    "Qwen3VLVisionConfig",
+    "Qwen3VLModel",
+    "Qwen3VLForConditionalGeneration",
+    "Qwen3VLProcessor",
     "AutoModelForImageClassification",
     "AutoModelForMaskedLM",
     "AutoModelForMultipleChoice",

@@ -23,7 +23,7 @@ coai-models --mechanism jepa
 | [🧩 JEPA](../src/coai/models/jepa/README.md) | I-JEPA、LeJEPA、V-JEPA、V-JEPA 2.1、P-JEPA、MJEPA、VL-JEPA、LeWM、LeWAM、H-JEPA | 导入 `coai.models.jepa`，用 `JEPAHarness` 训练 |
 | [🌍 JEPA 世界模型对照](../src/coai/models/jepa/dreamer) | DreamerV3 | 使用 RSSM 和想象轨迹，对比联合嵌入预测方法 |
 | [💬 GPT](lineages.md#gpt-implementations-and-evaluation) | GPT-1、GPT-2、GPT-3、GPT-oss | 用 `AutoModelForCausalLM` 创建本地模型 |
-| [🇨🇳 国产语言模型](lineages.md#chinese-language-model-families) | Qwen2、Qwen3、Qwen3.5 稠密与 MoE 文本模型、DeepSeek-V3、GLM-4-0414、Kimi K2 | 运行七个小模型的训练、保存和重载示例 |
+| [🇨🇳 国产语言模型](lineages.md#chinese-language-model-families) | Qwen2、Qwen3、Qwen3-VL、Qwen3.5 稠密与 MoE 文本模型、DeepSeek-V3、GLM-4-0414、Kimi K2 | 运行七个小模型的训练、保存和重载示例 |
 
 `--family` 查询本地可构建的模型。`--series` 还会列出相关组件和托管接口。
 `--family jepa` 包含 Dreamer 对照组，`--mechanism jepa` 只返回使用 JEPA 机制的模型。
@@ -40,6 +40,25 @@ python examples/chinese_decoders.py
 
 示例使用随机初始化的小模型。Kimi K2 的验证覆盖浮点计算路径，加载官方 FP8 分片前需要另行转换。
 MiniMax Lightning、MSA2、Qwen Gated DeltaNet 和 DeepSeek CSA2 等实现可通过注意力库单独调用。
+
+## 多模态输入与文本输出
+
+[Qwen3-VL 实现说明](vision_language.md)和[可运行示例](../examples/qwen3_vl.py)覆盖图片、
+视频、纯文本混合批次。使用 `AutoModelForImageTextToText` 构建模型，
+`Qwen3VLProcessor` 接收已分词的文本和已归一化的张量。
+示例使用随机小模型，训练损失仅覆盖答案部分。
+
+```sh
+coai-models --domain vision_language --task image_text_to_text
+python examples/qwen3_vl.py
+coai-bench multimodal --choices 8 --frames 4 --text-length 128 --image-size 64
+```
+
+`MultimodalHarness.prepare` 保存每个请求的 KV、有效位置掩码和下一个文本坐标。
+`score(..., shared=True)` 让多个候选直接读同一份前缀。
+`verify` 将缓存分叉和共享前缀两条路径分别与逐项完整前向比较。
+计时报告区分了首次预填充和已持有前缀时的耗时。图片占位符相同的请求也可能包含不同像素，
+请只对同一输入复用前缀。
 
 ## Attention 独立算法系列
 
@@ -128,6 +147,7 @@ token，再追加 8 个 token。原生 CUDA 将前缀和追加过程的合计峰
 | [📚 语言](../src/coai/models/language) | BERT、T5、GPT 系列、Qwen2/3/3.5、DeepSeek-V3、GLM-4、Kimi K2 | 文本编码、自回归生成、稀疏专家 |
 | [🌊 序列建模](../src/coai/models/sequence_modeling) | Encoder、Mamba-2、Jamba | 连续特征编码、递推和混合序列建模 |
 | [🖼️ 计算机视觉](../src/coai/models/computer_vision) | ResNet、ViT、MoonViT | 图像分类、视频特征提取 |
+| [📷 视觉语言](../src/coai/models/vision_language) | Qwen3-VL | 图文和视频理解、文本生成、前缀共享 |
 | [🧩 JEPA 与世界模型](../src/coai/models/jepa) | I-JEPA、V-JEPA、MJEPA、VL-JEPA、LeWM、LeWAM、H-JEPA、Dreamer | 表征学习、潜状态推演、分层规划 |
 | [🎨 扩散与流匹配](../src/coai/models/diffusion_models) | LLaDA、BD3-LM、DiT、JiT | 文本补全、图像生成 |
 
@@ -293,7 +313,7 @@ python examples/evaluate_shards.py
 
 ## 查找模型和加载本地权重
 
-使用以下命令查看 41 个已注册家族，再筛选支持上游权重交换的模型。
+使用以下命令查看 42 个已注册家族，再筛选支持上游权重交换的模型。
 示例会用随机权重完成训练、分片保存、重新加载和增量解码。
 
 ```powershell
@@ -333,7 +353,7 @@ python examples/model_lineages.py
 [对应示例](../examples/gpt2_family.py) 训练一步后，对照两条共享前缀的分支，
 再迁移骨干权重做问答。
 
-[家族源码导航](modeling.md) 列出了 41 个模型目录。修改带有
+[家族源码导航](modeling.md) 列出了 42 个模型目录。修改带有
 `BEGIN GENERATED` 标记的公共层时，请编辑生成源，再运行
 `python tools/expand_models.py` 和 `python tools/expand_models.py --check`。
 其中 12 个家族支持单独复制目录，使用 `coai-models --checkpoint-format native_safetensors`

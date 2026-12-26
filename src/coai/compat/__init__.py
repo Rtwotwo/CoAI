@@ -31,6 +31,7 @@ def install_model_aliases() -> None:
         "dreamer": ("trainer",),
         "hjepa": ("evaluation", "planning", "training"),
         "qwen3_5": ("checkpoint_qwen3_5",),
+        "qwen3_vl": ("position", "processing_qwen3_vl", "vision"),
     }
     for package in BUILTIN_PACKAGES.values():
         family = package.rsplit(".", 1)[1]

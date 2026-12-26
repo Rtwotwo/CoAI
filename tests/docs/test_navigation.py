@@ -51,6 +51,7 @@ def test_example_index_is_complete():
 def test_navigation_targets_exist():
     for name in ("README.md", "docs/agentic_generation.md", "docs/quickstart.zh-CN.md", "docs/modeling.md",
                  "docs/architecture.md", "docs/checkpoint_families.md",
+                 "docs/vision_language.md", "docs/package.md",
                  "docs/training.md", "docs/gram_muon.md", "docs/mla_cache.md",
                  "docs/mla_cuda.md", "docs/accelerated.md",
                  "docs/development.md", "docs/sigreg.md", "docs/router_loss.md", "docs/hybrid_text.md", "docs/attention_lab.md",

@@ -149,6 +149,14 @@ Feature encoders, structured state spaces and hybrid attention stacks. Filter wi
 | [Jamba](../src/coai/models/sequence_modeling/jamba/modeling_jamba.py) | `coai_jamba` | [`JambaConfig`](../src/coai/models/sequence_modeling/jamba/configuration_jamba.py) | Interleave attention and state space layers with dense or sparsely routed feed-forward blocks. |
 | [Mamba-2](../src/coai/models/sequence_modeling/mamba2/modeling_mamba2.py) | `coai_mamba2` | [`Mamba2Config`](../src/coai/models/sequence_modeling/mamba2/configuration_mamba2.py) | Compare chunked state space duality with recurrent updates and isolate packed document boundaries. |
 
+### Vision-language models
+
+Generate text from interleaved images, video and language with request-local KV state. Filter with `coai-models --domain vision_language`.
+
+| Implementation | Model type | Configuration | Core methods |
+| --- | --- | --- |
+| [Qwen3-VL](../src/coai/models/vision_language/qwen3_vl/modeling_qwen3_vl.py) | `qwen3_vl` | [`Qwen3VLConfig`](../src/coai/models/vision_language/qwen3_vl/configuration_qwen3_vl.py) | Fuse dynamic-resolution image and video features with a causal text decoder using interleaved MRoPE and DeepStack. |
+
 <!-- END MODEL INDEX -->
 
 ## Train on multiple documents

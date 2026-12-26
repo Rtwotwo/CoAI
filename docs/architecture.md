@@ -35,6 +35,7 @@ src/coai/
       coai/                       Configurable mixer schedules and expert routing
     sequence_modeling/            Feature encoders, state space and hybrid models
     computer_vision/              Classification, image and video backbones
+    vision_language/              Media processors, vision towers and language decoders
     diffusion_models/             Discrete text diffusion, image diffusion and flow
   compat/                         Flat family names and historical component imports
   components/                     Reusable heads and standalone modules without an AutoConfig
@@ -138,6 +139,7 @@ families work with `AutoModel`. A task factory narrows the valid inputs.
 | `coai_gpt3`, `coai_gpt_oss` | Token IDs | CausalLM |
 | `coai_gpt2` | IDs or embeddings, optional encoder memory | CausalLM, SequenceClassification, TokenClassification, QuestionAnswering, MultipleChoice |
 | `qwen3_5_text`, `qwen3_5_moe_text` | [Hybrid text decoder](hybrid_text.md) with token IDs or embeddings | CausalLM |
+| `qwen3_vl` | [Token IDs with optional images and video](vision_language.md) | ImageTextToText |
 | `deepseek_v3`, `gemma`, `gemma2`, `llama`, `mistral`, `mixtral`, `qwen2`, `qwen3` | Token IDs or input embeddings | CausalLM, SequenceClassification, TokenClassification |
 | `coai_mamba2`, `coai_jamba` | Token IDs and optional prefix state | CausalLM |
 | `coai_modernbert`, `coai_bd3lm` | Text tokens | MaskedLM |
