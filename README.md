@@ -265,7 +265,7 @@ check the text parameter budget and load only the language weights on CPU or CUD
 | Field | Selected models | Tasks |
 | --- | --- | --- |
 | [🖼️ Computer vision](src/coai/models/computer_vision) | ResNet, ViT, MoonViT | Image classification and visual tokenization |
-| [📷 Vision and language](src/coai/models/vision_language) | [Dense Qwen3-VL](docs/vision_language.md) | Image, video and text inputs, text generation and shared KV scoring |
+| [📷 Vision and language](src/coai/models/vision_language) | [Qwen3-VL](docs/vision_language.md), [PaliGemma and PaliGemma 2](docs/paligemma.md) | Causal and bidirectional prompts, answer training and cross-request KV reuse |
 | [🌊 Sequence modeling](src/coai/models/sequence_modeling) | Encoder, Mamba-2, Jamba | Feature encoding, state-space recurrence and hybrid MoE |
 | [🎨 Diffusion and flow](src/coai/models/diffusion_models) | LLaDA, BD3-LM, DiT, JiT | Text infilling, image denoising and flow integration |
 
@@ -274,6 +274,8 @@ coai-models --domain computer_vision --task image_classification
 coai-models --task image_text_to_text
 python examples/qwen3_vl.py
 coai-bench multimodal --choices 4 --frames 4
+python examples/paligemma.py --text gemma2
+coai-bench prefix --family paligemma2 --text-length 256
 coai-models --modality video --json
 ```
 

@@ -51,6 +51,8 @@ MiniMax Lightning、MSA2、Qwen Gated DeltaNet 和 DeepSeek CSA2 等实现可通
 ```sh
 coai-models --domain vision_language --task image_text_to_text
 python examples/qwen3_vl.py
+python examples/paligemma.py --text gemma2
+coai-bench prefix --family qwen3_vl --text-length 512
 coai-bench multimodal --choices 8 --frames 4 --text-length 128 --image-size 64
 ```
 
@@ -58,7 +60,13 @@ coai-bench multimodal --choices 8 --frames 4 --text-length 128 --image-size 64
 `score(..., shared=True)` 让多个候选直接读同一份前缀。
 `verify` 将缓存分叉和共享前缀两条路径分别与逐项完整前向比较。
 计时报告区分了首次预填充和已持有前缀时的耗时。图片占位符相同的请求也可能包含不同像素，
-请只对同一输入复用前缀。
+请只对同一输入直接复用已准备的对象。
+
+[跨请求复用与 PaliGemma](paligemma.md) 介绍了不同架构的缓存边界。
+Qwen3-VL 可以命中相同的文本块和完整媒体段。PaliGemma 与 PaliGemma 2 采用双向图文前缀，
+更换问题时必须重新计算语言层 KV，可以用 `model.prepare_images` 保留视觉特征。
+`MultimodalPrefixCache` 要求显式指定会话命名空间和容量，按叶节点淘汰旧分支。
+`attention_tile_size` 控制 Gemma 2 软截断注意力每次处理的查询行数。
 
 ## Attention 独立算法系列
 
@@ -147,7 +155,7 @@ token，再追加 8 个 token。原生 CUDA 将前缀和追加过程的合计峰
 | [📚 语言](../src/coai/models/language) | BERT、T5、GPT 系列、Qwen2/3/3.5、DeepSeek-V3、GLM-4、Kimi K2 | 文本编码、自回归生成、稀疏专家 |
 | [🌊 序列建模](../src/coai/models/sequence_modeling) | Encoder、Mamba-2、Jamba | 连续特征编码、递推和混合序列建模 |
 | [🖼️ 计算机视觉](../src/coai/models/computer_vision) | ResNet、ViT、MoonViT | 图像分类、视频特征提取 |
-| [📷 视觉语言](../src/coai/models/vision_language) | Qwen3-VL | 图文和视频理解、文本生成、前缀共享 |
+| [📷 视觉语言](../src/coai/models/vision_language) | Qwen3-VL、PaliGemma 1/2 | 图文和视频理解、文本生成、前缀共享 |
 | [🧩 JEPA 与世界模型](../src/coai/models/jepa) | I-JEPA、V-JEPA、MJEPA、VL-JEPA、LeWM、LeWAM、H-JEPA、Dreamer | 表征学习、潜状态推演、分层规划 |
 | [🎨 扩散与流匹配](../src/coai/models/diffusion_models) | LLaDA、BD3-LM、DiT、JiT | 文本补全、图像生成 |
 
@@ -313,7 +321,7 @@ python examples/evaluate_shards.py
 
 ## 查找模型和加载本地权重
 
-使用以下命令查看 42 个已注册家族，再筛选支持上游权重交换的模型。
+使用以下命令查看 43 个已注册家族，再筛选支持上游权重交换的模型。
 示例会用随机权重完成训练、分片保存、重新加载和增量解码。
 
 ```powershell
@@ -353,7 +361,7 @@ python examples/model_lineages.py
 [对应示例](../examples/gpt2_family.py) 训练一步后，对照两条共享前缀的分支，
 再迁移骨干权重做问答。
 
-[家族源码导航](modeling.md) 列出了 42 个模型目录。修改带有
+[家族源码导航](modeling.md) 列出了 43 个模型目录。修改带有
 `BEGIN GENERATED` 标记的公共层时，请编辑生成源，再运行
 `python tools/expand_models.py` 和 `python tools/expand_models.py --check`。
 其中 12 个家族支持单独复制目录，使用 `coai-models --checkpoint-format native_safetensors`

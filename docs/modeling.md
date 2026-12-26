@@ -155,7 +155,7 @@ Generate text from interleaved images, video and language with request-local KV 
 
 | Implementation | Model type | Configuration | Core methods |
 | --- | --- | --- |
-| [PaliGemma with a SigLIP tower and either generation of Gemma.](../src/coai/models/vision_language/paligemma/modeling_paligemma.py) | `paligemma` | [`PaliGemmaConfig`](../src/coai/models/vision_language/paligemma/configuration_paligemma.py) | References https://arxiv.org/abs/2407.07726 and https://arxiv.org/abs/2412.03555 |
+| [PaliGemma and PaliGemma 2](../src/coai/models/vision_language/paligemma/modeling_paligemma.py) | `paligemma` | [`PaliGemmaConfig`](../src/coai/models/vision_language/paligemma/configuration_paligemma.py) | Use SigLIP image tokens and a bidirectional Gemma or Gemma 2 prompt to generate causal text answers. |
 | [Qwen3-VL](../src/coai/models/vision_language/qwen3_vl/modeling_qwen3_vl.py) | `qwen3_vl` | [`Qwen3VLConfig`](../src/coai/models/vision_language/qwen3_vl/configuration_qwen3_vl.py) | Fuse dynamic-resolution image and video features with a causal text decoder using interleaved MRoPE and DeepStack. |
 
 <!-- END MODEL INDEX -->

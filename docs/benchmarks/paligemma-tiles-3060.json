@@ -1,0 +1,890 @@
+[
+  {
+    "family": "paligemma2",
+    "synthetic": true,
+    "seed": 72,
+    "torch": "2.5.1+cu121",
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "dtype": "torch.float32",
+    "device": "cuda",
+    "threads": 1,
+    "text_length": 512,
+    "image_size": 64,
+    "block_size": 64,
+    "attention_tile_size": null,
+    "prefix_slots": 771,
+    "visual_slots": 256,
+    "image_feature_bytes": 65536,
+    "original_tensor_bytes": 592384,
+    "warmup": 2,
+    "repeats": 5,
+    "checks": {
+      "cold": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            771
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 771
+      },
+      "identical": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            771
+          ],
+          "matched_tokens": [
+            771
+          ],
+          "matched_images": [
+            1
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 0
+      },
+      "different_question": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            771
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 771
+      },
+      "different_image": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            771
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 771
+      }
+    },
+    "timings": {
+      "full_prefill": {
+        "milliseconds": [
+          27.168700005859137,
+          26.398099958896637,
+          27.91659999638796,
+          24.334199959412217,
+          27.710999944247305
+        ],
+        "median_ms": 27.168700005859137,
+        "incremental_peak_bytes": 30488064
+      },
+      "exact_hit": {
+        "milliseconds": [
+          7.114399923011661,
+          7.8156000236049294,
+          6.340699968859553,
+          6.4888999331742525,
+          7.791799958795309
+        ],
+        "median_ms": 7.114399923011661,
+        "incremental_peak_bytes": 604160
+      },
+      "new_question": {
+        "milliseconds": [
+          26.361300027929246,
+          34.71859998535365,
+          30.57910001371056,
+          33.68920006323606,
+          26.088700047694147
+        ],
+        "median_ms": 30.57910001371056,
+        "incremental_peak_bytes": 30495744
+      },
+      "features_only": {
+        "milliseconds": [
+          21.813600091263652,
+          18.80160009022802,
+          20.947700017131865,
+          21.72950003296137,
+          19.28640005644411
+        ],
+        "median_ms": 20.947700017131865,
+        "incremental_peak_bytes": 30422528
+      }
+    }
+  },
+  {
+    "family": "paligemma2",
+    "synthetic": true,
+    "seed": 72,
+    "torch": "2.5.1+cu121",
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "dtype": "torch.float32",
+    "device": "cuda",
+    "threads": 1,
+    "text_length": 512,
+    "image_size": 64,
+    "block_size": 64,
+    "attention_tile_size": 64,
+    "prefix_slots": 771,
+    "visual_slots": 256,
+    "image_feature_bytes": 65536,
+    "original_tensor_bytes": 592384,
+    "warmup": 2,
+    "repeats": 5,
+    "checks": {
+      "cold": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            771
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 771
+      },
+      "identical": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            771
+          ],
+          "matched_tokens": [
+            771
+          ],
+          "matched_images": [
+            1
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 0
+      },
+      "different_question": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            771
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 771
+      },
+      "different_image": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            771
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 771
+      }
+    },
+    "timings": {
+      "full_prefill": {
+        "milliseconds": [
+          71.34610007051378,
+          60.89089997112751,
+          76.13729999866337,
+          76.75589993596077,
+          61.163100064732134
+        ],
+        "median_ms": 71.34610007051378,
+        "incremental_peak_bytes": 4502528
+      },
+      "exact_hit": {
+        "milliseconds": [
+          9.69410000834614,
+          10.35929995123297,
+          8.407499990426004,
+          6.9639000575989485,
+          7.2743999771773815
+        ],
+        "median_ms": 8.407499990426004,
+        "incremental_peak_bytes": 604160
+      },
+      "new_question": {
+        "milliseconds": [
+          65.30409993138164,
+          74.26819996908307,
+          60.02620002254844,
+          65.61910000164062,
+          60.95009995624423
+        ],
+        "median_ms": 65.30409993138164,
+        "incremental_peak_bytes": 4510208
+      },
+      "features_only": {
+        "milliseconds": [
+          51.00380000658333,
+          47.734999912790954,
+          53.87509998399764,
+          58.50120005197823,
+          56.14859994966537
+        ],
+        "median_ms": 53.87509998399764,
+        "incremental_peak_bytes": 4436992
+      }
+    }
+  },
+  {
+    "family": "paligemma2",
+    "synthetic": true,
+    "seed": 72,
+    "torch": "2.5.1+cu121",
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "dtype": "torch.float32",
+    "device": "cuda",
+    "threads": 1,
+    "text_length": 512,
+    "image_size": 64,
+    "block_size": 64,
+    "attention_tile_size": 256,
+    "prefix_slots": 771,
+    "visual_slots": 256,
+    "image_feature_bytes": 65536,
+    "original_tensor_bytes": 592384,
+    "warmup": 2,
+    "repeats": 5,
+    "checks": {
+      "cold": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            771
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 771
+      },
+      "identical": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            771
+          ],
+          "matched_tokens": [
+            771
+          ],
+          "matched_images": [
+            1
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 0
+      },
+      "different_question": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            771
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 771
+      },
+      "different_image": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            771
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 771
+      }
+    },
+    "timings": {
+      "full_prefill": {
+        "milliseconds": [
+          32.54210005979985,
+          31.633400009013712,
+          38.75609999522567,
+          31.75389999523759,
+          32.69759996328503
+        ],
+        "median_ms": 32.54210005979985,
+        "incremental_peak_bytes": 11558912
+      },
+      "exact_hit": {
+        "milliseconds": [
+          7.138599990867078,
+          7.628599996678531,
+          6.384900072589517,
+          7.035800023004413,
+          6.773000000976026
+        ],
+        "median_ms": 7.035800023004413,
+        "incremental_peak_bytes": 604160
+      },
+      "new_question": {
+        "milliseconds": [
+          40.31710000708699,
+          35.385899944230914,
+          45.12539994902909,
+          37.313399952836335,
+          37.203900050371885
+        ],
+        "median_ms": 37.313399952836335,
+        "incremental_peak_bytes": 11566592
+      },
+      "features_only": {
+        "milliseconds": [
+          29.587400029413402,
+          31.803000019863248,
+          32.04570000525564,
+          30.020599951967597,
+          28.9727000053972
+        ],
+        "median_ms": 30.020599951967597,
+        "incremental_peak_bytes": 11493376
+      }
+    }
+  },
+  {
+    "family": "paligemma2",
+    "synthetic": true,
+    "seed": 72,
+    "torch": "2.5.1+cu121",
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "dtype": "torch.float32",
+    "device": "cuda",
+    "threads": 1,
+    "text_length": 2048,
+    "image_size": 64,
+    "block_size": 64,
+    "attention_tile_size": null,
+    "prefix_slots": 2307,
+    "visual_slots": 256,
+    "image_feature_bytes": 65536,
+    "original_tensor_bytes": 1772032,
+    "warmup": 2,
+    "repeats": 5,
+    "checks": {
+      "cold": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            2307
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 2307
+      },
+      "identical": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            2307
+          ],
+          "matched_tokens": [
+            2307
+          ],
+          "matched_images": [
+            1
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 0
+      },
+      "different_question": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            2307
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 2307
+      },
+      "different_image": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            2307
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 2307
+      }
+    },
+    "timings": {
+      "full_prefill": {
+        "milliseconds": [
+          44.03580003418028,
+          41.10819997731596,
+          42.10840002633631,
+          40.681299986317754,
+          40.91480001807213
+        ],
+        "median_ms": 41.10819997731596,
+        "incremental_peak_bytes": 263655936
+      },
+      "exact_hit": {
+        "milliseconds": [
+          7.555400021374226,
+          7.071299944072962,
+          11.160699999891222,
+          11.368799954652786,
+          10.99189999513328
+        ],
+        "median_ms": 10.99189999513328,
+        "incremental_peak_bytes": 1800704
+      },
+      "new_question": {
+        "milliseconds": [
+          57.04820004757494,
+          44.32870005257428,
+          52.78690007980913,
+          61.708000022917986,
+          47.91829991154373
+        ],
+        "median_ms": 52.78690007980913,
+        "incremental_peak_bytes": 263677440
+      },
+      "features_only": {
+        "milliseconds": [
+          38.03759999573231,
+          37.13020007126033,
+          36.79889999330044,
+          36.902799969539046,
+          37.788799963891506
+        ],
+        "median_ms": 37.13020007126033,
+        "incremental_peak_bytes": 263590400
+      }
+    }
+  },
+  {
+    "family": "paligemma2",
+    "synthetic": true,
+    "seed": 72,
+    "torch": "2.5.1+cu121",
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "dtype": "torch.float32",
+    "device": "cuda",
+    "threads": 1,
+    "text_length": 2048,
+    "image_size": 64,
+    "block_size": 64,
+    "attention_tile_size": 64,
+    "prefix_slots": 2307,
+    "visual_slots": 256,
+    "image_feature_bytes": 65536,
+    "original_tensor_bytes": 1772032,
+    "warmup": 2,
+    "repeats": 5,
+    "checks": {
+      "cold": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            2307
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 2307
+      },
+      "identical": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            2307
+          ],
+          "matched_tokens": [
+            2307
+          ],
+          "matched_images": [
+            1
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 0
+      },
+      "different_question": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            2307
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 2307
+      },
+      "different_image": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            2307
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 2307
+      }
+    },
+    "timings": {
+      "full_prefill": {
+        "milliseconds": [
+          136.67299994267523,
+          143.68980005383492,
+          118.37629997171462,
+          129.18449996504933,
+          113.16159996204078
+        ],
+        "median_ms": 129.18449996504933,
+        "incremental_peak_bytes": 13366784
+      },
+      "exact_hit": {
+        "milliseconds": [
+          7.0801000110805035,
+          7.18849990516901,
+          7.692900020629168,
+          6.492599961347878,
+          8.219399955123663
+        ],
+        "median_ms": 7.18849990516901,
+        "incremental_peak_bytes": 1800704
+      },
+      "new_question": {
+        "milliseconds": [
+          136.39410003088415,
+          153.87849998660386,
+          138.92820000182837,
+          162.68159996252507,
+          120.90810004156083
+        ],
+        "median_ms": 138.92820000182837,
+        "incremental_peak_bytes": 13388288
+      },
+      "features_only": {
+        "milliseconds": [
+          112.11919994093478,
+          119.33779995888472,
+          103.6106999963522,
+          106.27610003575683,
+          107.8372000483796
+        ],
+        "median_ms": 107.8372000483796,
+        "incremental_peak_bytes": 13301248
+      }
+    }
+  },
+  {
+    "family": "paligemma2",
+    "synthetic": true,
+    "seed": 72,
+    "torch": "2.5.1+cu121",
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "dtype": "torch.float32",
+    "device": "cuda",
+    "threads": 1,
+    "text_length": 2048,
+    "image_size": 64,
+    "block_size": 64,
+    "attention_tile_size": 256,
+    "prefix_slots": 2307,
+    "visual_slots": 256,
+    "image_feature_bytes": 65536,
+    "original_tensor_bytes": 1772032,
+    "warmup": 2,
+    "repeats": 5,
+    "checks": {
+      "cold": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            2307
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 2307
+      },
+      "identical": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            2307
+          ],
+          "matched_tokens": [
+            2307
+          ],
+          "matched_images": [
+            1
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 0
+      },
+      "different_question": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            2307
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 2307
+      },
+      "different_image": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            2307
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ]
+        },
+        "computed_tokens": 2307
+      }
+    },
+    "timings": {
+      "full_prefill": {
+        "milliseconds": [
+          56.02090002503246,
+          70.2807999914512,
+          67.64889997430146,
+          68.30010004341602,
+          73.60160001553595
+        ],
+        "median_ms": 68.30010004341602,
+        "incremental_peak_bytes": 34578944
+      },
+      "exact_hit": {
+        "milliseconds": [
+          8.551300037652254,
+          8.170100045390427,
+          7.925400044769049,
+          13.864499982446432,
+          11.460800073109567
+        ],
+        "median_ms": 8.551300037652254,
+        "incremental_peak_bytes": 1800704
+      },
+      "new_question": {
+        "milliseconds": [
+          58.86699992697686,
+          56.51160003617406,
+          61.29240000154823,
+          64.62129997089505,
+          82.9044000711292
+        ],
+        "median_ms": 61.29240000154823,
+        "incremental_peak_bytes": 34600448
+      },
+      "features_only": {
+        "milliseconds": [
+          51.406800048425794,
+          64.79819992091507,
+          54.0917000034824,
+          50.60910002794117,
+          74.67999996151775
+        ],
+        "median_ms": 54.0917000034824,
+        "incremental_peak_bytes": 34513408
+      }
+    }
+  }
+]

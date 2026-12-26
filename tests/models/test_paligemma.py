@@ -151,3 +151,25 @@ def test_local_answer_geometry_and_malformed_spans():
         model.loss(**prompt, labels=prompt["input_ids"])
     with pytest.raises(ValueError, match="text"):
         model.decode(torch.tensor([[model.config.image_token_id]]), trace.past_key_values)
+
+
+@pytest.mark.parametrize("tile", [1, 7, 128])
+def test_softcap_tiles_match_full_scores_and_backward(tile):
+    reference, p = build("gemma2")
+    tiled = AutoModelForImageTextToText.from_config(replace(reference.config, attention_tile_size=tile))
+    tiled.load_state_dict(reference.state_dict())
+    images = torch.randn(2, 3, 16, 16)
+    batch = p([[4], [5, 7, 9]], images, answers=[[6, 5], [6, 5, 9]])
+    loss = reference.train().loss(**batch)
+    other = tiled.train().loss(**batch)
+    torch.testing.assert_close(loss, other)
+    loss.backward()
+    other.backward()
+    for x, y in zip(reference.parameters(), tiled.parameters(), strict=True):
+        torch.testing.assert_close(x.grad, y.grad, atol=2e-5, rtol=3e-4)
+    prompt = p([[4], [5, 7, 9]], images)
+    expected, _ = reference.eval().prefill(**prompt)
+    actual, _ = tiled.eval().prefill(**prompt)
+    torch.testing.assert_close(actual, expected)
+    with pytest.raises(ValueError, match="positive"):
+        replace(reference.config, attention_tile_size=0)

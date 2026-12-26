@@ -146,6 +146,7 @@ class PaliGemmaConfig(PretrainedConfig):
     attention_backend: str = "sdpa"
     gradient_checkpointing: bool = False
     local_answer_window: bool = False
+    attention_tile_size: int | None = None
 
     def __post_init__(self):
         text = _section(PaliGemmaTextConfig, self.text_config)
@@ -158,6 +159,8 @@ class PaliGemmaConfig(PretrainedConfig):
             raise ValueError("The image token cannot coincide with a text control token")
         if self.attention_backend not in ("sdpa", "eager"):
             raise ValueError("Choose eager or sdpa attention")
+        if self.attention_tile_size is not None:
+            _positive(attention_tile_size=self.attention_tile_size)
         if self.local_answer_window and not text.second_generation:
             raise ValueError("Only the Gemma 2 stack supports local answer attention")
 

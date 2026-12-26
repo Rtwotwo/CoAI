@@ -192,10 +192,19 @@ public 2B geometry has been instantiated on the meta device only. Full
 pretrained accuracy, MoE variants and quantized checkpoints are outside
 this validation.
 
-## Next experiments
+## Cross-request prefix reuse
 
-The first milestone covers mixed prompts, incremental decoding, shared
-candidate scoring and implicit causal prefill. Next, evaluate cross-request
-reuse with explicit ownership, matching of pixels and preprocessing, a
-memory limit, and invalidation tests for model changes. Measure prefill
-allocation on batches with different image resolutions and padding ratios.
+A [bounded prefix tree](../src/coai/generation/prefix/store.py) can look up
+matching text blocks and complete media items across independent requests.
+Compare [causal and bidirectional prompt policies](paligemma.md) before
+enabling it for a new family. A caller must explicitly create the store.
+
+```python
+from coai.generation import MultimodalPrefixCache
+
+store = MultimodalPrefixCache(model, max_bytes=4 << 20, block_size=16)
+a = harness.prepare(prompt, prefix_cache=store, namespace="local-test")
+b = harness.prepare(prompt, prefix_cache=store, namespace="local-test")
+assert b.reuse.computed_tokens == 0
+print(store.info())
+```

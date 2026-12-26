@@ -321,6 +321,7 @@ class PaliGemmaAttention(nn.Module):
         self.groups = self.heads // self.kv_heads
         self.scale = (text.query_pre_attn_scalar if text.second_generation else self.width) ** -0.5
         self.softcap = text.attn_logit_softcapping if text.second_generation else None
+        self.tile_size = config.attention_tile_size
         self.window = text.sliding_window if config.local_answer_window and index % 2 == 0 else None
         self.dropout = text.attention_dropout
         self.backend = config.attention_backend
@@ -347,6 +348,50 @@ class PaliGemmaAttention(nn.Module):
                 raise ValueError(f"Invalid PaliGemma {name} snapshot")
         return torch.cat((previous["key"], key), 2), torch.cat((previous["value"], value), 2)
 
+    def _score_tile(self, query, key, value, visible):
+        """Evaluate a contiguous group of queries against all visible keys.
+
+        As in Gemma 2, the soft cap precedes masking and normalization.
+        Each row owns a complete denominator. Query slicing therefore needs
+        no inter-tile reduction and never approximates attention weights.
+        See https://arxiv.org/abs/2408.00118 for attention soft capping.
+        """
+        scores = (query @ key.transpose(-2, -1)) * self.scale
+        if self.softcap is not None:
+            scores = (scores / self.softcap).tanh() * self.softcap
+        if visible is not None:
+            scores = scores.masked_fill(~visible, torch.finfo(scores.dtype).min)
+        probabilities = F.softmax(scores, dim=-1, dtype=torch.float32).to(query.dtype)
+        if visible is not None:
+            probabilities = probabilities.masked_fill(~visible, 0.)
+        weights = F.dropout(probabilities, p=self.dropout, training=self.training)
+        return weights @ value, probabilities
+
+    def _tiled_attention(self, query, key, value, visible):
+        """Limit live score tensors to [batch, heads, tile, key_length].
+
+        Avoid retaining probabilities for each tile during training by
+        recomputing them in backward. Keep the mask broadcastable for a
+        wholly bidirectional prompt. A private suffix may instead require
+        different key visibility for every query row.
+        """
+        def recompute(q, k, v, mask):
+            return self._score_tile(q, k, v, mask)[0]
+
+        chunks = []
+        for start in range(0, query.size(2), self.tile_size):
+            span = slice(start, start + self.tile_size)
+            local = query[:, :, span]
+            mask = visible
+            if mask is not None and mask.size(-2) != 1:
+                mask = mask[:, :, span]
+            if self.training and torch.is_grad_enabled():
+                output = checkpoint(recompute, local, key, value, mask, use_reentrant=False)
+            else:
+                output = recompute(local, key, value, mask)
+            chunks.append(output)
+        return torch.cat(chunks, dim=2)
+
     def _attend(self, query, key, value, visible, output_attentions):
         # Never store expanded GQA tensors in the request snapshot.
         if self.groups != 1:
@@ -359,15 +404,9 @@ class PaliGemmaAttention(nn.Module):
             )
             return result, None
 
-        scores = (query @ key.transpose(-2, -1)) * self.scale
-        if self.softcap is not None:
-            scores = (scores / self.softcap).tanh() * self.softcap
-        if visible is not None:
-            scores = scores.masked_fill(~visible, torch.finfo(scores.dtype).min)
-        weights = F.softmax(scores, dim=-1, dtype=torch.float32).to(query.dtype)
-        if visible is not None:
-            weights = weights.masked_fill(~visible, 0.)
-        mixed = F.dropout(weights, p=dropout, training=self.training) @ value
+        if self.tile_size and query.size(2) > self.tile_size and not output_attentions:
+            return self._tiled_attention(query, key, value, visible), None
+        mixed, weights = self._score_tile(query, key, value, visible)
         return mixed, weights if output_attentions else None
 
     def forward(

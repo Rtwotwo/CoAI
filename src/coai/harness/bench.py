@@ -9,6 +9,9 @@ from .benchmark import BenchmarkConfig, KernelHarness, compare_latency
 
 
 def main():
+    if sys.argv[1:2] == ["prefix"]:
+        from .prefix_benchmark import main as prefix_main
+        return prefix_main(sys.argv[2:])
     if sys.argv[1:2] == ["multimodal"]:
         from .multimodal_benchmark import main as multimodal_main
         return multimodal_main(sys.argv[2:])

@@ -62,6 +62,8 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/agentic_generation.md", "examples/hjepa_context.py",
                      "docs/vision_language.md", "examples/qwen3_vl.py", "docs/benchmarks/qwen3-vl-3060.json",
                      "docs/benchmarks/qwen3-vl-sdpa-3060.json",
+                     "docs/paligemma.md", "examples/paligemma.py", "docs/benchmarks/prefix-3060.json",
+                     "docs/benchmarks/paligemma-tiles-3060.json",
                      "examples/agent_grpo.py", "examples/speculative_decoding.py",
                      "docs/mla_cuda.md", "examples/mla_backward.py",
                      "docs/benchmarks/mla-cuda-v3-3060.json", "docs/benchmarks/mla-cuda-sdpa-3060.json",
@@ -125,7 +127,7 @@ sys.argv = ['coai-models', '--checkpoint-format', 'safetensors']
 if catalog.load()() != 0:
     raise RuntimeError('Catalog CLI failed')
 families = {item.model_type for item in list_architectures(checkpoint_format='safetensors')}
-if not {'coai_gpt2', 'deepseek_v3', 'glm4', 'kimi_k2', 'gemma', 'gemma2', 'llama', 'mistral', 'mixtral', 'qwen2', 'qwen3', 'qwen3_vl'} <= families:
+if not {'coai_gpt2', 'deepseek_v3', 'glm4', 'kimi_k2', 'gemma', 'gemma2', 'llama', 'mistral', 'mixtral', 'qwen2', 'qwen3', 'qwen3_vl', 'paligemma'} <= families:
     raise RuntimeError('A required checkpoint family is missing')
 cfg = AutoConfig.for_model(
     'qwen3', vocab_size=32, hidden_size=16, intermediate_size=32, num_hidden_layers=1,
@@ -161,6 +163,10 @@ sys.argv = ['coai-bench', 'multimodal', '--choices', '2', '--image-size', '16',
             '--frames', '3', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Vision-language KV verification failed')
+sys.argv = ['coai-bench', 'prefix', '--family', 'paligemma2', '--image-size', '16',
+            '--text-length', '8', '--attention-tile-size', '4', '--warmup', '0', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Cross-request prefix benchmark failed')
 sys.argv = ['coai-bench', 'sigreg', '--populations', '2', '--samples', '7', '--width', '5',
             '--projections', '11', '--tile', '4', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:

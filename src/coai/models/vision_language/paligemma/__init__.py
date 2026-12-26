@@ -1,4 +1,6 @@
-"""PaliGemma with a SigLIP tower and either generation of Gemma.
+"""PaliGemma and PaliGemma 2
+
+Use SigLIP image tokens and a bidirectional Gemma or Gemma 2 prompt to generate causal text answers.
 
 References https://arxiv.org/abs/2407.07726 and https://arxiv.org/abs/2412.03555
 """
