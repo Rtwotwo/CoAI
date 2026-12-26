@@ -132,6 +132,52 @@ def test_model_roundtrip(tmp_path, safe):
     assert not restored.training and restored.config == model.config
 
 
+@pytest.mark.skipif(not torch.cuda.is_available() or not torch.cuda.is_bf16_supported(), reason="BF16 CUDA")
+@torch.no_grad()
+def test_mixed_precision_score_drift():
+    """Compare shared tiled accumulation with explicit branches at BF16 precision."""
+    torch.manual_seed(19)
+    model = LoopVLForConditionalGeneration(AutoConfig.for_model("loopvl", round_rotary_to_bfloat16=True))
+    model.eval().cuda()
+    model.vision_encoder.bfloat16()
+    model.language_model.bfloat16()
+    core = model.language_model.model
+    core.visual_anchor.float()
+    core.visual_gate.float()
+    core.visual_gate.out_proj.weight.normal_(std=0.2)
+    processor = LoopVLProcessor(model.config)
+    batch = processor([[12, 3], [2, 17]], images=[[torch.randn(3, 8, 12)], []], device="cuda")
+    ids = torch.randint(3, 100, (2, 3, 4), device="cuda")
+    # Record each error directly. The general harness retains its strict
+    # FP32 defaults. Only this BF16 workload uses a precision-specific bound.
+    report = MultimodalHarness(model).verify(batch, ids)
+    print("Explicit and shared maximum token errors", report.max_log_prob_error, report.max_shared_log_prob_error)
+    assert report.same_winners
+    assert report.max_log_prob_error < 0.0625
+    assert report.max_shared_log_prob_error < 0.0625
+
+
+def test_published_language_override_and_preset():
+    from dataclasses import asdict
+    from coai import HrmTextConfig, LoopVLConfig
+
+    cfg = LoopVLConfig.released()
+    assert cfg.text_config.L_bp_cycles == (3, 3)
+    text = HrmTextConfig.released().to_dict()
+    text.pop("L_bp_cycles")
+    vision = dict(asdict(cfg.vision_config), model_type="penguinvl_vision_encoder")
+    recurrent = dict(rope_mode="hybrid_2d", use_visual_gate=True, use_visual_anchor=True,
+                     gate_dim=cfg.gate_dim, anchor_raw_init=cfg.anchor_raw_init,
+                     anchor_max_scale=cfg.anchor_max_scale)
+    language = dict(max_position_embeddings=8192, rope_parameters=cfg.text_config.rope_parameters)
+    external = dict(model_type="loopvl", format_version=1, text_config=text, vision_config=vision,
+                    loopvl_config=dict(language=language, recurrent_visual=recurrent))
+    assert LoopVLConfig.from_dict(external) == cfg
+    language["L_cycles"] = 4
+    with pytest.raises(ValueError, match="Inconsistent"):
+        LoopVLConfig.from_dict(external)
+
+
 def test_reject_ambiguous_layouts():
     model, processor = pair()
     with pytest.raises(ValueError):

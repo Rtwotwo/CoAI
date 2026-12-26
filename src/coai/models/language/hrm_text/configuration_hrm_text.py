@@ -96,7 +96,8 @@ class HrmTextConfig(PretrainedConfig):
         """Return the Sapient HRM-Text-1B architecture without allocating tensors."""
         return cls(vocab_size=65536, hidden_size=1536, intermediate_size=4096,
                    num_layers_per_stack=16, num_attention_heads=12, head_dim=128,
-                   L_bp_cycles=(0, 3), pad_token_id=5, bos_token_id=6, eos_token_id=11)
+                   initializer_range=0.025515518153991442, L_bp_cycles=(0, 3),
+                   pad_token_id=5, bos_token_id=6, eos_token_id=11)
 
     @classmethod
     def from_dict(cls, values):

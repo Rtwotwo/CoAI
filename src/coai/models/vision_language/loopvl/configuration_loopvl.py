@@ -92,7 +92,9 @@ class LoopVLConfig(PretrainedConfig):
     def released(cls):
         """Return the 1B preset. Use a meta device for offline shape inspection."""
         from dataclasses import replace
-        language = replace(HrmTextConfig.released(), max_position_embeddings=8192,
+        # LoopVL omits the text-only L_bp_cycles setting. Keep the full
+        # training graph unless the caller selects a backward-call window.
+        language = replace(HrmTextConfig.released(), max_position_embeddings=8192, L_bp_cycles=None,
                            rope_parameters=dict(rope_type="yarn", factor=2, beta_fast=32, beta_slow=1,
                                                 rope_theta=10000, original_max_position_embeddings=4096))
         return cls(
@@ -118,7 +120,15 @@ class LoopVLConfig(PretrainedConfig):
         vision = values["vision_config"]
         if vision["model_type"] != "penguinvl_vision_encoder" or vision.get("attention_bias", False):
             raise ValueError("Expected a bias-free Penguin encoder")
-        text = HrmTextConfig.from_dict(values["text_config"])
+        # The runtime applies the language overrides after loading the text
+        # checkpoint. These RoPE settings do not affect tensor shapes.
+        language = values["loopvl_config"].get("language", {})
+        overrides = {name: language[name] for name in ("max_position_embeddings", "rope_theta", "rope_parameters")
+                     if language.get(name) is not None}
+        text = HrmTextConfig.from_dict({**values["text_config"], **overrides})
+        for key in ("num_attention_heads", "hidden_size", "head_dim", "H_cycles", "L_cycles"):
+            if key in language and language[key] != getattr(text, key):
+                raise ValueError(f"Inconsistent LoopVL language setting {key}")
         return cls(
             text_config=text, vision_config=LoopVLVisionConfig(**{
                 key.name: vision[key.name] for key in fields(LoopVLVisionConfig)

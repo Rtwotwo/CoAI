@@ -38,6 +38,9 @@ def verify(family):
     config = AutoConfig.for_model(**json.loads(read_prefix(base + "config.json", 32768)))
     if config.model_type != family:
         raise ValueError("Wrong checkpoint family")
+    if config != type(config).released():
+        different = [key for key, value in vars(config).items() if value != getattr(type(config).released(), key)]
+        raise ValueError(f"Published config and local preset disagree on {different}")
     with torch.device("meta"):
         model = factory.from_config(config)
     expected = {name: list(value.shape) for name, value in model.state_dict().items()}

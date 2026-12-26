@@ -9,10 +9,12 @@ against full recomputation at three recurrent depths. [Music-JEPA](music_jepa.md
 shares the resumable training loop. [EOPD](advanced_opd.md) and
 [TAPO](advanced_policy.md) expose separate losses for student rollouts.
 
-The next numerical check is to compare LoopVL's vision tower, projected
-features and per-cycle hidden states with the authors' runtime on identical
-preprocessed inputs. Keep multi-image and mixed-request extensions in
-separate tests. Record the source revision, dtype and first differing layer.
+The [optional upstream test](../tests/reference/test_loopvl_parity.py)
+compares the vision tower, projection, every stack invocation and the
+continued cache on identical input patches. The next check is to identify
+the first differing reduced-precision attention output when sharing a
+visual prefix. Compare SDPA, explicit branches and tiled accumulation
+with the same K and V before changing any score tolerance.
 
 ## Start with one reproducible user problem
 

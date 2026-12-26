@@ -174,4 +174,24 @@ The [offline HRM tests](../tests/reference/test_hrm_text_parity.py) compare
 small random models against Transformers 5.15.1, including YaRN, parameter
 gradients, prefix visibility and every cache slot. [LoopVL tests](../tests/models/test_loopvl.py)
 cover visual isolation, answer-only gradients, cache selection and sharding.
-LoopVL has no end-to-end upstream numerical parity claim.
+The [optional LoopVL comparison](../tests/reference/test_loopvl_parity.py)
+uses the [reviewed runtime revision](https://github.com/Tier-Flow/LoopVL/tree/6c14bed1d62fbecb559d5902459c6093c38da405/runtime).
+Install Transformers 5.15.1 in a separate environment and put that checkout's
+`runtime` directory on `PYTHONPATH`. Run
+`python -m pytest tests/reference/test_loopvl_parity.py`. The test makes
+no network requests. Only run it against trusted local sources.
+
+On a small FP32 CPU model we compared the same prepacked rectangular
+image at merge factors 1 and 2. The visual tower, projector, all eight
+stack outputs, final state and all sixteen attention histories agreed
+within the test tolerances. The cached two-token extension also matched.
+This comparison does not include a tokenizer, raw image processing or
+pretrained answer quality.
+
+A separate [mixed-precision test](../tests/models/test_loopvl.py)
+uses a BF16 vision tower and language model with FP32 projection, gates and
+anchors. On an RTX 3060 Laptop GPU with PyTorch 2.5.1, the explicit cache
+path agreed with full recomputation on the sampled token scores. The
+shared path differed by up to 0.03215 in token log probability. The
+winning answers were unchanged in this small sample. Close rankings
+can change at this precision. The general harness keeps its FP32 defaults.
