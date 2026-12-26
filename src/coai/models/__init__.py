@@ -30,6 +30,14 @@ from .auto import (
     AutoModelForWorldModeling,
 )
 from .auto.catalog import Architecture, list_architectures, list_domains
+from .vision_language.paligemma import (
+    PaliGemmaConfig,
+    PaliGemmaTextConfig,
+    PaliGemmaVisionConfig,
+    PaliGemmaProcessor,
+    PaliGemmaModel,
+    PaliGemmaForConditionalGeneration,
+)
 from .vision_language.qwen3_vl import (
     Qwen3VLConfig,
     Qwen3VLTextConfig,
@@ -208,6 +216,12 @@ __all__ = [
     "AutoModelForCausalLM",
     "AutoModelForImageGeneration",
     "AutoModelForImageTextToText",
+    "PaliGemmaConfig",
+    "PaliGemmaTextConfig",
+    "PaliGemmaVisionConfig",
+    "PaliGemmaProcessor",
+    "PaliGemmaModel",
+    "PaliGemmaForConditionalGeneration",
     "Qwen3VLConfig",
     "Qwen3VLTextConfig",
     "Qwen3VLVisionConfig",

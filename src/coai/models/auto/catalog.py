@@ -48,6 +48,7 @@ TASKS = {
 # Mechanisms describe supported configurations, including optional layers.
 # Actual task availability is always taken from the live factory mappings.
 _TAGS = {
+    "paligemma": ("image text", "attention gqa rotary siglip prefix_lm bidirectional vision_language"),
     "qwen3_vl": ("image video text", "attention gqa qk_norm mrope deepstack vision_language"),
     "coai_lewm": ("image video action", "jepa sigreg causal adaln world_model"),
     "coai_lewam": ("image video action", "jepa sigreg flow planning world_model mixture_of_transformers"),

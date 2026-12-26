@@ -167,7 +167,7 @@ def test_invalid_shard_path(tmp_path, invalid):
 
 def test_family_packages_and_dispatch():
     portable = coai.list_architectures(checkpoint_format="safetensors")
-    other = {"coai_gpt2", "gemma", "gemma2", "qwen3_5_text", "qwen3_5_moe_text", "qwen3_vl"}
+    other = {"coai_gpt2", "gemma", "gemma2", "qwen3_5_text", "qwen3_5_moe_text", "qwen3_vl", "paligemma"}
     assert set(FAMILIES) | other == {item.model_type for item in portable}
     entries = coai.list_architectures()
     assert {item.model_type for item in entries} == set(coai.AutoConfig._registry)

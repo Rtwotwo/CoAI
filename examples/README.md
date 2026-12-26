@@ -36,6 +36,7 @@ multi-process requirements.
 | --- | --- |
 | How do I train video and latent dynamics models? | [📹 vjepa.py](vjepa.py) · [🌙 dreamer.py](dreamer.py) |
 | How do I train on interleaved media, generate text and verify shared prefix KV? | [📷 qwen3_vl.py](qwen3_vl.py) |
+| How does bidirectional prompt attention affect image and KV reuse in PaliGemma 1 and 2? | [🔍 paligemma.py](paligemma.py) |
 | How do I train a GPT story classifier and probe a JEPA teacher? | [🎥 gpt_jepa.py](gpt_jepa.py) |
 | How do I resume an I-JEPA or V-JEPA training run? | [🎥 train_reference_jepa.py](train_reference_jepa.py) |
 | How do I train LLM-JEPA and evaluate a hierarchical world model? | [🧬 model_lineages.py](model_lineages.py) |
