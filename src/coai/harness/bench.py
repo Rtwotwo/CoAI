@@ -9,6 +9,9 @@ from .benchmark import BenchmarkConfig, KernelHarness, compare_latency
 
 
 def main():
+    if sys.argv[1:2] == ["hybrid-cache"]:
+        from .hybrid_benchmark import main as hybrid_cache_main
+        return hybrid_cache_main(sys.argv[2:])
     if sys.argv[1:2] == ["precision"]:
         from .attention_precision import main as precision_main
         return precision_main(sys.argv[2:])

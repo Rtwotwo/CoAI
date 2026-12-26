@@ -71,9 +71,16 @@ families. The full 0.8B checkpoint has a short FP32 reference run.
 states. [Length grouping](recurrent_batch.md) shares planning across layers.
 The [optimizer guide](adamw_batched.md) covers bounded multi-tensor updates.
 
-Next, vary prefix block size on the full 0.8B model. Report cache hit rate,
-boundary memory, cold and warm latency and eviction on mixed-resolution
-clips. Compare against recomputation with the same answer tokens.
+The [hybrid trace](hybrid_cache.md) measures direct prefill, exact hits,
+branch replay and evictions on the released 0.8B model. The
+[MoE vision family](qwen3_5_moe_vl.md) uses the same workload.
+[Upstream parity](qwen3_5_moe_parity.md) covers small model numerics and the
+published 35B-A3B tensor shapes.
+
+Next, separate numerical changes from prefill chunking, vision feature reuse
+and the selected attention backend. Compare low-precision greedy margins
+against a full FP32 reference on the same question. Include the latency of
+any selective fallback and measure its effect on cache residency.
 
 [CRISP](privileged_distillation.md) checks training restarts across a teacher
 refresh. [Offline V-JEPA 2-AC planning](vjepa2_ac_planning.md) compares

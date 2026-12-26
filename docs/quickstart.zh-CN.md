@@ -23,7 +23,7 @@ coai-models --mechanism jepa
 | [🧩 JEPA](../src/coai/models/jepa/README.md) | I-JEPA、LeJEPA、V-JEPA、[V-JEPA 2-AC](vjepa2_ac.md)、V-JEPA 2.1、P-JEPA、MJEPA、[Music-JEPA](music_jepa.md)、VL-JEPA、LeWM、LeWAM、H-JEPA | 导入 `coai.models.jepa`，用 `JEPAHarness` 训练 |
 | [🌍 JEPA 世界模型对照](../src/coai/models/jepa/dreamer) | DreamerV3 | 使用 RSSM 和想象轨迹，对比联合嵌入预测方法 |
 | [💬 GPT](lineages.md#gpt-implementations-and-evaluation) | GPT-1、GPT-2、GPT-3、GPT-oss | 用 `AutoModelForCausalLM` 创建本地模型 |
-| [🇨🇳 国产语言模型](lineages.md#chinese-language-model-families) | Qwen2、Qwen3、[Qwen3 MoE](qwen3_moe.md)、[Qwen2.5-VL](qwen2_5_vl.md)、Qwen3-VL、[Qwen3.5 图文与视频](qwen3_5_vl.md)、Qwen3.5 稠密与 MoE 文本模型、DeepSeek-V3、GLM-4-0414、Kimi K2 | 训练、保存、重载小模型并检查专家路由 |
+| [🇨🇳 国产语言模型](lineages.md#chinese-language-model-families) | Qwen2、Qwen3、[Qwen3 MoE](qwen3_moe.md)、[Qwen2.5-VL](qwen2_5_vl.md)、Qwen3-VL、[Qwen3.5 图文与视频](qwen3_5_vl.md)、[Qwen3.5 MoE 多模态模型](qwen3_5_moe_vl.md)、Qwen3.5 稠密与 MoE 文本模型、DeepSeek-V3、GLM-4-0414、Kimi K2 | 训练、保存、重载小模型并检查专家路由 |
 
 `--family` 查询本地可构建的模型。`--series` 还会列出相关组件和托管接口。
 `--family jepa` 包含 Dreamer 对照组，`--mechanism jepa` 只返回使用 JEPA 机制的模型。
@@ -127,6 +127,9 @@ coai-models --domain vision_language --task image_text_to_text
 python examples/qwen3_vl.py
 python examples/hybrid_multimodal.py
 python examples/qwen3_5_vl.py
+python examples/qwen3_5_moe_vl.py
+python examples/hybrid_cache.py
+coai-bench hybrid-cache --family qwen3_5_moe --tokens 64 --policy adaptive --repeats 1
 python examples/paligemma.py --text gemma2
 coai-bench prefix --family qwen3_vl --text-length 512
 coai-bench multimodal --choices 8 --frames 4 --text-length 128 --image-size 64

@@ -178,6 +178,7 @@ use small, explicit dimensions and can train, save and reload without a network.
 | [Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/config.json) | [Dense text](../src/coai/models/language/qwen3_5) | Gated DeltaNet, gated full attention, partial RoPE and SwiGLU |
 | [Qwen3.5 multimodal](https://huggingface.co/Qwen/Qwen3.5-0.8B) | [Vision and hybrid text](qwen3_5_vl.md) | Packed image and video patches, partial M-RoPE, recurrent and KV snapshots, dense MTP |
 | [Qwen3.5-35B-A3B](https://huggingface.co/Qwen/Qwen3.5-35B-A3B/blob/main/config.json) | [MoE text](../src/coai/models/language/qwen3_5_moe) | Packed top-k experts and gated shared expert on the same hybrid stack |
+| [Qwen3.5-35B-A3B tensor index](https://huggingface.co/Qwen/Qwen3.5-35B-A3B/blob/main/model.safetensors.index.json) | [MoE with image and video](qwen3_5_moe_vl.md) | Shared visual merger, routed expert matrices, separate MTP experts and hybrid cache reuse |
 | [DeepSeek-V3](https://arxiv.org/abs/2412.19437) | [DeepSeek-V3](../src/coai/models/language/deepseek_v3) | MLA, shared experts and group-limited routing |
 | [GLM-4-9B-0414](https://huggingface.co/zai-org/GLM-4-9B-0414/blob/main/config.json) | [GLM-4](../src/coai/models/language/glm4) | Partial interleaved rotary coordinates, separate QKV biases, four RMSNorms and fused gate/up projections |
 | [Kimi K2 Base](https://huggingface.co/moonshotai/Kimi-K2-Base/blob/main/config.json) | [Kimi K2](../src/coai/models/language/kimi_k2) | MLA, a single global routing group, normalized sigmoid scores and the K2 YaRN ramp |

@@ -38,6 +38,8 @@ multi-process requirements.
 | How do I train on interleaved media, generate text and verify shared prefix KV? | [📷 qwen3_vl.py](qwen3_vl.py) |
 | How do I train Qwen3.5 on images, videos and text, then reuse a prompt? | [🎬 qwen3_5_vl.py](qwen3_5_vl.py) |
 | Can I pause and fork a video request without losing recurrent state? | [🔎 hybrid_multimodal.py](hybrid_multimodal.py) |
+| How do I check sparse routing, draft loss and cached generation for Qwen3.5 MoE? | [🧠 qwen3_5_moe_vl.py](qwen3_5_moe_vl.py) |
+| When does a recurrent snapshot pay off across repeated questions? | [⏱️ hybrid_cache.py](hybrid_cache.py) |
 | How do I train Llama 3.2 visual gates and reuse projected image KV? | [🖼️ mllama.py](mllama.py) |
 | How do I train a Qwen3 MoE decoder and inspect routed assignments? | [🧩 qwen3_moe.py](qwen3_moe.py) |
 | Do segment scores and KV growth agree across dense, sparse and hybrid decoders? | [📊 long_context.py](long_context.py) |

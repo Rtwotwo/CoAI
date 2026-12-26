@@ -12,6 +12,10 @@ from .attention_precision import benchmark_attention_precision
 from .image_batching import MllamaBatcher, MllamaBucket
 from .mla_benchmark import MLABenchmarkConfig, benchmark_mla
 from .hybrid_multimodal import HybridCacheStep, HybridMultimodalReplay, replay_hybrid_multimodal
+from .hybrid_workload import HybridRequest, build_hybrid_workload
+from .hybrid_benchmark import (
+    HybridAccuracy, HybridBenchmark, HybridMeasurement, HybridRun, benchmark_hybrid_cache, break_even_repeats,
+)
 from .multimodal import ChoiceScores, MultimodalHarness, MultimodalReport, PrefixStatistics, VisualPrefix
 from .muon_benchmark import MuonBenchmarkConfig, benchmark_muon
 from .denoising_benchmark import DenoisingBenchmarkConfig, benchmark_denoising
@@ -38,6 +42,8 @@ __all__ = [
     "LongContextHarness", "benchmark_long_context", "benchmark_recurrent_depth", "benchmark_cross_attention",
     "MllamaBatcher", "MllamaBucket",
     "HybridCacheStep", "HybridMultimodalReplay", "replay_hybrid_multimodal",
+    "HybridRequest", "build_hybrid_workload", "HybridAccuracy", "HybridBenchmark", "HybridMeasurement",
+    "HybridRun", "benchmark_hybrid_cache", "break_even_repeats",
     "ChoiceScores", "MultimodalHarness", "MultimodalReport", "PrefixStatistics", "VisualPrefix",
     "AgentProtocol", "AgentStop", "AgentTrace", "generate_agent",
     "AttentionBenchmarkConfig", "AttentionHarness",

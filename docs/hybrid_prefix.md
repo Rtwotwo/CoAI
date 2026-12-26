@@ -1,5 +1,9 @@
 # Hybrid multimodal prefix reuse
 
+The examples below use the default `hybrid_policy="all"`. See the
+[hybrid checkpoint comparison](hybrid_cache.md) for request-end, media
+and on-demand branch placement with independent prefill chunk limits.
+
 Keep one `MultimodalPrefixCache` across requests to an evaluation-mode Qwen3.5 model. Assign a separate namespace to each isolation domain. The example uses the tiny default model and one normalized image.
 
 ```python

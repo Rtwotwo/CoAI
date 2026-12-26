@@ -11,7 +11,7 @@ receives independent tensors.
 """
 
 from collections import OrderedDict
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from threading import RLock
 
 import torch
@@ -20,8 +20,32 @@ from torch import Tensor
 from ...cache_utils import DecoderCache
 from ..multimodal import MultimodalCache
 from .features import FeatureCacheInfo, ProjectionStore
+from .hybrid import CheckpointIndex, HybridCacheInfo, HybridPolicy, checkpoint_ends, split_prefill
 from .plan import PrefixRow
 from .profiling import measured, phase
+
+
+def _cuda_compute_policy() -> tuple:
+    """Track independent GEMM and convolution precision controls.
+
+    A change to cuDNN convolution precision can change the visual patch
+    projection or the recurrent halo without affecting the matmul setting.
+    PyTorch 2.9 introduced per-operation precision settings. Use one API
+    generation per operation and never mutate a caller's global flags.
+    https://docs.pytorch.org/docs/stable/notes/cuda
+    """
+    conv = getattr(torch.backends.cudnn, "conv", None)
+    precision = getattr(conv, "fp32_precision", None)
+    if precision is None:
+        precision = torch.backends.cudnn.allow_tf32
+    matmul = torch.backends.cuda.matmul
+    return (
+        precision,
+        getattr(matmul, "fp32_precision", None),
+        getattr(matmul, "allow_bf16_reduced_precision_reduction", None),
+        getattr(matmul, "allow_fp16_reduced_precision_reduction", None),
+        torch.backends.cudnn.enabled,
+    )
 
 
 @measured("revision", host_only=True)
@@ -50,6 +74,7 @@ def model_revision(model) -> tuple:
             cast = torch.get_autocast_gpu_dtype() if torch.is_autocast_enabled() else None
     return (
         id(model), id(model.config), cast, torch.get_float32_matmul_precision(),
+        _cuda_compute_policy() if device == "cuda" else None,
         # A math-only validation run must not reuse a fused-backend snapshot.
         tuple(getattr(torch.backends.cuda, flag)() for flag in (
             "flash_sdp_enabled", "math_sdp_enabled", "mem_efficient_sdp_enabled", "cudnn_sdp_enabled",
@@ -195,13 +220,23 @@ class MultimodalPrefixCache:
     Mixed shapes and dtypes always retain independent storage. Select
     packed_kv=False to compare with per-layer copies.
 
+    Hybrid decoders default to saving a recurrent snapshot after every
+    block. With hybrid_policy="adaptive" a cold prompt saves just the last
+    state. A future divergent request replays and promotes the shared part.
+    With "media", only media endpoints and request ends are persisted.
+    With "terminal", an exact request or its extension may reuse the
+    endpoint. A fork does not add an extra decoder pass on a partial miss.
+    max_prefill_tokens bounds each call in whole blocks, except for an
+    indivisible image or video. It does not set the checkpoint spacing.
+
     Use eval mode. Calls on this store are serialized. Coordinate training,
     device transfers and changes to model behavior externally. Clear after
     changes to hooks, external adapters or untracked parameter storage.
     """
 
     def __init__(self, model, *, max_bytes: int, block_size: int = 64, max_feature_bytes: int = 0,
-                 packed_kv: bool = True):
+                 packed_kv: bool = True, hybrid_policy: HybridPolicy = "all",
+                 max_prefill_tokens: int | None = None):
         if type(packed_kv) is not bool:
             raise ValueError("packed_kv must be a boolean")
         self._packed = packed_kv
@@ -216,6 +251,18 @@ class MultimodalPrefixCache:
             raise ValueError("max_feature_bytes must be a nonnegative integer")
         if max_feature_bytes and not callable(getattr(model, "cached_suffix", None)):
             raise TypeError("This model does not support independent image projections")
+        if hybrid_policy not in ("all", "adaptive", "media", "terminal"):
+            raise ValueError("Expected a hybrid policy of all, adaptive, media or terminal")
+        if max_prefill_tokens is not None and (
+            type(max_prefill_tokens) is not int or max_prefill_tokens < block_size
+        ):
+            raise ValueError("max_prefill_tokens must hold at least one complete text block")
+        if not self._hybrid and (hybrid_policy != "all" or max_prefill_tokens is not None):
+            raise ValueError("Hybrid checkpoint settings require a recurrent prefix model")
+        self._hybrid_policy = hybrid_policy
+        self._max_prefill_tokens = max_prefill_tokens
+        self._index = CheckpointIndex() if hybrid_policy != "all" else None
+        self._promotions = self._replayed_tokens = self._decoder_calls = 0
         self._features = ProjectionStore(max_feature_bytes)
         self._model = model
         self._limit = max_bytes
@@ -237,6 +284,25 @@ class MultimodalPrefixCache:
             return CacheInfo(len(self._nodes), self._bytes, self._limit, self._hits,
                              self._partial, self._misses, self._evictions, self._invalidations)
 
+    def hybrid_info(self) -> HybridCacheInfo:
+        """Inspect persistent cache component sizes outside the timed path."""
+        if not self._hybrid:
+            raise ValueError("hybrid_info requires a hybrid model")
+        with self._lock:
+            attention = recurrent = hidden = 0
+            for node in self._nodes.values():
+                hidden += node.hidden.numel() * node.hidden.element_size()
+                for layer in node.layers:
+                    size = sum(t.numel() * t.element_size() for t in layer.values())
+                    if "memory" in layer:
+                        recurrent += size
+                    else:
+                        attention += size
+            if attention + recurrent + hidden != self._bytes:
+                raise RuntimeError("Mismatched hybrid checkpoint byte accounting")
+            return HybridCacheInfo(len(self._nodes), attention, recurrent, hidden,
+                                   self._promotions, self._replayed_tokens, self._decoder_calls)
+
     def feature_info(self) -> FeatureCacheInfo:
         """Inspect the independent image budget and per-image work counters."""
         with self._lock:
@@ -247,12 +313,19 @@ class MultimodalPrefixCache:
         with self._lock:
             self._features.clear(namespace)
             if namespace is None:
+                if self._index is not None:
+                    # Drop snapshot references explicitly. The logical routes
+                    # have parent links and may otherwise survive until GC.
+                    for node in self._nodes.values():
+                        self._index.discard(node)
                 self._nodes.clear()
                 self._leaves.clear()
                 self._bytes = 0
             else:
                 for key in [k for k in self._nodes if k[0] == namespace]:
                     node = self._nodes.pop(key)
+                    if self._index is not None:
+                        self._index.discard(node)
                     self._leaves.pop(node, None)
                     self._bytes -= node.size
 
@@ -265,6 +338,8 @@ class MultimodalPrefixCache:
         while self._bytes + size > self._limit:
             victim, _ = self._leaves.popitem(last=False)
             del self._nodes[victim.key]
+            if self._index is not None:
+                self._index.discard(victim)
             self._bytes -= victim.size
             self._evictions += 1
             ancestor = victim.parent
@@ -275,7 +350,7 @@ class MultimodalPrefixCache:
         return True
 
     @measured("insert")
-    def _insert(self, missing, namespace, parent, result):
+    def _insert(self, missing, namespace, parent, result, *, edge=None):
         """Own new attention columns and the full state of each recurrent boundary."""
         offset = parent.stop if parent else 0
         kv = result.past_key_values.kv
@@ -287,7 +362,9 @@ class MultimodalPrefixCache:
         ) if self._hybrid else 0
         bytes_per_token = (kv.nbytes - fixed_bytes) // kv.length
         hidden_bytes = hidden.size(-1) * hidden.element_size()
-        ends = [item.stop - offset - 1 for item in missing]
+        # The last bounded call may return hidden states for only a tail
+        # of this edge. Its K/V still span the whole physical prefix.
+        ends = [-1] if edge is not None else [item.stop - offset - 1 for item in missing]
         # Every boundary ends on a text token or a media closing symbol.
         # All three rotary axes agree there, even after a rectangular image.
         cursors = []
@@ -304,7 +381,7 @@ class MultimodalPrefixCache:
             size = (item.stop - start) * bytes_per_token + fixed_bytes + hidden_bytes
             if not self._reserve(parent, size):
                 return None
-            key = (namespace, parent, item.identity)
+            key = (namespace, parent, item.identity if edge is None else edge)
             try:
                 if planes is not None:
                     # Stack only this edge, never a view of all prompt slots.
@@ -326,6 +403,8 @@ class MultimodalPrefixCache:
                 raise
             if parent is not None:
                 parent.children += 1
+            if edge is not None:
+                self._index.register(node, edge)
             self._nodes[key] = node
             self._leaves[node] = None
             self._bytes += size
@@ -355,37 +434,62 @@ class MultimodalPrefixCache:
         with phase("decoder"):
             return self.model.prefill_suffix(inputs, previous)
 
-    def _request(self, row: PrefixRow, namespace: str):
-        path = self._lookup(row, namespace)
-        previous = _materialize(path, self._separate_layers) if path else None
-        if len(path) == len(row.blocks):
-            self._hits += 1
-            return path[-1].hidden, previous, len(path)
-        parent = path[-1] if path else None
-        missing = row.blocks[len(path):]
-        if self._hybrid:
-            # A final DeltaNet state cannot be sliced back to an earlier
-            # boundary. Advance once per block, even when the tree fills up.
-            # https://arxiv.org/abs/2412.06464
-            start = parent.stop if parent else 0
-            retain = True
-            for block in missing:
-                ids = row.ids[start:block.stop]
-                segment = PrefixRow(ids, (replace(block, stop=ids.numel()),))
+    @measured("lookup", host_only=True)
+    def _lookup_sparse(self, row, namespace):
+        path, matched, common = self._index.lookup(namespace, row.blocks)
+        if path and not path[-1].children:
+            self._leaves.move_to_end(path[-1])
+        return path, matched, common
+
+    def _advance_hybrid(self, row, namespace, parent, previous, matched, common):
+        """Advance each unseen token once, storing only requested checkpoints.
+
+        A chunk limit changes the decoder schedule, independently of the
+        logical lookup keys and checkpoint placement. When the path exceeds
+        the storage budget we keep serving the suffix without persisting it.
+        """
+        if common > matched:
+            start = row.blocks[matched - 1].stop if matched else 0
+            self._replayed_tokens += row.blocks[common - 1].stop - start
+        first = matched
+        retain = True
+        for end in checkpoint_ends(row.blocks, matched, common, self._hybrid_policy):
+            for segment in split_prefill(row, first, end, self._max_prefill_tokens):
                 result = self._suffix(segment, 0, namespace, previous)
+                self._decoder_calls += 1
                 previous = result.past_key_values
-                if retain:
-                    parent = self._insert((block,), namespace, parent, result)
-                    retain = parent is not None
-                start = block.stop
+            if retain:
+                edge = None
+                if self._index is not None:
+                    edge = tuple(b.identity for b in row.blocks[first:end])
+                parent = self._insert((row.blocks[end - 1],), namespace, parent, result, edge=edge)
+                retain = parent is not None
+                if retain and end == common and self._hybrid_policy == "adaptive":
+                    self._promotions += 1
+            first = end
+        return result
+
+    def _request(self, row: PrefixRow, namespace: str):
+        if self._index is None:
+            path = self._lookup(row, namespace)
+            matched = common = len(path)
         else:
-            result = self._suffix(row, len(path), namespace, previous)
-            self._insert(missing, namespace, parent, result)
+            path, matched, common = self._lookup_sparse(row, namespace)
+        previous = _materialize(path, self._separate_layers) if path else None
+        if matched == len(row.blocks):
+            self._hits += 1
+            return path[-1].hidden, previous, matched
+        parent = path[-1] if path else None
+        if self._hybrid:
+            result = self._advance_hybrid(row, namespace, parent, previous, matched, common)
+        else:
+            result = self._suffix(row, matched, namespace, previous)
+            self._insert(row.blocks[matched:], namespace, parent, result)
         if path:
             self._partial += 1
         else:
             self._misses += 1
-        return result.last_hidden_state[0, -1], result.past_key_values, len(path)
+        return result.last_hidden_state[0, -1], result.past_key_values, matched
 
     @torch.no_grad()
     def prefill(self, prompt: dict[str, Tensor], *, namespace: str) -> PrefixResult:

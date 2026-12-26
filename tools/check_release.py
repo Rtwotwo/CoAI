@@ -62,6 +62,10 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/agentic_generation.md", "examples/hjepa_context.py",
                      "docs/vision_language.md", "examples/qwen3_vl.py", "docs/benchmarks/qwen3-vl-3060.json",
                      "docs/qwen3_5_vl.md", "docs/hybrid_multimodal.md", "docs/hybrid_prefix.md",
+                     "docs/qwen3_5_moe_vl.md", "docs/qwen3_5_moe_parity.md", "examples/qwen3_5_moe_vl.py",
+                     "docs/hybrid_cache.md", "examples/hybrid_cache.py",
+                     "docs/benchmarks/hybrid-qwen35-bf16-1024.json", "docs/benchmarks/hybrid-qwen35-fp32-1024.json",
+                     "docs/benchmarks/hybrid-qwen35-bf16-4096.json",
                      "docs/qwen3_5_parity.md", "docs/qwen3_5_mtp.md", "docs/recurrent_batch.md",
                      "docs/adamw_batched.md", "examples/qwen3_5_vl.py", "examples/hybrid_multimodal.py",
                      "docs/benchmarks/qwen3_5-0.8b-fp32.json",
@@ -181,7 +185,7 @@ if catalog.load()() != 0:
     raise RuntimeError('Catalog CLI failed')
 families = {item.model_type for item in list_architectures(checkpoint_format='safetensors')}
 if not {'coai_gpt2', 'deepseek_v3', 'glm4', 'kimi_k2', 'gemma', 'gemma2', 'llama', 'mistral',
-        'mixtral', 'qwen2', 'qwen3', 'qwen3_moe', 'qwen2_5_vl', 'qwen3_vl', 'qwen3_5', 'paligemma', 'mllama',
+        'mixtral', 'qwen2', 'qwen3', 'qwen3_moe', 'qwen2_5_vl', 'qwen3_vl', 'qwen3_5', 'qwen3_5_moe', 'paligemma', 'mllama',
         'huginn_raven', 'ouro', 'hrm_text', 'loopvl', 'gemma3_text', 'gemma3', 'idefics3'} <= families:
     raise RuntimeError('A required checkpoint family is missing')
 cfg = AutoConfig.for_model(
