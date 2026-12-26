@@ -250,7 +250,7 @@ python examples/world_action.py
 | --- | --- | --- |
 | [📝 GPT](docs/lineages.md#gpt-implementations-and-evaluation) | [GPT-1](src/coai/models/language/gpt1), [GPT-2](src/coai/models/language/gpt2), [GPT-3](src/coai/models/language/gpt3), [GPT-oss](src/coai/models/language/gpt_oss) | Post-norm, pre-norm, alternating local layers, routed experts and attention sinks |
 | [🇨🇳 Chinese LLMs](docs/lineages.md#chinese-language-model-families) | [Qwen2](src/coai/models/language/qwen2), [Qwen3](src/coai/models/language/qwen3), [Qwen3 MoE](docs/qwen3_moe.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 dense and MoE text](docs/hybrid_text.md), [DeepSeek-V3](src/coai/models/language/deepseek_v3), [GLM-4-0414](src/coai/models/language/glm4), [Kimi K2](src/coai/models/language/kimi_k2) | GQA, Gated DeltaNet, latent attention, partial RoPE and expert routing |
-| [📚 More language models](src/coai/models/language) | BERT, ModernBERT, T5, Llama, Gemma, Gemma 2, Mistral, Mixtral, CoAI | Encoder, encoder-decoder, sliding windows and configurable decoder layers |
+| [📚 More language models](src/coai/models/language) | BERT, ModernBERT, T5, Llama, Gemma, Gemma 2, [Gemma 3 text](docs/gemma3.md), Mistral, Mixtral, CoAI | Encoder, encoder-decoder, sliding windows and configurable decoder layers |
 
 `--family` lists models you can build locally. `--series` adds individual
 mechanisms and hosted APIs where available. For example, MiniMax Lightning
@@ -274,7 +274,7 @@ check the text parameter budget and load only the language weights on CPU or CUD
 | Field | Selected models | Tasks |
 | --- | --- | --- |
 | [🖼️ Computer vision](src/coai/models/computer_vision) | ResNet, ViT, MoonViT | Image classification and visual tokenization |
-| [📷 Vision and language](src/coai/models/vision_language) | [Qwen3-VL](docs/vision_language.md), [PaliGemma and PaliGemma 2](docs/paligemma.md), [Llama 3.2 Vision](docs/mllama.md), [LoopVL](docs/recurrent_depth.md) | Causal, bidirectional and cross-attention, answer training and KV reuse |
+| [📷 Vision and language](src/coai/models/vision_language) | [Qwen3-VL](docs/vision_language.md), [PaliGemma and PaliGemma 2](docs/paligemma.md), [Llama 3.2 Vision](docs/mllama.md), [LoopVL](docs/recurrent_depth.md), [Gemma 3](docs/gemma3.md) | Causal, bidirectional and cross-attention, answer training and KV reuse |
 | [🌊 Sequence modeling](src/coai/models/sequence_modeling) | Encoder, Mamba-2, Jamba | Feature encoding, state-space recurrence and hybrid MoE |
 | [🎨 Diffusion and flow](src/coai/models/diffusion_models) | LLaDA, BD3-LM, DiT, JiT | Text infilling, image denoising and flow integration |
 
@@ -298,6 +298,20 @@ for family in list_architectures(family="jepa", modality="video"):
 ```
 
 ### Reuse an image across questions
+
+[🪟 Gemma 3](docs/gemma3.md) alternates local and global attention.
+Text is causal and each image forms a bidirectional block. Changing a
+question after an image can reuse its contextual KV. Editing an earlier
+instruction leaves only the independent image projection reusable.
+The [📊 prefix measurements](docs/gemma3.md#cross-request-measurements)
+show when these savings translate into lower latency.
+
+```console
+python examples/gemma3.py
+coai-bench prefix --family gemma3 --text-length 128
+coai-bench prefix --family loopvl --text-length 128
+coai-bench precision --device cuda --dtype bfloat16
+```
 
 [🔁 HRM-Text and LoopVL](docs/recurrent_depth.md) reuse Transformer weights
 across recurrent calls. Each visit needs its own attention history. In a

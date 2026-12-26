@@ -66,6 +66,9 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/paligemma-tiles-3060.json",
                      "docs/mllama.md", "examples/mllama.py", "docs/benchmarks/mllama-3060.json",
                      "docs/benchmarks/mllama-tiles-3060.json",
+                     "docs/gemma3.md", "examples/gemma3.py", "docs/attention_precision.md",
+                     "docs/benchmarks/loopvl-precision-3060.json", "docs/benchmarks/gemma3-prefix-3060.json",
+                     "docs/benchmarks/loopvl-prefix-3060.json",
                      "docs/recurrent_depth.md", "docs/benchmarks/loopvl-3060.json", "tools/check_recurrent_headers.py",
                      "examples/hrm_text.py", "examples/loopvl.py", "docs/music_jepa.md", "examples/music_jepa.py",
                      "examples/advanced_policy.py", "examples/advanced_opd.py", "docs/advanced_opd.md", "docs/advanced_policy.md",
@@ -136,7 +139,7 @@ if catalog.load()() != 0:
 families = {item.model_type for item in list_architectures(checkpoint_format='safetensors')}
 if not {'coai_gpt2', 'deepseek_v3', 'glm4', 'kimi_k2', 'gemma', 'gemma2', 'llama', 'mistral',
         'mixtral', 'qwen2', 'qwen3', 'qwen3_moe', 'qwen3_vl', 'paligemma', 'mllama',
-        'hrm_text', 'loopvl'} <= families:
+        'hrm_text', 'loopvl', 'gemma3_text', 'gemma3'} <= families:
     raise RuntimeError('A required checkpoint family is missing')
 cfg = AutoConfig.for_model(
     'qwen3', vocab_size=32, hidden_size=16, intermediate_size=32, num_hidden_layers=1,
@@ -176,6 +179,14 @@ sys.argv = ['coai-bench', 'prefix', '--family', 'paligemma2', '--image-size', '1
             '--text-length', '8', '--attention-tile-size', '4', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Cross-request prefix benchmark failed')
+for name in ('gemma3', 'loopvl'):
+    sys.argv = ['coai-bench', 'prefix', '--family', name, '--image-size', '16',
+                '--text-length', '8', '--block-size', '4', '--warmup', '0', '--repeats', '1']
+    if benchmark.load()() != 0:
+        raise RuntimeError('Dual-cache benchmark failed')
+sys.argv = ['coai-bench', 'precision']
+if benchmark.load()() != 0:
+    raise RuntimeError('Recurrent precision benchmark failed')
 sys.argv = ['coai-bench', 'cross', '--tokens', '8', '--chunk-size', '4', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Static image KV benchmark failed')

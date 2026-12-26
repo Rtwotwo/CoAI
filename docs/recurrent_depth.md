@@ -195,3 +195,15 @@ path agreed with full recomputation on the sampled token scores. The
 shared path differed by up to 0.03215 in token log probability. The
 winning answers were unchanged in this small sample. Close rankings
 can change at this precision. The general harness keeps its FP32 defaults.
+See the [per-layer trace](attention_precision.md) for a reproduction.
+
+## Reuse between requests
+
+Pass a `MultimodalPrefixCache` with separate `max_bytes` and
+`max_feature_bytes` budgets to `MultimodalHarness.prepare`. Each request
+needs an explicit namespace. A repeated, unchanged prompt can use every
+logical layer of its cached history. Changing any prompt token requires
+replaying both stacks from their initial state. Reuse only the independent
+projected image grid in that case. The [cross-request study](gemma3.md#cross-request-measurements)
+includes a causal image-text model for comparison. Run
+`coai-bench prefix --family loopvl` to inspect image hits and computed tokens.

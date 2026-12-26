@@ -11,10 +11,14 @@ shares the resumable training loop. [EOPD](advanced_opd.md) and
 
 The [optional upstream test](../tests/reference/test_loopvl_parity.py)
 compares the vision tower, projection, every stack invocation and the
-continued cache on identical input patches. The next check is to identify
-the first differing reduced-precision attention output when sharing a
-visual prefix. Compare SDPA, explicit branches and tiled accumulation
-with the same K and V before changing any score tolerance.
+continued cache on identical input patches. The [precision harness](attention_precision.md)
+now traces each visit against a double-precision reference. Keep its default
+BF16 discrepancy visible in comparisons. [Gemma 3](gemma3.md) and LoopVL
+exercise independent image projections, exact repeats and changed prompts.
+The next check is to profile host fingerprinting, vision projection, tree
+assembly and decoder time separately on partial hits. Compare with a
+cache-free run at the same precision, sequence length and batch size.
+Preserve the existing KV and logits checks when changing the hot path.
 
 ## Start with one reproducible user problem
 

@@ -40,6 +40,7 @@ multi-process requirements.
 | How do I train a Qwen3 MoE decoder and inspect routed assignments? | [🧩 qwen3_moe.py](qwen3_moe.py) |
 | Do segment scores and KV growth agree across dense, sparse and hybrid decoders? | [📊 long_context.py](long_context.py) |
 | What is the KV cost of shared Transformer blocks? | [🔁 hrm_text.py](hrm_text.py) |
+| When can a changed prompt reuse image KV? | [🪟 gemma3.py](gemma3.py) |
 | Can two questions reuse one image without leaking text? | [🖼️ loopvl.py](loopvl.py) |
 | How can piano controls predict the next audio segment? | [🎹 music_jepa.py](music_jepa.py) |
 | How does teacher entropy change a distillation update? | [🎓 advanced_opd.py](advanced_opd.py) |

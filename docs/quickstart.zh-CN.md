@@ -43,6 +43,13 @@ MiniMax Lightning、MSA2、Qwen Gated DeltaNet 和 DeepSeek CSA2 等实现可通
 
 ## 多模态输入与文本输出
 
+[Gemma 3](gemma3.md) 同时提供纯文本和图文输入两套入口。文本按因果顺序读取，
+每张图片内部双向可见。改动图片后的问题时，图片上下文 KV 可以复用。
+改动图片前的指令时，仅可复用与文字无关的视觉投影。
+用 `python examples/gemma3.py` 训练一步，再对比两种改写方式。
+[缓存实验](gemma3.md#cross-request-measurements) 区分了单个请求持有的 KV、
+跨请求存储开销和实测延迟。
+
 [HRM-Text 与 LoopVL](recurrent_depth.md) 都会多次调用同一组 Transformer 层。
 每次调用保留独立的 KV。用同一张图回答不同问题时，可以用 `prepare_images`
 预先编码一次图像，再按问题重建双向前缀。同一个问题有多个候选答案时，
@@ -128,7 +135,7 @@ coai-bench attention --lengths 32 128
 coai-bench attention --device cuda --operators gdn_single gdn kda_single kda --lengths 128 512 2048 --repeats 11 --warmup 3
 ```
 
-在[本次单层 FP32 测量](benchmarks/delta-batches-3060.json)中，2,048 个 token 时，
+在[本次单层 FP32 测量](benchmarks/delta-batches-3060.json)中，2,050 个 token 时，
 GDN 和 KDA 的批量预填充速度分别是每次处理一个分块的 4.76 倍和 6.21 倍。
 批量计算占用更多临时显存，持久缓存大小保持一致。独立算子使用 `chunks_per_batch=1`，
 CoAI 和 Qwen3.5 文本模型使用 `delta_chunks_per_batch=1` 即可限制每次求解的分块数。
@@ -153,7 +160,7 @@ python examples/mla_cache.py
 coai-bench mla --batch 2 --length 257 --suffix 3
 ```
 
-RTX 3060 Laptop 上的单层随机权重测试中，DeepSeek-V3 的 2,048 个 token
+RTX 3060 Laptop 上的单层随机权重测试中，DeepSeek-V3 的 2,050 个 token
 前缀在 FP32 下从 320 MiB 降至 4.5 MiB。32 个 token 的短前缀上，压缩模式反而更慢。
 这里统计的是逻辑缓存大小。峰值分配、测量边界和原始数据见[🗜️ MLA 缓存对照](mla_cache.md)。
 
@@ -363,7 +370,7 @@ python examples/evaluate_shards.py
 
 ## 查找模型和加载本地权重
 
-使用以下命令查看 48 个已注册家族，再筛选支持上游权重交换的模型。
+使用以下命令查看 50 个已注册家族，再筛选支持上游权重交换的模型。
 示例会用随机权重完成训练、分片保存、重新加载和增量解码。
 
 ```powershell
@@ -403,7 +410,7 @@ python examples/model_lineages.py
 [对应示例](../examples/gpt2_family.py) 训练一步后，对照两条共享前缀的分支，
 再迁移骨干权重做问答。
 
-[家族源码导航](modeling.md) 列出了 48 个模型目录。修改带有
+[家族源码导航](modeling.md) 列出了 50 个模型目录。修改带有
 `BEGIN GENERATED` 标记的公共层时，请编辑生成源，再运行
 `python tools/expand_models.py` 和 `python tools/expand_models.py --check`。
 其中 12 个家族支持单独复制目录，使用 `coai-models --checkpoint-format native_safetensors`

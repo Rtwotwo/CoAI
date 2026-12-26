@@ -139,6 +139,8 @@ families work with `AutoModel`. A task factory narrows the valid inputs.
 | `coai_gpt3`, `coai_gpt_oss` | Token IDs | CausalLM |
 | `coai_gpt2` | IDs or embeddings, optional encoder memory | CausalLM, SequenceClassification, TokenClassification, QuestionAnswering, MultipleChoice |
 | `qwen3_5_text`, `qwen3_5_moe_text` | [Hybrid text decoder](hybrid_text.md) with token IDs or embeddings | CausalLM |
+| `gemma3_text` | [Grouped local and global attention](gemma3.md) | CausalLM |
+| `gemma3` | [Pooled SigLIP patches and per-image bidirectional attention](gemma3.md) | ImageTextToText |
 | `hrm_text` | [Shared low and high stacks with per-visit KV](recurrent_depth.md) | CausalLM |
 | `loopvl` | [Recurrent image prefix with a text output head](recurrent_depth.md) | ImageTextToText |
 | `qwen3_moe` | [Rotary GQA with periodic sparse SwiGLU experts](qwen3_moe.md) | CausalLM |

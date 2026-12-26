@@ -18,7 +18,11 @@ python examples/long_context.py
 coai-bench long-context --family qwen3_5_text --lengths 63 64 65 513 2048 --chunk-size 64 --warmup 1 --repeats 3 --output hybrid.json
 ```
 
-Choose `llama`, `qwen3`, [`qwen3_moe`](qwen3_moe.md) or `qwen3_5_text`. For a synthetic stream, the
+Choose `llama`, `qwen3`, [`qwen3_moe`](qwen3_moe.md), `qwen3_5_text`,
+[`hrm_text`](recurrent_depth.md) or [`gemma3_text`](gemma3.md).
+The Gemma 3 fixture stores at most 31 previous positions in its local layer.
+Try `--lengths 30 31 32 33 64 65 --chunk-size 16` to cross both a retention
+and a chunk boundary. For a synthetic stream, the
 default lengths bracket a chunk boundary and extend to four chunks.
 Use `--chunk-size 1` for token-by-token replay. The random models use a
 257-entry vocabulary, two layers, SDPA and the specified seed. They use
