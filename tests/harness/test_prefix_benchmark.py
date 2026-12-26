@@ -28,7 +28,7 @@ def test_prefix_cli(family, monkeypatch, tmp_path):
         expected = 2 if family == "qwen3_vl" else report["prefix_slots"]
         assert check["different_question"]["computed_tokens"] == expected
         assert report["issued_kv_bytes"] == report["full_kv_bytes"]
-    if family in ("gemma3", "loopvl"):
+    if family in ("gemma3", "loopvl", "qwen3_vl"):
         assert check["different_header"]["usage"]["projected_hits"] == 1
         assert check["different_header"]["usage"]["matched_images"] == [0]
         assert check["different_image"]["usage"]["projected_misses"] == 1

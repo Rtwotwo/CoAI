@@ -1,0 +1,1322 @@
+{
+  "family": "qwen3_vl",
+  "synthetic": true,
+  "seed": 72,
+  "torch": "2.5.1+cu121",
+  "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "dtype": "torch.float32",
+  "device": "cuda",
+  "threads": 1,
+  "text_length": 128,
+  "image_size": 32,
+  "block_size": 16,
+  "frames": 5,
+  "attention_tile_size": null,
+  "prefix_slots": 191,
+  "visual_slots": 48,
+  "image_feature_bytes": 36864,
+  "original_tensor_bytes": 149504,
+  "issued_kv_bytes": 146688,
+  "full_kv_bytes": 146688,
+  "layer_slots": [
+    191,
+    191,
+    191
+  ],
+  "warmup": 2,
+  "repeats": 6,
+  "checks": {
+    "cold": {
+      "max_prefill_error": 0.0,
+      "max_kv_error": 0.0,
+      "max_decode_error": 0.0,
+      "usage": {
+        "valid_tokens": [
+          191
+        ],
+        "matched_tokens": [
+          0
+        ],
+        "matched_images": [
+          0
+        ],
+        "matched_videos": [
+          0
+        ],
+        "projected_hits": 0,
+        "projected_misses": 1,
+        "coalesced_images": 0
+      },
+      "computed_tokens": 191
+    },
+    "identical": {
+      "max_prefill_error": 0.0,
+      "max_kv_error": 0.0,
+      "max_decode_error": 0.0,
+      "usage": {
+        "valid_tokens": [
+          191
+        ],
+        "matched_tokens": [
+          191
+        ],
+        "matched_images": [
+          0
+        ],
+        "matched_videos": [
+          1
+        ],
+        "projected_hits": 0,
+        "projected_misses": 0,
+        "coalesced_images": 0
+      },
+      "computed_tokens": 0
+    },
+    "different_question": {
+      "max_prefill_error": 7.450580596923828e-08,
+      "max_kv_error": 5.960464477539062e-07,
+      "max_decode_error": 1.043081283569336e-07,
+      "usage": {
+        "valid_tokens": [
+          191
+        ],
+        "matched_tokens": [
+          189
+        ],
+        "matched_images": [
+          0
+        ],
+        "matched_videos": [
+          1
+        ],
+        "projected_hits": 0,
+        "projected_misses": 0,
+        "coalesced_images": 0
+      },
+      "computed_tokens": 2
+    },
+    "different_image": {
+      "max_prefill_error": 0.0,
+      "max_kv_error": 0.0,
+      "max_decode_error": 0.0,
+      "usage": {
+        "valid_tokens": [
+          191
+        ],
+        "matched_tokens": [
+          3
+        ],
+        "matched_images": [
+          0
+        ],
+        "matched_videos": [
+          0
+        ],
+        "projected_hits": 0,
+        "projected_misses": 1,
+        "coalesced_images": 0
+      },
+      "computed_tokens": 188
+    },
+    "different_header": {
+      "max_prefill_error": 0.0,
+      "max_kv_error": 0.0,
+      "max_decode_error": 0.0,
+      "usage": {
+        "valid_tokens": [
+          191
+        ],
+        "matched_tokens": [
+          0
+        ],
+        "matched_images": [
+          0
+        ],
+        "matched_videos": [
+          0
+        ],
+        "projected_hits": 1,
+        "projected_misses": 0,
+        "coalesced_images": 0
+      },
+      "computed_tokens": 191
+    },
+    "different_timestamp": {
+      "max_prefill_error": 0.0,
+      "max_kv_error": 0.0,
+      "max_decode_error": 0.0,
+      "usage": {
+        "valid_tokens": [
+          191
+        ],
+        "matched_tokens": [
+          3
+        ],
+        "matched_images": [
+          0
+        ],
+        "matched_videos": [
+          0
+        ],
+        "projected_hits": 1,
+        "projected_misses": 0,
+        "coalesced_images": 0
+      },
+      "computed_tokens": 188
+    }
+  },
+  "timings": {
+    "full_prefill": {
+      "milliseconds": [
+        30.510400072671473,
+        25.73270001448691,
+        35.25309998076409,
+        45.36500002723187,
+        30.97439999692142,
+        25.871000019833446
+      ],
+      "median_ms": 30.742400034796447,
+      "incremental_peak_bytes": 1410560
+    },
+    "exact_hit": {
+      "milliseconds": [
+        5.2449998911470175,
+        4.962199949659407,
+        5.40929997805506,
+        7.091799983754754,
+        5.205199937336147,
+        7.190999924205244
+      ],
+      "median_ms": 5.327149934601039,
+      "incremental_peak_bytes": 151552
+    },
+    "new_question": {
+      "milliseconds": [
+        26.478699990548193,
+        27.035900042392313,
+        32.46830007992685,
+        26.165899937041104,
+        18.400599947199225,
+        23.688399931415915
+      ],
+      "median_ms": 26.32229996379465,
+      "incremental_peak_bytes": 405504
+    },
+    "new_header": {
+      "milliseconds": [
+        31.630299985408783,
+        34.125000005587935,
+        25.494900066405535,
+        32.64899994246662,
+        41.824899963103235,
+        51.40729993581772
+      ],
+      "median_ms": 33.386999974027276,
+      "incremental_peak_bytes": 766464
+    }
+  },
+  "transitions": {
+    "cold": {
+      "verification": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            191
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ],
+          "projected_hits": 0,
+          "projected_misses": 1,
+          "coalesced_images": 0
+        },
+        "computed_tokens": 191
+      },
+      "slots": 191,
+      "issued_kv_bytes": 146688,
+      "tree_bytes": 149504,
+      "projection_bytes": 36864,
+      "fresh": {
+        "milliseconds": [
+          36.7508,
+          32.9106,
+          28.331,
+          29.7547,
+          61.7092,
+          35.8046
+        ],
+        "median_ms": 34.357600000000005
+      },
+      "cached": {
+        "milliseconds": [
+          52.8855,
+          36.0558,
+          45.8838,
+          43.8652,
+          54.0927,
+          62.8263
+        ],
+        "median_ms": 49.38465
+      },
+      "separate_kv": {
+        "milliseconds": [
+          55.2328,
+          48.0788,
+          42.7866,
+          39.7313,
+          47.5306,
+          55.8828
+        ],
+        "median_ms": 47.8047
+      },
+      "separate_verification": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            191
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ],
+          "projected_hits": 0,
+          "projected_misses": 1,
+          "coalesced_images": 0
+        },
+        "computed_tokens": 191
+      },
+      "traced_total": {
+        "milliseconds": [
+          38.1237,
+          44.4873,
+          65.6951,
+          37.5092,
+          37.6881,
+          53.098
+        ],
+        "median_ms": 41.305499999999995
+      },
+      "phases": {
+        "decoder": {
+          "calls": 1,
+          "milliseconds": [
+            20.7091,
+            22.0136,
+            29.6914,
+            14.5549,
+            18.2465,
+            30.9483
+          ],
+          "median_ms": 21.36135
+        },
+        "fingerprint": {
+          "calls": 12,
+          "milliseconds": [
+            0.3995,
+            0.416,
+            0.7414,
+            0.5934,
+            0.4221,
+            0.4455
+          ],
+          "median_ms": 0.43379999999999996
+        },
+        "head": {
+          "calls": 1,
+          "milliseconds": [
+            0.2769,
+            0.3462,
+            0.5063,
+            0.2899,
+            0.2812,
+            0.3842
+          ],
+          "median_ms": 0.31805
+        },
+        "insert": {
+          "calls": 1,
+          "milliseconds": [
+            3.8128,
+            7.6062,
+            8.4669,
+            3.8809,
+            5.5644,
+            4.7805
+          ],
+          "median_ms": 5.1724499999999995
+        },
+        "lookup": {
+          "calls": 1,
+          "milliseconds": [
+            0.004,
+            0.0044,
+            0.0086,
+            0.0055,
+            0.0043,
+            0.0043
+          ],
+          "median_ms": 0.00435
+        },
+        "plan": {
+          "calls": 1,
+          "milliseconds": [
+            1.4194,
+            1.6186,
+            2.6102,
+            2.5981,
+            1.7517,
+            1.8464
+          ],
+          "median_ms": 1.79905
+        },
+        "projection_lookup": {
+          "calls": 1,
+          "milliseconds": [
+            0.3809,
+            0.3922,
+            0.7887,
+            0.5508,
+            0.411,
+            0.6055
+          ],
+          "median_ms": 0.4809
+        },
+        "request": {
+          "calls": 1,
+          "milliseconds": [
+            1.9859,
+            1.714,
+            2.3432,
+            1.7606,
+            1.7727,
+            1.9013
+          ],
+          "median_ms": 1.837
+        },
+        "restore": {
+          "calls": 1,
+          "milliseconds": [
+            0.0451,
+            0.0396,
+            0.0644,
+            0.0384,
+            0.0365,
+            0.0473
+          ],
+          "median_ms": 0.04235
+        },
+        "revision": {
+          "calls": 2,
+          "milliseconds": [
+            0.8455,
+            0.8085,
+            1.0217,
+            0.9262,
+            0.8359,
+            0.8095
+          ],
+          "median_ms": 0.8407
+        },
+        "vision": {
+          "calls": 1,
+          "milliseconds": [
+            8.2446,
+            9.528,
+            19.4523,
+            12.3105,
+            8.3618,
+            11.3252
+          ],
+          "median_ms": 10.4266
+        }
+      }
+    },
+    "identical": {
+      "verification": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            191
+          ],
+          "matched_tokens": [
+            191
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            1
+          ],
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "coalesced_images": 0
+        },
+        "computed_tokens": 0
+      },
+      "slots": 191,
+      "issued_kv_bytes": 146688,
+      "tree_bytes": 149504,
+      "projection_bytes": 36864,
+      "fresh": {
+        "milliseconds": [
+          37.1862,
+          41.5532,
+          33.8107,
+          35.8549,
+          58.8273,
+          41.531
+        ],
+        "median_ms": 39.358599999999996
+      },
+      "cached": {
+        "milliseconds": [
+          18.086,
+          7.5146,
+          6.0078,
+          20.5094,
+          6.6455,
+          7.0645
+        ],
+        "median_ms": 7.28955
+      },
+      "separate_kv": {
+        "milliseconds": [
+          4.6309,
+          5.5128,
+          7.1982,
+          4.5878,
+          5.6299,
+          6.8455
+        ],
+        "median_ms": 5.571350000000001
+      },
+      "separate_verification": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            191
+          ],
+          "matched_tokens": [
+            191
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            1
+          ],
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "coalesced_images": 0
+        },
+        "computed_tokens": 0
+      },
+      "traced_total": {
+        "milliseconds": [
+          5.2887,
+          4.9182,
+          8.4137,
+          12.6242,
+          4.8787,
+          6.6864
+        ],
+        "median_ms": 5.987550000000001
+      },
+      "phases": {
+        "fingerprint": {
+          "calls": 12,
+          "milliseconds": [
+            0.4919,
+            0.4537,
+            0.673,
+            0.6433,
+            0.4306,
+            0.5037
+          ],
+          "median_ms": 0.4978
+        },
+        "head": {
+          "calls": 1,
+          "milliseconds": [
+            0.2696,
+            0.2425,
+            0.4524,
+            0.538,
+            0.2466,
+            0.2764
+          ],
+          "median_ms": 0.273
+        },
+        "lookup": {
+          "calls": 1,
+          "milliseconds": [
+            0.012,
+            0.012,
+            0.0214,
+            0.0202,
+            0.0131,
+            0.0132
+          ],
+          "median_ms": 0.01315
+        },
+        "materialize": {
+          "calls": 1,
+          "milliseconds": [
+            0.7274,
+            0.6716,
+            1.2347,
+            1.3719,
+            0.7324,
+            0.6866
+          ],
+          "median_ms": 0.7299
+        },
+        "plan": {
+          "calls": 1,
+          "milliseconds": [
+            1.79,
+            1.5843,
+            2.4342,
+            2.6675,
+            1.4779,
+            1.5687
+          ],
+          "median_ms": 1.68715
+        },
+        "request": {
+          "calls": 1,
+          "milliseconds": [
+            1.2724,
+            1.2294,
+            2.2544,
+            5.328,
+            1.2591,
+            2.5607
+          ],
+          "median_ms": 1.7633999999999999
+        },
+        "restore": {
+          "calls": 1,
+          "milliseconds": [
+            0.0381,
+            0.0346,
+            0.0636,
+            0.2741,
+            0.0346,
+            0.0352
+          ],
+          "median_ms": 0.03665
+        },
+        "revision": {
+          "calls": 2,
+          "milliseconds": [
+            0.6873,
+            0.6901,
+            1.28,
+            1.7812,
+            0.6844,
+            1.0419
+          ],
+          "median_ms": 0.8660000000000001
+        }
+      }
+    },
+    "different_question": {
+      "verification": {
+        "max_prefill_error": 7.450580596923828e-08,
+        "max_kv_error": 5.960464477539062e-07,
+        "max_decode_error": 1.043081283569336e-07,
+        "usage": {
+          "valid_tokens": [
+            191
+          ],
+          "matched_tokens": [
+            189
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            1
+          ],
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "coalesced_images": 0
+        },
+        "computed_tokens": 2
+      },
+      "slots": 191,
+      "issued_kv_bytes": 146688,
+      "tree_bytes": 151296,
+      "projection_bytes": 36864,
+      "fresh": {
+        "milliseconds": [
+          38.7003,
+          45.6492,
+          40.5197,
+          54.0727,
+          40.5145,
+          44.756
+        ],
+        "median_ms": 42.63785
+      },
+      "cached": {
+        "milliseconds": [
+          29.4508,
+          26.7019,
+          25.5889,
+          30.6491,
+          39.1442,
+          32.0299
+        ],
+        "median_ms": 30.049950000000003
+      },
+      "separate_kv": {
+        "milliseconds": [
+          23.2317,
+          22.5062,
+          20.6731,
+          34.3282,
+          34.0703,
+          27.275
+        ],
+        "median_ms": 25.253349999999998
+      },
+      "separate_verification": {
+        "max_prefill_error": 7.450580596923828e-08,
+        "max_kv_error": 5.960464477539062e-07,
+        "max_decode_error": 1.043081283569336e-07,
+        "usage": {
+          "valid_tokens": [
+            191
+          ],
+          "matched_tokens": [
+            189
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            1
+          ],
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "coalesced_images": 0
+        },
+        "computed_tokens": 2
+      },
+      "traced_total": {
+        "milliseconds": [
+          28.3005,
+          24.2296,
+          26.0915,
+          38.1974,
+          25.7382,
+          30.608
+        ],
+        "median_ms": 27.195999999999998
+      },
+      "phases": {
+        "decoder": {
+          "calls": 1,
+          "milliseconds": [
+            21.8293,
+            16.3066,
+            18.6648,
+            28.0348,
+            19.3137,
+            22.7363
+          ],
+          "median_ms": 20.5715
+        },
+        "fingerprint": {
+          "calls": 12,
+          "milliseconds": [
+            0.453,
+            0.5511,
+            0.4506,
+            0.7821,
+            0.4325,
+            0.4966
+          ],
+          "median_ms": 0.4748
+        },
+        "head": {
+          "calls": 1,
+          "milliseconds": [
+            0.2497,
+            0.2498,
+            0.2787,
+            0.3298,
+            0.3055,
+            0.343
+          ],
+          "median_ms": 0.2921
+        },
+        "insert": {
+          "calls": 1,
+          "milliseconds": [
+            0.7304,
+            0.6175,
+            0.6977,
+            1.1956,
+            0.8099,
+            0.77
+          ],
+          "median_ms": 0.7502
+        },
+        "lookup": {
+          "calls": 1,
+          "milliseconds": [
+            0.0121,
+            0.0169,
+            0.0126,
+            0.0226,
+            0.0114,
+            0.0145
+          ],
+          "median_ms": 0.01355
+        },
+        "materialize": {
+          "calls": 1,
+          "milliseconds": [
+            0.7433,
+            0.8473,
+            1.7731,
+            1.2277,
+            0.7073,
+            0.7466
+          ],
+          "median_ms": 0.79695
+        },
+        "plan": {
+          "calls": 1,
+          "milliseconds": [
+            1.6573,
+            2.7046,
+            1.6058,
+            2.8952,
+            1.5362,
+            2.2887
+          ],
+          "median_ms": 1.9729999999999999
+        },
+        "projection_lookup": {
+          "calls": 1,
+          "milliseconds": [
+            0.0837,
+            0.1554,
+            0.109,
+            0.1386,
+            0.0813,
+            0.0951
+          ],
+          "median_ms": 0.10205
+        },
+        "request": {
+          "calls": 1,
+          "milliseconds": [
+            1.685,
+            1.9275,
+            1.6488,
+            2.4364,
+            1.6747,
+            1.9638
+          ],
+          "median_ms": 1.80625
+        },
+        "restore": {
+          "calls": 1,
+          "milliseconds": [
+            0.0393,
+            0.0399,
+            0.0408,
+            0.0618,
+            0.0407,
+            0.0495
+          ],
+          "median_ms": 0.04075
+        },
+        "revision": {
+          "calls": 2,
+          "milliseconds": [
+            0.8174,
+            0.813,
+            0.8096,
+            1.0728,
+            0.825,
+            1.1039
+          ],
+          "median_ms": 0.8211999999999999
+        }
+      }
+    },
+    "different_header": {
+      "verification": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            191
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ],
+          "projected_hits": 1,
+          "projected_misses": 0,
+          "coalesced_images": 0
+        },
+        "computed_tokens": 191
+      },
+      "slots": 191,
+      "issued_kv_bytes": 146688,
+      "tree_bytes": 299008,
+      "projection_bytes": 36864,
+      "fresh": {
+        "milliseconds": [
+          46.4382,
+          36.7007,
+          31.7228,
+          31.4614,
+          42.7565,
+          39.9024
+        ],
+        "median_ms": 38.30155
+      },
+      "cached": {
+        "milliseconds": [
+          33.4636,
+          33.3397,
+          29.7794,
+          24.5892,
+          36.5358,
+          27.6646
+        ],
+        "median_ms": 31.55955
+      },
+      "separate_kv": {
+        "milliseconds": [
+          38.6386,
+          38.6406,
+          32.6303,
+          33.7956,
+          50.0947,
+          37.3316
+        ],
+        "median_ms": 37.9851
+      },
+      "separate_verification": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            191
+          ],
+          "matched_tokens": [
+            0
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ],
+          "projected_hits": 1,
+          "projected_misses": 0,
+          "coalesced_images": 0
+        },
+        "computed_tokens": 191
+      },
+      "traced_total": {
+        "milliseconds": [
+          27.6609,
+          37.2345,
+          44.893,
+          33.8759,
+          31.1772,
+          27.9088
+        ],
+        "median_ms": 32.52655
+      },
+      "phases": {
+        "decoder": {
+          "calls": 1,
+          "milliseconds": [
+            17.4246,
+            23.2328,
+            19.0265,
+            22.1233,
+            19.3075,
+            16.7039
+          ],
+          "median_ms": 19.167
+        },
+        "fingerprint": {
+          "calls": 12,
+          "milliseconds": [
+            0.4702,
+            0.5494,
+            0.5051,
+            0.4927,
+            0.7996,
+            0.5379
+          ],
+          "median_ms": 0.5215000000000001
+        },
+        "head": {
+          "calls": 1,
+          "milliseconds": [
+            0.3447,
+            0.4115,
+            0.3618,
+            0.3441,
+            0.31,
+            0.3547
+          ],
+          "median_ms": 0.3497
+        },
+        "insert": {
+          "calls": 1,
+          "milliseconds": [
+            4.6531,
+            6.3745,
+            5.624,
+            6.0199,
+            5.6431,
+            4.7717
+          ],
+          "median_ms": 5.63355
+        },
+        "lookup": {
+          "calls": 1,
+          "milliseconds": [
+            0.0053,
+            0.0081,
+            0.0054,
+            0.0055,
+            0.0056,
+            0.006
+          ],
+          "median_ms": 0.005549999999999999
+        },
+        "plan": {
+          "calls": 1,
+          "milliseconds": [
+            1.7201,
+            2.1373,
+            16.1945,
+            1.8535,
+            2.177,
+            2.5337
+          ],
+          "median_ms": 2.15715
+        },
+        "projection_lookup": {
+          "calls": 1,
+          "milliseconds": [
+            0.3397,
+            0.4387,
+            0.3689,
+            0.3709,
+            0.397,
+            0.3915
+          ],
+          "median_ms": 0.3812
+        },
+        "request": {
+          "calls": 1,
+          "milliseconds": [
+            1.7691,
+            2.7167,
+            1.8418,
+            1.7963,
+            1.6834,
+            1.7276
+          ],
+          "median_ms": 1.7827
+        },
+        "restore": {
+          "calls": 1,
+          "milliseconds": [
+            0.0417,
+            0.0443,
+            0.0448,
+            0.0407,
+            0.0412,
+            0.0419
+          ],
+          "median_ms": 0.041800000000000004
+        },
+        "revision": {
+          "calls": 2,
+          "milliseconds": [
+            0.8924,
+            1.3212,
+            0.9202,
+            0.829,
+            0.8128,
+            0.8399
+          ],
+          "median_ms": 0.86615
+        }
+      }
+    },
+    "different_timestamp": {
+      "verification": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            191
+          ],
+          "matched_tokens": [
+            3
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ],
+          "projected_hits": 1,
+          "projected_misses": 0,
+          "coalesced_images": 0
+        },
+        "computed_tokens": 188
+      },
+      "slots": 191,
+      "issued_kv_bytes": 146688,
+      "tree_bytes": 296448,
+      "projection_bytes": 36864,
+      "fresh": {
+        "milliseconds": [
+          34.0281,
+          43.3816,
+          33.4315,
+          43.2205,
+          39.8493,
+          36.0551
+        ],
+        "median_ms": 37.952200000000005
+      },
+      "cached": {
+        "milliseconds": [
+          47.699,
+          39.642,
+          38.3014,
+          28.8693,
+          31.352,
+          35.5233
+        ],
+        "median_ms": 36.91235
+      },
+      "separate_kv": {
+        "milliseconds": [
+          33.3308,
+          52.7524,
+          40.308,
+          39.3973,
+          37.0165,
+          45.4464
+        ],
+        "median_ms": 39.85265
+      },
+      "separate_verification": {
+        "max_prefill_error": 0.0,
+        "max_kv_error": 0.0,
+        "max_decode_error": 0.0,
+        "usage": {
+          "valid_tokens": [
+            191
+          ],
+          "matched_tokens": [
+            3
+          ],
+          "matched_images": [
+            0
+          ],
+          "matched_videos": [
+            0
+          ],
+          "projected_hits": 1,
+          "projected_misses": 0,
+          "coalesced_images": 0
+        },
+        "computed_tokens": 188
+      },
+      "traced_total": {
+        "milliseconds": [
+          43.7385,
+          55.6986,
+          41.4236,
+          53.7864,
+          36.0911,
+          49.7471
+        ],
+        "median_ms": 46.7428
+      },
+      "phases": {
+        "decoder": {
+          "calls": 1,
+          "milliseconds": [
+            31.0678,
+            29.4427,
+            30.0574,
+            36.1497,
+            23.0522,
+            37.111
+          ],
+          "median_ms": 30.5626
+        },
+        "fingerprint": {
+          "calls": 12,
+          "milliseconds": [
+            0.4282,
+            0.584,
+            0.5459,
+            0.7584,
+            0.6287,
+            0.4608
+          ],
+          "median_ms": 0.5649500000000001
+        },
+        "head": {
+          "calls": 1,
+          "milliseconds": [
+            0.4894,
+            0.3681,
+            0.2631,
+            0.6158,
+            0.3015,
+            0.4433
+          ],
+          "median_ms": 0.4057
+        },
+        "insert": {
+          "calls": 1,
+          "milliseconds": [
+            6.6324,
+            6.0058,
+            3.8616,
+            6.5885,
+            4.9228,
+            5.5802
+          ],
+          "median_ms": 5.792999999999999
+        },
+        "lookup": {
+          "calls": 1,
+          "milliseconds": [
+            0.0076,
+            0.0097,
+            0.0086,
+            0.0141,
+            0.0096,
+            0.0083
+          ],
+          "median_ms": 0.0091
+        },
+        "materialize": {
+          "calls": 1,
+          "milliseconds": [
+            0.3211,
+            13.1756,
+            0.4046,
+            0.6382,
+            0.4891,
+            0.3885
+          ],
+          "median_ms": 0.44684999999999997
+        },
+        "plan": {
+          "calls": 1,
+          "milliseconds": [
+            1.4397,
+            2.528,
+            1.8497,
+            3.1878,
+            2.8308,
+            1.6839
+          ],
+          "median_ms": 2.18885
+        },
+        "projection_lookup": {
+          "calls": 1,
+          "milliseconds": [
+            0.2632,
+            0.6511,
+            0.3617,
+            0.5992,
+            0.4307,
+            0.3228
+          ],
+          "median_ms": 0.3962
+        },
+        "request": {
+          "calls": 1,
+          "milliseconds": [
+            2.1029,
+            2.0406,
+            2.8426,
+            3.4994,
+            2.248,
+            2.5064
+          ],
+          "median_ms": 2.3772
+        },
+        "restore": {
+          "calls": 1,
+          "milliseconds": [
+            0.0894,
+            0.0422,
+            0.0426,
+            0.0858,
+            0.0441,
+            0.0736
+          ],
+          "median_ms": 0.05885
+        },
+        "revision": {
+          "calls": 2,
+          "milliseconds": [
+            0.8968,
+            0.8508,
+            1.1858,
+            1.6495,
+            1.1336,
+            1.1683
+          ],
+          "median_ms": 1.15095
+        }
+      }
+    }
+  }
+}
