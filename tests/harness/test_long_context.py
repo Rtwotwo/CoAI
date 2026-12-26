@@ -11,6 +11,15 @@ from coai.harness.long_context import LongContextHarness, benchmark_long_context
 from coai.models import AutoConfig, AutoModelForCausalLM
 
 
+def test_gemma3_local_and_global_cache_growth():
+    lengths = [30, 31, 32, 33, 64, 65]
+    report = benchmark_long_context(family="gemma3_text", lengths=lengths, chunk_size=16, warmup=0, repeats=1)
+    assert report["passed"]
+    # Each slot stores K and V for two groups of eight float32 elements.
+    for n, row in zip(lengths, report["results"], strict=True):
+        assert row["kv_bytes"] == (n + min(n, 31)) * 2 * 2 * 8 * 4
+
+
 def _model(family="llama", **options):
     if family == "qwen3_5_text":
         options.update(

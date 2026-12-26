@@ -249,6 +249,9 @@ class MultimodalHarness:
                     routes = prompt["cross_attention_mask"]
                     tail = routes[rows, last][:, None] & active[:, :, None, None]
                     batch["cross_attention_mask"] = torch.cat((routes, tail), dim=1)
+                if getattr(self.model, "image_token_types", False) and "token_type_ids" in prompt:
+                    # Image islands in Gemma 3 never extend into the answer.
+                    batch["token_type_ids"] = torch.cat((prompt["token_type_ids"], torch.zeros_like(tokens)), 1)
                 if getattr(self.model, "bidirectional_prompt", False):
                     # Never let a teacher-forced answer join a bidirectional prompt.
                     segment = prompt.get("token_type_ids", torch.zeros_like(ids))

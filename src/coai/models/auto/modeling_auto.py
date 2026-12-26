@@ -5,6 +5,8 @@ from pathlib import Path
 from ...configuration_utils import PretrainedConfig
 from ...modeling_utils import PreTrainedModel
 from ..vision_language.mllama import MllamaConfig, MllamaModel, MllamaForConditionalGeneration
+from ..language.gemma3 import Gemma3TextConfig, Gemma3TextModel, Gemma3ForCausalLM
+from ..vision_language.gemma3_vl import Gemma3Config, Gemma3Model, Gemma3ForConditionalGeneration
 from ..vision_language.loopvl import LoopVLConfig, LoopVLModel, LoopVLForConditionalGeneration
 from ..language.hrm_text import HrmTextConfig, HrmTextModel, HrmTextForCausalLM
 from ..jepa.music_jepa import MusicJEPAConfig, MusicJEPAModel, MusicJEPAForPreTraining
@@ -140,6 +142,7 @@ class AutoModel(_AutoFactory):
     _registry = {
         Glm4Config: Glm4Model, KimiK2Config: KimiK2Model,
         MllamaConfig: MllamaModel,
+        Gemma3Config: Gemma3Model, Gemma3TextConfig: Gemma3TextModel,
         LoopVLConfig: LoopVLModel, HrmTextConfig: HrmTextModel, MusicJEPAConfig: MusicJEPAModel,
         PaliGemmaConfig: PaliGemmaModel,
         Qwen3VLConfig: Qwen3VLModel,
@@ -174,6 +177,7 @@ class AutoModelForImageTextToText(_AutoFactory):
     _registry = {
         Qwen3VLConfig: Qwen3VLForConditionalGeneration,
         MllamaConfig: MllamaForConditionalGeneration,
+        Gemma3Config: Gemma3ForConditionalGeneration,
         LoopVLConfig: LoopVLForConditionalGeneration,
         PaliGemmaConfig: PaliGemmaForConditionalGeneration,
     }
@@ -246,6 +250,7 @@ class AutoModelForCausalLM(_AutoFactory):
         Glm4Config: Glm4ForCausalLM, KimiK2Config: KimiK2ForCausalLM,
         Qwen3Config: Qwen3ForCausalLM,
         Qwen3MoeConfig: Qwen3MoeForCausalLM,
+        Gemma3TextConfig: Gemma3ForCausalLM,
         HrmTextConfig: HrmTextForCausalLM,
         Qwen3_5TextConfig: Qwen3_5ForCausalLM, Qwen3_5MoeTextConfig: Qwen3_5MoeForCausalLM,
         Mamba2Config: Mamba2ForCausalLM, JambaConfig: JambaForCausalLM,

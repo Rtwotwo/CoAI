@@ -49,6 +49,8 @@ TASKS = {
 # Actual task availability is always taken from the live factory mappings.
 _TAGS = {
     "mllama": ("image text", "attention gqa rotary cross_attention tiled_vision vision_language"),
+    "gemma3": ("image text", "attention gqa rotary siglip sliding_window bidirectional vision_language pan_and_scan"),
+    "gemma3_text": ("text", "attention gqa qk_norm sliding_window rotary"),
     "loopvl": ("image text", "attention loop recurrent_depth rotary prefix_lm penguin vision_language"),
     "hrm_text": ("text", "attention loop recurrent_depth rotary gated_attention prefix_lm"),
     "coai_music_jepa": ("audio action", "jepa encoder ema action_prediction cross_attention"),

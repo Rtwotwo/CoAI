@@ -19,6 +19,7 @@ def shared_prefix_attention(
     query: Tensor, key: Tensor, value: Tensor, prefix_key: Tensor, prefix_value: Tensor,
     *, prefix_mask: Tensor, suffix_mask: Tensor, tile_size: int = 128,
     scale: float | None = None, softcap: float | None = None, window: int | None = None,
+    window_prefix: bool = False,
 ) -> Tensor:
     """Attend to read-only shared history and a private causal suffix.
 
@@ -34,6 +35,9 @@ def shared_prefix_attention(
         scale: Optional query multiplier. Defaults to inverse square root of width.
         softcap: Optional Gemma 2 tanh cap applied before masking either partition.
         window: Optional number of visible private answer keys, including self.
+        window_prefix: Extend the window to physical prompt positions as in
+            Gemma 3 local attention. PaliGemma 2 keeps the prefix global.
+            https://arxiv.org/abs/2503.19786
 
     Returns:
         A tensor with the shape and dtype of query. Both masks are boolean
@@ -99,11 +103,21 @@ def shared_prefix_attention(
 
         # Keep a numerator and denominator in the same exponential scale.
         # When a tile raises the maximum, rescale all prior contributions.
-        for start in range(0, history, tile_size):
+        # Exclude entire prompt tiles that are too old even for the first
+        # private query. A later query can see a shorter tail of the prefix.
+        first = 0
+        if window_prefix and window is not None:
+            first = max(0, history + 1 - window)
+            row = torch.arange(time, device=query.device).repeat(branches * groups)
+            lower = history + row[:, None] + 1 - window
+        for start in range(first, history, tile_size):
             span = slice(start, start + tile_size)
             keys = prefix_key[:, :, span].to(dtype)
             scores = cap(q @ keys.transpose(-1, -2))
             scores = scores.masked_fill(~prefix_mask[:, None, None, span], -torch.inf)
+            if window_prefix and window is not None:
+                columns = torch.arange(start, start + keys.size(2), device=query.device)
+                scores = scores.masked_fill(columns < lower, -torch.inf)
             updated = torch.maximum(maximum, scores.amax(-1, keepdim=True))
             correction = (maximum - updated).exp()
             weights = (scores - updated).exp()

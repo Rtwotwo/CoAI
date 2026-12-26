@@ -176,6 +176,11 @@ from .diffusion_models.bd3lm import BD3LMConfig, BD3LMModel, BD3LMForMaskedLM
 from .language.modernbert import ModernBertConfig, ModernBertModel, ModernBertForMaskedLM
 from .jepa.mjepa import MJEPAConfig, MJEPAModel, MJEPAForPreTraining
 from .jepa.music_jepa import MusicJEPAConfig, MusicJEPAModel, MusicJEPAForPreTraining
+from .language.gemma3 import Gemma3TextConfig, Gemma3TextModel, Gemma3ForCausalLM
+from .vision_language.gemma3_vl import (
+    Gemma3Config, Gemma3VisionConfig, Gemma3Model, Gemma3ForConditionalGeneration,
+    Gemma3Processor, Gemma3ImageFeatures, PanAndScan,
+)
 from .language.hrm_text import HrmTextConfig, HrmTextModel, HrmTextForCausalLM
 from .vision_language.loopvl import (
     LoopVLConfig, LoopVLVisionConfig, LoopVLProcessor, LoopVLImageFeatures, LoopVLModel,
@@ -217,6 +222,16 @@ __all__ = [
     "ModernBertModel",
     "ModernBertForMaskedLM",
     "MJEPAConfig",
+    "Gemma3TextConfig",
+    "Gemma3TextModel",
+    "Gemma3ForCausalLM",
+    "Gemma3Config",
+    "Gemma3VisionConfig",
+    "Gemma3Model",
+    "Gemma3ForConditionalGeneration",
+    "Gemma3Processor",
+    "Gemma3ImageFeatures",
+    "PanAndScan",
     "HrmTextConfig",
     "HrmTextModel",
     "HrmTextForCausalLM",
