@@ -1,0 +1,2418 @@
+[
+  {
+    "schema": "coai.session_pressure.v1",
+    "tag": "session-pressure",
+    "family": "llava_next_video",
+    "device": "cuda:0",
+    "torch": "2.5.1+cu121",
+    "seed": 551,
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "weights": "tiny random float32",
+    "block_size": 4,
+    "video_granularity": "group",
+    "group_unit": "frame",
+    "single_prompt": {
+      "blocks": 11,
+      "kv_bytes": 11648,
+      "features": 8,
+      "feature_bytes": 4096,
+      "tiles": 0,
+      "tile_bytes": 0,
+      "tensor_bytes": 15744
+    },
+    "policies": {
+      "lru": {
+        "budgets": {
+          "max_bytes": 23296,
+          "max_feature_bytes": 8192,
+          "max_namespace_bytes": null,
+          "max_namespace_feature_bytes": null
+        },
+        "before_replay": {
+          "A": {
+            "blocks": 0,
+            "kv_bytes": 0,
+            "features": 0,
+            "feature_bytes": 0,
+            "tiles": 0,
+            "tile_bytes": 0,
+            "tensor_bytes": 0
+          },
+          "B": {
+            "blocks": 21,
+            "kv_bytes": 22656,
+            "features": 16,
+            "feature_bytes": 8192,
+            "tiles": 0,
+            "tile_bytes": 0,
+            "tensor_bytes": 30848
+          }
+        },
+        "burst_evictions": {
+          "kv": 40,
+          "features": 25
+        },
+        "retained_tokens": 0,
+        "prompt_tokens": 40,
+        "totals": {
+          "vision_calls": 7,
+          "encoded_groups": 49,
+          "computed_tokens": 264,
+          "decode_tokens": 21,
+          "verified_tokens": 28
+        },
+        "kv": {
+          "blocks": 21,
+          "tensor_bytes": 22656,
+          "max_bytes": 23296,
+          "hits": 0,
+          "partial_hits": 5,
+          "misses": 3,
+          "evictions": 51,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 16,
+          "tensor_bytes": 8192,
+          "max_bytes": 8192,
+          "hits": 8,
+          "coalesced": 0,
+          "misses": 49,
+          "evictions": 33,
+          "bypasses": 0
+        },
+        "sessions": {
+          "A": {
+            "requests": [
+              {
+                "tag": "anchor",
+                "response_id": 1,
+                "version": 2,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 40,
+                "matched_tokens": 0,
+                "computed_tokens": 40,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 8,
+                "vision_calls": 1,
+                "encoded_groups": 8,
+                "decode_tokens": 3,
+                "token_ids": [
+                  111,
+                  4,
+                  6,
+                  116
+                ]
+              },
+              {
+                "tag": "replay",
+                "response_id": 2,
+                "version": 3,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 40,
+                "matched_tokens": 0,
+                "computed_tokens": 40,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 8,
+                "vision_calls": 1,
+                "encoded_groups": 8,
+                "decode_tokens": 3,
+                "token_ids": [
+                  111,
+                  4,
+                  6,
+                  116
+                ]
+              }
+            ],
+            "verified_tokens": 8,
+            "interruptions": 0,
+            "stale_prefills": 0,
+            "coalesced_frames": 0
+          },
+          "B": {
+            "requests": [
+              {
+                "tag": "old",
+                "response_id": 1,
+                "version": 2,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 40,
+                "matched_tokens": 0,
+                "computed_tokens": 40,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 8,
+                "vision_calls": 1,
+                "encoded_groups": 8,
+                "decode_tokens": 0,
+                "token_ids": []
+              },
+              {
+                "tag": "latest",
+                "response_id": 2,
+                "version": 4,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 40,
+                "matched_tokens": 34,
+                "computed_tokens": 6,
+                "matched_groups": 7,
+                "projection_hits": 0,
+                "projection_misses": 1,
+                "vision_calls": 1,
+                "encoded_groups": 1,
+                "decode_tokens": 3,
+                "token_ids": [
+                  111,
+                  4,
+                  6,
+                  116
+                ]
+              },
+              {
+                "tag": "retime",
+                "response_id": 3,
+                "version": 5,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  14
+                ],
+                "prompt_tokens": 40,
+                "matched_tokens": 4,
+                "computed_tokens": 36,
+                "matched_groups": 0,
+                "projection_hits": 8,
+                "projection_misses": 0,
+                "vision_calls": 0,
+                "encoded_groups": 0,
+                "decode_tokens": 3,
+                "token_ids": [
+                  111,
+                  4,
+                  96,
+                  21
+                ]
+              },
+              {
+                "tag": "burst-1",
+                "response_id": 4,
+                "version": 6,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 40,
+                "matched_tokens": 6,
+                "computed_tokens": 34,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 8,
+                "vision_calls": 1,
+                "encoded_groups": 8,
+                "decode_tokens": 3,
+                "token_ids": [
+                  4,
+                  6,
+                  24,
+                  3
+                ]
+              },
+              {
+                "tag": "burst-2",
+                "response_id": 5,
+                "version": 7,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 40,
+                "matched_tokens": 6,
+                "computed_tokens": 34,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 8,
+                "vision_calls": 1,
+                "encoded_groups": 8,
+                "decode_tokens": 3,
+                "token_ids": [
+                  111,
+                  4,
+                  6,
+                  116
+                ]
+              },
+              {
+                "tag": "burst-3",
+                "response_id": 6,
+                "version": 8,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 40,
+                "matched_tokens": 6,
+                "computed_tokens": 34,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 8,
+                "vision_calls": 1,
+                "encoded_groups": 8,
+                "decode_tokens": 3,
+                "token_ids": [
+                  111,
+                  4,
+                  6,
+                  116
+                ]
+              }
+            ],
+            "verified_tokens": 20,
+            "interruptions": 1,
+            "stale_prefills": 1,
+            "coalesced_frames": 1
+          }
+        }
+      },
+      "namespace": {
+        "budgets": {
+          "max_bytes": 23296,
+          "max_feature_bytes": 8192,
+          "max_namespace_bytes": 11648,
+          "max_namespace_feature_bytes": 4096
+        },
+        "before_replay": {
+          "A": {
+            "blocks": 11,
+            "kv_bytes": 11648,
+            "features": 8,
+            "feature_bytes": 4096,
+            "tiles": 0,
+            "tile_bytes": 0,
+            "tensor_bytes": 15744
+          },
+          "B": {
+            "blocks": 11,
+            "kv_bytes": 11648,
+            "features": 8,
+            "feature_bytes": 4096,
+            "tiles": 0,
+            "tile_bytes": 0,
+            "tensor_bytes": 15744
+          }
+        },
+        "burst_evictions": {
+          "kv": 40,
+          "features": 26
+        },
+        "retained_tokens": 40,
+        "prompt_tokens": 40,
+        "totals": {
+          "vision_calls": 7,
+          "encoded_groups": 42,
+          "computed_tokens": 226,
+          "decode_tokens": 21,
+          "verified_tokens": 28
+        },
+        "kv": {
+          "blocks": 22,
+          "tensor_bytes": 23296,
+          "max_bytes": 23296,
+          "hits": 1,
+          "partial_hits": 5,
+          "misses": 2,
+          "evictions": 40,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 16,
+          "tensor_bytes": 8192,
+          "max_bytes": 8192,
+          "hits": 7,
+          "coalesced": 0,
+          "misses": 42,
+          "evictions": 26,
+          "bypasses": 0
+        },
+        "sessions": {
+          "A": {
+            "requests": [
+              {
+                "tag": "anchor",
+                "response_id": 1,
+                "version": 2,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 40,
+                "matched_tokens": 0,
+                "computed_tokens": 40,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 8,
+                "vision_calls": 1,
+                "encoded_groups": 8,
+                "decode_tokens": 3,
+                "token_ids": [
+                  111,
+                  4,
+                  6,
+                  116
+                ]
+              },
+              {
+                "tag": "replay",
+                "response_id": 2,
+                "version": 3,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 40,
+                "matched_tokens": 40,
+                "computed_tokens": 0,
+                "matched_groups": 8,
+                "projection_hits": 0,
+                "projection_misses": 0,
+                "vision_calls": 0,
+                "encoded_groups": 0,
+                "decode_tokens": 3,
+                "token_ids": [
+                  111,
+                  4,
+                  6,
+                  116
+                ]
+              }
+            ],
+            "verified_tokens": 8,
+            "interruptions": 0,
+            "stale_prefills": 0,
+            "coalesced_frames": 0
+          },
+          "B": {
+            "requests": [
+              {
+                "tag": "old",
+                "response_id": 1,
+                "version": 2,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 40,
+                "matched_tokens": 0,
+                "computed_tokens": 40,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 8,
+                "vision_calls": 1,
+                "encoded_groups": 8,
+                "decode_tokens": 0,
+                "token_ids": []
+              },
+              {
+                "tag": "latest",
+                "response_id": 2,
+                "version": 4,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 40,
+                "matched_tokens": 34,
+                "computed_tokens": 6,
+                "matched_groups": 7,
+                "projection_hits": 0,
+                "projection_misses": 1,
+                "vision_calls": 1,
+                "encoded_groups": 1,
+                "decode_tokens": 3,
+                "token_ids": [
+                  111,
+                  4,
+                  6,
+                  116
+                ]
+              },
+              {
+                "tag": "retime",
+                "response_id": 3,
+                "version": 5,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  14
+                ],
+                "prompt_tokens": 40,
+                "matched_tokens": 4,
+                "computed_tokens": 36,
+                "matched_groups": 0,
+                "projection_hits": 7,
+                "projection_misses": 1,
+                "vision_calls": 1,
+                "encoded_groups": 1,
+                "decode_tokens": 3,
+                "token_ids": [
+                  111,
+                  4,
+                  96,
+                  21
+                ]
+              },
+              {
+                "tag": "burst-1",
+                "response_id": 4,
+                "version": 6,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 40,
+                "matched_tokens": 4,
+                "computed_tokens": 36,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 8,
+                "vision_calls": 1,
+                "encoded_groups": 8,
+                "decode_tokens": 3,
+                "token_ids": [
+                  4,
+                  6,
+                  24,
+                  3
+                ]
+              },
+              {
+                "tag": "burst-2",
+                "response_id": 5,
+                "version": 7,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 40,
+                "matched_tokens": 6,
+                "computed_tokens": 34,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 8,
+                "vision_calls": 1,
+                "encoded_groups": 8,
+                "decode_tokens": 3,
+                "token_ids": [
+                  111,
+                  4,
+                  6,
+                  116
+                ]
+              },
+              {
+                "tag": "burst-3",
+                "response_id": 6,
+                "version": 8,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 40,
+                "matched_tokens": 6,
+                "computed_tokens": 34,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 8,
+                "vision_calls": 1,
+                "encoded_groups": 8,
+                "decode_tokens": 3,
+                "token_ids": [
+                  111,
+                  4,
+                  6,
+                  116
+                ]
+              }
+            ],
+            "verified_tokens": 20,
+            "interruptions": 1,
+            "stale_prefills": 1,
+            "coalesced_frames": 1
+          }
+        }
+      }
+    }
+  },
+  {
+    "schema": "coai.session_pressure.v1",
+    "tag": "session-pressure",
+    "family": "qwen3_vl",
+    "device": "cuda:0",
+    "torch": "2.5.1+cu121",
+    "seed": 551,
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "weights": "tiny random float32",
+    "block_size": 4,
+    "video_granularity": "group",
+    "group_unit": "temporal patch",
+    "single_prompt": {
+      "blocks": 9,
+      "kv_bytes": 26880,
+      "features": 4,
+      "feature_bytes": 12288,
+      "tiles": 0,
+      "tile_bytes": 0,
+      "tensor_bytes": 39168
+    },
+    "policies": {
+      "lru": {
+        "budgets": {
+          "max_bytes": 53760,
+          "max_feature_bytes": 24576,
+          "max_namespace_bytes": null,
+          "max_namespace_feature_bytes": null
+        },
+        "before_replay": {
+          "A": {
+            "blocks": 0,
+            "kv_bytes": 0,
+            "features": 0,
+            "feature_bytes": 0,
+            "tiles": 0,
+            "tile_bytes": 0,
+            "tensor_bytes": 0
+          },
+          "B": {
+            "blocks": 17,
+            "kv_bytes": 50432,
+            "features": 8,
+            "feature_bytes": 24576,
+            "tiles": 0,
+            "tile_bytes": 0,
+            "tensor_bytes": 75008
+          }
+        },
+        "burst_evictions": {
+          "kv": 30,
+          "features": 13
+        },
+        "retained_tokens": 0,
+        "prompt_tokens": 32,
+        "totals": {
+          "vision_calls": 7,
+          "encoded_groups": 25,
+          "computed_tokens": 200,
+          "decode_tokens": 21,
+          "verified_tokens": 28
+        },
+        "kv": {
+          "blocks": 17,
+          "tensor_bytes": 51968,
+          "max_bytes": 53760,
+          "hits": 0,
+          "partial_hits": 5,
+          "misses": 3,
+          "evictions": 39,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 8,
+          "tensor_bytes": 24576,
+          "max_bytes": 24576,
+          "hits": 1,
+          "coalesced": 0,
+          "misses": 25,
+          "evictions": 17,
+          "bypasses": 0
+        },
+        "sessions": {
+          "A": {
+            "requests": [
+              {
+                "tag": "anchor",
+                "response_id": 1,
+                "version": 2,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 0,
+                "computed_tokens": 32,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 1,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  20,
+                  64,
+                  9,
+                  12
+                ]
+              },
+              {
+                "tag": "replay",
+                "response_id": 2,
+                "version": 3,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 0,
+                "computed_tokens": 32,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 1,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  20,
+                  64,
+                  9,
+                  12
+                ]
+              }
+            ],
+            "verified_tokens": 8,
+            "interruptions": 0,
+            "stale_prefills": 0,
+            "coalesced_frames": 0
+          },
+          "B": {
+            "requests": [
+              {
+                "tag": "old",
+                "response_id": 1,
+                "version": 2,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 0,
+                "computed_tokens": 32,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 1,
+                "encoded_groups": 4,
+                "decode_tokens": 0,
+                "token_ids": []
+              },
+              {
+                "tag": "latest",
+                "response_id": 2,
+                "version": 4,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 24,
+                "computed_tokens": 8,
+                "matched_groups": 3,
+                "projection_hits": 0,
+                "projection_misses": 1,
+                "vision_calls": 1,
+                "encoded_groups": 1,
+                "decode_tokens": 3,
+                "token_ids": [
+                  7,
+                  20,
+                  64,
+                  9
+                ]
+              },
+              {
+                "tag": "retime",
+                "response_id": 3,
+                "version": 5,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  14
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 23,
+                "computed_tokens": 9,
+                "matched_groups": 3,
+                "projection_hits": 1,
+                "projection_misses": 0,
+                "vision_calls": 0,
+                "encoded_groups": 0,
+                "decode_tokens": 3,
+                "token_ids": [
+                  7,
+                  20,
+                  64,
+                  9
+                ]
+              },
+              {
+                "tag": "burst-1",
+                "response_id": 4,
+                "version": 6,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 3,
+                "computed_tokens": 29,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 1,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  7,
+                  7,
+                  7,
+                  20
+                ]
+              },
+              {
+                "tag": "burst-2",
+                "response_id": 5,
+                "version": 7,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 3,
+                "computed_tokens": 29,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 1,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  7,
+                  20,
+                  98,
+                  1
+                ]
+              },
+              {
+                "tag": "burst-3",
+                "response_id": 6,
+                "version": 8,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 3,
+                "computed_tokens": 29,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 1,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  7,
+                  20,
+                  64,
+                  9
+                ]
+              }
+            ],
+            "verified_tokens": 20,
+            "interruptions": 1,
+            "stale_prefills": 1,
+            "coalesced_frames": 1
+          }
+        }
+      },
+      "namespace": {
+        "budgets": {
+          "max_bytes": 53760,
+          "max_feature_bytes": 24576,
+          "max_namespace_bytes": 26880,
+          "max_namespace_feature_bytes": 12288
+        },
+        "before_replay": {
+          "A": {
+            "blocks": 9,
+            "kv_bytes": 26880,
+            "features": 4,
+            "feature_bytes": 12288,
+            "tiles": 0,
+            "tile_bytes": 0,
+            "tensor_bytes": 39168
+          },
+          "B": {
+            "blocks": 9,
+            "kv_bytes": 26880,
+            "features": 4,
+            "feature_bytes": 12288,
+            "tiles": 0,
+            "tile_bytes": 0,
+            "tensor_bytes": 39168
+          }
+        },
+        "burst_evictions": {
+          "kv": 29,
+          "features": 13
+        },
+        "retained_tokens": 32,
+        "prompt_tokens": 32,
+        "totals": {
+          "vision_calls": 6,
+          "encoded_groups": 21,
+          "computed_tokens": 168,
+          "decode_tokens": 21,
+          "verified_tokens": 28
+        },
+        "kv": {
+          "blocks": 18,
+          "tensor_bytes": 53760,
+          "max_bytes": 53760,
+          "hits": 1,
+          "partial_hits": 5,
+          "misses": 2,
+          "evictions": 29,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 8,
+          "tensor_bytes": 24576,
+          "max_bytes": 24576,
+          "hits": 1,
+          "coalesced": 0,
+          "misses": 21,
+          "evictions": 13,
+          "bypasses": 0
+        },
+        "sessions": {
+          "A": {
+            "requests": [
+              {
+                "tag": "anchor",
+                "response_id": 1,
+                "version": 2,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 0,
+                "computed_tokens": 32,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 1,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  20,
+                  64,
+                  9,
+                  12
+                ]
+              },
+              {
+                "tag": "replay",
+                "response_id": 2,
+                "version": 3,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 32,
+                "computed_tokens": 0,
+                "matched_groups": 4,
+                "projection_hits": 0,
+                "projection_misses": 0,
+                "vision_calls": 0,
+                "encoded_groups": 0,
+                "decode_tokens": 3,
+                "token_ids": [
+                  20,
+                  64,
+                  9,
+                  12
+                ]
+              }
+            ],
+            "verified_tokens": 8,
+            "interruptions": 0,
+            "stale_prefills": 0,
+            "coalesced_frames": 0
+          },
+          "B": {
+            "requests": [
+              {
+                "tag": "old",
+                "response_id": 1,
+                "version": 2,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 0,
+                "computed_tokens": 32,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 1,
+                "encoded_groups": 4,
+                "decode_tokens": 0,
+                "token_ids": []
+              },
+              {
+                "tag": "latest",
+                "response_id": 2,
+                "version": 4,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 24,
+                "computed_tokens": 8,
+                "matched_groups": 3,
+                "projection_hits": 0,
+                "projection_misses": 1,
+                "vision_calls": 1,
+                "encoded_groups": 1,
+                "decode_tokens": 3,
+                "token_ids": [
+                  7,
+                  20,
+                  64,
+                  9
+                ]
+              },
+              {
+                "tag": "retime",
+                "response_id": 3,
+                "version": 5,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  14
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 23,
+                "computed_tokens": 9,
+                "matched_groups": 3,
+                "projection_hits": 1,
+                "projection_misses": 0,
+                "vision_calls": 0,
+                "encoded_groups": 0,
+                "decode_tokens": 3,
+                "token_ids": [
+                  7,
+                  20,
+                  64,
+                  9
+                ]
+              },
+              {
+                "tag": "burst-1",
+                "response_id": 4,
+                "version": 6,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 3,
+                "computed_tokens": 29,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 1,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  7,
+                  7,
+                  7,
+                  20
+                ]
+              },
+              {
+                "tag": "burst-2",
+                "response_id": 5,
+                "version": 7,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 3,
+                "computed_tokens": 29,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 1,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  7,
+                  20,
+                  98,
+                  1
+                ]
+              },
+              {
+                "tag": "burst-3",
+                "response_id": 6,
+                "version": 8,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 3,
+                "computed_tokens": 29,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 1,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  7,
+                  20,
+                  64,
+                  9
+                ]
+              }
+            ],
+            "verified_tokens": 20,
+            "interruptions": 1,
+            "stale_prefills": 1,
+            "coalesced_frames": 1
+          }
+        }
+      }
+    }
+  },
+  {
+    "schema": "coai.session_pressure.v1",
+    "tag": "session-pressure",
+    "family": "qwen3_5",
+    "device": "cuda:0",
+    "torch": "2.5.1+cu121",
+    "seed": 551,
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "weights": "tiny random float32",
+    "block_size": 4,
+    "video_granularity": "group",
+    "group_unit": "temporal patch",
+    "single_prompt": {
+      "blocks": 9,
+      "kv_bytes": 77888,
+      "features": 4,
+      "feature_bytes": 4096,
+      "tiles": 0,
+      "tile_bytes": 0,
+      "tensor_bytes": 81984
+    },
+    "policies": {
+      "lru": {
+        "budgets": {
+          "max_bytes": 155776,
+          "max_feature_bytes": 8192,
+          "max_namespace_bytes": null,
+          "max_namespace_feature_bytes": null
+        },
+        "before_replay": {
+          "A": {
+            "blocks": 0,
+            "kv_bytes": 0,
+            "features": 0,
+            "feature_bytes": 0,
+            "tiles": 0,
+            "tile_bytes": 0,
+            "tensor_bytes": 0
+          },
+          "B": {
+            "blocks": 17,
+            "kv_bytes": 147008,
+            "features": 8,
+            "feature_bytes": 8192,
+            "tiles": 0,
+            "tile_bytes": 0,
+            "tensor_bytes": 155200
+          }
+        },
+        "burst_evictions": {
+          "kv": 30,
+          "features": 13
+        },
+        "retained_tokens": 0,
+        "prompt_tokens": 32,
+        "totals": {
+          "vision_calls": 25,
+          "encoded_groups": 25,
+          "computed_tokens": 200,
+          "decode_tokens": 21,
+          "verified_tokens": 28
+        },
+        "kv": {
+          "blocks": 17,
+          "tensor_bytes": 147520,
+          "max_bytes": 155776,
+          "hits": 0,
+          "partial_hits": 5,
+          "misses": 3,
+          "evictions": 39,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 8,
+          "tensor_bytes": 8192,
+          "max_bytes": 8192,
+          "hits": 1,
+          "coalesced": 0,
+          "misses": 25,
+          "evictions": 17,
+          "bypasses": 0
+        },
+        "sessions": {
+          "A": {
+            "requests": [
+              {
+                "tag": "anchor",
+                "response_id": 1,
+                "version": 2,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 0,
+                "computed_tokens": 32,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  22,
+                  22,
+                  22,
+                  22
+                ]
+              },
+              {
+                "tag": "replay",
+                "response_id": 2,
+                "version": 3,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 0,
+                "computed_tokens": 32,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  22,
+                  22,
+                  22,
+                  22
+                ]
+              }
+            ],
+            "verified_tokens": 8,
+            "interruptions": 0,
+            "stale_prefills": 0,
+            "coalesced_frames": 0
+          },
+          "B": {
+            "requests": [
+              {
+                "tag": "old",
+                "response_id": 1,
+                "version": 2,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 0,
+                "computed_tokens": 32,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 0,
+                "token_ids": []
+              },
+              {
+                "tag": "latest",
+                "response_id": 2,
+                "version": 4,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 24,
+                "computed_tokens": 8,
+                "matched_groups": 3,
+                "projection_hits": 0,
+                "projection_misses": 1,
+                "vision_calls": 1,
+                "encoded_groups": 1,
+                "decode_tokens": 3,
+                "token_ids": [
+                  22,
+                  22,
+                  22,
+                  22
+                ]
+              },
+              {
+                "tag": "retime",
+                "response_id": 3,
+                "version": 5,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  14
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 23,
+                "computed_tokens": 9,
+                "matched_groups": 3,
+                "projection_hits": 1,
+                "projection_misses": 0,
+                "vision_calls": 0,
+                "encoded_groups": 0,
+                "decode_tokens": 3,
+                "token_ids": [
+                  22,
+                  22,
+                  22,
+                  22
+                ]
+              },
+              {
+                "tag": "burst-1",
+                "response_id": 4,
+                "version": 6,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 3,
+                "computed_tokens": 29,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  22,
+                  22,
+                  22,
+                  22
+                ]
+              },
+              {
+                "tag": "burst-2",
+                "response_id": 5,
+                "version": 7,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 3,
+                "computed_tokens": 29,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  22,
+                  22,
+                  22,
+                  22
+                ]
+              },
+              {
+                "tag": "burst-3",
+                "response_id": 6,
+                "version": 8,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 3,
+                "computed_tokens": 29,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  22,
+                  22,
+                  22,
+                  22
+                ]
+              }
+            ],
+            "verified_tokens": 20,
+            "interruptions": 1,
+            "stale_prefills": 1,
+            "coalesced_frames": 1
+          }
+        }
+      },
+      "namespace": {
+        "budgets": {
+          "max_bytes": 155776,
+          "max_feature_bytes": 8192,
+          "max_namespace_bytes": 77888,
+          "max_namespace_feature_bytes": 4096
+        },
+        "before_replay": {
+          "A": {
+            "blocks": 9,
+            "kv_bytes": 77888,
+            "features": 4,
+            "feature_bytes": 4096,
+            "tiles": 0,
+            "tile_bytes": 0,
+            "tensor_bytes": 81984
+          },
+          "B": {
+            "blocks": 9,
+            "kv_bytes": 77888,
+            "features": 4,
+            "feature_bytes": 4096,
+            "tiles": 0,
+            "tile_bytes": 0,
+            "tensor_bytes": 81984
+          }
+        },
+        "burst_evictions": {
+          "kv": 29,
+          "features": 13
+        },
+        "retained_tokens": 32,
+        "prompt_tokens": 32,
+        "totals": {
+          "vision_calls": 21,
+          "encoded_groups": 21,
+          "computed_tokens": 168,
+          "decode_tokens": 21,
+          "verified_tokens": 28
+        },
+        "kv": {
+          "blocks": 18,
+          "tensor_bytes": 155776,
+          "max_bytes": 155776,
+          "hits": 1,
+          "partial_hits": 5,
+          "misses": 2,
+          "evictions": 29,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 8,
+          "tensor_bytes": 8192,
+          "max_bytes": 8192,
+          "hits": 1,
+          "coalesced": 0,
+          "misses": 21,
+          "evictions": 13,
+          "bypasses": 0
+        },
+        "sessions": {
+          "A": {
+            "requests": [
+              {
+                "tag": "anchor",
+                "response_id": 1,
+                "version": 2,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 0,
+                "computed_tokens": 32,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  22,
+                  22,
+                  22,
+                  22
+                ]
+              },
+              {
+                "tag": "replay",
+                "response_id": 2,
+                "version": 3,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 32,
+                "computed_tokens": 0,
+                "matched_groups": 4,
+                "projection_hits": 0,
+                "projection_misses": 0,
+                "vision_calls": 0,
+                "encoded_groups": 0,
+                "decode_tokens": 3,
+                "token_ids": [
+                  22,
+                  22,
+                  22,
+                  22
+                ]
+              }
+            ],
+            "verified_tokens": 8,
+            "interruptions": 0,
+            "stale_prefills": 0,
+            "coalesced_frames": 0
+          },
+          "B": {
+            "requests": [
+              {
+                "tag": "old",
+                "response_id": 1,
+                "version": 2,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 0,
+                "computed_tokens": 32,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 0,
+                "token_ids": []
+              },
+              {
+                "tag": "latest",
+                "response_id": 2,
+                "version": 4,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 24,
+                "computed_tokens": 8,
+                "matched_groups": 3,
+                "projection_hits": 0,
+                "projection_misses": 1,
+                "vision_calls": 1,
+                "encoded_groups": 1,
+                "decode_tokens": 3,
+                "token_ids": [
+                  22,
+                  22,
+                  22,
+                  22
+                ]
+              },
+              {
+                "tag": "retime",
+                "response_id": 3,
+                "version": 5,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  14
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 23,
+                "computed_tokens": 9,
+                "matched_groups": 3,
+                "projection_hits": 1,
+                "projection_misses": 0,
+                "vision_calls": 0,
+                "encoded_groups": 0,
+                "decode_tokens": 3,
+                "token_ids": [
+                  22,
+                  22,
+                  22,
+                  22
+                ]
+              },
+              {
+                "tag": "burst-1",
+                "response_id": 4,
+                "version": 6,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 3,
+                "computed_tokens": 29,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  22,
+                  22,
+                  22,
+                  22
+                ]
+              },
+              {
+                "tag": "burst-2",
+                "response_id": 5,
+                "version": 7,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 3,
+                "computed_tokens": 29,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  22,
+                  22,
+                  22,
+                  22
+                ]
+              },
+              {
+                "tag": "burst-3",
+                "response_id": 6,
+                "version": 8,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 3,
+                "computed_tokens": 29,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  22,
+                  22,
+                  22,
+                  22
+                ]
+              }
+            ],
+            "verified_tokens": 20,
+            "interruptions": 1,
+            "stale_prefills": 1,
+            "coalesced_frames": 1
+          }
+        }
+      }
+    }
+  },
+  {
+    "schema": "coai.session_pressure.v1",
+    "tag": "session-pressure",
+    "family": "qwen3_5_moe",
+    "device": "cuda:0",
+    "torch": "2.5.1+cu121",
+    "seed": 551,
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "weights": "tiny random float32",
+    "block_size": 4,
+    "video_granularity": "group",
+    "group_unit": "temporal patch",
+    "single_prompt": {
+      "blocks": 9,
+      "kv_bytes": 77888,
+      "features": 4,
+      "feature_bytes": 4096,
+      "tiles": 0,
+      "tile_bytes": 0,
+      "tensor_bytes": 81984
+    },
+    "policies": {
+      "lru": {
+        "budgets": {
+          "max_bytes": 155776,
+          "max_feature_bytes": 8192,
+          "max_namespace_bytes": null,
+          "max_namespace_feature_bytes": null
+        },
+        "before_replay": {
+          "A": {
+            "blocks": 0,
+            "kv_bytes": 0,
+            "features": 0,
+            "feature_bytes": 0,
+            "tiles": 0,
+            "tile_bytes": 0,
+            "tensor_bytes": 0
+          },
+          "B": {
+            "blocks": 17,
+            "kv_bytes": 147008,
+            "features": 8,
+            "feature_bytes": 8192,
+            "tiles": 0,
+            "tile_bytes": 0,
+            "tensor_bytes": 155200
+          }
+        },
+        "burst_evictions": {
+          "kv": 30,
+          "features": 13
+        },
+        "retained_tokens": 0,
+        "prompt_tokens": 32,
+        "totals": {
+          "vision_calls": 25,
+          "encoded_groups": 25,
+          "computed_tokens": 200,
+          "decode_tokens": 21,
+          "verified_tokens": 28
+        },
+        "kv": {
+          "blocks": 17,
+          "tensor_bytes": 147520,
+          "max_bytes": 155776,
+          "hits": 0,
+          "partial_hits": 5,
+          "misses": 3,
+          "evictions": 39,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 8,
+          "tensor_bytes": 8192,
+          "max_bytes": 8192,
+          "hits": 1,
+          "coalesced": 0,
+          "misses": 25,
+          "evictions": 17,
+          "bypasses": 0
+        },
+        "sessions": {
+          "A": {
+            "requests": [
+              {
+                "tag": "anchor",
+                "response_id": 1,
+                "version": 2,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 0,
+                "computed_tokens": 32,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  23,
+                  15,
+                  121,
+                  90
+                ]
+              },
+              {
+                "tag": "replay",
+                "response_id": 2,
+                "version": 3,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 0,
+                "computed_tokens": 32,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  23,
+                  15,
+                  121,
+                  90
+                ]
+              }
+            ],
+            "verified_tokens": 8,
+            "interruptions": 0,
+            "stale_prefills": 0,
+            "coalesced_frames": 0
+          },
+          "B": {
+            "requests": [
+              {
+                "tag": "old",
+                "response_id": 1,
+                "version": 2,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 0,
+                "computed_tokens": 32,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 0,
+                "token_ids": []
+              },
+              {
+                "tag": "latest",
+                "response_id": 2,
+                "version": 4,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 24,
+                "computed_tokens": 8,
+                "matched_groups": 3,
+                "projection_hits": 0,
+                "projection_misses": 1,
+                "vision_calls": 1,
+                "encoded_groups": 1,
+                "decode_tokens": 3,
+                "token_ids": [
+                  51,
+                  46,
+                  30,
+                  113
+                ]
+              },
+              {
+                "tag": "retime",
+                "response_id": 3,
+                "version": 5,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  14
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 23,
+                "computed_tokens": 9,
+                "matched_groups": 3,
+                "projection_hits": 1,
+                "projection_misses": 0,
+                "vision_calls": 0,
+                "encoded_groups": 0,
+                "decode_tokens": 3,
+                "token_ids": [
+                  51,
+                  46,
+                  30,
+                  113
+                ]
+              },
+              {
+                "tag": "burst-1",
+                "response_id": 4,
+                "version": 6,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 3,
+                "computed_tokens": 29,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  86,
+                  30,
+                  113,
+                  18
+                ]
+              },
+              {
+                "tag": "burst-2",
+                "response_id": 5,
+                "version": 7,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 3,
+                "computed_tokens": 29,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  23,
+                  15,
+                  121,
+                  49
+                ]
+              },
+              {
+                "tag": "burst-3",
+                "response_id": 6,
+                "version": 8,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 3,
+                "computed_tokens": 29,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  51,
+                  46,
+                  73,
+                  4
+                ]
+              }
+            ],
+            "verified_tokens": 20,
+            "interruptions": 1,
+            "stale_prefills": 1,
+            "coalesced_frames": 1
+          }
+        }
+      },
+      "namespace": {
+        "budgets": {
+          "max_bytes": 155776,
+          "max_feature_bytes": 8192,
+          "max_namespace_bytes": 77888,
+          "max_namespace_feature_bytes": 4096
+        },
+        "before_replay": {
+          "A": {
+            "blocks": 9,
+            "kv_bytes": 77888,
+            "features": 4,
+            "feature_bytes": 4096,
+            "tiles": 0,
+            "tile_bytes": 0,
+            "tensor_bytes": 81984
+          },
+          "B": {
+            "blocks": 9,
+            "kv_bytes": 77888,
+            "features": 4,
+            "feature_bytes": 4096,
+            "tiles": 0,
+            "tile_bytes": 0,
+            "tensor_bytes": 81984
+          }
+        },
+        "burst_evictions": {
+          "kv": 29,
+          "features": 13
+        },
+        "retained_tokens": 32,
+        "prompt_tokens": 32,
+        "totals": {
+          "vision_calls": 21,
+          "encoded_groups": 21,
+          "computed_tokens": 168,
+          "decode_tokens": 21,
+          "verified_tokens": 28
+        },
+        "kv": {
+          "blocks": 18,
+          "tensor_bytes": 155776,
+          "max_bytes": 155776,
+          "hits": 1,
+          "partial_hits": 5,
+          "misses": 2,
+          "evictions": 29,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 8,
+          "tensor_bytes": 8192,
+          "max_bytes": 8192,
+          "hits": 1,
+          "coalesced": 0,
+          "misses": 21,
+          "evictions": 13,
+          "bypasses": 0
+        },
+        "sessions": {
+          "A": {
+            "requests": [
+              {
+                "tag": "anchor",
+                "response_id": 1,
+                "version": 2,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 0,
+                "computed_tokens": 32,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  23,
+                  15,
+                  121,
+                  90
+                ]
+              },
+              {
+                "tag": "replay",
+                "response_id": 2,
+                "version": 3,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 32,
+                "computed_tokens": 0,
+                "matched_groups": 4,
+                "projection_hits": 0,
+                "projection_misses": 0,
+                "vision_calls": 0,
+                "encoded_groups": 0,
+                "decode_tokens": 3,
+                "token_ids": [
+                  23,
+                  15,
+                  121,
+                  90
+                ]
+              }
+            ],
+            "verified_tokens": 8,
+            "interruptions": 0,
+            "stale_prefills": 0,
+            "coalesced_frames": 0
+          },
+          "B": {
+            "requests": [
+              {
+                "tag": "old",
+                "response_id": 1,
+                "version": 2,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 0,
+                "computed_tokens": 32,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 0,
+                "token_ids": []
+              },
+              {
+                "tag": "latest",
+                "response_id": 2,
+                "version": 4,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 24,
+                "computed_tokens": 8,
+                "matched_groups": 3,
+                "projection_hits": 0,
+                "projection_misses": 1,
+                "vision_calls": 1,
+                "encoded_groups": 1,
+                "decode_tokens": 3,
+                "token_ids": [
+                  51,
+                  46,
+                  30,
+                  113
+                ]
+              },
+              {
+                "tag": "retime",
+                "response_id": 3,
+                "version": 5,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  14
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 23,
+                "computed_tokens": 9,
+                "matched_groups": 3,
+                "projection_hits": 1,
+                "projection_misses": 0,
+                "vision_calls": 0,
+                "encoded_groups": 0,
+                "decode_tokens": 3,
+                "token_ids": [
+                  51,
+                  46,
+                  30,
+                  113
+                ]
+              },
+              {
+                "tag": "burst-1",
+                "response_id": 4,
+                "version": 6,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 3,
+                "computed_tokens": 29,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  86,
+                  30,
+                  113,
+                  18
+                ]
+              },
+              {
+                "tag": "burst-2",
+                "response_id": 5,
+                "version": 7,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 3,
+                "computed_tokens": 29,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  23,
+                  15,
+                  121,
+                  49
+                ]
+              },
+              {
+                "tag": "burst-3",
+                "response_id": 6,
+                "version": 8,
+                "frame_at_ms": 0,
+                "timestamp_ids": [
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "prompt_tokens": 32,
+                "matched_tokens": 3,
+                "computed_tokens": 29,
+                "matched_groups": 0,
+                "projection_hits": 0,
+                "projection_misses": 4,
+                "vision_calls": 4,
+                "encoded_groups": 4,
+                "decode_tokens": 3,
+                "token_ids": [
+                  51,
+                  46,
+                  73,
+                  4
+                ]
+              }
+            ],
+            "verified_tokens": 20,
+            "interruptions": 1,
+            "stale_prefills": 1,
+            "coalesced_frames": 1
+          }
+        }
+      }
+    }
+  }
+]

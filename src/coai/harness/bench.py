@@ -9,6 +9,9 @@ from .benchmark import BenchmarkConfig, KernelHarness, compare_latency
 
 
 def main():
+    if sys.argv[1:2] == ["session-pressure"]:
+        from .session_pressure import main as session_pressure_main
+        return session_pressure_main(sys.argv[2:])
     if sys.argv[1:2] == ["live"]:
         from .live import main as live_main
         return live_main(sys.argv[2:])
@@ -89,7 +92,8 @@ def main():
         return loss_main(sys.argv[2:])
     parser = argparse.ArgumentParser(
         description=__doc__,
-        epilog="Run coai-bench COMMAND --help for vision-context, anyres, long-context, cross, prefix, branches, branch-decode, multimodal, "
+        epilog="Run coai-bench COMMAND --help for live, session-pressure, video-groups, "
+               "vision-context, anyres, long-context, cross, prefix, branches, branch-decode, multimodal, "
                "attention, mla, loss, muon, denoise, sigreg, router or distill.",
     )
     parser.add_argument("--device", default="cpu")

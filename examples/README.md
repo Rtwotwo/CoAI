@@ -18,6 +18,7 @@ multi-process requirements.
 | Compare CLIP image prefixes and text-only decoding | [🖼️ llava.py](llava.py) |
 | Pack AnyRes detail tiles, train and edit a second image | [🔍 llava_next.py](llava_next.py) |
 | Mix stills and pooled clips in a single text decoder | [📽️ llava_next_video.py](llava_next_video.py) |
+| Does an interrupted video stream evict another session's prefix? | [🧭 session_pressure.py](session_pressure.py) |
 | Train on a local still and resume on a timestamped clip | [🎞️ recipe_visual_data.py](recipe_visual_data.py) |
 | Sample timed frames for SmolVLM2 | [🎞️ smolvlm_video.py](smolvlm_video.py) |
 | Replay edited and sliding clips, auditing per-layer KV | [🎬 video_prefix.py](video_prefix.py) |
