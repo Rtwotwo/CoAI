@@ -66,6 +66,14 @@ assert again.usage.matched_images == (1,)
 
 The prefix planner treats a complete image as one block. Its identity includes the original size, selected canvas and real tile contents. Padding on the batch tile axis is excluded. A change in an earlier block invalidates the following causal KV. With a feature budget, unchanged images can still reuse projected matrices at new positions. Reuse is for evaluation with fixed model weights. Submit an unlabelled processor prompt and keep namespaces separate across independent sessions.
 
+## Reuse local image edits
+
+Enable `max_tile_bytes` to store projected CLIP patch matrices independently
+of the packed image and text prefix. The three budgets are additive. A tile
+hit saves vision work. The changed image and every later text position still
+need a new decoder pass. [Run the edit benchmark](anyres.md) to compare
+these costs on the same images, including an aspect ratio change.
+
 ## Released configurations and evidence
 
 `LlavaNextConfig.released("7b")` and `LlavaNextConfig.released("13b")` construct metadata only. Both use CLIP-L/14 at 336 pixels, a 4,096-position Llama decoder, untied vocabulary matrices with 32,064 rows, image ID 32000, pad ID 0, BOS 1 and EOS 2. Their ordered canvas sizes in tiles are 1 × 2, 2 × 1, 2 × 2, 3 × 1 and 1 × 3.

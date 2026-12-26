@@ -14,6 +14,7 @@ from .live import LiveTrace, LiveResult, benchmark_live
 from .precision_replay import ReplayRequest, benchmark_precision_replay, replay_precision
 from .patch_positions import benchmark_patch_positions, compare_patch_positions
 from .video_prefix import benchmark_video_prefix, compare_video_storage
+from .anyres import AnyResEdit, benchmark_anyres, replay_anyres
 from .attention_precision import benchmark_attention_precision
 from .image_batching import MllamaBatcher, MllamaBucket
 from .mla_benchmark import MLABenchmarkConfig, benchmark_mla
@@ -47,6 +48,7 @@ __all__ = [
     "ReplayRequest", "benchmark_precision_replay", "replay_precision",
     "benchmark_patch_positions", "compare_patch_positions",
     "benchmark_video_prefix", "compare_video_storage",
+    "AnyResEdit", "benchmark_anyres", "replay_anyres",
     "benchmark_attention_precision",
     "DepthReplay", "replay_huginn", "benchmark_loop_training",
     "DuplexReplay", "replay_duplex",
