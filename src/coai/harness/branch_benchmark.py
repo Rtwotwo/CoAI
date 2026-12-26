@@ -14,7 +14,7 @@ import torch
 
 from ..models import (
     AutoConfig, AutoModelForImageTextToText, Gemma3Processor, Idefics3Processor, LoopVLProcessor,
-    Qwen2_5_VLProcessor, Qwen3VLProcessor,
+    PaliGemmaProcessor, Qwen2_5_VLProcessor, Qwen3VLProcessor,
 )
 from ..models.vision_language.qwen2_5_vl import Video as TimedVideo
 from ..models.vision_language.qwen3_vl import Video
@@ -22,12 +22,19 @@ from .multimodal import MultimodalHarness
 from .multimodal_benchmark import _measure
 
 
-_FAMILIES = ("qwen2_5_vl", "qwen3_vl", "gemma3", "loopvl", "idefics3")
+_FAMILIES = ("qwen2_5_vl", "qwen3_vl", "gemma3", "loopvl", "idefics3", "paligemma", "paligemma2")
 
 
 def _workload(family, device, seed, text_length, requests, width):
     rng = torch.Generator().manual_seed(seed)
-    cfg = AutoConfig.for_model(family)
+    if family in ("paligemma", "paligemma2"):
+        # Both workloads route through the same upstream architecture ID.
+        kind = "gemma2" if family == "paligemma2" else "gemma"
+        cfg = AutoConfig.for_model("paligemma", text_config={
+            "model_type": kind, "max_position_embeddings": max(8192, text_length + width + 64),
+        })
+    else:
+        cfg = AutoConfig.for_model(family)
     if family == "qwen2_5_vl":
         # Leave room for media markers and time coordinates even when
         # the question itself fills the tiny model's default context.
@@ -39,7 +46,9 @@ def _workload(family, device, seed, text_length, requests, width):
         model = AutoModelForImageTextToText.from_config(cfg).eval().to(device)
     pixels = torch.randn((3, 16, 24), generator=rng).to(device)
     question = torch.randint(5, 97, (text_length,), generator=rng).tolist()
-    if family == "loopvl":
+    if family in ("paligemma", "paligemma2"):
+        prompt = PaliGemmaProcessor(cfg)([question], [pixels[:, :, :16]], device=device)
+    elif family == "loopvl":
         prompt = LoopVLProcessor(cfg)([question], images=[[pixels]], headers=[[4]], device=device)
     elif family == "idefics3":
         prompt = Idefics3Processor(cfg)([[[4], pixels[:, :, :16], question]], device=device)

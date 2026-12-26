@@ -7,6 +7,7 @@ import pytest
 import torch
 
 from coai import AutoConfig, AutoModelForImageTextToText, PaliGemmaProcessor
+from coai.harness import MultimodalHarness
 
 hf = pytest.importorskip("transformers")
 if hf.__version__ != "4.57.3":
@@ -56,6 +57,45 @@ def test_reference_features_prefix_causal_answers_and_gradients(kind):
         torch.testing.assert_close(weight.grad, other[name].grad, atol=2e-5, rtol=3e-4, msg=name)
         errors.append((weight.grad - other[name].grad).abs().max().item())
     print(kind, "max logit and gradient errors", float((dense - expected.logits).abs().max().detach()), max(errors))
+
+
+@pytest.mark.parametrize("kind", ["gemma", "gemma2"])
+@torch.no_grad()
+def test_incremental_ragged_answers_match_upstream_prefix_lm(kind):
+    """Recompute complete prompts upstream, including real image markers.
+
+    No KV or position tensors are exchanged. The two longest siblings
+    diverge after a shared partial page, then compact in a different order.
+    """
+    model, ref, processor = setup_pair(kind)
+    images = torch.randn(2, 3, 16, 16)
+    queries = [[4, 5], [8, 9]]
+    h = MultimodalHarness(model, chunk_size=2)
+    prefix = h.prepare(processor(queries, images))
+    owners = [1, 0, 0]
+    answers = [[6, 8, 19], [11, 17, 4, 6, 10, 8, 3, 16, 6, 7, 12], [13, 11]]
+    ids = torch.tensor([s + [-100] * (11 - len(s)) for s in answers])
+    current = h.fork(prefix, ids, list(map(len, answers)), owners=owners,
+                     page_size=2, max_pages=32, table_mode="incremental")
+
+    def check():
+        for i, (owner, answer) in enumerate(zip(owners, answers, strict=True)):
+            batch = processor([queries[owner]], images[owner:owner + 1], answers=[answer])
+            full = ref(**batch, use_cache=True)
+            torch.testing.assert_close(current.logits[i], full.logits[0, -1], atol=6e-6, rtol=4e-5)
+            saved = current.materialize(model, i)
+            assert torch.equal(saved.prefix, batch["token_type_ids"] == 0)
+            assert saved.next_position.item() == batch["input_ids"].size(1) + 1
+            for depth, layer in enumerate(saved.kv.layers):
+                for key, original in zip(("key", "value"), full.past_key_values[depth], strict=True):
+                    torch.testing.assert_close(layer[key], original, atol=7e-6, rtol=5e-5)
+
+    check()
+    for parents, added in [([1, 0, 1, 2], [12, 16, 24, 31]), ([2, 0, 1], [17, 19, 23])]:
+        current = h.advance(current, torch.tensor(added)[:, None], parents=parents)
+        owners = [owners[i] for i in parents]
+        answers = [answers[i] + [token] for i, token in zip(parents, added, strict=True)]
+        check()
 
 
 @pytest.mark.parametrize("kind,tied", [("gemma", True), ("gemma2", False)])

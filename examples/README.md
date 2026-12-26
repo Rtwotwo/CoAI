@@ -45,6 +45,7 @@ multi-process requirements.
 | How can I reuse Idefics3 image features across requests? | [🔁 idefics3_prefix.py](idefics3_prefix.py) |
 | How do I keep shared KV across steps and stop each answer independently? | [🌱 branch_decode.py](branch_decode.py) |
 | Can I prune a video answer and recover an earlier KV snapshot? | [📄 paged_branches.py](paged_branches.py) |
+| How do I keep PrefixLM boundaries when two answers share private pages? | [📷 paligemma_branches.py](paligemma_branches.py) |
 | How can I resume just one of many causal answers? | [🌿 branches.py](branches.py) |
 | How do I train and decode interleaved images with Idefics3? | [🖼️ idefics3.py](idefics3.py) |
 | When can a changed prompt reuse image KV? | [🪟 gemma3.py](gemma3.py) |

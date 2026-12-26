@@ -108,6 +108,47 @@ The design draws on [SGLang](https://arxiv.org/abs/2312.07104) and
 It materializes private contiguous snapshots for existing CoAI decoders.
 There is no paged GPU serving scheduler in this path.
 
+## Continue several answers from one prompt
+
+Use `branch_logits` for scores at every answer position. For resumable
+text, `branch_prefill` returns logits at the last valid position and the
+new KV for each layer. Both accept integer IDs shaped
+`[batch, candidates, time]` and a matching boolean mask. Cacheable answers
+must be nonempty and right padded. Start from a complete prompt in eval mode.
+
+The harness groups answers by prompt owner and removes padding from the
+stored answer KV. With the prepared `second` prompt above, two children
+can continue the same parent independently.
+
+```python
+roots = harness.fork(second, torch.tensor([[4, 6], [9, -100]]), lengths=[2, 1])
+children = harness.advance(roots, torch.tensor([[7], [8], [5]]), parents=[1, 0, 1])
+assert children.lengths == (2, 3, 2)
+cache = children.materialize(model, 0)
+logits, cache = model.decode(torch.tensor([[12]]), cache)
+```
+
+For multiple prompts, pass one zero-based `owners` index per row to
+`fork`. Each `advance` indexes the preceding batch. Set `page_size` and
+`max_pages` together on `fork` for paged storage. Keep an earlier batch
+to resume from it or retry after a capacity failure.
+
+[The incremental example](../examples/paligemma_branches.py) combines
+a packed cross-request hit, repeated parents, a text-only owner and an
+image owner. It verifies the private answers against ordinary decoding.
+Use `coai-bench page-profile --family paligemma2` for the Gemma 2 stack.
+Both workloads use the Auto family `paligemma`. Select the second decoder
+with `text_config={"model_type": "gemma2"}`.
+
+Every valid prompt key remains globally visible. The optional Gemma 2
+window counts private keys including the current token on even layers.
+It limits attention only. Materialization preserves the padded prompt
+and all valid answer KV on every layer, matching `decode`. The next
+one-based rotary position is one plus the number of valid prompt and
+answer tokens. [Branch tests](../tests/models/test_paligemma_branches.py)
+compare compact and paged continuations with full recomputation and
+check the default masks against Transformers 4.57.3.
+
 ## Numerical and performance checks
 
 The [model implementation](../src/coai/models/vision_language/paligemma/modeling_paligemma.py)

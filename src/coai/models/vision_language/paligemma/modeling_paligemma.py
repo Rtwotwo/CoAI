@@ -27,6 +27,7 @@ from torch.utils.checkpoint import checkpoint
 
 from ....cache_utils import DecoderCache
 from ....checkpoint_utils import checkpoint_files, read_weights, save_weights
+from ....generation.branches import BranchPrefill, branch_context
 from ....generation.multimodal import MultimodalCache
 from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity
 from ....generation.prefix.store import model_revision
@@ -419,13 +420,16 @@ class PaliGemmaAttention(nn.Module):
         snapshot = {"key": key, "value": value} if use_cache else None
         return output, snapshot, probability
 
-    def score_branches(self, states, phases, history, mask, active, tile_size):
+    def score_branches(self, states, phases, history, mask, active, tile_size, *, snapshots=None):
         """Read the finished bidirectional prefix once for all sibling continuations."""
         batch, candidates, _ = active.shape
-        qkv = self.project(states, phases)
+        query, key, value = self.project(states, phases)
+        if snapshots is not None:
+            snapshots.append({"key": key, "value": value})
         mixed = shared_prefix_attention(
-            *(x.unflatten(0, (batch, candidates)) for x in qkv),
+            *(x.unflatten(0, (batch, candidates)) for x in (query, key, value)),
             history["key"], history["value"], prefix_mask=mask, suffix_mask=active,
+            private=history.get("private"), window_prefix=False,
             scale=self.scale, softcap=self.softcap, window=self.window, tile_size=tile_size,
         )
         return self.o_proj(mixed.flatten(0, 1).transpose(1, 2).flatten(2))
@@ -549,6 +553,13 @@ class PaliGemmaCache(MultimodalCache):
         parent = super().select(rows)
         prefix = self.prefix.index_select(0, rows.to(self.prefix.device))
         return type(self)(parent.kv, parent.key_mask, parent.next_position, prefix)
+
+    def branch_snapshot(self, kv, key_mask, next_position, owner):
+        """Keep the owner's physical prompt slots and mark every new key as causal."""
+        prefix = self.prefix[owner:owner + 1]
+        if kv.length > self.length:
+            prefix = F.pad(prefix, (0, kv.length - self.length), value=False)
+        return type(self)(kv, key_mask, next_position, prefix)
 
 
 class PaliGemmaPreTrainedModel(PreTrainedModel):
@@ -989,12 +1000,26 @@ class PaliGemmaForConditionalGeneration(PaliGemmaPreTrainedModel):
             raise ValueError("A PaliGemma question cannot partially match an earlier question")
         return self.model.inspect(**inputs, use_cache=True)
 
+    def restore_prefix(self, snapshot, revision):
+        """The prefix store repacks only complete bidirectional prompts."""
+        if isinstance(snapshot, PaliGemmaCache):
+            return snapshot
+        return PaliGemmaCache(snapshot.kv, snapshot.key_mask, snapshot.next_position, snapshot.key_mask.clone())
+
     @torch.no_grad()
     def branch_logits(
         self, tokens: Tensor, cache: MultimodalCache, *, attention_mask: Tensor | None = None,
         tile_size: int = 128,
     ):
         """Evaluate private causal answers against the same entire bidirectional prefix."""
+        return self._branches(tokens, cache, attention_mask, tile_size, retain=False)
+
+    @torch.no_grad()
+    def branch_prefill(self, tokens, cache, *, attention_mask=None, tile_size=128) -> BranchPrefill:
+        """Return last valid logits and fresh KV for right-padded text answers."""
+        return self._branches(tokens, cache, attention_mask, tile_size, retain=True)
+
+    def _branches(self, tokens, cache, attention_mask, tile_size, *, retain, past=None):
         if self.training:
             raise ValueError("Shared scoring requires eval mode")
         if (tokens.ndim != 3 or not tokens.numel() or tokens.dtype not in (torch.int32, torch.long)
@@ -1009,16 +1034,24 @@ class PaliGemmaForConditionalGeneration(PaliGemmaPreTrainedModel):
         if valid.shape != tokens.shape or valid.dtype != torch.bool or valid.device != tokens.device:
             raise ValueError("Invalid candidate mask")
         batch, choices, _ = tokens.shape
-        positions = cache.next_position[:, None, None] + valid.long().cumsum(-1) - 1
+        # The prompt cursor already points to the next one-based RoPE position.
+        # https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/paligemma/modeling_paligemma.py
+        origin, histories = branch_context(cache, valid, past)
+        positions = origin + valid.long().cumsum(-1) - 1
         decoder = self.model.language_model
         states = decoder.normalize_embeddings(self.embedding(tokens.flatten(0, 1)))
         phases = decoder.rotary_emb(positions.masked_fill(~valid, 1).flatten(0, 1), states.dtype)
-        for layer, history in zip(decoder.layers, cache.kv.layers, strict=True):
+        snapshots = [] if retain else None
+        for layer, history in zip(decoder.layers, histories, strict=True):
             mixed = layer.self_attn.score_branches(
-                layer.input_layernorm(states), phases, history, cache.key_mask, valid, tile_size,
+                layer.input_layernorm(states), phases, history, cache.key_mask, valid, tile_size, snapshots=snapshots,
             )
             states = layer.finish(states, mixed)
-        return self.lm_head(decoder.norm(states)).unflatten(0, (batch, choices))
+        states = decoder.norm(states)
+        if retain:
+            # Dense decode stores all physical keys. Local layers limit visibility only.
+            return BranchPrefill.project(states, valid, self.lm_head, snapshots)
+        return self.lm_head(states).unflatten(0, (batch, choices))
 
     @torch.no_grad()
     def generate(
