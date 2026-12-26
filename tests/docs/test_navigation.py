@@ -51,6 +51,7 @@ def test_example_index_is_complete():
 def test_navigation_targets_exist():
     for name in ("README.md", "docs/agentic_generation.md", "docs/quickstart.zh-CN.md", "docs/modeling.md",
                  "docs/architecture.md", "docs/checkpoint_families.md",
+                 "docs/music_jepa.md", "docs/recurrent_depth.md", "docs/advanced_opd.md", "docs/advanced_policy.md",
                  "docs/vision_language.md", "docs/package.md",
                  "docs/paligemma.md", "docs/mllama.md", "docs/long_context.md", "docs/qwen3_moe.md",
                  "docs/training.md", "docs/gram_muon.md", "docs/mla_cache.md",

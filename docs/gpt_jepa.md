@@ -89,6 +89,7 @@ families with a teacher. A missing scalar metric is returned as None.
 | V-JEPA 2.1 | Image or video. Dense masking retains a complete context/target partition and intermediate supervision | [Paper](https://arxiv.org/abs/2603.14482) |
 | LeJEPA | A tensor [B,V,C,H,W] or `dict(views=[global1, global2, local])`. Characteristic-function moments span the logical batch | [Paper](https://arxiv.org/abs/2511.08544) |
 | VL-JEPA | `dict(pixels=x, query=q, answers=y)`. Contrastive negatives span the logical batch. `selective_decode` calls a supplied decoder only at selected frame events | [Paper](https://arxiv.org/abs/2512.10942) |
+| [Music-JEPA](music_jepa.md) | `dict(spectrogram=s, piano_roll=r, pedal=p)`. Use `mask_options={"random_mask": True}` for random time rows | [Paper](https://arxiv.org/abs/2607.22000) |
 | MJEPA | `dict(audio=a, video=v)`. Supply both `audio_block` and `video_block` in mask options to share structured masks across nine losses | [Paper](https://arxiv.org/abs/2606.25225) |
 | P-JEPA | `dict(features=x, segments=s, valid=v)`. [ActionPooler](../src/coai/models/jepa/pjepa/modeling_pjepa.py) learns from detached patch windows and supervised action labels | [Section 3.1](https://arxiv.org/abs/2606.23256) |
 | LeWM | `dict(frames=x, actions=a)`. Pair T+1 image observations with T actions. Each time step has its own SIGReg population | [Paper](https://arxiv.org/abs/2603.19312) |

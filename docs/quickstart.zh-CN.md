@@ -20,7 +20,7 @@ coai-models --mechanism jepa
 
 | 系列 | 可直接调用的模型 | 使用方法 |
 | --- | --- | --- |
-| [🧩 JEPA](../src/coai/models/jepa/README.md) | I-JEPA、LeJEPA、V-JEPA、V-JEPA 2.1、P-JEPA、MJEPA、VL-JEPA、LeWM、LeWAM、H-JEPA | 导入 `coai.models.jepa`，用 `JEPAHarness` 训练 |
+| [🧩 JEPA](../src/coai/models/jepa/README.md) | I-JEPA、LeJEPA、V-JEPA、V-JEPA 2.1、P-JEPA、MJEPA、[Music-JEPA](music_jepa.md)、VL-JEPA、LeWM、LeWAM、H-JEPA | 导入 `coai.models.jepa`，用 `JEPAHarness` 训练 |
 | [🌍 JEPA 世界模型对照](../src/coai/models/jepa/dreamer) | DreamerV3 | 使用 RSSM 和想象轨迹，对比联合嵌入预测方法 |
 | [💬 GPT](lineages.md#gpt-implementations-and-evaluation) | GPT-1、GPT-2、GPT-3、GPT-oss | 用 `AutoModelForCausalLM` 创建本地模型 |
 | [🇨🇳 国产语言模型](lineages.md#chinese-language-model-families) | Qwen2、Qwen3、[Qwen3 MoE](qwen3_moe.md)、Qwen3-VL、Qwen3.5 稠密与 MoE 文本模型、DeepSeek-V3、GLM-4-0414、Kimi K2 | 训练、保存、重载小模型并检查专家路由 |
@@ -42,6 +42,22 @@ python examples/chinese_decoders.py
 MiniMax Lightning、MSA2、Qwen Gated DeltaNet 和 DeepSeek CSA2 等实现可通过注意力库单独调用。
 
 ## 多模态输入与文本输出
+
+[HRM-Text 与 LoopVL](recurrent_depth.md) 都会多次调用同一组 Transformer 层。
+每次调用保留独立的 KV。用同一张图回答不同问题时，可以用 `prepare_images`
+预先编码一次图像，再按问题重建双向前缀。同一个问题有多个候选答案时，
+可用 `MultimodalHarness` 共享前缀并与完整重算对照。
+
+```powershell
+python examples/hrm_text.py
+python examples/loopvl.py
+coai-bench recurrent --image-size 32 --text-length 32
+```
+
+[循环深度实测](benchmarks/loopvl-3060.json) 使用随机小模型。384 个图文位置在
+4、8、16 个逻辑层下分别占用 0.75、1.5、3 MiB 的 KV。
+[Music-JEPA](music_jepa.md) 的训练样例使用预先对齐的频谱、琴键和踏板信号，
+可运行 `python examples/music_jepa.py` 验证一次更新和重载。
 
 [Qwen3-VL 实现说明](vision_language.md)和[可运行示例](../examples/qwen3_vl.py)覆盖图片、
 视频、纯文本混合批次。使用 `AutoModelForImageTextToText` 构建模型，
@@ -212,6 +228,10 @@ coai-bench loss --device cuda --tokens 2048 --width 256 --vocab 32768 --budget-m
 
 ## 用有限显存训练 OPD 和 OPSD
 
+[熵感知在线蒸馏](advanced_opd.md) 和 [轨迹感知策略优化](advanced_policy.md)
+分别提供训练器与损失函数。运行 `python examples/advanced_opd.py` 检查教师熵
+如何影响蒸馏，再用 `python examples/advanced_policy.py` 对同一批采样做两次策略更新。
+
 ```powershell
 coai-bench distill
 python examples/tiled_distillation.py
@@ -343,7 +363,7 @@ python examples/evaluate_shards.py
 
 ## 查找模型和加载本地权重
 
-使用以下命令查看 45 个已注册家族，再筛选支持上游权重交换的模型。
+使用以下命令查看 48 个已注册家族，再筛选支持上游权重交换的模型。
 示例会用随机权重完成训练、分片保存、重新加载和增量解码。
 
 ```powershell
@@ -383,7 +403,7 @@ python examples/model_lineages.py
 [对应示例](../examples/gpt2_family.py) 训练一步后，对照两条共享前缀的分支，
 再迁移骨干权重做问答。
 
-[家族源码导航](modeling.md) 列出了 45 个模型目录。修改带有
+[家族源码导航](modeling.md) 列出了 48 个模型目录。修改带有
 `BEGIN GENERATED` 标记的公共层时，请编辑生成源，再运行
 `python tools/expand_models.py` 和 `python tools/expand_models.py --check`。
 其中 12 个家族支持单独复制目录，使用 `coai-models --checkpoint-format native_safetensors`

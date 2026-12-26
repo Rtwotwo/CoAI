@@ -2,6 +2,18 @@
 
 [Architecture](architecture.md) · [Source map](modeling.md) · [Research series](lineages.md) · [Worked extension](hybrid_text.md)
 
+## Recurrent depth and next checks
+
+The [LoopVL study](recurrent_depth.md) compares cached answer scoring
+against full recomputation at three recurrent depths. [Music-JEPA](music_jepa.md)
+shares the resumable training loop. [EOPD](advanced_opd.md) and
+[TAPO](advanced_policy.md) expose separate losses for student rollouts.
+
+The next numerical check is to compare LoopVL's vision tower, projected
+features and per-cycle hidden states with the authors' runtime on identical
+preprocessed inputs. Keep multi-image and mixed-request extensions in
+separate tests. Record the source revision, dtype and first differing layer.
+
 ## Start with one reproducible user problem
 
 Choose a workload that a contributor can run on a laptop or one GPU. Specify

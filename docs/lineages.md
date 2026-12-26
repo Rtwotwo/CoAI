@@ -52,11 +52,12 @@ does not imply compatibility with a vendor's weights, data or training recipe.
 | [LeWAM](https://arxiv.org/abs/2610.12818) | [LeWAM](../src/coai/models/jepa/lewam) | Masked two-branch attention, action flow matching, policy integration and latent plan refinement |
 | [DreamerV3](https://arxiv.org/abs/2301.04104) | [Dreamer](../src/coai/models/jepa/dreamer) | Related RSSM baseline for control |
 | [V-JEPA 2.1](https://arxiv.org/abs/2603.14482) | [Dense prediction](../src/coai/models/jepa/vjepa21) | Image and video stems, depth supervision and distance-weighted context prediction |
+| [Music-JEPA](https://arxiv.org/abs/2607.22000) | [Action-conditioned piano model](music_jepa.md) | Spectrogram and control prediction with an optional action prior |
 | [MJEPA](https://arxiv.org/abs/2606.25225) | [Audio and video](../src/coai/models/jepa/mjepa) | Structured spectrogram and video masking, nine prediction tasks |
 | [P-JEPA](https://arxiv.org/abs/2606.23256) | [Procedural learning](../src/coai/models/jepa/pjepa) | Action pooling and clip-causal representations |
 | [H-JEPA](https://arxiv.org/abs/2610.06805) | [Hierarchical dynamics](../src/coai/models/jepa/hjepa) | Trainable state and action abstractions, finite-history prediction and top-down planning |
 
-See the [GPT and JEPA guide](gpt_jepa.md) for the eight-family harness,
+See the [GPT and JEPA guide](gpt_jepa.md) for the eleven-family harness,
 Meta ViT mappings, attention probes and synthetic checkpoint tests.
 
 ### Train a latent world or action model
@@ -202,6 +203,10 @@ compatibility is assessed separately for each checkpoint.
 | `rl` | [TD targets, Double DQN and C51](../src/coai/rl/discrete.py), [grouped objectives](../src/coai/rl/grouped) |
 | `diffusion` | [Score matching, Langevin and EDM](../src/coai/components/diffusion/continuous.py), [Gaussian and flow trajectories](../src/coai/components/diffusion/schedules.py), [LLaDA](../src/coai/models/diffusion_models/llada) |
 | `kernels` | [Operator contracts](../src/coai/kernels) and [CUDA verification](accelerated.md) |
+
+[Recurrent depth](recurrent_depth.md) covers the text and vision-language
+stacks. The RL series includes [TAPO](advanced_policy.md) for prefix
+likelihoods and [EOPD](advanced_opd.md) for teacher entropy gating.
 
 The [research guide](research_updates.md) distinguishes the three DGPO
 objectives and documents attention direction, procedural features and

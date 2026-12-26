@@ -45,6 +45,13 @@ models such as LeWM, LeWAM and H-JEPA, plus the Dreamer comparison baseline.
 The `coai.models.jepa` directory also contains the training harness, probes and checkpoint tools.
 Local GPT models cover GPT-1, GPT-2, GPT-3 and GPT-oss. The Chinese language
 model collection includes Qwen2, Qwen3, [Qwen3 MoE](qwen3_moe.md), [Qwen3-VL](vision_language.md), Qwen3.5 dense and MoE text, DeepSeek-V3, GLM-4-0414 and Kimi K2.
+[HRM-Text and LoopVL](recurrent_depth.md) share parameters across repeated
+Transformer calls while retaining separate KV histories. Try
+`coai-bench recurrent` to measure the cost of increasing depth.
+[Music-JEPA](music_jepa.md) aligns spectrograms with key and pedal controls.
+[Entropy-aware distillation](advanced_opd.md) and [TAPO](advanced_policy.md)
+both train from sampled responses.
+
 [Llama 3.2 Vision](mllama.md) exposes reusable image memory and a prompt KV budget.
 The [long-context harness](long_context.md) compares per-token scores and decoder state.
 Use `from coai import build_attention, list_attention` for standalone layers.

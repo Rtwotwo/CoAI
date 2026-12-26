@@ -27,7 +27,7 @@ src/coai/
       probes.py                   Learned attention pooling and frozen probes
       checkpoint.py               Image and video ViT tensor conversion
       llm_jepa.py                 Paired text views and shared predictor tokens
-      harness.py                  Ten JEPA training paths and checkpointed sampling
+      harness.py                  Eleven JEPA training paths and checkpointed sampling
     language/                     Language encoders, decoders and sequence-to-sequence models
       gpt2/
         configuration_gpt2.py     Architecture and task settings
@@ -100,7 +100,7 @@ applications after import are listed under `custom` without a CoAI source path.
 
 ### JEPA import compatibility
 
-The [JEPA directory](../src/coai/models/jepa) owns all eleven family
+The [JEPA directory](../src/coai/models/jepa) owns all twelve family
 implementations, LLM-JEPA, CPC, the Dreamer trainer, the JEPA harness,
 checkpoint conversion and probes. Old imports from `self_supervised`,
 `multimodal_learning` and `world_models` resolve to those same classes,
@@ -139,6 +139,8 @@ families work with `AutoModel`. A task factory narrows the valid inputs.
 | `coai_gpt3`, `coai_gpt_oss` | Token IDs | CausalLM |
 | `coai_gpt2` | IDs or embeddings, optional encoder memory | CausalLM, SequenceClassification, TokenClassification, QuestionAnswering, MultipleChoice |
 | `qwen3_5_text`, `qwen3_5_moe_text` | [Hybrid text decoder](hybrid_text.md) with token IDs or embeddings | CausalLM |
+| `hrm_text` | [Shared low and high stacks with per-visit KV](recurrent_depth.md) | CausalLM |
+| `loopvl` | [Recurrent image prefix with a text output head](recurrent_depth.md) | ImageTextToText |
 | `qwen3_moe` | [Rotary GQA with periodic sparse SwiGLU experts](qwen3_moe.md) | CausalLM |
 | `qwen3_vl` | [Token IDs with optional images and video](vision_language.md) | ImageTextToText |
 | `paligemma` | [SigLIP patches, bidirectional prompts and causal answer tokens](paligemma.md) | ImageTextToText |
@@ -146,6 +148,7 @@ families work with `AutoModel`. A task factory narrows the valid inputs.
 | `deepseek_v3`, `gemma`, `gemma2`, `llama`, `mistral`, `mixtral`, `qwen2`, `qwen3` | Token IDs or input embeddings | CausalLM, SequenceClassification, TokenClassification |
 | `coai_mamba2`, `coai_jamba` | Token IDs and optional prefix state | CausalLM |
 | `coai_modernbert`, `coai_bd3lm` | Text tokens | MaskedLM |
+| `coai_music_jepa` | [Aligned sound, piano keys and pedals](music_jepa.md) | PreTraining |
 | `coai_mjepa`, `coai_pjepa` | Synchronized audio/video or procedural features | PreTraining |
 | `coai_jit` | Image tensor and class IDs | ImageGeneration |
 | `coai_llada` | Masked token IDs | MaskedLM |

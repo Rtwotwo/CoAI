@@ -15,8 +15,25 @@ two optimizer steps on the same frozen rollout. The first step starts at
 unit ratios. The second rescores the sampled actions after the policy changes.
 
 ```python
-from coai.rl.grouped.advanced_policy import TAPOConfig, tapo_loss
+import torch
+from coai import CausalLM, CoAIConfig
+from coai.rl import GRPOConfig, GRPOTrainer
+from coai.rl.grouped.advanced_policy import tapo_loss
 from coai.rl.rollout import evaluate_actions
+
+def reward(prompts, responses, mask):
+    """Score a response by whether its last sampled token matches prompt parity."""
+    last = responses.gather(1, mask.sum(1, keepdim=True) - 1).squeeze(1)
+    return (last % 2 == prompts[:, -1] % 2).float()
+
+torch.manual_seed(31)
+# Keep dropout disabled during sampling and rescoring. Autograd stays on.
+actor = CausalLM(CoAIConfig(32, dim=16, heads=2, hidden_dim=32, layers=1)).eval()
+optimizer = torch.optim.AdamW(actor.parameters(), lr=3e-4)
+sampling = GRPOConfig(group_size=8, max_new_tokens=8, eos_token_id=0)
+collector = GRPOTrainer(actor, optimizer, sampling)
+prompts = torch.tensor([[1, 2, 3], [4, 5, 6]])
+batch = collector.collect(prompts, reward, generator=torch.Generator().manual_seed(17))
 
 # Use the same actor and sampling temperature as collector.collect().
 actor.eval()

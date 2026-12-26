@@ -49,6 +49,14 @@ of 32. The example uses smaller sizes.
 ```python
 from coai.rl.distillation.advanced_opd import eopd_loss
 
+# Use a small sampled batch to inspect the standalone loss.
+student_logits = torch.randn(2, 4, 32, requires_grad=True)
+teacher_logits = torch.randn_like(student_logits)
+with torch.no_grad():
+    behavior = torch.distributions.Categorical(logits=student_logits)
+    responses = behavior.sample()
+    behavior_log_probs = behavior.log_prob(responses)
+valid = torch.ones_like(responses, dtype=torch.bool)
 result = eopd_loss(student_logits, teacher_logits, responses, valid,
                    old_log_probs=behavior_log_probs, top_k=16,
                    entropy_threshold=0.8, alpha=1.0, clip_epsilon=0.2)

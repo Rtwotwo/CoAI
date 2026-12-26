@@ -154,6 +154,14 @@ optimizer.step()
 print(logits.shape)  # torch.Size([2, 10])
 ```
 
+### Train from sampled responses
+
+[🎓 Entropy-aware distillation](docs/advanced_opd.md) selects uncertain
+teacher positions for a top-k forward KL term while retaining the student
+rollout objective. [🧭 Trajectory-aware policy optimization](docs/advanced_policy.md)
+uses prefix likelihoods to weight policy updates. Try the two training
+loops with `python examples/advanced_opd.py` and `python examples/advanced_policy.py`.
+
 ### Reuse a policy estimator
 
 Each row holds three rewards for one prompt. A leave-one-out baseline compares
@@ -212,7 +220,7 @@ weights unless you explicitly load a checkpoint.
 
 The [🧩 JEPA collection](src/coai/models/jepa/README.md) brings image, video,
 multimodal and action-conditioned predictors together in one source directory.
-The [🧪 training harness](src/coai/models/jepa/harness.py) supports all ten JEPA models.
+The [🧪 training harness](src/coai/models/jepa/harness.py) supports all eleven JEPA models.
 Dreamer is included as an RSSM comparison for world modeling.
 [🧭 H-JEPA rollouts](docs/gpt_jepa.md#hierarchical-rollouts) covers multi-step training
 and separate planning histories at each level.
@@ -221,6 +229,7 @@ and separate planning histories at each level.
 | --- | --- | --- |
 | Image regions and representations across views | I-JEPA, LeJEPA | [🖼️ JEPA sources](src/coai/models/jepa) |
 | Video regions, features and procedure steps | V-JEPA, V-JEPA 2.1, P-JEPA | [🎞️ Video training](docs/gpt_jepa.md) |
+| Next piano sound and control embeddings | Music-JEPA | [🎹 Aligned piano controls](docs/music_jepa.md) |
 | Audio, video and language embeddings | MJEPA, VL-JEPA | [🎧 Multimodal learning](src/coai/models/jepa/mjepa) |
 | Latent transitions, actions and plans | LeWorldModel (LeWM), LeWAM, H-JEPA | [🧭 Hierarchical planning](src/coai/models/jepa/hjepa) |
 | Rewards and continuations in imagined trajectories | DreamerV3 (RSSM baseline) | [🌍 Dreamer](src/coai/models/jepa/dreamer) |
@@ -265,7 +274,7 @@ check the text parameter budget and load only the language weights on CPU or CUD
 | Field | Selected models | Tasks |
 | --- | --- | --- |
 | [🖼️ Computer vision](src/coai/models/computer_vision) | ResNet, ViT, MoonViT | Image classification and visual tokenization |
-| [📷 Vision and language](src/coai/models/vision_language) | [Qwen3-VL](docs/vision_language.md), [PaliGemma and PaliGemma 2](docs/paligemma.md), [Llama 3.2 Vision](docs/mllama.md) | Causal, bidirectional and cross-attention, answer training and KV reuse |
+| [📷 Vision and language](src/coai/models/vision_language) | [Qwen3-VL](docs/vision_language.md), [PaliGemma and PaliGemma 2](docs/paligemma.md), [Llama 3.2 Vision](docs/mllama.md), [LoopVL](docs/recurrent_depth.md) | Causal, bidirectional and cross-attention, answer training and KV reuse |
 | [🌊 Sequence modeling](src/coai/models/sequence_modeling) | Encoder, Mamba-2, Jamba | Feature encoding, state-space recurrence and hybrid MoE |
 | [🎨 Diffusion and flow](src/coai/models/diffusion_models) | LLaDA, BD3-LM, DiT, JiT | Text infilling, image denoising and flow integration |
 
@@ -286,6 +295,22 @@ from coai import list_architectures
 
 for family in list_architectures(family="jepa", modality="video"):
     print(family.package, family.required, family.tasks)
+```
+
+### Reuse an image across questions
+
+[🔁 HRM-Text and LoopVL](docs/recurrent_depth.md) reuse Transformer weights
+across recurrent calls. Each visit needs its own attention history. In a
+[📊 small GPU experiment](docs/benchmarks/loopvl-3060.json) with 384 prompt
+positions, increasing the number of logical layers from 4 to 16 increased
+KV from 0.75 to 3 MiB. For multiple questions about the same image,
+cache the projected patches and rebuild the question-dependent prefix.
+Reuse that prefix when scoring multiple answers to the same question.
+
+```console
+python examples/hrm_text.py
+python examples/loopvl.py
+coai-bench recurrent --image-size 32 --text-length 32
 ```
 
 ### Compare KV growth across decoders
