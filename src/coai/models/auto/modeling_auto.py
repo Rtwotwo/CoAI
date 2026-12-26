@@ -77,6 +77,7 @@ from ..jepa.vjepa import VJEPAConfig, VJEPAForPreTraining, VJEPAModel
 from ..language.gpt1 import GPT1Config, GPT1Model, GPT1ForCausalLM, GPT1DoubleHeadsModel
 from ..language.gpt3 import GPT3Config, GPT3Model, GPT3ForCausalLM
 from ..language.gpt_oss import GptOssConfig, GptOssModel, GptOssForCausalLM
+from ..jepa.vjepa2_ac import VJEPA2ACConfig, VJEPA2ACModel
 from ..jepa.hjepa import HJEPAConfig, HJEPAModel
 from ..jepa.lejepa import LeJEPAConfig, LeJEPAModel, LeJEPAForPreTraining
 from ..jepa.vjepa21 import VJEPA21Config, VJEPA21Model, VJEPA21ForPreTraining
@@ -153,7 +154,7 @@ class AutoModel(_AutoFactory):
         GPT1Config: GPT1Model,
         GPT3Config: GPT3Model,
         GptOssConfig: GptOssModel,
-        HJEPAConfig: HJEPAModel,
+        HJEPAConfig: HJEPAModel, VJEPA2ACConfig: VJEPA2ACModel,
         LeJEPAConfig: LeJEPAModel,
         VJEPA21Config: VJEPA21Model,
         VLJEPAConfig: VLJEPAModel,
@@ -187,7 +188,7 @@ class AutoModelForWorldModeling(_AutoFactory):
     """Select an action-conditioned latent world model."""
 
     _registry = {
-        DreamerConfig: DreamerModel, HJEPAConfig: HJEPAModel,
+        DreamerConfig: DreamerModel, HJEPAConfig: HJEPAModel, VJEPA2ACConfig: VJEPA2ACModel,
         LeWMConfig: LeWMModel, LeWAMConfig: LeWAMModel,
     }
 

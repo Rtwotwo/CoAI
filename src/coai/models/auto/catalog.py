@@ -70,6 +70,7 @@ _TAGS = {
     "coai_gpt_oss": ("text", "attention moe sink gqa yarn gpt"),
     "coai_hjepa": ("image video vector action", "jepa hierarchical planning sigreg inverse_dynamics"),
     "coai_lejepa": ("image", "jepa sigreg multiview"),
+    "coai_vjepa2_ac": ("latent action state", "jepa attention block_causal rotary world_model rollout"),
     "coai_vjepa21": ("image video", "jepa ema tubelets deep_supervision dense_prediction"),
     "coai_vljepa": ("image video text", "jepa contrastive retrieval"),
     "deepseek_v3": ("text", "attention mla moe rotary yarn"),

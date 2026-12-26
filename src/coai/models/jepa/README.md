@@ -11,6 +11,7 @@ This directory owns the implementations, [probes](./probes.py), [weight conversi
 | Image prediction | [I-JEPA](./ijepa) | `IJepaForPreTraining` |
 | Multi-view invariance | [LeJEPA](./lejepa) | `LeJEPAForPreTraining` |
 | Video prediction | [V-JEPA](./vjepa) | `VJEPAForPreTraining` |
+| Action-conditioned dynamics | [V-JEPA 2-AC](./vjepa2_ac) | `VJEPA2ACModel` |
 | Dense prediction | [V-JEPA 2.1](./vjepa21) | `VJEPA21ForPreTraining` |
 | Procedures | [P-JEPA](./pjepa) | `PJEPAForPreTraining` |
 | Audio and video | [MJEPA](./mjepa) | `MJEPAForPreTraining` |

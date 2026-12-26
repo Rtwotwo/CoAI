@@ -13,6 +13,7 @@ from .pjepa import PJEPAConfig, PJEPAModel, PJEPAForPreTraining
 from .mjepa import MJEPAConfig, MJEPAModel, MJEPAForPreTraining
 from .music_jepa import MusicJEPAConfig, MusicJEPAModel, MusicJEPAForPreTraining
 from .vljepa import VLJEPAConfig, VLJEPAModel, VLJEPAForPreTraining
+from .vjepa2_ac import VJEPA2ACConfig, VJEPA2ACModel
 from .hjepa import HJEPAConfig, HJEPAModel
 from .lewm import LeWMConfig, LeWMModel
 from .lewam import LeWAMConfig, LeWAMModel
@@ -36,6 +37,7 @@ __all__ = [
     "MJEPAConfig", "MJEPAModel", "MJEPAForPreTraining",
     "MusicJEPAConfig", "MusicJEPAModel", "MusicJEPAForPreTraining",
     "VLJEPAConfig", "VLJEPAModel", "VLJEPAForPreTraining",
+    "VJEPA2ACConfig", "VJEPA2ACModel",
     "HJEPAConfig", "HJEPAModel",
     "LeWMConfig", "LeWMModel",
     "LeWAMConfig", "LeWAMModel",

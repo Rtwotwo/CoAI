@@ -190,6 +190,7 @@ from .jepa.pjepa import PJEPAConfig, PJEPAModel, PJEPAForPreTraining
 from .diffusion_models.jit import JiTConfig, JiTModel, JiTForImageGeneration
 from .language.gpt3 import GPT3Config, GPT3Model, GPT3ForCausalLM
 from .language.gpt_oss import GptOssConfig, GptOssModel, GptOssForCausalLM
+from .jepa.vjepa2_ac import VJEPA2ACConfig, VJEPA2ACModel
 from .jepa.hjepa import HJEPAConfig, HJEPAModel
 from .jepa.lejepa import LeJEPAConfig, LeJEPAModel, LeJEPAForPreTraining
 from .jepa.vjepa21 import VJEPA21Config, VJEPA21Model, VJEPA21ForPreTraining
@@ -409,6 +410,8 @@ __all__ = [
     "GptOssConfig",
     "GptOssModel",
     "GptOssForCausalLM",
+    "VJEPA2ACConfig",
+    "VJEPA2ACModel",
     "HJEPAConfig",
     "HJEPAModel",
     "LeJEPAConfig",

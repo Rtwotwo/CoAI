@@ -20,6 +20,7 @@ from .mjepa import MJEPAForPreTraining
 from .music_jepa import MusicJEPAForPreTraining
 from .pjepa import PJEPAForPreTraining
 from .vljepa import VLJEPAForPreTraining
+from .vjepa2_ac import VJEPA2ACModel
 from .vjepa21 import VJEPA21ForPreTraining
 
 
@@ -64,7 +65,7 @@ class JEPAHarness:
         teacher_models = (IJepaForPreTraining, VJEPAForPreTraining, VJEPA21ForPreTraining,
                           MJEPAForPreTraining, MusicJEPAForPreTraining, PJEPAForPreTraining)
         self.has_teacher = isinstance(model, teacher_models)
-        self.world_action = isinstance(model, (LeWMModel, LeWAMModel))
+        self.world_action = isinstance(model, (LeWMModel, LeWAMModel, VJEPA2ACModel))
         if not (self.has_teacher or self.world_action or isinstance(
                 model, (LeJEPAForPreTraining, VLJEPAForPreTraining, HJEPAModel))):
             raise TypeError("Expected a supported JEPA pretraining or hierarchical model")
@@ -131,6 +132,8 @@ class JEPAHarness:
         if mask_options is not None and not hasattr(model, "multiblock"):
             raise ValueError("This family has no block mask sampler")
         if self.world_action:
+            # V-JEPA 2-AC uses a fixed horizon across aligned clips.
+            # https://arxiv.org/abs/2506.09985
             # BatchNorm and the characteristic-function statistic both need
             # the entire population. Materialize one logical batch explicitly.
             if any(not isinstance(x, dict) or x.keys() != batches[0].keys() for x in batches):

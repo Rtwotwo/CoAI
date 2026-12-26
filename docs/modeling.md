@@ -111,6 +111,7 @@ Image, video, multimodal and action-conditioned predictors, with Dreamer as an R
 | [P-JEPA](../src/coai/models/jepa/pjepa/modeling_pjepa.py) | `coai_pjepa` | [`PJEPAConfig`](../src/coai/models/jepa/pjepa/configuration_pjepa.py) | Use clip-causal attention and action pooling to learn representations of procedural video. |
 | [V-JEPA](../src/coai/models/jepa/vjepa/modeling_vjepa.py) | `coai_vjepa` | [`VJEPAConfig`](../src/coai/models/jepa/vjepa/configuration_vjepa.py) | Predict masked video tubelets with a momentum teacher and multi-scale target masks. |
 | [V-JEPA 2.1](../src/coai/models/jepa/vjepa21/modeling_vjepa21.py) | `coai_vjepa21` | [`VJEPA21Config`](../src/coai/models/jepa/vjepa21/configuration_vjepa21.py) | Supervise dense image and video predictions at several encoder depths. |
+| [V-JEPA 2-AC](../src/coai/models/jepa/vjepa2_ac/modeling_vjepa2_ac.py) | `coai_vjepa2_ac` | [`VJEPA2ACConfig`](../src/coai/models/jepa/vjepa2_ac/configuration_vjepa2_ac.py) | Predict future video patches from frozen frame features, robot states and actions. |
 | [VL-JEPA](../src/coai/models/jepa/vljepa/modeling_vljepa.py) | `coai_vljepa` | [`VLJEPAConfig`](../src/coai/models/jepa/vljepa/configuration_vljepa.py) | Retrieve text embeddings from image or video features and detect changes across frames. |
 
 ### Language

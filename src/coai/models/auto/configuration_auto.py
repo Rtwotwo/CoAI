@@ -24,6 +24,7 @@ from ..diffusion_models.jit.configuration_jit import JiTConfig
 from ..language.gpt1.configuration_gpt1 import GPT1Config
 from ..language.gpt3.configuration_gpt3 import GPT3Config
 from ..language.gpt_oss.configuration_gpt_oss import GptOssConfig
+from ..jepa.vjepa2_ac.configuration_vjepa2_ac import VJEPA2ACConfig
 from ..jepa.hjepa.configuration_hjepa import HJEPAConfig
 from ..jepa.lejepa.configuration_lejepa import LeJEPAConfig
 from ..jepa.vjepa21.configuration_vjepa21 import VJEPA21Config
@@ -69,7 +70,7 @@ class AutoConfig:
         DiTConfig, IJepaConfig,
         BD3LMConfig, ModernBertConfig, MJEPAConfig, PJEPAConfig, JiTConfig,
         GPT1Config, GPT3Config, GptOssConfig,
-        HJEPAConfig, LeJEPAConfig, VJEPA21Config, VLJEPAConfig,
+        VJEPA2ACConfig, HJEPAConfig, LeJEPAConfig, VJEPA21Config, VLJEPAConfig,
         DeepseekV3Config,
         Qwen3_5TextConfig, Qwen3_5MoeTextConfig,
         LlamaConfig, MistralConfig, MixtralConfig, Qwen2Config, Qwen3Config,
