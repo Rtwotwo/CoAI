@@ -70,6 +70,12 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/gemma3-stages-3060.json", "docs/benchmarks/qwen3_vl-stages-3060.json",
                      "docs/benchmarks/loopvl-stages-3060.json", "examples/sdpo.py", "examples/vjepa2_ac.py",
                      "examples/multimodal_sdpo.py",
+                     "docs/branches.md", "examples/branches.py",
+                     "docs/idefics3.md", "examples/idefics3.py",
+                     "docs/privileged_distillation.md", "examples/privileged_distillation.py",
+                     "docs/vjepa2_ac_planning.md", "examples/vjepa2_ac_planning.py",
+                     "docs/benchmarks/qwen3_vl-branches-3060.json", "docs/benchmarks/idefics3-branches-3060.json",
+                     "docs/benchmarks/loopvl-branches-3060.json", "docs/benchmarks/gemma3-branches-3060.json",
                      "docs/gemma3.md", "examples/gemma3.py", "docs/attention_precision.md",
                      "docs/benchmarks/loopvl-precision-3060.json", "docs/benchmarks/gemma3-prefix-3060.json",
                      "docs/benchmarks/loopvl-prefix-3060.json",
@@ -143,7 +149,7 @@ if catalog.load()() != 0:
 families = {item.model_type for item in list_architectures(checkpoint_format='safetensors')}
 if not {'coai_gpt2', 'deepseek_v3', 'glm4', 'kimi_k2', 'gemma', 'gemma2', 'llama', 'mistral',
         'mixtral', 'qwen2', 'qwen3', 'qwen3_moe', 'qwen3_vl', 'paligemma', 'mllama',
-        'hrm_text', 'loopvl', 'gemma3_text', 'gemma3'} <= families:
+        'hrm_text', 'loopvl', 'gemma3_text', 'gemma3', 'idefics3'} <= families:
     raise RuntimeError('A required checkpoint family is missing')
 cfg = AutoConfig.for_model(
     'qwen3', vocab_size=32, hidden_size=16, intermediate_size=32, num_hidden_layers=1,
@@ -192,6 +198,19 @@ sys.argv = ['coai-bench', 'prefix', '--family', 'qwen3_vl', '--frames', '5', '--
             '--text-length', '8', '--block-size', '4', '--profile', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Qwen3-VL video profile failed')
+from coai import AutoModelForImageTextToText, Idefics3Processor
+from coai.rl import CRISPTrainer, crisp_loss
+if not all(map(callable, (ac.plan, CRISPTrainer, crisp_loss))):
+    raise RuntimeError('Missing planning or compression API')
+icfg = AutoConfig.for_model('idefics3')
+imodel = AutoModelForImageTextToText.from_config(icfg).eval()
+iprompt = Idefics3Processor(icfg)([[[1], torch.ones(3, 12, 16), [3]]])
+if imodel.generate(**iprompt, max_new_tokens=1).size(1) != iprompt['input_ids'].size(1) + 1:
+    raise RuntimeError('Idefics3 generation failed')
+sys.argv = ['coai-bench', 'branches', '--requests', '3', '--width', '4',
+            '--text-length', '8', '--warmup', '0', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Resumable branch benchmark failed')
 for name in ('gemma3', 'loopvl'):
     sys.argv = ['coai-bench', 'prefix', '--family', name, '--image-size', '16',
                 '--text-length', '8', '--block-size', '4', '--warmup', '0', '--repeats', '1']

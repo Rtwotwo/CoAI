@@ -12,13 +12,15 @@ from pathlib import Path
 
 import torch
 
-from ..models import AutoConfig, AutoModelForImageTextToText, Gemma3Processor, LoopVLProcessor, Qwen3VLProcessor
+from ..models import (
+    AutoConfig, AutoModelForImageTextToText, Gemma3Processor, Idefics3Processor, LoopVLProcessor, Qwen3VLProcessor,
+)
 from ..models.vision_language.qwen3_vl import Video
 from .multimodal import MultimodalHarness
 from .multimodal_benchmark import _measure
 
 
-_FAMILIES = ("qwen3_vl", "gemma3", "loopvl")
+_FAMILIES = ("qwen3_vl", "gemma3", "loopvl", "idefics3")
 
 
 def _workload(family, device, seed, text_length, requests, width):
@@ -31,6 +33,8 @@ def _workload(family, device, seed, text_length, requests, width):
     question = torch.randint(5, 97, (text_length,), generator=rng).tolist()
     if family == "loopvl":
         prompt = LoopVLProcessor(cfg)([question], images=[[pixels]], headers=[[4]], device=device)
+    elif family == "idefics3":
+        prompt = Idefics3Processor(cfg)([[[4], pixels[:, :, :16], question]], device=device)
     elif family == "gemma3":
         prompt = Gemma3Processor(cfg)([[[4], pixels, question]], device=device)
     else:

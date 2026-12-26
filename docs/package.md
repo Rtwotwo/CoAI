@@ -94,6 +94,14 @@ Use `coai-bench muon` to compare [🧮 Gram Newton-Schulz](https://github.com/Rt
 and the standard matrix update. Both Muon and NorMuon support the opt-in
 `ns_backend="gram"` setting.
 
+## Continue a shared visual prompt
+
+Use `AutoModelForImageTextToText` with `idefics3`, `gemma3`, `qwen3_vl`
+or `loopvl`. [Resumable branches](https://github.com/Rtwotwo/CoAI/blob/main/docs/branches.md)
+keep a single copy of the prompt until a caller requests an independent
+cache. Run `coai-bench branches` for paired measurements. The optional
+`vision` extra enables raw RGB splitting in `Idefics3Processor`.
+
 ## Run a vision model
 
 ```python

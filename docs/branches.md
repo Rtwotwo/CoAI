@@ -74,7 +74,7 @@ prefix rows. Ongoing token-by-token generation uses ordinary model decoding.
 coai-bench branches --family qwen3_vl --device cuda --text-length 1024 --width 32 --requests 8 --chunk-size 8 --max-tokens 256 --tile-size 256 --warmup 2 --repeats 7
 ```
 
-Use the same arguments with `gemma3` or `loopvl`. For a short CPU test,
+Use the same arguments with `gemma3`, `idefics3` or `loopvl`. For a short CPU test,
 run `coai-bench branches`. Use `--output new-file.json` to keep the raw
 trials. The command checks next logits, every retained KV tensor and three
 more tokens for each sibling before collecting timings.
@@ -91,12 +91,14 @@ uses the model's usual attention backend and projects every suffix token.
 | Raw trials | Serial decode | Singleton | Grouped | Issue one | Issue all |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [Qwen3-VL](benchmarks/qwen3_vl-branches-3060.json) | 160.56 | 311.13 | 41.40 | 45.17 | 50.78 |
+| [Idefics3](benchmarks/idefics3-branches-3060.json) | 81.75 | 226.69 | 29.76 | 30.76 | 36.51 |
 | [Gemma 3](benchmarks/gemma3-branches-3060.json) | 171.36 | 286.76 | 34.29 | 36.89 | 46.59 |
 | [LoopVL](benchmarks/loopvl-branches-3060.json) | 521.76 | 1409.63 | 182.27 | 179.36 | 201.46 |
 
 | Model | Independent KV bytes | Parent plus private KV bytes | Serial incremental peak MiB | Grouped incremental peak MiB |
 | --- | ---: | ---: | ---: | ---: |
 | Qwen3-VL | 6,555,648 | 926,976 | 6.89 | 4.63 |
+| Idefics3 | 8,593,408 | 1,217,536 | 8.32 | 4.63 |
 | Gemma 3 | 2,213,888 | 366,848 | 2.74 | 4.72 |
 | LoopVL | 70,057,984 | 9,904,128 | 66.99 | 6.63 |
 

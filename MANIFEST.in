@@ -33,6 +33,7 @@ include docs/benchmarks/loopvl-3060.json
 include docs/benchmarks/qwen3_vl-branches-3060.json
 include docs/benchmarks/gemma3-branches-3060.json
 include docs/benchmarks/loopvl-branches-3060.json
+include docs/benchmarks/idefics3-branches-3060.json
 include docs/benchmarks/gemma3-prefix-3060.json
 include docs/benchmarks/gemma3-stages-3060.json
 include docs/benchmarks/qwen3_vl-stages-3060.json

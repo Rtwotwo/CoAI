@@ -30,6 +30,8 @@ def install_model_aliases() -> None:
         "gpt_oss": ("checkpoint", "conversion"),
         "dreamer": ("trainer",),
         "hjepa": ("evaluation", "planning", "training"),
+        "vjepa2_ac": ("planning",),
+        "idefics3": ("processing_idefics3", "vision"),
         "qwen3_5": ("checkpoint_qwen3_5",),
         "mllama": ("processing_mllama", "memory", "vision"),
         "gemma3_vl": ("processing_gemma3_vl",),

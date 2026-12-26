@@ -169,7 +169,7 @@ def test_family_packages_and_dispatch():
     portable = coai.list_architectures(checkpoint_format="safetensors")
     other = {
         "coai_gpt2", "gemma", "gemma2", "qwen3_moe", "qwen3_5_text", "qwen3_5_moe_text",
-        "qwen3_vl", "paligemma", "mllama",
+        "qwen3_vl", "paligemma", "mllama", "idefics3",
         "hrm_text", "loopvl", "gemma3_text", "gemma3",
     }
     assert set(FAMILIES) | other == {item.model_type for item in portable}

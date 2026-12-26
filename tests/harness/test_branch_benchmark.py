@@ -9,7 +9,7 @@ from coai.harness import bench
 from coai.harness.branch_benchmark import benchmark_branches
 
 
-@pytest.mark.parametrize("family", ("loopvl", "gemma3", "qwen3_vl"))
+@pytest.mark.parametrize("family", ("loopvl", "gemma3", "qwen3_vl", "idefics3"))
 def test_paired_trials(family, monkeypatch, tmp_path, capsys):
     output = tmp_path / "branches.json"
     args = ["coai-bench", "branches", "--family", family, "--requests", "4", "--width", "5",

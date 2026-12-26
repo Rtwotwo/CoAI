@@ -40,10 +40,14 @@ multi-process requirements.
 | How do I train a Qwen3 MoE decoder and inspect routed assignments? | [🧩 qwen3_moe.py](qwen3_moe.py) |
 | Do segment scores and KV growth agree across dense, sparse and hybrid decoders? | [📊 long_context.py](long_context.py) |
 | What is the KV cost of shared Transformer blocks? | [🔁 hrm_text.py](hrm_text.py) |
+| How can I resume just one of many causal answers? | [🌿 branches.py](branches.py) |
+| How do I train and decode interleaved images with Idefics3? | [🖼️ idefics3.py](idefics3.py) |
 | When can a changed prompt reuse image KV? | [🪟 gemma3.py](gemma3.py) |
 | Can two questions reuse one image without leaking text? | [🖼️ loopvl.py](loopvl.py) |
+| How do I plan from latent goals and replan on new features? | [🎯 vjepa2_ac_planning.py](vjepa2_ac_planning.py) |
 | How do actions affect future frame features? | [🤖 vjepa2_ac.py](vjepa2_ac.py) |
 | How can piano controls predict the next audio segment? | [🎹 music_jepa.py](music_jepa.py) |
+| Can a temporary instruction teach shorter answers? | [✂️ privileged_distillation.py](privileged_distillation.py) |
 | How can verifier feedback train a text policy? | [📝 sdpo.py](sdpo.py) |
 | How does the student replay an image-conditioned answer? | [🎞️ multimodal_sdpo.py](multimodal_sdpo.py) |
 | How does teacher entropy change a distillation update? | [🎓 advanced_opd.py](advanced_opd.py) |
