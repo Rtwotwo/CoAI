@@ -14,6 +14,11 @@ multi-process requirements.
 | --- | --- |
 | Interrupt a caption and discard obsolete screen updates | [🎙️ skydive.py](skydive.py) |
 | Update a visual connector with frozen language and vision towers | [🖼️ recipe_smolvlm.py](recipe_smolvlm.py) |
+| Accumulate image and video answers, train the draft head and restart | [🧠 recipe_moe_video.py](recipe_moe_video.py) |
+| Compare CLIP image prefixes and text-only decoding | [🖼️ llava.py](llava.py) |
+| Sample timed frames for SmolVLM2 | [🎞️ smolvlm_video.py](smolvlm_video.py) |
+| Replay edited and sliding clips, auditing per-layer KV | [🎬 video_prefix.py](video_prefix.py) |
+| Compare visual position rules on fixed answer histories | [📐 patch_positions.py](patch_positions.py) |
 | Run offline text training and resume an update | [🧪 Training recipes](../docs/recipes.md) |
 | Compare cached BF16 decisions with selective FP32 replay | [🔬 precision_replay.py](precision_replay.py) |
 | Run SmolVLM with local visual prompts | [🖼️ smolvlm.py](smolvlm.py) |

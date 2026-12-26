@@ -73,6 +73,11 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/recipes.md", "examples/recipe_smolvlm.py", "examples/recipes/tokens.jsonl",
                      "examples/recipes/llama_debug.json", "examples/recipes/qwen3_moe_debug.json",
                      "examples/recipes/llama_405b_plan.json",
+                     "examples/recipes/qwen35_397b_plan.json", "examples/recipe_moe_video.py",
+                     "docs/llava.md", "examples/llava.py", "docs/smolvlm_video.md", "examples/smolvlm_video.py",
+                     "docs/patch_positions.md", "docs/video_prefix.md",
+                     "docs/benchmarks/patch-positions-3060.json", "docs/benchmarks/video-prefix-3060.json",
+                     "examples/patch_positions.py", "examples/video_prefix.py",
                      "docs/benchmarks/precision-replay-3060.json",
                      "docs/wan.md", "docs/wan_vae.md", "docs/wan_transformer.md", "examples/wan.py",
                      "docs/smolvlm.md", "docs/internvl.md", "docs/mistral3.md",
@@ -202,7 +207,7 @@ families = {item.model_type for item in list_architectures(checkpoint_format='sa
 if not {'coai_gpt2', 'deepseek_v3', 'glm4', 'kimi_k2', 'gemma', 'gemma2', 'llama', 'mistral',
         'mixtral', 'qwen2', 'qwen3', 'qwen3_moe', 'qwen2_5_vl', 'qwen3_vl', 'qwen3_5', 'qwen3_5_moe', 'paligemma', 'mllama',
         'huginn_raven', 'ouro', 'hrm_text', 'loopvl', 'gemma3_text', 'gemma3', 'idefics3',
-        'smolvlm', 'internvl', 'mistral3', 'minimax_m2', 'coai_glm_loop'} <= families:
+        'llava', 'smolvlm', 'internvl', 'mistral3', 'minimax_m2', 'coai_glm_loop'} <= families:
     raise RuntimeError('A required checkpoint family is missing')
 cfg = AutoConfig.for_model(
     'qwen3', vocab_size=32, hidden_size=16, intermediate_size=32, num_hidden_layers=1,

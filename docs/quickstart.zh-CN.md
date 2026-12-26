@@ -28,11 +28,17 @@ coai-train plan --model llama-3.1-405b
 coai-train run --recipe examples/recipes/llama_debug.json --data examples/recipes/tokens.jsonl --checkpoint run.pt --stop-after 1
 coai-train run --recipe examples/recipes/llama_debug.json --data examples/recipes/tokens.jsonl --checkpoint run.pt --resume --export model
 python examples/recipe_smolvlm.py
+python examples/recipe_moe_video.py
+coai-train plan --recipe examples/recipes/qwen35_397b_plan.json --world-size 8
 ```
 
-已提供 20 个公开尺寸和 10 个小型配置。千亿参数档按实际模块统计参数，
+已提供 28 个公开尺寸和 12 个小型配置。千亿参数档按实际模块统计参数，
 多进程训练采用 DDP，每个进程保留完整副本。增加进程数不会降低单卡的模型存储需求。
 图文训练可直接向 `RecipeTrainer.step` 传入带答案标签的处理器输出。
+[LLaVA 1.5](llava.md) 提供 7B 和 13B，[SmolVLM2](smolvlm_video.md)
+提供 256M、500M 和 2.2B。Qwen3.5 MoE 提供 35B、122B 和 397B。
+模型名沿用发布方的命名，规划结果包含视觉塔、所有专家和已启用的多 Token 预测头。
+[视频训练示例](../examples/recipe_moe_video.py) 用小模型演示混合输入、文本监督与断点恢复。
 
 ## 跨领域模型系列
 
@@ -69,6 +75,9 @@ MiniMax Lightning、MSA2、Qwen Gated DeltaNet 和 DeepSeek CSA2 等实现可通
 python examples/skydive.py
 coai-bench live --family internvl --family mistral3 --tokens 4 --repeats 1
 coai-bench precision-replay --family smolvlm --groups 1 --seeds 17
+coai-bench live --family llava --tokens 3 --repeats 1
+coai-bench patch-positions --family smolvlm --groups 1 --seeds 17
+coai-bench video-prefix --family smolvlm --frames 6 --windows 3
 ```
 
 [调度器](skydive.md)接受图像、文字和带时间戳的语音转写。模型每次只走一步，

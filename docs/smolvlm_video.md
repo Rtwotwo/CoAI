@@ -17,16 +17,35 @@ The released wrapper sets padding to 128002 outside its 49280-token vocabulary. 
 Run [the CPU example](../examples/smolvlm_video.py) with `PYTHONPATH=src` for a tiny random model, one supervised step, prefill and cached text generation. For a local checkpoint, supply a matching tokenizer with `encode(text, add_special_tokens=False)` and a native model.
 
 ```python
-from coai.models.vision_language.smolvlm.video_smolvlm import SmolVLMVideoProcessor
+import re
+import torch
+from coai import SmolVLMConfig, SmolVLMForConditionalGeneration, SmolVLMVideoProcessor
 
-processor = SmolVLMVideoProcessor(model.config, tokenizer)
-clip = processor.clip(rgb_frames, fps=30)
+
+class DemoTokenizer:
+    """Map the ASCII prompts below into the tiny fixture's vocabulary."""
+
+    tags = {"<image>": 127, "<fake_token_around_image>": 126, "<global-img>": 125,
+            "<|im_start|>": 124, "<end_of_utterance>": 2}
+
+    def encode(self, text, *, add_special_tokens=False):
+        tokens = re.findall("|".join(map(re.escape, self.tags)) + r"|[\s\S]", text)
+        return [self.tags[x] if x in self.tags else ord(x) for x in tokens]
+
+
+model = SmolVLMForConditionalGeneration(SmolVLMConfig())
+processor = SmolVLMVideoProcessor(model.config, DemoTokenizer())
+rgb_frames = torch.randint(256, (12, 3, 12, 16), dtype=torch.uint8)
+still = rgb_frames[0]
+clip = processor.clip(rgb_frames, fps=4)
 rows = [[clip, "What changed?"], [still, "Compare with ", clip, "What is missing?"]]
 loss = model.loss(**processor.chat(rows, answers=["The light changed.", "The car."]))
 loss.backward()
 model.eval()
 prompt = processor.chat(rows)
-output_ids = model.generate(**prompt, max_new_tokens=16)
+with torch.no_grad():
+    output_ids = model.generate(**prompt, max_new_tokens=4)
+print(output_ids[:, prompt["input_ids"].size(1):])
 ```
 
 - Supply decoded RGB tensors in TCHW order for clips or CHW for stills. Byte inputs use PyTorch antialiased bicubic tensor resizing. Float inputs are already normalized, must fit one canvas and must differ from the all-zero padding sentinel. No file decoding, remote calls, PIL or torchvision are needed by this processor.

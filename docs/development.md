@@ -2,6 +2,17 @@
 
 [Architecture](architecture.md) · [Source map](modeling.md) · [Research series](lineages.md) · [Worked extension](hybrid_text.md)
 
+## Visual model and training checks
+
+[LLaVA 1.5](llava.md) joins the live trace. [SmolVLM2](smolvlm_video.md)
+adds timed clips. The [training recipes](recipes.md) now measure released
+multimodal MoE sizes through 397B and train both prediction horizons.
+Use the [position study](patch_positions.md) to isolate changes to vision
+coordinates before comparing [sliding video windows](video_prefix.md).
+The next experiment is to profile frame hashing, edge restoration and
+snapshot copies separately on a long clip. Require equality of per-layer KV
+and answer logits before evaluating changes in latency.
+
 ## Recurrent depth and next checks
 
 The [LoopVL study](recurrent_depth.md) compares cached answer scoring
