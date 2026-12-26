@@ -10,7 +10,8 @@ python -m coai.harness.branch_pages --family qwen3_vl --text-length 5 --requests
 ```
 
 The [synthetic workload](../src/coai/harness/branch_benchmark.py) supports
-`qwen2_5_vl`, `qwen3_vl`, `gemma3`, `loopvl` and `idefics3`. The default
+`qwen2_5_vl`, `qwen3_vl`, `gemma3`, `loopvl`, `idefics3`, `paligemma`
+and `paligemma2`. The default
 backend is `torch` on CPU. Use `--device cuda` for PyTorch on GPU or add
 `--decode-backend cuda` to run both paths with CUDA shared decode.
 `--output run.json` saves the printed JSON and refuses to overwrite a file.
@@ -74,6 +75,11 @@ children makes the sixth slot writable again. No decoder replay is needed.
   [CUDA](../src/coai/kernels/cuda/shared_decode.cu) reads through the
   page table directly. Its host still builds integer metadata on each
   call. Both paths keep logical positions independent of local eviction.
+
+Use [incremental page tables](page_profile.md) to keep one table per
+batch on the same device. This is independent of KV sharing. It changes
+the way page addresses reach attention. Paged branches still use the
+rebuild policy by default.
 
 ## What is timed
 

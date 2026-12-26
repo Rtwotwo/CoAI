@@ -14,6 +14,7 @@ from coai import AutoConfig, AutoModelForImageTextToText, Gemma3Processor
 from coai.harness import MultimodalHarness
 from coai.harness.branch_benchmark import _workload
 from coai.nn import page_metadata
+from coai.nn.branch_pages import PageHistory
 from coai.nn.attention.autoregressive import shared_decode_backend
 from coai.nn.page_metadata import profile_page_tables
 
@@ -143,6 +144,28 @@ def test_publish_exception_releases_new_pages_and_restores_parent(monkeypatch):
     retry = h.advance(root, ids.expand(2, -1)[:, :2], parents=[0, 0])
     _inspect(retry)
     assert retry.page_stats.live_pages == 13 * len(prefix.cache.kv.layers)
+
+
+def test_a_retained_row_keeps_only_its_leases_alive():
+    h, prefix, ids, sizes = _session(requests=2)
+    root = h.fork(prefix, ids, sizes, page_size=4, max_pages=24, table_mode="incremental")
+    layer = root._deltas[1].layers[0]
+    result = h.advance(root, ids[:1, :1], parents=[0])
+    del root
+    assert result.page_stats.live_pages == result.page_stats.batch_pages + len(layer.pages)
+    del layer
+    assert result.page_stats.live_pages == result.page_stats.batch_pages
+
+
+def test_bad_layer_span_rejected_before_attention():
+    h, prefix, ids, sizes = _session(requests=2)
+    batch = h.fork(prefix, ids, sizes, page_size=4, max_pages=24, table_mode="incremental")
+    rows = [d.layers[0] for d in batch._deltas]
+    table = batch._deltas[0].tables
+    for values in (table.values.long(), table.values[:1], table.values[:, :1], table.values[:, ::2]):
+        view = replace(table, values=values)
+        with pytest.raises(ValueError, match="resident page table"):
+            PageHistory(rows, tables=view, depth=0).table()
 
 
 def test_adaptive_short_history_and_scoped_accounting():

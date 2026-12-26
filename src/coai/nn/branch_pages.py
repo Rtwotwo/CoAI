@@ -217,7 +217,14 @@ class PageHistory:
         """Get this layer's published view or rebuild from the live leases."""
         self.pool.check()
         if self._tables is not None:
-            return self._tables.layer(self._depth)
+            view = self._tables.layer(self._depth)
+            # A strided layer can start inside a larger request row. Check
+            # the geometry before exposing the bounding span to the driver.
+            if (view.ndim != 2 or view.size(0) != len(self.rows) or view.size(1) < 2
+                    or view.stride(1) != 1 or view.stride(0) < view.size(1)
+                    or view.dtype != torch.int32 or view.device != self.pool.device):
+                raise ValueError("Invalid resident page table shape, strides, dtype or device")
+            return view
         return rebuild(self.rows, self.pool.device)
 
     def tile(self, table, columns, batch, branches):

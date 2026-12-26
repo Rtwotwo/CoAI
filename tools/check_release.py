@@ -75,6 +75,12 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/qwen2_5_vl.md", "examples/qwen2_5_vl.py",
                      "docs/qwen2_5_vl_weights.md", "docs/branch_decode.md", "examples/qwen2_5_vl_cache.py",
                      "docs/branch_pages.md", "examples/paged_branches.py",
+                     "docs/page_profile.md", "examples/paligemma_branches.py",
+                     "docs/benchmarks/qwen2_5_vl-page-profile-31-3060.json",
+                     "docs/benchmarks/qwen2_5_vl-page-profile-255-3060.json",
+                     "docs/benchmarks/qwen2_5_vl-page-profile-1023-3060.json",
+                     "docs/benchmarks/paligemma2-page-profile-255-3060.json",
+                     "docs/benchmarks/loopvl-page-profile-255-3060.json",
                      "docs/benchmarks/qwen2_5_vl-pages-31-3060.json",
                      "docs/benchmarks/qwen2_5_vl-pages-255-3060.json",
                      "docs/benchmarks/qwen2_5_vl-pages-1023-3060.json",
@@ -249,6 +255,11 @@ sys.argv = ['coai-bench', 'branch-pages', '--family', 'qwen2_5_vl', '--requests'
             '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Private KV paging benchmark failed')
+sys.argv = ['coai-bench', 'page-profile', '--family', 'paligemma2', '--requests', '3',
+            '--text-length', '5', '--steps', '2', '--history', '17', '--page-size', '2',
+            '--warmup', '0', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Incremental metadata benchmark failed')
 sys.argv = ['coai-bench', 'prefix', '--family', 'qwen2_5_vl', '--frames', '5', '--image-size', '16',
             '--text-length', '8', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:

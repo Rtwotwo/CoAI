@@ -60,6 +60,7 @@ Only final hidden states reach the vocabulary projection during a fork.
 | --- | --- |
 | [Qwen2.5-VL](qwen2_5_vl.md) | Contiguous rotary bands use the clip's elapsed time and one next-text cursor per row. |
 | [Qwen3-VL](qwen3_media_cache.md) | The M-RoPE cursor counts grid coordinates separately from physical key slots. |
+| [PaliGemma and PaliGemma 2](paligemma.md#continue-several-answers-from-one-prompt) | Preserve the entire bidirectional prompt mask and one-based rotary cursor. Only the new answer is causal. |
 | [Gemma 3](gemma3.md) | Each local layer retains at most window minus one KV entries. Global layers retain the full history. |
 | [LoopVL](recurrent_depth.md) | Complete the bidirectional instruction first. Cache each logical visit to a tied block independently. |
 | [Idefics3](idefics3.md) | Reuse fused image markers in the Llama stack and preserve explicit prompt position offsets. |

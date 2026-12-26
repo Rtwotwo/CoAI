@@ -38,11 +38,19 @@ histories, repeated parents and early stops. Regression tests exercise
 rollback, local eviction and capacity failure. Each page table belongs to
 one thread and stream. Keep compact storage as the default.
 
-Next, profile host page-table encoding and transfer separately from the
-attention and append kernels. Evaluate incremental metadata updates for
-unchanged parent rows. Include mixed owners, repeated parent IDs, rollback
-after an allocation failure and local layers whose first offset changes.
-Compare the same eight-step traces before considering a default change.
+The [metadata profiler](page_profile.md) now compares full uploads with
+incremental table snapshots. It measures encoding, transfer, row selection,
+patching, attention and private writes separately. Replaying the same
+eight steps reduced metadata traffic for long rows but did not consistently
+reduce latency. Keep incremental updates opt-in. [PaliGemma](paligemma.md)
+now restores PrefixLM boundaries across packed hits and branch retries.
+
+Next, connect the Qwen3.5 text stack to multimodal inputs. Verify the
+published vision merger, rotary coordinates and language-layer schedule
+against upstream code before sharing any request state. Compare full
+prefill with chunked private answers for both recurrent and attention
+layers. Preserve existing text-only checkpoints and account for recurrent
+state separately from append-only KV.
 
 [CRISP](privileged_distillation.md) checks training restarts across a teacher
 refresh. [Offline V-JEPA 2-AC planning](vjepa2_ac_planning.md) compares

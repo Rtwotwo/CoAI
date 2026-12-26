@@ -21,6 +21,9 @@ def main():
     if sys.argv[1:2] == ["cross"]:
         from .cross_benchmark import main as cross_main
         return cross_main(sys.argv[2:])
+    if sys.argv[1:2] == ["page-profile"]:
+        from .page_profile import main as profile_main
+        return profile_main(sys.argv[2:])
     if sys.argv[1:2] == ["branch-pages"]:
         from .branch_pages import main as pages_main
         return pages_main(sys.argv[2:])

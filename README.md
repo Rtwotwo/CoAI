@@ -321,6 +321,10 @@ Run `coai-bench branch-decode --family qwen2_5_vl --device cuda --decode-backend
 [🎬 Fork a video answer](examples/paged_branches.py), check the required
 capacity and retry from an earlier snapshot. Use `coai-bench branch-pages`
 to measure copying, reserved storage and decode time separately.
+[📷 PaliGemma 2 branches](examples/paligemma_branches.py) preserve the
+bidirectional prompt across answer forks. The [🔬 page-table study](docs/page_profile.md)
+measures metadata traffic and total decode latency separately for Qwen2.5-VL,
+PaliGemma 2 and LoopVL. Run `coai-bench page-profile` for a local comparison.
 The [🖼️ Idefics3 example](examples/idefics3.py) trains one step, then
 selects a continuation without encoding its images again. The
 [🔁 cross-request cache](docs/idefics3_prefix.md) also checks pixel masks.

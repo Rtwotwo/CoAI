@@ -51,6 +51,11 @@ include docs/benchmarks/qwen2_5_vl-pages-31-3060.json
 include docs/benchmarks/qwen2_5_vl-pages-255-3060.json
 include docs/benchmarks/qwen2_5_vl-pages-1023-3060.json
 include docs/benchmarks/qwen2_5_vl-pages-1023-tight-3060.json
+include docs/benchmarks/qwen2_5_vl-page-profile-31-3060.json
+include docs/benchmarks/qwen2_5_vl-page-profile-255-3060.json
+include docs/benchmarks/qwen2_5_vl-page-profile-1023-3060.json
+include docs/benchmarks/paligemma2-page-profile-255-3060.json
+include docs/benchmarks/loopvl-page-profile-255-3060.json
 include docs/benchmarks/loopvl-stages-3060.json
 include docs/benchmarks/loopvl-prefix-3060.json
 include docs/benchmarks/loopvl-precision-3060.json

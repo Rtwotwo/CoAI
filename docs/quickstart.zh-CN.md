@@ -61,10 +61,18 @@ MiniMax Lightning、MSA2、Qwen Gated DeltaNet 和 DeepSeek CSA2 等实现可通
 再用 `batch.plan_advance([1, 1], parents=[0, 0])` 检查每层是否有足够的空闲页。
 [分页对照实验](branch_pages.md) 分开记录旧 KV 复制量、预留容量和实测耗时。
 
+[增量页表](page_profile.md) 把各层的页号存放在设备端。给 `harness.fork`
+同时设置 `page_size`、`max_pages` 和 `table_mode="incremental"` 即可启用。
+`batch.table_bytes` 显示当前批次保留的页表字节数，不含 KV。
+[双向图文示例](../examples/paligemma_branches.py) 从同一提示分叉两个回答，
+验证原图文区仍双向可见，回答区按因果顺序生成。
+
 ```powershell
 coai-bench branch-decode --family qwen2_5_vl --device cuda --decode-backend cuda --text-length 4096
 python examples/paged_branches.py
 coai-bench branch-pages --family qwen2_5_vl --history 31 --page-size 16
+python examples/paligemma_branches.py
+coai-bench page-profile --family paligemma2 --history 47 --page-size 4
 ```
 
 [Qwen3-VL](qwen3_media_cache.md) 可在修改时间标签后复用视频投影，同时重算受影响的文本上下文。
