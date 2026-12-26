@@ -17,6 +17,7 @@ import torch
 from torch import Tensor, nn
 
 from ....cache_utils import DecoderCache
+from ....generation.branches import BranchPrefill
 from ....generation.multimodal import MultimodalCache
 from ....generation.prefix.store import model_revision
 from ....generation.sampling import sample_next
@@ -281,6 +282,18 @@ class LoopVLForConditionalGeneration(LoopVLModel):
     @torch.no_grad()
     def branch_logits(self, tokens, cache, *, attention_mask=None, tile_size=128):
         """Score independent answers against one read-only prompt per request."""
+        return self._branches(tokens, cache, attention_mask, tile_size, retain=False)
+
+    @torch.no_grad()
+    def branch_prefill(self, tokens, cache, *, attention_mask=None, tile_size=128) -> BranchPrefill:
+        """Return next logits and private KV for right-padded text branches.
+
+        The prompt stays read-only. Use MultimodalHarness.fork to schedule
+        different request lengths and issue isolated decoder snapshots.
+        """
+        return self._branches(tokens, cache, attention_mask, tile_size, retain=True)
+
+    def _branches(self, tokens, cache, attention_mask, tile_size, *, retain):
         if self.training or tokens.ndim != 3 or not tokens.numel():
             raise ValueError("Expected eval mode and [batch, choices, time] tokens")
         batch, count, length = tokens.shape
@@ -293,10 +306,12 @@ class LoopVLForConditionalGeneration(LoopVLModel):
             raise ValueError("Candidate positions exceed the rotary limit")
         positions = (end - 1).masked_fill(~valid, 0).flatten(0, 1)
         embedded = self.embedding(tokens.flatten(0, 1))
-        hidden = self.language_model.model.recurrence(
+        hidden, layers, _, _ = self.language_model.model.recurrence(
             embedded, self._phases(positions, embedded.dtype), None, history=cache.kv.layers,
-            branches=(cache.key_mask, valid, tile_size),
-        )[0]
+            branches=(cache.key_mask, valid, tile_size), use_cache=retain,
+        )
+        if retain:
+            return BranchPrefill.project(hidden, valid, self.output, layers)
         return self.output(hidden.unflatten(0, (batch, count)))
 
     @torch.no_grad()

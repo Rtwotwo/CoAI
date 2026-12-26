@@ -17,6 +17,7 @@ import torch
 from torch import Tensor, nn
 
 from ....checkpoint_utils import checkpoint_files, read_weights, save_weights
+from ....generation.branches import BranchPrefill
 from ....generation.multimodal import MultimodalCache
 from ....generation.prefix.features import ProjectedInput
 from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity, prompt_metadata
@@ -422,6 +423,18 @@ class Gemma3ForConditionalGeneration(Gemma3PreTrainedModel):
         query sees the local prefix tail or the entire history according to
         its layer type. Sibling branches share no newly computed K or V.
         """
+        return self._branches(tokens, cache, attention_mask, tile_size, retain=False)
+
+    @torch.no_grad()
+    def branch_prefill(self, tokens, cache, *, attention_mask=None, tile_size=128) -> BranchPrefill:
+        """Return next logits and private KV for right-padded text branches.
+
+        The prompt stays read-only. Use MultimodalHarness.fork to schedule
+        different request lengths and issue isolated decoder snapshots.
+        """
+        return self._branches(tokens, cache, attention_mask, tile_size, retain=True)
+
+    def _branches(self, tokens, cache, attention_mask, tile_size, *, retain):
         if self.training or tokens.ndim != 3 or not tokens.numel():
             raise ValueError("Expected eval mode and nonempty [batch, choices, time] tokens")
         batch, choices, time = tokens.shape
@@ -441,6 +454,7 @@ class Gemma3ForConditionalGeneration(Gemma3PreTrainedModel):
         positions = (end - 1).masked_fill(~valid, 0).flatten(0, 1)
         states = self.embedding(tokens.flatten(0, 1))
         phases = self.language_model.rotary_emb(positions, states.dtype)
+        layers, limits = [], []
         for layer, kind, history in zip(self.language_model.layers, cfg.layer_types, cache.kv.layers, strict=True):
             attention = layer.self_attn
             normed = layer.input_layernorm(states)
@@ -451,6 +465,9 @@ class Gemma3ForConditionalGeneration(Gemma3PreTrainedModel):
             q = DecoderRotary.apply_rotation(attention.q_norm(project(attention.q_proj)), phases[kind])
             k = DecoderRotary.apply_rotation(attention.k_norm(project(attention.k_proj)), phases[kind])
             v = project(attention.v_proj)
+            if retain:
+                layers.append(dict(key=k, value=v))
+                limits.append(cfg.sliding_window - 1 if kind == "sliding_attention" else None)
             output = shared_prefix_attention(
                 *(x.unflatten(0, (batch, choices)) for x in (q, k, v)),
                 history["key"], history["value"], suffix_mask=valid,
@@ -461,6 +478,8 @@ class Gemma3ForConditionalGeneration(Gemma3PreTrainedModel):
             delta = attention.o_proj(output.flatten(0, 1).transpose(1, 2).flatten(2))
             states = states + layer.post_attention_layernorm(delta)
             states = states + layer.post_feedforward_layernorm(layer.mlp(layer.pre_feedforward_layernorm(states)))
+        if retain:
+            return BranchPrefill.project(self.language_model.norm(states), valid, self.lm_head, layers, limits)
         return self.lm_head(self.language_model.norm(states).unflatten(0, (batch, choices)))
 
     @torch.no_grad()

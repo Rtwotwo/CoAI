@@ -16,6 +16,7 @@ from dataclasses import asdict, dataclass
 import torch
 from torch import Tensor
 
+from ..generation.branches import BranchBatch, fork_branches
 from ..generation.multimodal import MultimodalCache
 from ..generation.prefix import MultimodalPrefixCache, PrefixUsage
 from ..generation.prefix.store import model_revision
@@ -161,6 +162,21 @@ class MultimodalHarness:
             layers, cache.nbytes - sum(layers) - sum(cross), logits.numel() * logits.element_size(), cross,
         )
         return VisualPrefix(logits, cache, stats, _versions(self.model), reuse)
+
+    def fork(
+        self, prefix: VisualPrefix, suffixes: Tensor, lengths=None, *, owners=None,
+        max_tokens: int = 4096, tile_size: int = 128,
+    ) -> BranchBatch:
+        """Prepare resumable causal text branches from one or more complete prompts.
+
+        Supply right-padded [requests, time] tokens with a positive length
+        and a zero-based prompt owner per request. A single prepared row
+        owns every suffix by default. Sibling groups share attention tiles.
+        The padded group cannot exceed max_tokens or chunk_size requests.
+        """
+        with _evaluate(self.model):
+            return fork_branches(self.model, prefix, suffixes, lengths, owners,
+                                 chunk_size=self.chunk_size, max_tokens=max_tokens, tile_size=tile_size)
 
     def _choices(self, answers: Tensor, lengths: Tensor | None, batch: int, device):
         if (answers.ndim != 3 or answers.size(0) != batch or not answers.numel()

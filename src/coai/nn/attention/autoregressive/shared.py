@@ -31,7 +31,7 @@ def shared_prefix_attention(
         prefix_value: Cached values with the same geometry as prefix_key.
         prefix_mask: Valid keys in the shared context [batch, history].
         suffix_mask: Valid private keys [batch, branches, time].
-        tile_size: Maximum number of shared keys in a score tile.
+        tile_size: Maximum queries and keys per branch in a score tile.
         scale: Optional query multiplier. Defaults to inverse square root of width.
         softcap: Optional Gemma 2 tanh cap applied before masking either partition.
         window: Optional number of visible private answer keys, including self.
@@ -81,50 +81,68 @@ def shared_prefix_attention(
     dtype = torch.float64 if query.dtype == torch.float64 else torch.float32
     floor = torch.finfo(dtype).min
     with torch.autocast(device_type=query.device.type, enabled=False):
-        # First reduce the private suffix. Causal visibility restarts at
-        # the first private key for every prompt and every continuation.
-        q = query.unflatten(2, (kv, groups)).transpose(1, 2).flatten(3, 4).to(dtype) * scale
-        k = key.transpose(1, 2).to(dtype)
-        v = value.transpose(1, 2).to(dtype)
-        logits = cap(q @ k.transpose(-2, -1)).unflatten(-2, (groups, time))
-        triangle = torch.ones(time, time, dtype=torch.bool, device=query.device).tril()
-        if window is not None:
-            triangle = triangle.triu(1 - window)
-        visible = suffix_mask[:, None, :, None, None, :] & triangle
-        logits = logits.masked_fill(~visible, -torch.inf).flatten(3, 4)
-        # A finite floor for the running max keeps empty rows well-defined.
-        # Their logits stay -inf so their probability mass is exactly zero.
-        maximum = logits.amax(-1, keepdim=True).clamp_min(floor)
-        weights = (logits - maximum).exp()
-        mass = weights.sum(-1, keepdim=True).flatten(2, 3)
-        total = (weights @ v).flatten(2, 3)
-        maximum = maximum.flatten(2, 3)
-        q = q.flatten(2, 3)
+        # Limit both score axes. A long private answer must not allocate
+        # a dense time-by-time causal mask before processing shared KV.
+        outputs = []
+        private_k = key.transpose(1, 2)
+        private_v = value.transpose(1, 2)
+        for begin in range(0, time, tile_size):
+            end = min(begin + tile_size, time)
+            rows = end - begin
+            positions = torch.arange(begin, end, device=query.device)
+            q = query[..., begin:end, :].unflatten(2, (kv, groups))
+            q = q.transpose(1, 2).flatten(3, 4).to(dtype) * scale
+            # The finite initial max gives zero weights for fully masked
+            # tiles without ever taking exp(-inf - -inf).
+            maximum = q.new_full((*q.shape[:-1], 1), floor)
+            mass = torch.zeros_like(maximum)
+            total = torch.zeros_like(q)
+            lower = 0 if window is None else max(0, begin + 1 - window)
+            for start in range(lower, end, tile_size):
+                stop = min(start + tile_size, end)
+                span = slice(start, stop)
+                columns = torch.arange(start, stop, device=query.device)
+                visible = columns <= positions[:, None]
+                if window is not None:
+                    visible &= columns >= positions[:, None] + 1 - window
+                allowed = visible & suffix_mask[:, None, :, None, None, span]
+                scores = cap(q @ private_k[..., span, :].to(dtype).transpose(-1, -2))
+                scores = scores.unflatten(-2, (groups, rows))
+                scores = scores.masked_fill(~allowed, -torch.inf).flatten(3, 4)
+                updated = torch.maximum(maximum, scores.amax(-1, keepdim=True))
+                correction = (maximum - updated).exp()
+                weights = (scores - updated).exp()
+                mass = mass * correction + weights.sum(-1, keepdim=True)
+                total = total * correction + weights @ private_v[..., span, :].to(dtype)
+                maximum = updated
 
-        # Keep a numerator and denominator in the same exponential scale.
-        # When a tile raises the maximum, rescale all prior contributions.
-        # Exclude entire prompt tiles that are too old even for the first
-        # private query. A later query can see a shorter tail of the prefix.
-        first = 0
-        if window_prefix and window is not None:
-            first = max(0, history + 1 - window)
-            row = torch.arange(time, device=query.device).repeat(branches * groups)
-            lower = history + row[:, None] + 1 - window
-        for start in range(first, history, tile_size):
-            span = slice(start, start + tile_size)
-            keys = prefix_key[:, :, span].to(dtype)
-            scores = cap(q @ keys.transpose(-1, -2))
-            scores = scores.masked_fill(~prefix_mask[:, None, None, span], -torch.inf)
+            # Fold the branch axis into the query dimension only for the
+            # read-only prefix. No prompt keys are repeated across siblings.
+            q = q.flatten(2, 3)
+            maximum = maximum.flatten(2, 3)
+            mass = mass.flatten(2, 3)
+            total = total.flatten(2, 3)
+            first = 0
             if window_prefix and window is not None:
-                columns = torch.arange(start, start + keys.size(2), device=query.device)
-                scores = scores.masked_fill(columns < lower, -torch.inf)
-            updated = torch.maximum(maximum, scores.amax(-1, keepdim=True))
-            correction = (maximum - updated).exp()
-            weights = (scores - updated).exp()
-            mass = mass * correction + weights.sum(-1, keepdim=True)
-            total = total * correction + weights @ prefix_value[:, :, span].to(dtype)
-            maximum = updated
+                first = max(0, history + begin + 1 - window)
+                row = positions.repeat(branches * groups)
+                oldest = history + row[:, None] + 1 - window
+            for start in range(first, history, tile_size):
+                span = slice(start, start + tile_size)
+                keys = prefix_key[:, :, span].to(dtype)
+                scores = cap(q @ keys.transpose(-1, -2))
+                scores = scores.masked_fill(~prefix_mask[:, None, None, span], -torch.inf)
+                if window_prefix and window is not None:
+                    columns = torch.arange(start, start + keys.size(2), device=query.device)
+                    scores = scores.masked_fill(columns < oldest, -torch.inf)
+                updated = torch.maximum(maximum, scores.amax(-1, keepdim=True))
+                correction = (maximum - updated).exp()
+                weights = (scores - updated).exp()
+                mass = mass * correction + weights.sum(-1, keepdim=True)
+                total = total * correction + weights @ prefix_value[:, :, span].to(dtype)
+                maximum = updated
 
-        # A nonempty softmax has mass >= 1 after max subtraction.
-        output = (total / mass.clamp_min(1.)).unflatten(2, (branches, groups, time))
-        return output.transpose(1, 2).flatten(2, 3).to(query.dtype)
+            # Every nonempty softmax has mass >= 1 after max subtraction.
+            result = (total / mass.clamp_min(1.)).unflatten(2, (branches, groups, rows))
+            outputs.append(result.transpose(1, 2).flatten(2, 3).to(query.dtype))
+        return torch.cat(outputs, -2) if len(outputs) > 1 else outputs[0]

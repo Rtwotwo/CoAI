@@ -18,6 +18,7 @@ from torch.utils.checkpoint import checkpoint
 
 from ....cache_utils import DecoderCache
 from ....checkpoint_utils import checkpoint_files, read_weights, save_weights
+from ....generation.branches import BranchPrefill
 from ....generation.multimodal import MultimodalCache
 from ....generation.sampling import sample_next
 from ....losses import linear_cross_entropy
@@ -363,9 +364,21 @@ class Qwen3VLForConditionalGeneration(Qwen3VLPreTrainedModel):
 
         Input shape is [batch, candidates, time]. Logits at time t predict
         the token at t+1. Use the prefill logits for the first answer token.
-        For incremental generation use decode, which returns updated KV.
+        For resumable branches use branch_prefill.
         See https://arxiv.org/abs/2402.05099 for the prefix decomposition.
         """
+        return self._branches(tokens, cache, attention_mask, tile_size, retain=False)
+
+    @torch.no_grad()
+    def branch_prefill(self, tokens, cache, *, attention_mask=None, tile_size=128) -> BranchPrefill:
+        """Return next logits and private KV for right-padded text branches.
+
+        The prompt stays read-only. Use MultimodalHarness.fork to schedule
+        different request lengths and issue isolated decoder snapshots.
+        """
+        return self._branches(tokens, cache, attention_mask, tile_size, retain=True)
+
+    def _branches(self, tokens, cache, attention_mask, tile_size, *, retain):
         decoder = self.model.language_model
         if self.training:
             raise ValueError("Shared prefix scoring requires eval mode")
@@ -387,9 +400,12 @@ class Qwen3VLForConditionalGeneration(Qwen3VLPreTrainedModel):
         positions = position.flatten(0, 1).unsqueeze(0).expand(3, -1, -1)
         states = decoder.embed_tokens(tokens.flatten(0, 1))
         phases = interleaved_rope(positions, decoder.config, states.dtype)
+        layers = []
         for block, history in zip(decoder.layers, cache.kv.layers, strict=True):
             attention = block.self_attn
             projected = attention.project(block.input_layernorm(states), phases)
+            if retain:
+                layers.append(dict(key=projected[1], value=projected[2]))
             mixed = shared_prefix_attention(
                 *(x.unflatten(0, (batch, choices)) for x in projected),
                 history["key"], history["value"], prefix_mask=cache.key_mask,
@@ -398,6 +414,8 @@ class Qwen3VLForConditionalGeneration(Qwen3VLPreTrainedModel):
             merged = mixed.flatten(0, 1).transpose(1, 2).flatten(2)
             states = states + attention.o_proj(merged)
             states = states + block.mlp(block.post_attention_layernorm(states))
+        if retain:
+            return BranchPrefill.project(decoder.norm(states), valid, self.lm_head, layers)
         return self.lm_head(decoder.norm(states)).unflatten(0, (batch, choices))
 
     @torch.no_grad()
