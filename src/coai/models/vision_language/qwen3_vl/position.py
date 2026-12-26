@@ -8,6 +8,8 @@ depends on the maximum occupied extent of each merged grid. A padded
 batch therefore has one shared physical width and one cursor per row.
 """
 
+from typing import NamedTuple
+
 import torch
 from torch import Tensor
 
@@ -32,6 +34,69 @@ def read_grid(grid: Tensor | None, merge: int, *, image: bool) -> list[Grid]:
     return items
 
 
+class MediaSpan(NamedTuple):
+    """One complete wrapped frame group in a row of valid prompt tokens."""
+
+    start: int
+    stop: int
+    kind: str
+    item: int
+    frame: int
+
+
+def parse_media(
+    config: Qwen3VLConfig, rows: list[list[int]], images: list[Grid], videos: list[Grid],
+) -> list[list[MediaSpan]]:
+    """Validate ordered spans once for both position indexing and cache planning.
+
+    Offsets refer to tokens after stripping padding. Pixel rows are packed
+    independently for each modality. Every group of a video must appear
+    in one request, with optional text timestamps between groups.
+    """
+    image_index = video_index = 0
+    image, video, start, end = config.media_ids
+    plans = []
+    merge = config.vision_config.spatial_merge_size
+    for tokens in rows:
+        spans = []
+        offset = frame = 0
+        while offset < len(tokens):
+            if tokens[offset] != start:
+                if tokens[offset] in (image, video, end):
+                    raise ValueError("Orphan visual placeholder or boundary")
+                offset += 1
+                continue
+            if offset + 1 >= len(tokens):
+                raise ValueError("Incomplete vision span")
+            symbol = tokens[offset + 1]
+            if symbol == image and image_index < len(images) and not frame:
+                kind, item, ordinal = "image", image_index, 0
+                _, h, w = images[item]
+                image_index += 1
+            elif symbol == video and video_index < len(videos):
+                kind, item, ordinal = "video", video_index, frame
+                frames, h, w = videos[item]
+                frame += 1
+                if frame == frames:
+                    video_index += 1
+                    frame = 0
+            else:
+                raise ValueError("Media order or count differs from the supplied grids")
+            count = h * w // (merge * merge)
+            stop = offset + 1 + count
+            if (stop >= len(tokens) or tokens[stop] != end
+                    or tokens[offset + 1:stop] != [symbol] * count):
+                raise ValueError("Incorrect number of placeholders for this media span")
+            spans.append(MediaSpan(offset, stop + 1, kind, item, ordinal))
+            offset = stop + 1
+        if frame:
+            raise ValueError("A video must finish in its original prompt row")
+        plans.append(spans)
+    if image_index != len(images) or video_index != len(videos):
+        raise ValueError("Unused media grids")
+    return plans
+
+
 def multimodal_positions(
     config: Qwen3VLConfig, ids: Tensor, valid: Tensor, images: list[Grid], videos: list[Grid],
 ) -> tuple[Tensor, Tensor]:
@@ -51,44 +116,17 @@ def multimodal_positions(
 
     positions = torch.ones(3, *ids.shape, dtype=torch.long, device=ids.device)
     merge = config.vision_config.spatial_merge_size
-    image_index = video_index = frame = 0
     cursors = []
-    image, video, start, end = config.media_ids
-    # Parsing is limited to prefill. Suffix decoding advances cursors directly.
-    for row in range(len(ids)):
-        tokens = ids[row, valid[row]].tolist()
+    rows = [tokens[mask].tolist() for tokens, mask in zip(ids, valid, strict=True)]
+    for row, spans in enumerate(parse_media(config, rows, images, videos)):
         chunks, offset, pos = [], 0, 0
-        while offset < len(tokens):
-            first = offset
-            while offset < len(tokens) and tokens[offset] != start:
-                if tokens[offset] in (image, video, end):
-                    raise ValueError("Orphan visual placeholder or boundary")
-                offset += 1
-            if first < offset:
-                length = offset - first
+        for span in spans:
+            if span.start > offset:
+                length = span.start - offset
                 chunks.append(torch.arange(pos, pos + length, device=ids.device).expand(3, -1))
                 pos += length
-            if offset == len(tokens):
-                break
-            if offset + 1 >= len(tokens):
-                raise ValueError("Incomplete vision span")
-            symbol = tokens[offset + 1]
-            if symbol == image and image_index < len(images) and not frame:
-                _, h, w = images[image_index]
-                image_index += 1
-            elif symbol == video and video_index < len(videos):
-                frames, h, w = videos[video_index]
-                frame += 1
-                if frame == frames:
-                    video_index += 1
-                    frame = 0
-            else:
-                raise ValueError("Media order or count differs from the supplied grids")
+            _, h, w = (images if span.kind == "image" else videos)[span.item]
             h, w = h // merge, w // merge
-            stop = offset + 1 + h * w
-            if (stop >= len(tokens) or tokens[stop] != end
-                    or tokens[offset + 1:stop] != [symbol] * (h * w)):
-                raise ValueError("Incorrect number of placeholders for this media span")
             index = torch.arange(h * w, device=ids.device)
             axes = torch.stack((torch.zeros_like(index), index // w, index % w))
             chunks.append(index.new_full((3, 1), pos))
@@ -96,13 +134,13 @@ def multimodal_positions(
             pos += 1 + max(h, w)
             chunks.append(index.new_full((3, 1), pos))
             pos += 1
-            offset = stop + 1
-        if frame:
-            raise ValueError("A video must finish in its original prompt row")
+            offset = span.stop
+        if offset < len(rows[row]):
+            length = len(rows[row]) - offset
+            chunks.append(torch.arange(pos, pos + length, device=ids.device).expand(3, -1))
+            pos += length
         positions[:, row, valid[row]] = torch.cat(chunks, dim=1)
         cursors.append(pos)
-    if image_index != len(images) or video_index != len(videos):
-        raise ValueError("Unused media grids")
     return positions, ids.new_tensor(cursors, dtype=torch.long)
 
 

@@ -9,6 +9,8 @@ This PyTorch implementation exposes the reduction, including empty tiles,
 for numerical comparison and gradient tests. No fused kernel is required.
 """
 
+import math
+
 import torch
 from torch import Tensor
 
@@ -16,6 +18,7 @@ from torch import Tensor
 def shared_prefix_attention(
     query: Tensor, key: Tensor, value: Tensor, prefix_key: Tensor, prefix_value: Tensor,
     *, prefix_mask: Tensor, suffix_mask: Tensor, tile_size: int = 128,
+    scale: float | None = None, softcap: float | None = None, window: int | None = None,
 ) -> Tensor:
     """Attend to read-only shared history and a private causal suffix.
 
@@ -28,6 +31,9 @@ def shared_prefix_attention(
         prefix_mask: Valid keys in the shared context [batch, history].
         suffix_mask: Valid private keys [batch, branches, time].
         tile_size: Maximum number of shared keys in a score tile.
+        scale: Optional query multiplier. Defaults to inverse square root of width.
+        softcap: Optional Gemma 2 tanh cap applied before masking either partition.
+        window: Optional number of visible private answer keys, including self.
 
     Returns:
         A tensor with the shape and dtype of query. Both masks are boolean
@@ -56,17 +62,30 @@ def shared_prefix_attention(
     if type(tile_size) is not int or tile_size <= 0:
         raise ValueError("tile_size must be a positive integer")
 
+    scale = width ** -0.5 if scale is None else scale
+    if not 0 < scale < math.inf or (softcap is not None and not 0 < softcap < math.inf):
+        raise ValueError("Shared attention scales and caps must be positive and finite")
+    if window is not None and (type(window) is not int or window < 1):
+        raise ValueError("Shared attention window must be a positive integer")
+
+    def cap(scores):
+        # Gemma 2 applies the nonlinearity to finite scores before masking.
+        # https://arxiv.org/abs/2408.00118
+        return scores if softcap is None else torch.tanh(scores / softcap) * softcap
+
     groups = heads // kv
     dtype = torch.float64 if query.dtype == torch.float64 else torch.float32
     floor = torch.finfo(dtype).min
     with torch.autocast(device_type=query.device.type, enabled=False):
         # First reduce the private suffix. Causal visibility restarts at
         # the first private key for every prompt and every continuation.
-        q = query.unflatten(2, (kv, groups)).transpose(1, 2).flatten(3, 4).to(dtype) * (width ** -0.5)
+        q = query.unflatten(2, (kv, groups)).transpose(1, 2).flatten(3, 4).to(dtype) * scale
         k = key.transpose(1, 2).to(dtype)
         v = value.transpose(1, 2).to(dtype)
-        logits = (q @ k.transpose(-2, -1)).unflatten(-2, (groups, time))
+        logits = cap(q @ k.transpose(-2, -1)).unflatten(-2, (groups, time))
         triangle = torch.ones(time, time, dtype=torch.bool, device=query.device).tril()
+        if window is not None:
+            triangle = triangle.triu(1 - window)
         visible = suffix_mask[:, None, :, None, None, :] & triangle
         logits = logits.masked_fill(~visible, -torch.inf).flatten(3, 4)
         # A finite floor for the running max keeps empty rows well-defined.
@@ -83,7 +102,7 @@ def shared_prefix_attention(
         for start in range(0, history, tile_size):
             span = slice(start, start + tile_size)
             keys = prefix_key[:, :, span].to(dtype)
-            scores = q @ keys.transpose(-1, -2)
+            scores = cap(q @ keys.transpose(-1, -2))
             scores = scores.masked_fill(~prefix_mask[:, None, None, span], -torch.inf)
             updated = torch.maximum(maximum, scores.amax(-1, keepdim=True))
             correction = (maximum - updated).exp()

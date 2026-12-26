@@ -1,0 +1,293 @@
+"""Byte-bounded, leaf-evicted prefix tree for causal multimodal decoding.
+
+The design follows the prefix tree in SGLang and multimodal keys in vLLM.
+https://arxiv.org/abs/2312.07104
+https://docs.vllm.ai/en/latest/design/prefix_caching/
+
+Each edge owns exactly its segment of grouped keys and values plus the
+last normalized hidden state. No edge holds a reference to input media or
+the complete parent allocation. Each caller receives independent tensors.
+"""
+
+from collections import OrderedDict
+from dataclasses import dataclass
+from threading import RLock
+
+import torch
+from torch import Tensor
+
+from ...cache_utils import DecoderCache
+from ..multimodal import MultimodalCache
+from .plan import PrefixRow
+
+
+def model_revision(model) -> tuple:
+    """Catch optimizer steps, object replacement, precision and device changes.
+
+    Weights created inside inference_mode have no version counters. Those
+    cannot be safely tracked across requests. Construct the model outside
+    that context and enable inference_mode only around its forward calls.
+    """
+    weights = tuple(model.parameters()) + tuple(model.buffers())
+    if any(t.is_inference() for t in weights):
+        raise ValueError("Prefix reuse requires model tensors with version counters")
+    device = model.embedding.weight.device.type
+    try:
+        active = torch.is_autocast_enabled(device)
+        cast = torch.get_autocast_dtype(device) if active else None
+    except TypeError:  # PyTorch 2.2 has separate CPU and CUDA APIs.
+        if device == "cpu":
+            cast = torch.get_autocast_cpu_dtype() if torch.is_autocast_cpu_enabled() else None
+        else:
+            cast = torch.get_autocast_gpu_dtype() if torch.is_autocast_enabled() else None
+    return (
+        id(model), id(model.config), cast, torch.get_float32_matmul_precision(),
+        tuple((id(p), p._version, p.device, p.dtype, p.data_ptr()) for p in weights),
+    )
+
+
+@dataclass(frozen=True)
+class PrefixUsage:
+    """Number of valid slots and complete media items reused in each prompt."""
+
+    valid_tokens: tuple[int, ...]
+    matched_tokens: tuple[int, ...]
+    matched_images: tuple[int, ...]
+    matched_videos: tuple[int, ...]
+
+    @property
+    def computed_tokens(self) -> int:
+        return sum(self.valid_tokens) - sum(self.matched_tokens)
+
+
+@dataclass(frozen=True)
+class PrefixResult:
+    logits: Tensor
+    cache: MultimodalCache
+    usage: PrefixUsage
+
+
+@dataclass(frozen=True)
+class CacheInfo:
+    blocks: int
+    tensor_bytes: int
+    max_bytes: int
+    hits: int
+    partial_hits: int
+    misses: int
+    evictions: int
+    invalidations: int
+
+
+@dataclass(eq=False)
+class _Node:
+    # Parent identity is part of the lookup key. Equal text after different
+    # images never shares keys. All parent links point towards the root.
+    key: tuple
+    parent: "_Node | None"
+    owner: object
+    layers: tuple[dict[str, Tensor], ...]
+    hidden: Tensor
+    cursor: int
+    stop: int
+    size: int
+    path_size: int
+    children: int = 0
+
+
+def _materialize(path: list[_Node]) -> MultimodalCache:
+    """Return a private contiguous decoder snapshot, including for a single edge."""
+    tail = path[-1]
+    layers = tuple(
+        {key: torch.cat([node.layers[i][key] for node in path], dim=2) for key in layer}
+        for i, layer in enumerate(tail.layers)
+    )
+    kv = DecoderCache(tail.owner, tail.stop, 1, layers)
+    device = tail.hidden.device
+    return MultimodalCache(kv, torch.ones(1, tail.stop, dtype=torch.bool, device=device),
+                           torch.tensor([tail.cursor], dtype=torch.long, device=device))
+
+
+def _restore_batch(rows: list[MultimodalCache], valid: Tensor) -> MultimodalCache:
+    """Map compact rows back onto the caller's physical slots and padding."""
+    batch, width = valid.shape
+    if batch == 1 and rows[0].length == width:
+        return rows[0]
+    slots = [mask.nonzero(as_tuple=True)[0] for mask in valid]
+    layers = []
+    for index, layer in enumerate(rows[0].kv.layers):
+        output = {}
+        for name, prototype in layer.items():
+            heads, dim = prototype.size(1), prototype.size(-1)
+            packed = prototype.new_zeros(batch, heads, width, dim)
+            for row, (source, indices) in enumerate(zip(rows, slots, strict=True)):
+                packed[row].index_copy_(1, indices, source.kv.layers[index][name][0])
+            output[name] = packed
+        layers.append(output)
+    kv = DecoderCache(rows[0].kv.owner, width, batch, tuple(layers))
+    return MultimodalCache(kv, valid.clone(), torch.cat([x.next_position for x in rows]))
+
+
+class MultimodalPrefixCache:
+    """Reuse the longest complete sequence of matching prompt segments.
+
+    Bind a cache to one model and supply an explicit isolation namespace on
+    every call. Callers are responsible for assigning distinct namespaces
+    to unrelated sessions. max_bytes counts persistent tensor payload only.
+    The caller owns all output tensors, including the returned KV snapshot.
+    Python metadata, temporary concatenations and issued snapshots are
+    outside the budget. The store never persists input tensors.
+
+    Use eval mode. Calls on this store are serialized. Coordinate training,
+    device transfers and changes to model behavior externally. Clear after
+    changes to hooks, external adapters or untracked parameter storage.
+    """
+
+    def __init__(self, model, *, max_bytes: int, block_size: int = 64):
+        if type(max_bytes) is not int or max_bytes <= 0 or type(block_size) is not int or block_size <= 0:
+            raise ValueError("max_bytes and block_size must be positive integers")
+        if not all(callable(getattr(model, name, None)) for name in ("plan_prefix", "prefill_suffix")):
+            raise TypeError("This model has no prefix reuse policy")
+        self._model = model
+        self._limit = max_bytes
+        self._block_size = block_size
+        self._nodes = {}
+        self._leaves = OrderedDict()
+        self._lock = RLock()
+        self._revision = None
+        self._bytes = self._evictions = self._invalidations = 0
+        self._hits = self._partial = self._misses = 0
+
+    @property
+    def model(self):
+        return self._model
+
+    def info(self) -> CacheInfo:
+        """Report current residency and cumulative request-row counters."""
+        with self._lock:
+            return CacheInfo(len(self._nodes), self._bytes, self._limit, self._hits,
+                             self._partial, self._misses, self._evictions, self._invalidations)
+
+    def clear(self, *, namespace: str | None = None):
+        """Discard one namespace or all resident blocks, keeping counters."""
+        with self._lock:
+            if namespace is None:
+                self._nodes.clear()
+                self._leaves.clear()
+                self._bytes = 0
+            else:
+                for key in [k for k in self._nodes if k[0] == namespace]:
+                    node = self._nodes.pop(key)
+                    self._leaves.pop(node, None)
+                    self._bytes -= node.size
+
+    def _reserve(self, parent, size):
+        """Pin the current path and evict least-recently-used *leaves* only."""
+        if size + (parent.path_size if parent else 0) > self._limit:
+            return False
+        if parent is not None:
+            self._leaves.pop(parent, None)
+        while self._bytes + size > self._limit:
+            victim, _ = self._leaves.popitem(last=False)
+            del self._nodes[victim.key]
+            self._bytes -= victim.size
+            self._evictions += 1
+            ancestor = victim.parent
+            if ancestor is not None:
+                ancestor.children -= 1
+                if not ancestor.children and ancestor is not parent:
+                    self._leaves[ancestor] = None
+        return True
+
+    def _insert(self, row, namespace, path, result):
+        """Copy only new columns. A tiny slice must never pin a whole prefill."""
+        parent = path[-1] if path else None
+        offset = parent.stop if parent else 0
+        missing = row.blocks[len(path):]
+        kv = result.past_key_values.kv
+        hidden = result.last_hidden_state[0]
+        bytes_per_token = kv.nbytes // kv.length
+        hidden_bytes = hidden.size(-1) * hidden.element_size()
+        ends = [item.stop - offset - 1 for item in missing]
+        # Every boundary ends on a text token or a media closing symbol.
+        # All three rotary axes agree there, even after a rectangular image.
+        positions = result.position_ids
+        if positions.ndim == 3:
+            positions = positions[0]  # First axis of interleaved MRoPE.
+        cursors = (positions[0, ends] + 1).tolist()
+        start = offset
+        for item, end, cursor in zip(missing, ends, cursors, strict=True):
+            size = (item.stop - start) * bytes_per_token + hidden_bytes
+            if not self._reserve(parent, size):
+                break
+            key = (namespace, parent, item.identity)
+            try:
+                layers = tuple(
+                    {k: v[:, :, start:item.stop].clone(memory_format=torch.contiguous_format)
+                     for k, v in layer.items()}
+                    for layer in kv.layers
+                )
+                node = _Node(key, parent, kv.owner, layers, hidden[end].clone(), cursor,
+                             item.stop, size, size + (parent.path_size if parent else 0))
+            except BaseException:
+                if parent is not None and not parent.children:
+                    self._leaves[parent] = None
+                raise
+            if parent is not None:
+                parent.children += 1
+            self._nodes[key] = node
+            self._leaves[node] = None
+            self._bytes += size
+            parent, start = node, item.stop
+
+    def _request(self, row: PrefixRow, namespace: str):
+        path = []
+        parent = None
+        for item in row.blocks:
+            found = self._nodes.get((namespace, parent, item.identity))
+            if found is None:
+                break
+            path.append(found)
+            parent = found
+        if parent is not None and not parent.children:
+            self._leaves.move_to_end(parent)
+        previous = _materialize(path) if path else None
+        if len(path) == len(row.blocks):
+            self._hits += 1
+            return parent.hidden, previous, len(path)
+        result = self.model.prefill_suffix(row.suffix(len(path)), previous)
+        self._insert(row, namespace, path, result)
+        if path:
+            self._partial += 1
+        else:
+            self._misses += 1
+        return result.last_hidden_state[0, -1], result.past_key_values, len(path)
+
+    @torch.no_grad()
+    def prefill(self, prompt: dict[str, Tensor], *, namespace: str) -> PrefixResult:
+        """Return last valid logits and a fully branchable cache for each request."""
+        if not isinstance(namespace, str) or not namespace.strip():
+            raise ValueError("Use an explicit nonempty namespace")
+        with self._lock:
+            if any(m.training for m in self.model.modules()):
+                raise ValueError("Cross-request prefix reuse requires eval mode")
+            version = model_revision(self.model)
+            if self._revision is not None and self._revision != version:
+                self.clear()
+                self._invalidations += 1
+            self._revision = version
+            rows, valid = self.model.plan_prefix(prompt, self._block_size)
+            vectors, snapshots, matches = [], [], []
+            for row in rows:
+                hidden, cache, count = self._request(row, namespace)
+                vectors.append(hidden)
+                snapshots.append(cache)
+                matches.append(row.blocks[:count])
+            usage = PrefixUsage(
+                tuple(row.ids.numel() for row in rows),
+                tuple(path[-1].stop if path else 0 for path in matches),
+                tuple(sum(b.media_count for b in path if b.kind == "image") for path in matches),
+                tuple(sum(b.kind == "video" for b in path) for path in matches),
+            )
+            logits = self.model.lm_head(torch.stack(vectors))
+            return PrefixResult(logits, _restore_batch(snapshots, valid), usage)

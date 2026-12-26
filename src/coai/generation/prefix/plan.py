@@ -1,0 +1,75 @@
+"""Prompt plans for multimodal prefix caching.
+
+Sources
+https://docs.vllm.ai/en/latest/design/prefix_caching/
+https://arxiv.org/abs/2312.07104
+
+Every lookup uses a namespace, a parent block, and a block identity.
+Media content participates in that identity even when all corresponding
+placeholder tokens happen to be identical.
+"""
+
+from array import array
+from dataclasses import dataclass
+from hashlib import sha256
+from typing import Literal
+
+import torch
+from torch import Tensor
+
+
+def block_identity(tokens: list[int], *, kind: str = "text", grid: tuple[int, ...] = (),
+                   pixels: Tensor | None = None) -> bytes:
+    """Fingerprint a validated segment including its exact preprocessed pixels.
+
+    Consume the contiguous byte representation to support BF16 without a
+    numeric conversion. Host hashing includes a device transfer on CUDA.
+    These digests are local cache keys and are never serialized.
+    """
+    digest = sha256()
+    digest.update(repr((kind, len(tokens), grid)).encode("ascii"))
+    digest.update(array("q", tokens))
+    if pixels is not None:
+        digest.update(repr((str(pixels.dtype), tuple(pixels.shape))).encode("ascii"))
+        raw = pixels.detach().contiguous().view(torch.uint8).flatten().cpu()
+        try:
+            view = memoryview(raw.numpy())
+        except (RuntimeError, ImportError):
+            # NumPy is optional. Keep the fallback's Python list bounded.
+            for part in raw.split(65536):
+                digest.update(bytes(part.tolist()))
+        else:
+            digest.update(view)
+    return digest.digest()
+
+
+@dataclass(frozen=True)
+class PrefixBlock:
+    """An end-exclusive boundary in the compact prompt and its lookup data."""
+
+    stop: int
+    identity: bytes
+    kind: Literal["text", "image", "video"] = "text"
+    pixels: Tensor | None = None
+    grid: Tensor | None = None
+    media_count: int = 1
+
+
+@dataclass(frozen=True)
+class PrefixRow:
+    """A short-lived view of an unpadded prompt, discarded after prefill."""
+
+    ids: Tensor
+    blocks: tuple[PrefixBlock, ...]
+
+    def suffix(self, matched: int) -> dict[str, Tensor]:
+        """Repack just the unseen suffix in the original per-modality order."""
+        start = self.blocks[matched - 1].stop if matched else 0
+        inputs = {"input_ids": self.ids[None, start:]}
+        for kind, name in (("image", "pixel_values"), ("video", "pixel_values_videos")):
+            media = [b for b in self.blocks[matched:] if b.kind == kind]
+            if media:
+                inputs[name] = torch.cat([x.pixels for x in media]) if len(media) > 1 else media[0].pixels
+                if media[0].grid is not None:
+                    inputs[kind + "_grid_thw"] = torch.cat([x.grid for x in media])
+        return inputs

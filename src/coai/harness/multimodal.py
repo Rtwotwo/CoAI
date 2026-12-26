@@ -17,6 +17,8 @@ import torch
 from torch import Tensor
 
 from ..generation.multimodal import MultimodalCache
+from ..generation.prefix import MultimodalPrefixCache, PrefixUsage
+from ..generation.prefix.store import model_revision
 
 
 @dataclass(frozen=True)
@@ -47,7 +49,8 @@ class VisualPrefix:
     logits: Tensor
     cache: MultimodalCache
     statistics: PrefixStatistics
-    versions: tuple[tuple[int, int], ...]
+    versions: tuple
+    reuse: PrefixUsage | None = None
 
 
 @dataclass(frozen=True)
@@ -98,9 +101,7 @@ def _evaluate(model):
             part.training = flag
 
 
-def _versions(model):
-    """Detect standard parameter replacement and in-place optimizer updates."""
-    return tuple((id(p), p._version) for p in model.parameters())
+_versions = model_revision
 
 
 def _gather(logits: Tensor, answers: Tensor) -> Tensor:
@@ -114,7 +115,7 @@ class MultimodalHarness:
     and per alternative. Candidate padding may use a sentinel such as -100.
     chunk_size bounds the number of duplicated cache rows per decoder call.
     With shared=True it bounds candidates per prompt in one attention call.
-    Reuse requires the exact same prepared prefix object. Token IDs alone
+    For reuse between calls pass a prefix cache and namespace. Token IDs alone
     cannot identify an image because distinct images share placeholder IDs.
     """
 
@@ -124,22 +125,36 @@ class MultimodalHarness:
         self.model = model
         self.chunk_size = chunk_size
 
-    def prepare(self, prompt: dict[str, Tensor]) -> VisualPrefix:
+    def prepare(
+        self, prompt: dict[str, Tensor], *, prefix_cache: MultimodalPrefixCache | None = None,
+        namespace: str | None = None,
+    ) -> VisualPrefix:
         """Run the vision tower once per present modality and retain no pixels."""
         if "labels" in prompt:
             raise ValueError("Remove labels and the answer tokens from evaluation prompts")
         with _evaluate(self.model):
-            logits, cache = self.model.prefill(**prompt)
+            reuse = None
+            if prefix_cache is None:
+                if namespace is not None:
+                    raise ValueError("A namespace requires a prefix cache")
+                logits, cache = self.model.prefill(**prompt)
+            else:
+                if prefix_cache.model is not self.model:
+                    raise ValueError("Prefix cache belongs to a different model")
+                result = prefix_cache.prefill(prompt, namespace=namespace)
+                logits, cache, reuse = result.logits, result.cache, result.usage
         ids = prompt["input_ids"]
         cfg = self.model.config
-        media = (ids == cfg.image_token_id) | (ids == cfg.video_token_id)
+        media = ids == cfg.image_token_id
+        if hasattr(cfg, "video_token_id"):
+            media |= ids == cfg.video_token_id
         layers = tuple(sum(x.numel() * x.element_size() for x in layer.values()) for layer in cache.kv.layers)
         stats = PrefixStatistics(
             cache.length, tuple(cache.key_mask.sum(1).tolist()),
             tuple((media & cache.key_mask).sum(1).tolist()), tuple(cache.next_position.tolist()),
             layers, cache.nbytes - sum(layers), logits.numel() * logits.element_size(),
         )
-        return VisualPrefix(logits, cache, stats, _versions(self.model))
+        return VisualPrefix(logits, cache, stats, _versions(self.model), reuse)
 
     def _choices(self, answers: Tensor, lengths: Tensor | None, batch: int, device):
         if (answers.ndim != 3 or answers.size(0) != batch or not answers.numel()
@@ -225,6 +240,10 @@ class MultimodalHarness:
                 batch = dict(prompt)
                 batch["input_ids"] = torch.cat((ids, tokens), 1)
                 batch["attention_mask"] = torch.cat((mask, active), 1)
+                if getattr(self.model, "bidirectional_prompt", False):
+                    # Never let a teacher-forced answer join a bidirectional prompt.
+                    segment = prompt.get("token_type_ids", torch.zeros_like(ids))
+                    batch["token_type_ids"] = torch.cat((segment, torch.ones_like(tokens)), 1)
                 logits = self.model(**batch)
                 first = logits[rows, last][:, None]
                 shifted = torch.cat((first, logits[:, ids.size(1):-1]), 1)

@@ -26,6 +26,7 @@ from ....nn.attention.autoregressive import shared_prefix_attention
 from ...language.qwen3.modeling_qwen3 import Qwen3DecoderLayer, Qwen3RMSNorm, next_token_loss
 from .configuration_qwen3_vl import Qwen3VLConfig
 from .position import interleaved_rope, multimodal_positions, read_grid
+from .prefix_qwen3_vl import prefix_rows
 from .vision import Qwen3VLVisionModel
 
 
@@ -193,6 +194,7 @@ class Qwen3VLModel(Qwen3VLPreTrainedModel):
         pixel_values: Tensor | None = None, image_grid_thw: Tensor | None = None,
         pixel_values_videos: Tensor | None = None, video_grid_thw: Tensor | None = None,
         past_key_values: MultimodalCache | None = None, use_cache: bool = False,
+        append_media: bool = False,
     ) -> Qwen3VLOutput:
         if input_ids.ndim != 2 or not input_ids.numel() or input_ids.dtype not in (torch.int32, torch.long):
             raise ValueError("Expected a nonempty integer prompt or suffix [batch, time]")
@@ -202,7 +204,7 @@ class Qwen3VLModel(Qwen3VLPreTrainedModel):
         cfg = self.config
         states = self.language_model.embed_tokens(input_ids)
         injections = []
-        if past_key_values is None:
+        if past_key_values is None or append_media:
             if not valid.any(dim=1).all():
                 raise ValueError("Each prompt needs a visible token")
             if ((pixel_values is None) != (image_grid_thw is None)
@@ -226,6 +228,15 @@ class Qwen3VLModel(Qwen3VLPreTrainedModel):
                 ).view_as(states)
                 injections.append((rows, features.residuals))
             previous = None
+            if past_key_values is not None:
+                # A cache boundary always precedes a complete media item.
+                # Translate all axes by the previous logical cursor. A grid
+                # rarely advances by the physical number of slots it uses.
+                origin = past_key_values.next_position
+                positions = torch.where(valid[None], positions + origin[None, :, None], positions)
+                cursor = cursor + origin
+                previous = past_key_values.kv
+                visible = torch.cat((past_key_values.key_mask, valid), dim=1)
         else:
             if any(x is not None for x in (pixel_values, image_grid_thw, pixel_values_videos, video_grid_thw)):
                 raise ValueError("Provide complete media during prefill only")
@@ -293,6 +304,15 @@ class Qwen3VLForConditionalGeneration(Qwen3VLPreTrainedModel):
                 token_chunk_size=token_chunk_size, vocab_chunk_size=vocab_chunk_size,
             )
         return next_token_loss(self.lm_head(states), targets)
+
+    def plan_prefix(self, prompt: dict[str, Tensor], block_size: int):
+        """Validate media placement and choose complete cross-request boundaries."""
+        return prefix_rows(self.model, prompt, block_size)
+
+    @torch.no_grad()
+    def prefill_suffix(self, inputs, cache: MultimodalCache | None):
+        """Append an unpadded suffix starting at a validated media boundary."""
+        return self.model.inspect(**inputs, past_key_values=cache, use_cache=True, append_media=True)
 
     @torch.no_grad()
     def prefill(self, input_ids: Tensor, **inputs) -> tuple[Tensor, MultimodalCache]:
@@ -362,7 +382,7 @@ class Qwen3VLForConditionalGeneration(Qwen3VLPreTrainedModel):
     def generate(
         self, input_ids: Tensor, max_new_tokens: int, *, temperature: float = 0.,
         top_k: int | None = None, top_p: float = 1., eos_token_id: int | None = None,
-        generator: torch.Generator | None = None, **inputs,
+        generator: torch.Generator | None = None, prefix_cache=None, namespace: str | None = None, **inputs,
     ) -> Tensor:
         """Generate only language tokens while preserving the original padded prompt."""
         if type(max_new_tokens) is not int or max_new_tokens < 0:
@@ -376,7 +396,15 @@ class Qwen3VLForConditionalGeneration(Qwen3VLPreTrainedModel):
         modes = {layer: layer.training for layer in self.modules()}
         try:
             self.eval()
-            logits, cache = self.prefill(input_ids, **inputs)
+            if prefix_cache is None:
+                if namespace is not None:
+                    raise ValueError("A namespace requires a prefix cache")
+                logits, cache = self.prefill(input_ids, **inputs)
+            else:
+                if prefix_cache.model is not self:
+                    raise ValueError("Prefix cache belongs to a different model")
+                result = prefix_cache.prefill(dict(input_ids=input_ids, **inputs), namespace=namespace)
+                logits, cache = result.logits, result.cache
             generated = [input_ids]
             finished = torch.zeros(len(input_ids), dtype=torch.bool, device=input_ids.device)
             for step in range(max_new_tokens):
