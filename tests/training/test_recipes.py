@@ -7,7 +7,7 @@ import pytest
 import torch
 import torch.nn.functional as F
 
-from coai import AutoModelForCausalLM, InternVLProcessor, Mistral3Processor, SmolVLMProcessor
+from coai import AutoModelForCausalLM, InternVLProcessor, LlavaProcessor, Mistral3Processor, SmolVLMProcessor
 from coai.training import (
     RecipeTrainer, TrainingRecipe, TokenRecord, collate_tokens, get_scale, list_scales,
     read_jsonl, token_updates,
@@ -64,7 +64,7 @@ def test_accumulated_gradient_matches_dense_unequal_labels(name):
 
 @pytest.mark.parametrize("name,processor", [
     ("smolvlm-debug", SmolVLMProcessor), ("internvl-debug", InternVLProcessor),
-    ("mistral3-debug", Mistral3Processor),
+    ("mistral3-debug", Mistral3Processor), ("llava-debug", LlavaProcessor),
 ])
 def test_processor_supervision_and_visual_gradients(name, processor):
     runner = RecipeTrainer(TrainingRecipe(name))

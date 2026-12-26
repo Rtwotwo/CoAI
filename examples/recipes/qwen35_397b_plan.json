@@ -1,0 +1,15 @@
+{
+  "model": "qwen3.5-397b-a17b",
+  "sequence_length": 8192,
+  "micro_batch_size": 1,
+  "accumulation_steps": 8,
+  "total_steps": 100,
+  "warmup_steps": 10,
+  "learning_rate": 0.00001,
+  "precision": "bf16",
+  "loss": "tiled",
+  "token_chunk_size": 256,
+  "vocab_chunk_size": 4096,
+  "router_aux_weight": 0.001,
+  "mtp_weight": 0.3
+}

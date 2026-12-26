@@ -17,6 +17,17 @@ def _records():
             TokenRecord([1, 6, 5, 2], 2), TokenRecord([1, 3, 5, 2], 3)]
 
 
+def _visual_batch(model, rank):
+    from coai import Qwen3_5MoeProcessor
+
+    processor = Qwen3_5MoeProcessor(model.config)
+    if rank == 0:
+        # No draft targets and no visual parameters used on this rank.
+        return processor([[[1]]], answers=[[7]])
+    pixels = torch.linspace(-1.0, 1.0, 3 * 16 * 16).view(3, 16, 16)
+    return processor([[[1], pixels]], answers=[[8, 9, 10]])
+
+
 def _worker(rank, folder):
     torch.set_num_threads(1)
     root = Path(folder)
@@ -42,6 +53,11 @@ def _worker(rank, folder):
             # Both ranks must see an invalid batch before either enters DDP backward.
             with pytest.raises(ValueError):
                 trainer.step([] if rank else batch)
+        recipe = TrainingRecipe("qwen3.5-moe-debug", mtp_weight=0.3, router_aux_weight=0.01)
+        visual = RecipeTrainer(recipe)
+        metrics = visual.step([_visual_batch(visual.model, rank)])
+        assert metrics.targets == 4
+        visual.save(root / "visual.pt")
     finally:
         dist.destroy_process_group()
 
@@ -69,3 +85,15 @@ def test_global_gradient_and_collective_restart(tmp_path):
                     torch.testing.assert_close(got if got is not None else torch.zeros_like(sample),
                                                ref if ref is not None else torch.zeros_like(sample),
                                                atol=3e-6, rtol=1e-3)
+    # Compare two unequal horizons and different expert usage across ranks.
+    visual = RecipeTrainer(TrainingRecipe("qwen3.5-moe-debug", accumulation_steps=2,
+                                         mtp_weight=0.3, router_aux_weight=0.01))
+    visual.step([_visual_batch(visual.model, i) for i in (0, 1)])
+    state = torch.load(tmp_path / "visual.pt", weights_only=True, map_location="cpu")
+    local = visual.optimizer.state_dict()["state"]
+    distributed = state["optimizer"]["state"]
+    assert set(distributed) == set(local)
+    for index, entry in local.items():
+        for key, value in entry.items():
+            if isinstance(value, torch.Tensor):
+                torch.testing.assert_close(distributed[index][key], value, atol=3e-6, rtol=1e-3)

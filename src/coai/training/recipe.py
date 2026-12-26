@@ -46,6 +46,7 @@ class TrainingRecipe:
     token_chunk_size: int = 256
     activation_checkpointing: bool = False
     seed: int = 17
+    mtp_weight: float = 0.0
 
     def __post_init__(self):
         for name in ("sequence_length", "micro_batch_size", "accumulation_steps", "total_steps",
@@ -59,7 +60,8 @@ class TrainingRecipe:
             raise ValueError("warmup_steps must be in [0, total_steps)")
         if type(self.activation_checkpointing) is not bool:
             raise ValueError("activation_checkpointing must be a boolean")
-        for name in ("learning_rate", "min_lr_ratio", "weight_decay", "max_grad_norm", "router_aux_weight"):
+        for name in ("learning_rate", "min_lr_ratio", "weight_decay", "max_grad_norm", "router_aux_weight",
+                     "mtp_weight"):
             x = getattr(self, name)
             if type(x) not in (float, int) or not math.isfinite(x) or x < 0:
                 raise ValueError(f"Expected a finite nonnegative {name}")
@@ -72,8 +74,12 @@ class TrainingRecipe:
         if not isinstance(self.model, str):
             raise ValueError("Expected a registered size name")
         config = get_scale(self.model).config()
-        if self.router_aux_weight and config.model_type != "qwen3_moe":
-            raise ValueError("The softmax balancing objective requires a Qwen3 MoE router")
+        if self.router_aux_weight and config.model_type not in ("qwen3_moe", "qwen3_5_moe"):
+            raise ValueError("The softmax balancing objective requires a supported MoE router")
+        if self.mtp_weight and (
+            config.model_type != "qwen3_5_moe" or not config.mtp_num_hidden_layers or self.loss != "tiled"
+        ):
+            raise ValueError("MTP requires a Qwen3.5 MoE draft head and tiled loss")
         text = getattr(config, "text_config", config)
         if not 2 <= self.sequence_length <= text.max_position_embeddings:
             raise ValueError("Sequence length is outside the configured context window")

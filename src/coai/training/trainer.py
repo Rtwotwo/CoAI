@@ -45,9 +45,23 @@ class _Objective(nn.Module):
         self.model = model
         self.recipe = recipe
 
-    def forward(self, input_ids, labels, attention_mask, **inputs):
+    def forward(self, input_ids, labels, attention_mask, *, draft_scale=0.0, **inputs):
         recipe = self.recipe
         config = self.model.config
+        if recipe.mtp_weight:
+            # Use the family's aligned mRoPE phases and teacher token mask.
+            # Recompose the terms here so the global draft count can differ
+            # from the language count. Never add the model's default router
+            # coefficient on top of the explicit recipe weight.
+            result = self.model.training_loss(
+                input_ids, labels=labels, attention_mask=attention_mask, mtp_weight=recipe.mtp_weight,
+                output_router_logits=bool(recipe.router_aux_weight), token_chunk_size=recipe.token_chunk_size,
+                vocab_chunk_size=recipe.vocab_chunk_size, **inputs,
+            )
+            main = result.language_loss
+            if recipe.router_aux_weight:
+                main = main + recipe.router_aux_weight * result.aux_loss
+            return main * result.language_targets + result.draft_loss * (result.draft_targets * draft_scale)
         auxiliary = None
         # GPT-OSS attends strictly to earlier tokens. Pads are validated to
         # occur only at the right end and their targets are always ignored.
@@ -60,10 +74,13 @@ class _Objective(nn.Module):
                 input_ids, attention_mask=attention_mask, output_router_logits=True, **inputs,
             )
             hidden = output.last_hidden_state
-            auxiliary = router_load_balancing_loss(
-                output.router_logits, config.num_experts_per_tok, attention_mask,
-                token_chunk_size=recipe.token_chunk_size,
-            )
+            if config.model_type == "qwen3_5_moe":
+                auxiliary = output.aux_loss
+            else:
+                auxiliary = router_load_balancing_loss(
+                    output.router_logits, config.num_experts_per_tok, attention_mask,
+                    token_chunk_size=recipe.token_chunk_size,
+                )
         else:
             hidden = self.model.model(input_ids, attention_mask=attention_mask, **inputs)
         head = self.model.lm_head
@@ -181,7 +198,14 @@ class RecipeTrainer:
             for symbol in (*media, getattr(self.model.config, "image_token_id", None)):
                 if symbol is not None:
                     labels.masked_fill_(ids == symbol, -100)
-        return dict(batch, labels=labels, attention_mask=mask), int(labels.ne(-100).sum())
+        draft_count = 0
+        if self.recipe.mtp_weight:
+            # The family masks visual and padded teachers. A supervised t+2
+            # target needs context at t and a textual teacher at t+1. The
+            # teacher may itself be a prompt token with no loss.
+            valid, text, targets = self.model._targets(ids, labels, mask)
+            draft_count = int((valid[:, :-2] & text[:, 1:-1] & targets[:, 2:].ne(-100)).sum())
+        return dict(batch, labels=labels, attention_mask=mask), int(labels.ne(-100).sum()), draft_count
 
     def _global_sum(self, scalar):
         if self.world_size > 1:
@@ -201,13 +225,18 @@ class RecipeTrainer:
             failure = exc
             prepared = []
         totals = self._global_sum(torch.tensor(
-            [sum(n for _, n in prepared), int(failure is not None)], device=self.device, dtype=torch.long,
+            [sum(n for _, n, _ in prepared), int(failure is not None), sum(d for _, _, d in prepared)],
+            device=self.device, dtype=torch.long,
         ))
         if totals[1].item():
             raise ValueError(str(failure) if failure else "Invalid batch on a peer rank") from failure
         targets = int(totals[0])
         if not targets:
             raise ValueError("No supervised next tokens across the whole update")
+        # Backward divides by global main targets below. Convert draft sums
+        # to the same denominator before the DDP average across all ranks.
+        drafts = int(totals[2])
+        draft_scale = self.recipe.mtp_weight * targets / drafts if drafts else 0.0
         devices = [self.device.index] if self.device.type == "cuda" else []
         self.model.train()
         self.optimizer.zero_grad(set_to_none=True)
@@ -216,14 +245,14 @@ class RecipeTrainer:
             torch.set_rng_state(self.cpu_rng)
             if self.cuda_rng is not None:
                 torch.cuda.set_rng_state(self.cuda_rng, self.device)
-            for i, (batch, _) in enumerate(prepared):
+            for i, (batch, _, _) in enumerate(prepared):
                 # For sparse experts, a parameter may only be used by an
                 # earlier microbatch. Synchronize each backward in that case.
                 defer_sync = self.world_size > 1 and i + 1 < len(prepared) and self.plan.model_type in {"llama", "qwen3"}
                 with self.objective.no_sync() if defer_sync else nullcontext():
                     inputs = {key: value.to(self.device) for key, value in batch.items()}
                     with torch.autocast(self.device.type, dtype=torch.bfloat16, enabled=self.recipe.precision == "bf16"):
-                        total = self.objective(**inputs)
+                        total = self.objective(**inputs, draft_scale=draft_scale)
                     loss_sum.add_(total.detach())
                     (total * (self.world_size / targets)).backward()
             next_cpu = torch.get_rng_state()
@@ -282,8 +311,15 @@ class RecipeTrainer:
     def restore(self, path: str | Path, *, data_id: str = ""):
         """Restore model, optimizer, schedule, rank-local RNG and dataset cursor."""
         saved = torch.load(path, map_location="cpu", weights_only=True)
-        if (saved.get("format") != 1 or saved["recipe"] != asdict(self.recipe)
-                or saved["config"] != self.model.config.to_dict()
+        # Older format-1 checkpoints predate the draft objective and the
+        # visual precision switch. Both defaults preserve their old meaning.
+        previous = dict(saved.get("recipe", {}))
+        previous.setdefault("mtp_weight", 0.0)
+        geometry = saved.get("config", {})
+        if self.plan.model_type == "smolvlm" and isinstance(geometry.get("vision_config"), dict):
+            geometry["vision_config"].setdefault("position_bucket_policy", "legacy")
+        if (saved.get("format") != 1 or previous != asdict(self.recipe)
+                or geometry != self.model.config.to_dict()
                 or saved["device_type"] != self.device.type or saved["data_id"] != data_id
                 or saved["trainable"] != self._trainable or len(saved["generators"]) != self.world_size):
             raise ValueError("Checkpoint recipe, model, device type, world size or dataset mismatch")

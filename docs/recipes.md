@@ -48,6 +48,9 @@ The counts below include all experts, even when only a few are selected per toke
 | [MiniMax](minimax_m2.md) | `minimax-m2-230b` | 228,689,748,992 |
 | [Kimi](../src/coai/models/language/kimi_k2) | `kimi-k2-base-1t` | 1,026,408,209,408 |
 | [SmolVLM](smolvlm.md) | `smolvlm-256m`, `smolvlm-500m` | 507,482,304 |
+| [LLaVA 1.5](llava.md) | `llava-1.5-7b`, `llava-1.5-13b` | 13,351,494,656 |
+| [SmolVLM2](smolvlm_video.md) | `smolvlm2-256m`, `smolvlm2-500m`, `smolvlm2-2.2b` | 2,246,784,880 |
+| [Qwen3.5 multimodal MoE](qwen3_5_moe_vl.md) | `qwen3.5-35b-a3b`, `qwen3.5-122b-a10b`, `qwen3.5-397b-a17b` | 403,397,928,944 |
 
 The [expert profiles](../src/coai/training/scales/experts.py) describe the
 floating-point language model without auxiliary MTP weights or quantized
@@ -108,7 +111,7 @@ assert report.targets == 4
 The objective shifts labels once per row, omits masked targets, sums
 cross entropy over all ranks and divides by the global supervised count.
 The default [tiled loss](linear_ce.md) bounds the vocabulary workspace.
-Use `loss="dense"` as a control. The optional Qwen3 MoE auxiliary term is
+Use `loss="dense"` as a control. The optional Qwen3 and Qwen3.5 MoE auxiliary term is
 a token-weighted mean of local routing losses. It does not build global
 expert histograms. Set `activation_checkpointing` only on models that expose
 a native recomputation switch. The optimizer uses [CoAI parameter groups](training.md).
@@ -142,7 +145,7 @@ The [projection example](../examples/recipe_smolvlm.py) accepts a local
 SmolVLM checkpoint with SafeTensors and a tokenizer. Install `tokenizers`
 and the `weights` extra for that path. It freezes both towers and updates
 the visual connector. Use `RecipeTrainer.step([processor_output])` for
-image-text batches from SmolVLM, InternVL or Mistral3. Pass unshifted labels
+image-text batches from LLaVA, SmolVLM, InternVL, Mistral3 or Qwen3.5 MoE. Pass unshifted labels
 and use -100 for prompt and media slots. The CLI data reader accepts
 token-only datasets.
 
@@ -150,3 +153,57 @@ For the [pinned 256M release](live.md), a single red-image fixture on
 an RTX 3060 Laptop GPU exercised six text targets and 7,077,888 trainable
 connector parameters. The gradients reached the connector while the text
 model stayed frozen. This one-step check does not establish a quality gain.
+
+## Train two text horizons
+
+[The runnable example](../examples/recipe_moe_video.py) sends an image and a
+time-stamped video through the same Qwen3.5 MoE model. Its second update
+restores the optimizer and rank-local generators. No weights are downloaded.
+
+```sh
+python examples/recipe_moe_video.py
+python examples/recipe_moe_video.py --device cuda --precision bf16
+coai-train list --family qwen3_5_moe
+coai-train plan --recipe examples/recipes/qwen35_397b_plan.json --world-size 8
+```
+
+```python
+from coai.training import TrainingRecipe
+
+recipe = TrainingRecipe("qwen3.5-moe-debug", accumulation_steps=2,
+                        router_aux_weight=0.001, mtp_weight=0.3)
+assert recipe.plan().task == "image_text_to_text"
+```
+
+The main loss predicts the next word. The draft head uses the known next
+text token to predict one position farther. A context column followed by
+an image placeholder cannot supervise that draft. The trainer counts valid
+targets separately for each horizon over all microbatches and ranks. It
+adds the two means using `mtp_weight`, treating an empty draft horizon as
+zero. The router penalty uses local routing statistics weighted by main
+target counts. A positive draft weight requires the tiled loss. Both
+auxiliary weights default to zero. Checkpoints saved before the draft
+option restore with this default.
+
+### How to read a model size
+
+These [public multimodal profiles](../src/coai/training/scales/vision.py)
+share one implementation. Counts include the complete causal model, all
+experts, vision tower, merger and a single draft layer. The middle column
+excludes the draft layer for comparison with Transformers 5.5.4.
+
+| Released size | Parameters without MTP | Extra MTP parameters | Combined | Non-MTP state entries |
+| --- | ---: | ---: | ---: | ---: |
+| [35B-A3B](https://huggingface.co/Qwen/Qwen3.5-35B-A3B/blob/main/config.json) | 35,107,181,936 | 844,640,768 | 35,951,822,704 | 1,026 |
+| [122B-A10B](https://huggingface.co/Qwen/Qwen3.5-122B-A10B/blob/main/config.json) | 122,562,817,776 | 2,523,679,232 | 125,086,497,008 | 1,164 |
+| [397B-A17B](https://huggingface.co/Qwen/Qwen3.5-397B-A17B/blob/main/config.json) | 396,802,360,816 | 6,595,568,128 | 403,397,928,944 | 1,371 |
+
+The [shape comparison](../tests/reference/test_training_scales_parity.py)
+constructs both implementations on the meta device. No released tensors
+are loaded in that test. The [397B plan](../examples/recipes/qwen35_397b_plan.json)
+requires 6,454,366,863,104 logical bytes per rank for the FP32 parameters,
+gradients and AdamW states alone. It illustrates a capacity constraint.
+The integrated trainer uses replicated DDP and cannot shard that state.
+The [gradient tests](../tests/training/test_vision_scales.py) and
+[two-process test](../tests/training/test_recipe_distributed.py) use
+small weights and verify optimization with unequal supervision.

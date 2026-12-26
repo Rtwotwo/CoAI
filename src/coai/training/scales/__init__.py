@@ -10,7 +10,6 @@ from typing import Callable
 
 from ...configuration_utils import PretrainedConfig
 from ...models.auto.configuration_auto import AutoConfig
-from ...models.vision_language.smolvlm import SmolVLMConfig
 
 
 @dataclass(frozen=True)
@@ -54,6 +53,8 @@ def _fixtures():
         "smolvlm-debug": ("smolvlm", {}),
         "internvl-debug": ("internvl", {}),
         "mistral3-debug": ("mistral3", {}),
+        "llava-debug": ("llava", {}),
+        "qwen3.5-moe-debug": ("qwen3_5_moe", {"mtp_num_hidden_layers": 1}),
     }
     return {name: (partial(AutoConfig.for_model, family, **options), None)
             for name, (family, options) in definitions.items()}
@@ -65,20 +66,15 @@ def _catalog():
     from .llama import PROFILES as llama_models
     from .qwen import PROFILES as qwen_models
 
-    vision = {
-        f"smolvlm-{size}": (
-            partial(SmolVLMConfig.released, size),
-            f"https://huggingface.co/HuggingFaceTB/SmolVLM-{size.upper()}-Instruct/blob/main/config.json",
-        )
-        for size in ("256m", "500m")
-    }
+    from .vision import PROFILES as vision
     result = {}
     for profiles in (_fixtures(), vision, llama_models, qwen_models, expert_models):
         for name, (factory, source) in profiles.items():
             if name in result:
                 raise RuntimeError(f"Duplicate recipe identifier {name}")
             family = factory().model_type
-            task = "image_text_to_text" if family in {"smolvlm", "internvl", "mistral3"} else "causal_lm"
+            multimodal = family in {"smolvlm", "internvl", "mistral3", "llava", "qwen3_5_moe"}
+            task = "image_text_to_text" if multimodal else "causal_lm"
             result[name] = ModelScale(name, family, task, source, factory)
     return result
 
