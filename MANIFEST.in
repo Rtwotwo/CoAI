@@ -1,4 +1,8 @@
 include README.md LICENSE pyproject.toml
+include .github/CONTRIBUTING.md
+include notebooks/README.md notebooks/hybrid_cache_replay.ipynb notebooks/hybrid_precision.py
+include notebooks/qwen3_5-0.8b-prefix-3060.json
+include notebooks/qwen3_5-0.8b-eager-3060.json notebooks/qwen3_5-0.8b-sdpa-3060.json
 recursive-include src/coai *.md
 recursive-include docs *.md *.svg *.png
 include docs/benchmarks/loop-training-3060.json

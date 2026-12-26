@@ -40,9 +40,89 @@ FP32. Do not assume top choices will agree on a different prompt.
 Use [the FP32 parity checker](../docs/qwen3_5_vl.md) to compare the main
 decoder with Transformers separately.
 
-## Next experiment
+## Can a cache miss change the next token?
 
-Keep the hidden state size fixed and vary the number of repeated questions.
-Measure when the extra first-insert cost pays off. For a more realistic
-workload, mix resolutions, cache capacity limits and partially edited
-questions. Track evictions and private namespace isolation as well as speed.
+The [ordered workload](../docs/hybrid_cache.md) now measures first-insert
+cost, repeated questions, evictions and partially edited requests. Its
+changed-image control is especially useful for debugging. The first image
+changes while the second stays fixed. No language prefix should match.
+The unchanged second image can still supply a cached visual embedding.
+
+Run [the diagnostic](hybrid_precision.py) from a checkout. The first two
+commands use a tiny random model without network access. The final pair
+uses the [same released 0.8B snapshot](https://huggingface.co/Qwen/Qwen3.5-0.8B/tree/2fc06364715b967f1860aea9cf38778875588b17)
+as the longer trace. The model must fit in memory at full precision.
+
+```sh
+python notebooks/hybrid_precision.py
+python notebooks/hybrid_precision.py --backend sdpa
+python notebooks/hybrid_precision.py --device cuda --checkpoint /path/to/Qwen3.5-0.8B --backend eager --output eager.json
+python notebooks/hybrid_precision.py --device cuda --checkpoint /path/to/Qwen3.5-0.8B --backend sdpa --output sdpa.json
+```
+
+The diagnostic compares 22 execution paths over the same two images and
+three-token question. The answer IDs stay fixed, including after a change in
+the top prediction. The table in the terminal selects the smallest winning
+margin from the single-pass baseline. JSON position indices start at zero.
+
+- `full` scores all three positions in a single forward pass. `direct`
+  runs prompt prefill and a two-token decode without a prefix store.
+- The eight `vision_*_decoder_*` rows encode the two images together or
+  individually. For each set of fixed embeddings the language decoder
+  runs once, splits after either image, or splits after both. The script
+  checks rotary coordinates and identical inputs to the first layer.
+  Hidden-state deviations use the joint decoder with the same projections
+  as their reference. The last entry follows the final normalization.
+- For each checkpoint placement, `off` disables the feature cache,
+  `cold` starts with a new feature cache and `warm` first processes the
+  original image pair. Every changed prompt must have zero language
+  prefix hits. Only the warm run may reuse one projected image. Each
+  changed prompt is then replayed exactly, checking the full logits.
+- Each run measures the checkpoint as loaded, then promotes the same
+  weights to FP32. Promotion preserves the quantization of the original
+  stored weights. This controls arithmetic precision, with no access to
+  higher-precision source weights.
+
+### The same two candidates can tie or change order
+
+On the RTX 3060 Laptop GPU, both attention backends tied IDs 228 and 247
+at the third answer position when scoring the unsegmented sequence at
+stored precision. Greedy selection returned 228. Promoting weights to
+FP32 placed 247 first, ahead by about 0.024. The table shows the selected
+token and its lead over the runner-up. A zero gap denotes a tie.
+
+| Computation | Eager | SDPA |
+| --- | ---: | ---: |
+| Single pass, stored | 228 (+0) | 228 (+0) |
+| Prompt then decode, no shared cache | 247 (+0.125) | 228 (+0) |
+| Joint image projection, split after both images | 228 (+0) | 228 (+0) |
+| Separate image projections, split after both images | 247 (+0.125) | 247 (+0.125) |
+| Warm `all`, one reused projection | 247 (+0.125) | 247 (+0.125) |
+| Warm `adaptive`, one reused projection | 228 (+0) | 228 (+0) |
+| Single pass, FP32 | 247 (+0.023659) | 247 (+0.023663) |
+
+The change can happen without a shared cache. Switching from a joint
+vision batch to individual projections changed some embeddings by up to
+0.03125 at stored precision. Even with the same visual vectors and
+positions, partitioning the decoder introduced a difference after the
+first block. With FP32 arithmetic, all 22 paths agreed on every winner
+for both backends. Their largest logit errors against their respective
+full passes were 1.60e-5 for eager and 1.22e-5 for SDPA.
+
+Every exact repeat reproduced its own first logits bit for bit. A partial
+feature hit is a different experiment. It may change the batch of images
+sent through the vision encoder. On the eager path, warming the adaptive
+store changed the third choice even though both runs had zero language
+prefix hits. Check the visual batch and the winner margin before attributing
+a discrepancy to stale language state.
+
+These observations concern one synthetic question. They give no estimate
+of how often a tie occurs on real inputs. Compare the [eager report](qwen3_5-0.8b-eager-3060.json)
+with [the SDPA report](qwen3_5-0.8b-sdpa-3060.json) for the full score
+errors, first divergent depths and exact replay checks.
+
+### Next experiment
+
+Measure how often a small winner margin predicts a disagreement on a
+larger set of prompts. Track both the cost and the memory footprint of
+any FP32 recheck alongside the number of decisions it changes.

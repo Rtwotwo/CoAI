@@ -15,6 +15,11 @@ python examples/hybrid_multimodal.py
 python tools/benchmark_recurrent_batch.py --device cpu
 ```
 
+Try a [changed-image control](../notebooks/README.md#can-a-cache-miss-change-the-next-token)
+with `python notebooks/hybrid_precision.py`. Record the two leading token
+IDs and the difference between their scores. Repeat with `--backend sdpa`
+to see whether the same case depends on the attention implementation.
+
 Pick one question and change one variable.
 
 - Does changing a single image invalidate every following text block?

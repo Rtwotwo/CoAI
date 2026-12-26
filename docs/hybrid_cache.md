@@ -153,6 +153,11 @@ choice on `image_change` at each context length. Reordering computation can
 change rounding. A matching winner alone cannot establish equivalence of
 the distributions or the cache. Inspect the per-request deviations.
 
+[Trace the changed token](../notebooks/README.md#can-a-cache-miss-change-the-next-token)
+through 22 execution paths. The stored-precision full pass tied the top
+two candidates. Splitting prompt and decode changed the eager winner even
+with cross-request reuse disabled.
+
 On the 4,096-token trace, each first prompt had 4,113 physical tokens.
 The retained K/V for it occupied 50,540,544 bytes under every policy.
 The recurrent state alone occupied 214,917,120 bytes for `all` versus

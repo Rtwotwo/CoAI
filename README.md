@@ -46,18 +46,16 @@ python -m pip install -e .
 python examples/hybrid_multimodal.py
 ```
 
-The [🎬 replay](docs/hybrid_multimodal.md) branches one request twice, pauses a
-branch and checks each layer against recomputation. A mismatch raises an
-assertion. Try [🔁 reuse across requests](docs/hybrid_prefix.md) or
-[🧪 train a visual merger and a draft head](examples/qwen3_5_vl.py).
+[📓 Open the notebook](notebooks/hybrid_cache_replay.ipynb) · [🪄 Run in Colab](https://colab.research.google.com/github/Rtwotwo/CoAI/blob/main/notebooks/hybrid_cache_replay.ipynb) · [🧪 Reproduce a result](.github/CONTRIBUTING.md)
 
-[📊 Compare four cache policies](docs/hybrid_cache.md) on an ordered trace of
-images, videos and edited questions. Check when a faster exact hit offsets
-the first insert. The [🧠 Qwen3.5 MoE implementation](docs/qwen3_5_moe_vl.md)
-adds sparse routing and a draft layer to the same image-to-text API.
+The [🎬 replay](docs/hybrid_multimodal.md) pauses one branch and checks each
+layer against recomputation. Try [🔁 reuse across requests](docs/hybrid_prefix.md),
+[📊 compare four cache policies](docs/hybrid_cache.md) or
+[🧠 train a Qwen3.5 MoE draft head](examples/qwen3_5_moe_vl.py).
 
 | What you can check | Reproduction |
 | --- | --- |
+| A Qwen3.5-0.8B token changed even with cross-request caching off. Two candidates tied at stored precision. All 22 paths agreed in FP32 on this image pair | [🔍 Reproduce the tie](notebooks/README.md#can-a-cache-miss-change-the-next-token) |
 | All 48 next-token choices matched Transformers 5.5.4 on three short FP32 fixtures with the released Qwen3.5-0.8B weights | [🔬 Full checkpoint and error bounds](docs/qwen3_5_vl.md) |
 | Grouping 16 padded requests cut one small Gated DeltaNet layer's median forward time from 122.09 to 30.84 ms on an RTX 3060 Laptop GPU. Peak extra allocation rose from 0.58 to 1.21 MiB | [⏱️ Workload, training results and samples](docs/recurrent_batch.md) |
 

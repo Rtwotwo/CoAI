@@ -77,10 +77,11 @@ branch replay and evictions on the released 0.8B model. The
 [Upstream parity](qwen3_5_moe_parity.md) covers small model numerics and the
 published 35B-A3B tensor shapes.
 
-Next, separate numerical changes from prefill chunking, vision feature reuse
-and the selected attention backend. Compare low-precision greedy margins
-against a full FP32 reference on the same question. Include the latency of
-any selective fallback and measure its effect on cache residency.
+The [changed-image diagnostic](../notebooks/README.md#can-a-cache-miss-change-the-next-token)
+isolates the vision batch, prefill boundaries, feature reuse and the
+attention backend. Next, test whether a small winning margin predicts a
+change on a larger prompt suite. Include the latency of any selective
+fallback and measure its effect on cache residency.
 
 [CRISP](privileged_distillation.md) checks training restarts across a teacher
 refresh. [Offline V-JEPA 2-AC planning](vjepa2_ac_planning.md) compares

@@ -55,6 +55,9 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
         )
         compare(expected, files, sdist)
         for name in ("LICENSE", "docs/package.md", "pyproject.toml", "README.md",
+                     ".github/CONTRIBUTING.md", "notebooks/README.md", "notebooks/hybrid_precision.py",
+                     "notebooks/hybrid_cache_replay.ipynb", "notebooks/qwen3_5-0.8b-prefix-3060.json",
+                     "notebooks/qwen3_5-0.8b-eager-3060.json", "notebooks/qwen3_5-0.8b-sdpa-3060.json",
                      "docs/benchmarks/linear-loss-3060.json", "docs/benchmarks/attention-3060.json",
                      "docs/benchmarks/delta-batches-3060.json", "docs/router_loss.md",
                      "docs/benchmarks/router-512-3060.json", "docs/benchmarks/router-4096-3060.json",
