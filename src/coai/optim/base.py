@@ -76,7 +76,11 @@ class _DenseOptimizer(Optimizer):
             with torch.enable_grad():
                 loss = closure()
         for group in self.param_groups:
-            for parameter in group["params"]:
-                if parameter.grad is not None:
-                    self.update(parameter, _gradient(parameter), self.state[parameter], group)
+            self._step_group(group)
         return loss
+
+    def _step_group(self, group: dict) -> None:
+        """Apply the scalar rule unless an optimizer batches this group."""
+        for parameter in group["params"]:
+            if parameter.grad is not None:
+                self.update(parameter, _gradient(parameter), self.state[parameter], group)

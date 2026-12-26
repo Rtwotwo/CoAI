@@ -458,6 +458,10 @@ class LlamaModel(LlamaPreTrainedModel):
         recompute = self.gradient_checkpointing and self.training and torch.is_grad_enabled()
         if recompute and (use_cache or past_key_values is not None):
             raise ValueError("Activation recomputation requires a cache-free training pass")
+        # A recurrent family can prepare one immutable suffix layout here.
+        # Pure attention families continue to use the original key mask.
+        prepare = getattr(self, "prepare_recurrent_batch", None)
+        recurrent = prepare(attention_mask, length) if prepare is not None else None
         history, probabilities, routers, snapshots = [], [], [], []
         for index, layer in enumerate(self.layers):
             if output_hidden_states:
@@ -466,7 +470,8 @@ class LlamaModel(LlamaPreTrainedModel):
             options = dict(
                 offset=offset,
                 prefix=prefix,
-                attention_mask=attention_mask,
+                attention_mask=(recurrent if recurrent is not None and layer.layer_type == "linear_attention"
+                                else attention_mask),
                 use_cache=use_cache,
                 output_attentions=output_attentions,
             )

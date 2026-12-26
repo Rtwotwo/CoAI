@@ -15,7 +15,7 @@ import torch
 from torch import Tensor, nn
 
 from ....cache_utils import LayerCache
-from ....nn.attention.linear import QwenGatedDeltaNet
+from ....nn.attention.linear import QwenGatedDeltaNet, RecurrentBatch
 from ....nn.rotary_decoder import (
     DecoderRotary, GatedMLP, RotaryDecoderModel, RotaryForCausalLM, RotarySelfAttention,
 )
@@ -92,40 +92,27 @@ class Qwen3_5LinearAttention(QwenGatedDeltaNet):
             chunks_per_batch=config.delta_chunks_per_batch,
         )
 
-    def _empty_row(self, row):
+    def _empty_row(self, row, count=1):
         result = {"memory": row.new_zeros(
-            1, self.num_v_heads, self.head_k_dim, self.head_v_dim, dtype=torch.float32,
+            count, self.num_v_heads, self.head_k_dim, self.head_v_dim, dtype=torch.float32,
         )}
         halo = self.conv1d.kernel_size[0] - 1
         if halo:
-            result["conv"] = row.new_zeros(1, self.conv1d.in_channels, halo)
+            result["conv"] = row.new_zeros(count, self.conv1d.in_channels, halo)
         return result
 
     def read(self, states: Tensor, *, offset, prefix, attention_mask, use_cache, output_attentions):
         previous = {} if prefix is None else prefix
-        valid = None if attention_mask is None else attention_mask[:, -states.size(1):].bool()
-        keep_state = use_cache or offset > 0
-        if valid is None or valid.all():
-            snapshot = LayerCache(previous, offset) if keep_state else None
+        if attention_mask is None:
+            snapshot = LayerCache(previous, offset) if use_cache or offset else None
             transformed = self(states, snapshot)
             return transformed, snapshot.current if use_cache else {}
-
-        outputs, rows = [], []
-        for index, row in enumerate(states.split(1, dim=0)):
-            selected = valid[index].nonzero(as_tuple=True)[0]
-            old = {key: value[index:index + 1] for key, value in previous.items()}
-            if selected.numel():
-                snapshot = LayerCache(old, offset) if keep_state else None
-                active = self(row.index_select(1, selected), snapshot)
-                outputs.append(torch.zeros_like(row).index_copy(1, selected, active))
-                if use_cache:
-                    rows.append(snapshot.current)
-            else:
-                outputs.append(row * 0)
-                if use_cache:
-                    rows.append(old if offset else self._empty_row(row))
-        cache = {name: torch.cat([r[name] for r in rows]) for name in rows[0]} if use_cache else {}
-        return torch.cat(outputs, 0), cache
+        plan = attention_mask
+        if not isinstance(plan, RecurrentBatch):
+            plan = RecurrentBatch.from_mask(plan[:, -states.size(1):].bool())
+        return plan.run(
+            self, states, previous=previous, offset=offset, use_cache=use_cache, empty_state=self._empty_row,
+        )
 
 
 class Qwen3_5DecoderLayer(nn.Module):
@@ -167,6 +154,13 @@ class Qwen3_5TextModel(RotaryDecoderModel):
     layer_class = Qwen3_5DecoderLayer
     rotary_class = Qwen3_5TextRotaryEmbedding
     norm_class = Qwen3_5RMSNorm
+
+    @staticmethod
+    def prepare_recurrent_batch(attention_mask, length):
+        """Share one suffix layout across dense and MoE delta layers."""
+        if attention_mask is None:
+            return None
+        return RecurrentBatch.from_mask(attention_mask[:, -length:].bool())
 
 
 class Qwen3_5ForCausalLM(RotaryForCausalLM):
