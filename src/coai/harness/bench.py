@@ -21,6 +21,9 @@ def main():
     if sys.argv[1:2] == ["cross"]:
         from .cross_benchmark import main as cross_main
         return cross_main(sys.argv[2:])
+    if sys.argv[1:2] == ["branch-decode"]:
+        from .branch_decode import main as decode_main
+        return decode_main(sys.argv[2:])
     if sys.argv[1:2] == ["branches"]:
         from .branch_benchmark import main as branches_main
         return branches_main(sys.argv[2:])
@@ -56,7 +59,7 @@ def main():
         return loss_main(sys.argv[2:])
     parser = argparse.ArgumentParser(
         description=__doc__,
-        epilog="Run coai-bench COMMAND --help for long-context, cross, prefix, branches, multimodal, "
+        epilog="Run coai-bench COMMAND --help for long-context, cross, prefix, branches, branch-decode, multimodal, "
                "attention, mla, loss, muon, denoise, sigreg, router or distill.",
     )
     parser.add_argument("--device", default="cpu")

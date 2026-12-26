@@ -28,6 +28,12 @@ _FAMILIES = ("qwen2_5_vl", "qwen3_vl", "gemma3", "loopvl", "idefics3")
 def _workload(family, device, seed, text_length, requests, width):
     rng = torch.Generator().manual_seed(seed)
     cfg = AutoConfig.for_model(family)
+    if family == "qwen2_5_vl":
+        # Leave room for media markers and time coordinates even when
+        # the question itself fills the tiny model's default context.
+        span = text_length + width + 64
+        if span > cfg.text_config.max_position_embeddings:
+            cfg = AutoConfig.for_model(family, text_config={"max_position_embeddings": span})
     with torch.random.fork_rng(devices=[]):
         torch.random.default_generator.manual_seed(seed)
         model = AutoModelForImageTextToText.from_config(cfg).eval().to(device)

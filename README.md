@@ -314,6 +314,9 @@ one visual prompt. [🌱 Multi-step generation](examples/branch_decode.py) drops
 finished rows while retaining the shared prompt for the remaining requests.
 Run `coai-bench branches` to compare the KV retained
 by each strategy and the memory used while computing the answers.
+[⚡ Multi-step GPU measurements](docs/branch_decode.md) compare the
+optional CUDA kernel, tiled PyTorch and replicated batched decoding.
+Run `coai-bench branch-decode --family qwen2_5_vl --device cuda --decode-backend cuda`.
 The [🖼️ Idefics3 example](examples/idefics3.py) trains one step, then
 selects a continuation without encoding its images again. The
 [🔁 cross-request cache](docs/idefics3_prefix.md) also checks pixel masks.

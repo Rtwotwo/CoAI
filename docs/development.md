@@ -26,9 +26,17 @@ finished rows and checks surviving branches against independent caches.
 [Idefics3 prefix tests](idefics3_prefix.md) isolate changes to pixel masks.
 [Qwen2.5-VL](qwen2_5_vl.md) adds time-aware positions for sampled clips.
 
-Next, compare active-row compaction against a replicated batched cache
-on identical answer lengths. Measure temporary allocations separately
-from retained KV. Check how the crossover moves with prompt length.
+The [decode benchmark](branch_decode.md) now checks every retained row,
+measures active-row compaction and exercises the split-KV CUDA backend.
+The [temporal-group study](qwen2_5_vl.md#reproduce-the-video-edits) keeps
+visual work and contextual reuse counts separate. The [7B schema test](qwen2_5_vl_weights.md)
+checks both historical and current weight names.
+
+Next, profile the cost of packing private histories and copying old rows
+during single-token decode. Compare preallocated or paged private storage
+with the current immutable branch API at equal prompt and answer lengths.
+Include repeated parents, early stops, cache eviction and rollback. Measure
+steady-state time independently of compilation and initialization.
 
 [CRISP](privileged_distillation.md) checks training restarts across a teacher
 refresh. [Offline V-JEPA 2-AC planning](vjepa2_ac_planning.md) compares

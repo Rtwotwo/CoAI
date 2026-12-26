@@ -1,0 +1,108 @@
+{
+  "family": "qwen2_5_vl",
+  "device": "cuda",
+  "synthetic": true,
+  "seed": 142,
+  "torch_version": "2.5.1+cu121",
+  "accelerator": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "threads": 1,
+  "dtype": "torch.float32",
+  "text_length": 4096,
+  "prompt_width": 4115,
+  "next_position": 4113,
+  "requests": 8,
+  "steps": 8,
+  "lengths": [
+    8,
+    6,
+    4,
+    2,
+    8,
+    6,
+    4,
+    2
+  ],
+  "active_rows": [
+    8,
+    8,
+    6,
+    6,
+    4,
+    4,
+    2,
+    2
+  ],
+  "tokens": 40,
+  "tile_size": 256,
+  "warmup": 2,
+  "repeats": 5,
+  "decode_backend": "cuda",
+  "max_abs_error": {
+    "logits": 1.4901161193847656e-07,
+    "kv": 1.1920928955078125e-07
+  },
+  "kv_bytes": {
+    "prompt": 2106880,
+    "private": [
+      4096,
+      8192,
+      9216,
+      12288,
+      10240,
+      12288,
+      7168,
+      8192
+    ],
+    "shared": [
+      2110976,
+      2115072,
+      2116096,
+      2119168,
+      2117120,
+      2119168,
+      2114048,
+      2115072
+    ],
+    "replicated": [
+      16859136,
+      16863232,
+      12650496,
+      12653568,
+      8437760,
+      8439808,
+      4220928,
+      4221952
+    ],
+    "peak_shared": 2119168,
+    "peak_replicated": 16863232,
+    "peak_replicated_with_prompt": 18970112
+  },
+  "temporary_peak_bytes": {
+    "replicated": 33768960,
+    "shared": 1064448
+  },
+  "timings": {
+    "replicated": {
+      "milliseconds": [
+        163.45300001557916,
+        140.73739992454648,
+        181.3395000062883,
+        106.17459996137768,
+        101.5742999734357
+      ],
+      "median_ms": 140.73739992454648,
+      "incremental_peak_bytes": 50670080
+    },
+    "shared": {
+      "milliseconds": [
+        221.14020003937185,
+        212.67669997178018,
+        229.0444999234751,
+        237.02540004160255,
+        184.49489993508905
+      ],
+      "median_ms": 221.14020003937185,
+      "incremental_peak_bytes": 1078784
+    }
+  }
+}

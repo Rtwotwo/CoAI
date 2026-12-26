@@ -1,0 +1,161 @@
+{
+  "family": "qwen2_5_vl",
+  "device": "cuda",
+  "synthetic": true,
+  "seed": 142,
+  "torch_version": "2.5.1+cu121",
+  "accelerator": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "threads": 1,
+  "dtype": "torch.float32",
+  "text_length": 16384,
+  "prompt_width": 16403,
+  "next_position": 16401,
+  "requests": 8,
+  "steps": 8,
+  "lengths": [
+    8,
+    6,
+    4,
+    2,
+    8,
+    6,
+    4,
+    2
+  ],
+  "active_rows": [
+    8,
+    8,
+    6,
+    6,
+    4,
+    4,
+    2,
+    2
+  ],
+  "tokens": 40,
+  "tile_size": 256,
+  "warmup": 2,
+  "repeats": 6,
+  "decode_backend": "compare",
+  "max_abs_error": {
+    "tiled": {
+      "logits": 1.4901161193847656e-07,
+      "kv": 1.4901161193847656e-07
+    },
+    "cuda": {
+      "logits": 1.4901161193847656e-07,
+      "kv": 1.4901161193847656e-07
+    }
+  },
+  "kv_bytes": {
+    "prompt": 8398336,
+    "private": [
+      4096,
+      8192,
+      9216,
+      12288,
+      10240,
+      12288,
+      7168,
+      8192
+    ],
+    "shared": [
+      8402432,
+      8406528,
+      8407552,
+      8410624,
+      8408576,
+      8410624,
+      8405504,
+      8406528
+    ],
+    "replicated": [
+      67190784,
+      67194880,
+      50399232,
+      50402304,
+      33603584,
+      33605632,
+      16803840,
+      16804864
+    ],
+    "peak_shared": 8410624,
+    "peak_replicated": 67194880,
+    "peak_replicated_with_prompt": 75593216
+  },
+  "temporary_peak_bytes": {
+    "replicated": 134530560,
+    "tiled": 1064448,
+    "cuda": 1064448
+  },
+  "timings": {
+    "replicated": {
+      "milliseconds": [
+        139.7887000348419,
+        248.42720001470298,
+        136.90760009922087,
+        136.80009997915477,
+        267.6283000037074,
+        130.9616999933496
+      ],
+      "median_ms": 138.34815006703138,
+      "incremental_peak_bytes": 201861632
+    },
+    "tiled": {
+      "milliseconds": [
+        1112.6085999421775,
+        1067.8180999821052,
+        985.0577000761405,
+        924.6880999999121,
+        927.9336000327021,
+        873.7210999242961
+      ],
+      "median_ms": 956.4956500544213,
+      "incremental_peak_bytes": 1078784
+    },
+    "cuda": {
+      "milliseconds": [
+        98.70590001810342,
+        121.46570009645075,
+        102.52830001991242,
+        91.93280001636595,
+        121.25500000547618,
+        97.813899978064
+      ],
+      "median_ms": 100.61710001900792,
+      "incremental_peak_bytes": 1078784
+    }
+  },
+  "trial_order": [
+    [
+      "replicated",
+      "tiled",
+      "cuda"
+    ],
+    [
+      "tiled",
+      "cuda",
+      "replicated"
+    ],
+    [
+      "cuda",
+      "replicated",
+      "tiled"
+    ],
+    [
+      "replicated",
+      "tiled",
+      "cuda"
+    ],
+    [
+      "tiled",
+      "cuda",
+      "replicated"
+    ],
+    [
+      "cuda",
+      "replicated",
+      "tiled"
+    ]
+  ]
+}

@@ -37,6 +37,16 @@ include docs/benchmarks/idefics3-branches-3060.json
 include docs/benchmarks/gemma3-prefix-3060.json
 include docs/benchmarks/gemma3-stages-3060.json
 include docs/benchmarks/qwen3_vl-stages-3060.json
+include docs/benchmarks/qwen2_5_vl-stages-3060.json
+include docs/benchmarks/qwen2_5_vl-decode-256-3060.json
+include docs/benchmarks/qwen2_5_vl-cuda-decode-256-3060.json
+include docs/benchmarks/qwen2_5_vl-decode-4096-3060.json
+include docs/benchmarks/qwen2_5_vl-cuda-decode-4096-3060.json
+include docs/benchmarks/qwen2_5_vl-decode-16384-3060.json
+include docs/benchmarks/qwen2_5_vl-cuda-decode-16384-3060.json
+include docs/benchmarks/qwen2_5_vl-interleaved-256-3060.json
+include docs/benchmarks/qwen2_5_vl-interleaved-4096-3060.json
+include docs/benchmarks/qwen2_5_vl-interleaved-16384-3060.json
 include docs/benchmarks/loopvl-stages-3060.json
 include docs/benchmarks/loopvl-prefix-3060.json
 include docs/benchmarks/loopvl-precision-3060.json

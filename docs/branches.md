@@ -43,7 +43,7 @@ assert continued.next_position.item() == prefix.statistics.next_positions[0] + 3
   token count of each group, including embedding and feed-forward work.
   An individual suffix longer than this limit is rejected before execution.
   The input matrix, the final request logits and retained deltas are separate.
-- `tile_size` bounds both query and key axes in each
+- In the default PyTorch backend, `tile_size` bounds both axes in each
   [attention tile](../src/coai/nn/attention/autoregressive/shared.py).
   A single score tensor has at most
   `group_size * query_heads * tile_size ** 2` elements. Multiple buffers
@@ -58,6 +58,7 @@ Only final hidden states reach the vocabulary projection during a fork.
 
 | Model | State that must survive branching |
 | --- | --- |
+| [Qwen2.5-VL](qwen2_5_vl.md) | Contiguous rotary bands use the clip's elapsed time and one next-text cursor per row. |
 | [Qwen3-VL](qwen3_media_cache.md) | The M-RoPE cursor counts grid coordinates separately from physical key slots. |
 | [Gemma 3](gemma3.md) | Each local layer retains at most window minus one KV entries. Global layers retain the full history. |
 | [LoopVL](recurrent_depth.md) | Complete the bidirectional instruction first. Cache each logical visit to a tied block independently. |
@@ -98,6 +99,11 @@ For a resumable state including the last emitted token, call `advance`
 directly. The [regression tests](../tests/harness/test_branch_advance.py)
 compare generation with independent caches and cover zero budgets,
 sampling replay and changes to the underlying model.
+
+The [multi-step benchmark](branch_decode.md) checks every active logit
+and materialized cache against batched independent decoding. It also
+supports an [optional CUDA kernel](branch_decode.md#single-token-cuda-backend)
+when each request appends exactly one token.
 
 ## Mixed precision
 

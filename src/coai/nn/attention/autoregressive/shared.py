@@ -9,11 +9,33 @@ This PyTorch implementation exposes the reduction, including empty tiles,
 for numerical comparison and gradient tests. No fused kernel is required.
 """
 
+from contextlib import contextmanager
+from contextvars import ContextVar
 from itertools import chain
 import math
 
 import torch
 from torch import Tensor
+
+
+_DECODE_BACKEND = ContextVar("coai_shared_decode_backend", default="torch")
+
+
+@contextmanager
+def shared_decode_backend(name: str):
+    """Select the one-token shared attention implementation in this context.
+
+    Use "cuda" for the inference-only split-KV path. Longer continuations
+    keep the tiled PyTorch path. Context-local state avoids changing model
+    configurations, cache identities or unrelated concurrent requests.
+    """
+    if name not in ("torch", "cuda"):
+        raise ValueError("Use torch or cuda for single-token shared attention")
+    token = _DECODE_BACKEND.set(name)
+    try:
+        yield
+    finally:
+        _DECODE_BACKEND.reset(token)
 
 
 def _private_tile(private, name, start, stop, batch, branches):
@@ -102,10 +124,10 @@ def shared_prefix_attention(
         raise ValueError("Shared attention window must be a positive integer")
 
     longest = shortest = 0
+    lengths = []
     if private is not None:
         if len(private) != batch * branches:
             raise ValueError("Expected one private history per branch")
-        lengths = []
         for layer in private:
             k, v = layer.get("key"), layer.get("value")
             if (not isinstance(k, Tensor) or not isinstance(v, Tensor) or k.ndim != 4
@@ -115,6 +137,13 @@ def shared_prefix_attention(
                 raise ValueError("Private cache projections must match their layer")
             lengths.append(k.size(2))
         longest, shortest = max(lengths), min(lengths)
+
+    if time == 1 and _DECODE_BACKEND.get() == "cuda":
+        from ....kernels.shared_decode import _decode
+
+        return _decode(query, key, value, prefix_key, prefix_value, prefix_mask, suffix_mask,
+                       private, lengths, scale, softcap, window, window_prefix)
+    if private is not None:
         retained = torch.tensor(lengths, device=query.device).reshape(batch, branches)
 
     def cap(scores):

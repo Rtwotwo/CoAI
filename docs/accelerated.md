@@ -13,6 +13,10 @@ python examples/algorithm_systems.py --device cuda
 See [packed inference and reference-ViT training](packed.md) for the MXFP4
 format, Tensor Core dispatch, LayerNorm backward and offline SM120a checks.
 
+For multiple answers to one visual prompt, the [split-KV decoder](branch_decode.md#single-token-cuda-backend)
+accepts different private lengths, strided prompts and mixed rotary precision.
+The CUDA path is opt-in and requires no host compiler.
+
 ## Select an execution path
 
 The default PyTorch path works on CPU. Native kernels require a CUDA build

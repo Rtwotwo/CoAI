@@ -23,7 +23,7 @@ coai-models --mechanism jepa
 | [🧩 JEPA](../src/coai/models/jepa/README.md) | I-JEPA、LeJEPA、V-JEPA、[V-JEPA 2-AC](vjepa2_ac.md)、V-JEPA 2.1、P-JEPA、MJEPA、[Music-JEPA](music_jepa.md)、VL-JEPA、LeWM、LeWAM、H-JEPA | 导入 `coai.models.jepa`，用 `JEPAHarness` 训练 |
 | [🌍 JEPA 世界模型对照](../src/coai/models/jepa/dreamer) | DreamerV3 | 使用 RSSM 和想象轨迹，对比联合嵌入预测方法 |
 | [💬 GPT](lineages.md#gpt-implementations-and-evaluation) | GPT-1、GPT-2、GPT-3、GPT-oss | 用 `AutoModelForCausalLM` 创建本地模型 |
-| [🇨🇳 国产语言模型](lineages.md#chinese-language-model-families) | Qwen2、Qwen3、[Qwen3 MoE](qwen3_moe.md)、Qwen3-VL、Qwen3.5 稠密与 MoE 文本模型、DeepSeek-V3、GLM-4-0414、Kimi K2 | 训练、保存、重载小模型并检查专家路由 |
+| [🇨🇳 国产语言模型](lineages.md#chinese-language-model-families) | Qwen2、Qwen3、[Qwen3 MoE](qwen3_moe.md)、[Qwen2.5-VL](qwen2_5_vl.md)、Qwen3-VL、Qwen3.5 稠密与 MoE 文本模型、DeepSeek-V3、GLM-4-0414、Kimi K2 | 训练、保存、重载小模型并检查专家路由 |
 
 `--family` 查询本地可构建的模型。`--series` 还会列出相关组件和托管接口。
 `--family jepa` 包含 Dreamer 对照组，`--mechanism jepa` 只返回使用 JEPA 机制的模型。
@@ -47,6 +47,18 @@ MiniMax Lightning、MSA2、Qwen Gated DeltaNet 和 DeepSeek CSA2 等实现可通
 `python examples/idefics3.py` 可训练一步，再从多个候选分支中选择一个继续解码。
 [共享分支实测](branches.md) 分别记录了保留的 KV 字节数和临时显存峰值。
 运行 `coai-bench branches` 可在本地复验。
+
+[Qwen2.5-VL](qwen2_5_vl.md) 按时间组缓存视频特征。修改一帧只需重新编码受影响的组。
+修改采样间隔时，语言层会重新计算从视频开始的 KV。
+运行 `python examples/qwen2_5_vl_cache.py` 可以采样、训练一步，并检查旧缓存是否失效。
+[7B 权重检查](qwen2_5_vl_weights.md)覆盖 729 个张量的命名和形状。
+
+[多步解码基准](branch_decode.md) 在相同 token 和退出顺序下比较共享与复制 KV。
+默认用 PyTorch。在 NVIDIA GPU 上可显式选择单步 CUDA 内核。
+
+```powershell
+coai-bench branch-decode --family qwen2_5_vl --device cuda --decode-backend cuda --text-length 4096
+```
 
 [Qwen3-VL](qwen3_media_cache.md) 可在修改时间标签后复用视频投影，同时重算受影响的文本上下文。
 运行 `coai-bench prefix --family qwen3_vl --frames 5 --profile`，

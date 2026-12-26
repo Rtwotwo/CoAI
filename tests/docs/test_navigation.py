@@ -52,6 +52,7 @@ def test_navigation_targets_exist():
     for name in ("README.md", "docs/agentic_generation.md", "docs/quickstart.zh-CN.md", "docs/modeling.md",
                  "docs/architecture.md", "docs/checkpoint_families.md",
                  "docs/vjepa2_ac_planning.md", "docs/privileged_distillation.md", "docs/idefics3.md",
+                 "docs/branch_decode.md", "docs/qwen2_5_vl_weights.md",
                  "docs/branches.md", "docs/idefics3_prefix.md", "docs/qwen2_5_vl.md",
                  "docs/vjepa2_ac.md", "docs/sdpo.md", "docs/qwen3_media_cache.md", "docs/prefix_profile.md",
                  "docs/music_jepa.md", "docs/recurrent_depth.md", "docs/advanced_opd.md", "docs/advanced_policy.md",
