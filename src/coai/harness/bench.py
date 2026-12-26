@@ -9,6 +9,12 @@ from .benchmark import BenchmarkConfig, KernelHarness, compare_latency
 
 
 def main():
+    if sys.argv[1:2] == ["long-context"]:
+        from .long_context import main as long_context_main
+        return long_context_main(sys.argv[2:])
+    if sys.argv[1:2] == ["cross"]:
+        from .cross_benchmark import main as cross_main
+        return cross_main(sys.argv[2:])
     if sys.argv[1:2] == ["prefix"]:
         from .prefix_benchmark import main as prefix_main
         return prefix_main(sys.argv[2:])
@@ -40,7 +46,9 @@ def main():
         from .loss_benchmark import main as loss_main
         return loss_main(sys.argv[2:])
     parser = argparse.ArgumentParser(
-        description=__doc__, epilog="Use coai-bench attention, mla, loss, muon, denoise, sigreg, router or distill with --help.",
+        description=__doc__,
+        epilog="Run coai-bench COMMAND --help for long-context, cross, prefix, multimodal, "
+               "attention, mla, loss, muon, denoise, sigreg, router or distill.",
     )
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--dtype", default="float32", choices=("float32", "float16", "bfloat16"))
