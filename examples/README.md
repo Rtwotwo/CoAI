@@ -39,6 +39,11 @@ multi-process requirements.
 | How do I train Llama 3.2 visual gates and reuse projected image KV? | [🖼️ mllama.py](mllama.py) |
 | How do I train a Qwen3 MoE decoder and inspect routed assignments? | [🧩 qwen3_moe.py](qwen3_moe.py) |
 | Do segment scores and KV growth agree across dense, sparse and hybrid decoders? | [📊 long_context.py](long_context.py) |
+| What is the KV cost of shared Transformer blocks? | [🔁 hrm_text.py](hrm_text.py) |
+| Can two questions reuse one image without leaking text? | [🖼️ loopvl.py](loopvl.py) |
+| How can piano controls predict the next audio segment? | [🎹 music_jepa.py](music_jepa.py) |
+| How does teacher entropy change a distillation update? | [🎓 advanced_opd.py](advanced_opd.py) |
+| How do prefix likelihoods affect a policy update? | [🧭 advanced_policy.py](advanced_policy.py) |
 | How does bidirectional prompt attention affect image and KV reuse in PaliGemma 1 and 2? | [🔍 paligemma.py](paligemma.py) |
 | How do I train a GPT story classifier and probe a JEPA teacher? | [🎥 gpt_jepa.py](gpt_jepa.py) |
 | How do I resume an I-JEPA or V-JEPA training run? | [🎥 train_reference_jepa.py](train_reference_jepa.py) |

@@ -9,6 +9,9 @@ from .benchmark import BenchmarkConfig, KernelHarness, compare_latency
 
 
 def main():
+    if sys.argv[1:2] == ["recurrent"]:
+        from .recurrent_depth import main as recurrent_main
+        return recurrent_main(sys.argv[2:])
     if sys.argv[1:2] == ["long-context"]:
         from .long_context import main as long_context_main
         return long_context_main(sys.argv[2:])

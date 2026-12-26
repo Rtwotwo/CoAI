@@ -25,7 +25,7 @@ from .multimodal_benchmark import _measure
 
 __all__ = ["LongContextHarness", "benchmark_long_context", "main"]
 
-_FAMILIES = ("llama", "qwen3", "qwen3_moe", "qwen3_5_text")
+_FAMILIES = ("llama", "qwen3", "qwen3_moe", "qwen3_5_text", "hrm_text")
 
 
 def _lengths(values):
@@ -264,7 +264,8 @@ def benchmark_long_context(
                       linear_key_head_dim=8, linear_value_head_dim=8)
     config = AutoConfig.for_model(
         family, vocab_size=257, hidden_size=32, intermediate_size=64, num_hidden_layers=2,
-        num_attention_heads=4, num_key_value_heads=2, head_dim=8, max_position_embeddings=32768,
+        num_attention_heads=4, num_key_value_heads=4 if family == "hrm_text" else 2,
+        head_dim=8, max_position_embeddings=32768,
         attention_backend="sdpa", **hybrid,
     )
     if lengths and lengths[-1] >= config.max_position_embeddings:
