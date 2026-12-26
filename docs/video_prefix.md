@@ -127,6 +127,9 @@ projection output. A full prompt snapshot still occupied 624,640 bytes.
 
 ## Measured GPU tradeoff
 
+The follow-up [paired storage study](video_storage.md) compares the original
+cache, batched hashing and contiguous KV spans in a single controlled run.
+
 [Raw trace](benchmarks/video-prefix-3060.json) on an RTX 3060 Laptop GPU,
 PyTorch 2.5.1+cu121 and tiny random models. Use the same flags for Idefics3.
 

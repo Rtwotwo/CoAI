@@ -228,6 +228,10 @@ class Idefics3ForConditionalGeneration(Idefics3PreTrainedModel):
         """Choose complete text and image boundaries before prefix lookup."""
         return prefix_rows(self.model, prompt, block_size)
 
+    def plan_staged_prefix(self, prompt, block_size: int, staging_bytes: int):
+        """Fingerprint groups of adjacent frames without changing prompt boundaries."""
+        return prefix_rows(self.model, prompt, block_size, staging_bytes=staging_bytes)
+
     def cached_suffix(self, row, matched, features, namespace):
         """Resolve independent image projections for the unmatched blocks."""
         return cached_inputs(self, row, matched, features, namespace)

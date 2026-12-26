@@ -8,6 +8,7 @@ https://arxiv.org/abs/2408.12637
 """
 
 import argparse
+from collections import Counter
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict
 import json
@@ -20,6 +21,7 @@ import torch
 from torch.nn import functional as F
 
 from ..generation import MultimodalPrefixCache
+from ..generation.prefix import profile_prefix
 from ..models import AutoConfig, AutoModelForImageTextToText, Idefics3Processor, SmolVLMProcessor
 from ..models.vision_language.idefics3.position_idefics3 import POSITION_BUCKET_POLICIES
 
@@ -310,12 +312,122 @@ def _summary(steps, store):
     )
 
 
+def _storage_comparison(model, processor, workload, budget, *, device, staging_bytes, repeats,
+                        tolerance, decode_chunk_size):
+    """Replay a paired 2x2 experiment with identical content and logical budgets.
+
+    The scalar/block run controls for both interventions. No instrumentation
+    is active during timing. For each step rotate the execution order across
+    direct prefill and four independent trees to reduce ordering bias. With
+    multiples of five repeats every policy occupies every position equally.
+    """
+    variants = {
+        "block": {},
+        "staged": {"media_staging_bytes": staging_bytes},
+        "span": {"coalesce_kv": True},
+        "combined": {"media_staging_bytes": staging_bytes, "coalesce_kv": True},
+    }
+
+    def make_store(name):
+        return MultimodalPrefixCache(model, **budget, **variants[name])
+
+    def trace():
+        return _trace(processor, device, **workload)
+
+    # Keep the audit independent of timed caches. Each policy is checked
+    # against both fresh KV and a separate full teacher-forced sequence.
+    reference = []
+    audits = {}
+    for name in variants:
+        store = make_store(name)
+        rows = []
+        for index, (label, start, data, teacher, answer) in enumerate(trace()):
+            step = _audit(model, store, data, teacher, answer, label, start, decode_chunk_size, tolerance)
+            if name == "block":
+                reference.append(step)
+            elif any(step[key] != reference[index][key] for key in ("name", "usage", "kv", "encoded_frames")):
+                raise AssertionError(f"Storage changed logical reuse for {name} at {label}")
+            rows.append(step)
+        audits[name] = rows
+        del store
+
+    direct_times = [[] for _ in reference]
+    for trial in range(repeats):
+        stores = {name: make_store(name) for name in variants}
+        methods = ("direct", *variants)
+        for i, (label, start, prompt, _, _) in enumerate(trace()):
+            if (label, start) != (reference[i]["name"], reference[i]["window_start"]):
+                raise AssertionError("Replay order changed during timing")
+            shift = (trial + i) % len(methods)
+            logits = {}
+            for name in methods[shift:] + methods[:shift]:
+                if name == "direct":
+                    duration, result = _timed(device, lambda: model.prefill(**prompt))
+                    direct_times[i].append(duration)
+                    logits[name] = result[0]
+                else:
+                    store = stores[name]
+                    duration, result = _timed(device, lambda: store.prefill(prompt, namespace="video"))
+                    if _counters(store, result) != reference[i]["usage"]:
+                        raise AssertionError(f"Unexpected cache accounting for {name} at {label}")
+                    audits[name][i]["cached_prefill_ms"].append(duration)
+                    logits[name] = result.logits
+                # Release the issued snapshot before running the next policy.
+                del result
+            for name in variants:
+                _error(logits[name], logits["direct"], tolerance, f"{label} {name} prefill")
+            del logits
+        if trial + 1 == repeats:
+            summaries = {}
+            for name, rows in audits.items():
+                for i, step in enumerate(rows):
+                    step["direct_prefill_ms"] = direct_times[i]
+                summaries[name] = _summary(rows, stores[name])
+        del stores, store
+
+    costs = {}
+    for name in variants:
+        # Synchronization changes the schedule. Attribute phases on a
+        # separate pass and disclose all invocations, including evictions.
+        store = make_store(name)
+        times = Counter()
+        calls = Counter()
+        for index, (label, _, prompt, _, _) in enumerate(trace()):
+            with profile_prefix(device) as phases:
+                result = store.prefill(prompt, namespace="video")
+            if _counters(store, result) != reference[index]["usage"]:
+                raise AssertionError(f"Profile differs from the audit for {name} at {label}")
+            times.update(phases.milliseconds)
+            calls.update(phases.calls)
+            del result
+        costs[name] = dict(exclusive_ms=dict(times), calls=dict(calls))
+        del store
+
+    # Store the common input and usage trace only once. Per-policy checks
+    # and uninstrumented timings are retained for independent analysis.
+    steps = []
+    for i, step in enumerate(reference):
+        steps.append(dict(
+            name=step["name"], start=step["window_start"], usage=step["usage"], kv=step["kv"],
+            direct_prefill_ms=direct_times[i],
+            cached_prefill_ms={name: rows[i]["cached_prefill_ms"] for name, rows in audits.items()},
+            checks={name: rows[i]["checks"] for name, rows in audits.items()},
+        ))
+    return dict(variants=variants, summary=summaries, profiles=costs, steps=steps)
+
+
+def compare_video_storage(*, media_staging_bytes=8 << 20, **options):
+    """Compare per-block and span KV with both scalar and staged frame hashing."""
+    return benchmark_video_prefix(compare_storage=True, media_staging_bytes=media_staging_bytes, **options)
+
+
 @torch.no_grad()
 def benchmark_video_prefix(
     *, family="smolvlm", device="cpu", dtype="float32", frames=6, windows=3, stride=1,
     text_length=32, answer_length=4, decode_chunk_size=1, max_tokens=4096,
     max_bytes=128 << 10, max_feature_bytes=16 << 10, block_size=16, repeats=1, seed=17,
     position_bucket_policy="legacy", attention_backend="sdpa",
+    compare_storage=False, coalesce_kv=False, media_staging_bytes=None,
 ):
     """Verify a deterministic edit trace, then time uninstrumented cold-start replays.
 
@@ -334,6 +446,13 @@ def benchmark_video_prefix(
         raise ValueError("Use nonnegative lengths and budgets, a 32-bit seed and at most one million source frames")
     if attention_backend not in ("sdpa", "eager") or position_bucket_policy not in POSITION_BUCKET_POLICIES:
         raise ValueError("Invalid attention backend or position bucket policy")
+    if type(compare_storage) is not bool or type(coalesce_kv) is not bool:
+        raise ValueError("Expected boolean storage controls")
+    if media_staging_bytes is None:
+        media_staging_bytes = (8 << 20) if compare_storage else 0
+    if (type(media_staging_bytes) is not int or media_staging_bytes < 0
+            or (compare_storage and (coalesce_kv or not media_staging_bytes))):
+        raise ValueError("Comparison requires a positive staging size and controls both KV layouts")
     config = AutoConfig.for_model(
         family, text_config={"max_position_embeddings": max_tokens},
         vision_config={"position_bucket_policy": position_bucket_policy}, attention_backend=attention_backend,
@@ -351,7 +470,23 @@ def benchmark_video_prefix(
     budget = dict(max_bytes=max_bytes, max_feature_bytes=max_feature_bytes, block_size=block_size)
     tolerance = _TOLERANCES[dtype]
 
+    metadata = dict(
+        synthetic=True, family=family, device=str(device), dtype=dtype,
+        hardware=torch.cuda.get_device_name(device) if device.type == "cuda" else "CPU",
+        torch=str(torch.__version__), threads=torch.get_num_threads(), cuda=torch.version.cuda,
+        matmul_precision=torch.get_float32_matmul_precision(), attention_backend=attention_backend,
+        position_bucket_policy=config.vision_config.position_bucket_policy, frame_tokens=config.image_seq_len,
+        image_size=config.vision_config.image_size, max_tokens=max_tokens, decode_chunk_size=decode_chunk_size,
+        atol=tolerance[0], rtol=tolerance[1], repeats=repeats, **workload, **budget,
+    )
     with torch.autocast(device.type, enabled=False):
+        if compare_storage:
+            comparison = _storage_comparison(
+                model, processor, workload, budget, device=device, staging_bytes=media_staging_bytes,
+                repeats=repeats, tolerance=tolerance, decode_chunk_size=decode_chunk_size,
+            )
+            return dict(schema="coai.video_storage.v1", **metadata, **comparison)
+        budget.update(coalesce_kv=coalesce_kv, media_staging_bytes=media_staging_bytes)
         store = MultimodalPrefixCache(model, **budget)
         steps = [
             _audit(model, store, prompt, teacher, answer, name, start, decode_chunk_size, tolerance)
@@ -371,15 +506,8 @@ def benchmark_video_prefix(
                 summary = _summary(steps, store)
             del store
 
-    return dict(
-        schema="coai.video_prefix.v1", synthetic=True, family=family, device=str(device), dtype=dtype,
-        hardware=torch.cuda.get_device_name(device) if device.type == "cuda" else "CPU",
-        torch=str(torch.__version__), threads=torch.get_num_threads(), cuda=torch.version.cuda,
-        matmul_precision=torch.get_float32_matmul_precision(), attention_backend=attention_backend,
-        position_bucket_policy=config.vision_config.position_bucket_policy, frame_tokens=config.image_seq_len,
-        image_size=config.vision_config.image_size, max_tokens=max_tokens, decode_chunk_size=decode_chunk_size,
-        atol=tolerance[0], rtol=tolerance[1], repeats=repeats, **workload, **budget, summary=summary, steps=steps,
-    )
+    return dict(schema="coai.video_prefix.v1", **metadata, summary=summary, steps=steps,
+                coalesce_kv=coalesce_kv, media_staging_bytes=media_staging_bytes)
 
 
 def main(argv=None):
@@ -395,6 +523,10 @@ def main(argv=None):
         ("max-feature-bytes", 16 << 10), ("block-size", 16), ("repeats", 1), ("seed", 17),
     ):
         parser.add_argument("--" + name, type=int, default=default)
+    layout = parser.add_mutually_exclusive_group()
+    layout.add_argument("--compare-storage", action="store_true", help="Run a paired four-way storage study")
+    layout.add_argument("--coalesce-kv", action="store_true", help="Group new KV blocks in contiguous spans")
+    parser.add_argument("--media-staging-bytes", type=int, help="Raw frame staging budget for grouped hashing")
     parser.add_argument("--output", type=Path, help="Also save the report to a new JSON file")
     options = vars(parser.parse_args(argv))
     path = options.pop("output")

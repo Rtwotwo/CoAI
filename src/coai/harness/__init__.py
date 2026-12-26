@@ -13,7 +13,7 @@ from .stream_adapters import LocalStreamAdapter, StreamPlugin, StreamRegistry
 from .live import LiveTrace, LiveResult, benchmark_live
 from .precision_replay import ReplayRequest, benchmark_precision_replay, replay_precision
 from .patch_positions import benchmark_patch_positions, compare_patch_positions
-from .video_prefix import benchmark_video_prefix
+from .video_prefix import benchmark_video_prefix, compare_video_storage
 from .attention_precision import benchmark_attention_precision
 from .image_batching import MllamaBatcher, MllamaBucket
 from .mla_benchmark import MLABenchmarkConfig, benchmark_mla
@@ -46,7 +46,7 @@ __all__ = [
     "StreamPlugin", "StreamRegistry", "LiveTrace", "LiveResult", "benchmark_live",
     "ReplayRequest", "benchmark_precision_replay", "replay_precision",
     "benchmark_patch_positions", "compare_patch_positions",
-    "benchmark_video_prefix",
+    "benchmark_video_prefix", "compare_video_storage",
     "benchmark_attention_precision",
     "DepthReplay", "replay_huginn", "benchmark_loop_training",
     "DuplexReplay", "replay_duplex",

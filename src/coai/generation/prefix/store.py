@@ -23,6 +23,7 @@ from .features import FeatureCacheInfo, ProjectionStore
 from .hybrid import CheckpointIndex, HybridCacheInfo, HybridPolicy, checkpoint_ends, split_prefill
 from .plan import PrefixRow
 from .profiling import measured, phase
+from .spans import PackedSpan, issue_spans, span_groups
 
 
 def _cuda_compute_policy() -> tuple:
@@ -128,13 +129,19 @@ class _Node:
     parent: "_Node | None"
     owner: object
     layers: tuple[dict[str, Tensor], ...]
-    hidden: Tensor
+    summary: Tensor | None
     cursor: int
     stop: int
     size: int
     path_size: int
     children: int = 0
     packed: Tensor | None = None
+    span: PackedSpan | None = None
+    ordinal: int = 0
+
+    @property
+    def hidden(self) -> Tensor:
+        return self.summary if self.span is None else self.span.boundaries[self.ordinal]
 
 
 def _planes(kv):
@@ -160,7 +167,9 @@ def _layer_views(packed):
 def _materialize(path: list[_Node], separate_layers: bool) -> MultimodalCache:
     """Return a private contiguous decoder snapshot, including for a single edge."""
     tail = path[-1]
-    if not separate_layers and all(node.packed is not None for node in path):
+    if tail.span is not None:
+        layers = _layer_views(issue_spans(path))
+    elif not separate_layers and all(node.packed is not None for node in path):
         # Every issue owns a copy, even when the complete prefix is one
         # edge. Returned tensors can never mutate the persistent tree.
         packed = tail.packed.clone() if len(path) == 1 else torch.cat([node.packed for node in path], dim=3)
@@ -221,6 +230,15 @@ class MultimodalPrefixCache:
     Mixed shapes and dtypes always retain independent storage. Select
     packed_kv=False to compare with per-layer copies.
 
+    For homogeneous full-history decoders, coalesce_kv=True groups adjacent
+    new blocks into spans. Matching, namespaces, byte limits and eviction
+    still operate at block granularity. Partial eviction copies the live
+    prefix of an affected span. Prefer separate edges under heavy churn.
+
+    Set media_staging_bytes to batch raw image and mask transfers for
+    models with a staged planner. Zero preserves scalar content hashing.
+    This scratch budget never affects resident KV or projection limits.
+
     Hybrid decoders default to saving a recurrent snapshot after every
     block. With hybrid_policy="adaptive" a cold prompt saves just the last
     state. A future divergent request replays and promotes the shared part.
@@ -237,13 +255,24 @@ class MultimodalPrefixCache:
 
     def __init__(self, model, *, max_bytes: int, block_size: int = 64, max_feature_bytes: int = 0,
                  packed_kv: bool = True, hybrid_policy: HybridPolicy = "all",
-                 max_prefill_tokens: int | None = None):
+                 max_prefill_tokens: int | None = None, coalesce_kv: bool = False,
+                 media_staging_bytes: int = 0):
         if type(packed_kv) is not bool:
             raise ValueError("packed_kv must be a boolean")
         self._packed = packed_kv
         self._hybrid = getattr(model, "hybrid_prefix", False)
         text = getattr(getattr(model, "config", None), "text_config", None)
         self._separate_layers = getattr(text, "per_layer_window", False)
+        if type(coalesce_kv) is not bool:
+            raise ValueError("coalesce_kv must be a boolean")
+        if coalesce_kv and (not packed_kv or self._hybrid or self._separate_layers):
+            raise ValueError("Coalesced KV requires packed, full-history attention")
+        self._coalesce = coalesce_kv
+        if type(media_staging_bytes) is not int or media_staging_bytes < 0:
+            raise ValueError("media_staging_bytes must be a nonnegative integer")
+        if media_staging_bytes and not callable(getattr(model, "plan_staged_prefix", None)):
+            raise ValueError("This model does not support staged media fingerprints")
+        self._staging_bytes = media_staging_bytes
         if type(max_bytes) is not int or max_bytes <= 0 or type(block_size) is not int or block_size <= 0:
             raise ValueError("max_bytes and block_size must be positive integers")
         if not all(callable(getattr(model, name, None)) for name in ("plan_prefix", "prefill_suffix")):
@@ -336,6 +365,7 @@ class MultimodalPrefixCache:
             return False
         if parent is not None:
             self._leaves.pop(parent, None)
+        trim = {}
         while self._bytes + size > self._limit:
             victim, _ = self._leaves.popitem(last=False)
             del self._nodes[victim.key]
@@ -344,11 +374,54 @@ class MultimodalPrefixCache:
             self._bytes -= victim.size
             self._evictions += 1
             ancestor = victim.parent
+            if victim.span is not None:
+                # Leaves of a linear allocation can only disappear from
+                # the end. A whole-run eviction needs no tensor operation.
+                if victim.ordinal:
+                    trim[victim.span] = victim.ordinal, ancestor.stop
+                else:
+                    trim.pop(victim.span, None)
             if ancestor is not None:
                 ancestor.children -= 1
                 if not ancestor.children and ancestor is not parent:
                     self._leaves[ancestor] = None
+        if trim:
+            try:
+                for span, (count, stop) in trim.items():
+                    span.retain(count, stop)
+            except BaseException:
+                # A partial compaction must never leave uncharged storage
+                # in a surviving branch, even on allocator failure.
+                self.clear()
+                raise
         return True
+
+    def _insert_spans(self, missing, namespace, parent, kv, planes, hidden,
+                      per_token, per_hidden, ends, cursors):
+        """Pack each new straight path while retaining logical leaf eviction."""
+        if planes is None:
+            raise ValueError("Coalesced KV requires homogeneous dense key and value tensors")
+        start = parent.stop if parent else 0
+        remaining = self._limit - (parent.path_size if parent else 0)
+        for first, end, size in span_groups(missing, start, per_token, per_hidden, remaining):
+            # Build the independent copies before disturbing LRU order. The
+            # persistent payload is charged only when the nodes are installed.
+            span = PackedSpan.capture(planes, hidden, start, missing[end - 1].stop, ends[first:end])
+            if not self._reserve(parent, size):
+                raise RuntimeError("KV group exceeds the precomputed prefix budget")
+            for i in range(first, end):
+                block = missing[i]
+                charge = (block.stop - start) * per_token + per_hidden
+                key = (namespace, parent, block.identity)
+                node = _Node(key, parent, kv.owner, (), None, cursors[i], block.stop, charge,
+                             charge + (parent.path_size if parent else 0), span=span, ordinal=i - first)
+                if parent is not None:
+                    parent.children += 1
+                self._nodes[key] = node
+                self._bytes += charge
+                parent, start = node, block.stop
+            self._leaves[parent] = None
+        return parent if parent is not None and parent.stop == missing[-1].stop else None
 
     @measured("insert")
     def _insert(self, missing, namespace, parent, result, *, edge=None):
@@ -377,6 +450,9 @@ class MultimodalPrefixCache:
         # An image-only LoopVL prompt may end on a non-diagonal coordinate.
         # The last cursor is authoritative even for a rectangular final grid.
         cursors.append(int(result.past_key_values.next_position[0]))
+        if self._coalesce:
+            return self._insert_spans(missing, namespace, parent, kv, planes, hidden,
+                                      bytes_per_token, hidden_bytes, ends, cursors)
         start = offset
         for item, end, cursor in zip(missing, ends, cursors, strict=True):
             size = (item.stop - start) * bytes_per_token + fixed_bytes + hidden_bytes
@@ -506,7 +582,10 @@ class MultimodalPrefixCache:
                 self._invalidations += 1
             self._revision = version
             with phase("plan"):
-                rows, valid = self.model.plan_prefix(prompt, self._block_size)
+                if self._staging_bytes:
+                    rows, valid = self.model.plan_staged_prefix(prompt, self._block_size, self._staging_bytes)
+                else:
+                    rows, valid = self.model.plan_prefix(prompt, self._block_size)
             before = self._features.info()
             vectors, snapshots, matches = [], [], []
             for row in rows:

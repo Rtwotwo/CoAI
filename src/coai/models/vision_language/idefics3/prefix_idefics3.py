@@ -12,6 +12,7 @@ import torch
 from torch import Tensor
 
 from ....generation.prefix.features import ProjectedInput, ProjectionStore
+from ....generation.prefix.media import image_identities
 from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity, prompt_metadata
 
 
@@ -73,7 +74,7 @@ def _image_slots(model, pixels, mask, counts):
     return width, [row.nonzero(as_tuple=True)[0].tolist() for row in real]
 
 
-def prefix_rows(model, prompt: dict[str, Tensor], block_size: int):
+def prefix_rows(model, prompt: dict[str, Tensor], block_size: int, *, staging_bytes: int = 0):
     """Compact visible tokens and make each complete image an indivisible edge."""
     if "position_ids" in prompt:
         raise ValueError("Idefics3 prefix reuse does not support explicit position_ids")
@@ -97,6 +98,10 @@ def prefix_rows(model, prompt: dict[str, Tensor], block_size: int):
         ids = prompt["input_ids"][row]
         compact = ids[-len(tokens):] if valid[row, -len(tokens):].all() else ids[physical[row]]
         blocks, images = [], []
+        staged = None
+        if indices and staging_bytes:
+            row_masks = masks[row].bool() if masks is not None else None
+            staged = image_identities(pixels[row], row_masks, indices, staging_bytes)
         start = 0
         while start < len(tokens):
             if tokens[start] == marker:
@@ -107,11 +112,14 @@ def prefix_rows(model, prompt: dict[str, Tensor], block_size: int):
                 image = pixels[row, slot]
                 mask = None if masks is None else masks[row, slot].bool()
                 grid = tuple(image.shape[-2:])
-                identity = block_identity([], kind="image", grid=grid, pixels=image)
-                # Masked patches affect both position buckets and tower attention.
-                # Keep the same content key for the projection and its causal edge.
-                if mask is not None:
-                    identity += block_identity([], kind="pixel_mask", pixels=mask)
+                if staged is not None:
+                    identity = staged[len(images)]
+                else:
+                    identity = block_identity([], kind="image", grid=grid, pixels=image)
+                    # The same pixels can have distinct position buckets and
+                    # tower attention when their valid rectangles differ.
+                    if mask is not None:
+                        identity += block_identity([], kind="pixel_mask", pixels=mask)
                 images.append(_Image(image, grid, identity, mask))
                 blocks.append(PrefixBlock(stop, identity, "image", pixels=image))
             else:
