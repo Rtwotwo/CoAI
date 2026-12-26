@@ -1,0 +1,249 @@
+{
+  "family": "qwen2_5_vl",
+  "device": "cuda",
+  "synthetic": true,
+  "seed": 142,
+  "torch_version": "2.5.1+cu121",
+  "accelerator": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "threads": 1,
+  "dtype": "torch.float32",
+  "text_length": 4096,
+  "prompt_width": 4115,
+  "next_position": 4113,
+  "requests": 8,
+  "history": 31,
+  "history_lengths": [
+    31,
+    24,
+    16,
+    8,
+    31,
+    24,
+    16,
+    8
+  ],
+  "steps": 8,
+  "lengths": [
+    8,
+    4,
+    4,
+    2,
+    8,
+    6,
+    4,
+    2
+  ],
+  "parents": [
+    [
+      0,
+      0,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    [
+      0,
+      1,
+      2,
+      4,
+      5,
+      6
+    ],
+    [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    [
+      0,
+      3,
+      4
+    ],
+    [
+      0,
+      1,
+      2
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      1
+    ]
+  ],
+  "active_rows": [
+    8,
+    8,
+    6,
+    6,
+    3,
+    3,
+    2,
+    2
+  ],
+  "tokens": 38,
+  "page_size": 16,
+  "max_pages": 48,
+  "tile_size": 256,
+  "decode_backend": "cuda",
+  "warmup": 2,
+  "repeats": 6,
+  "max_abs_error": {
+    "logits": 0.0,
+    "kv": 0.0
+  },
+  "kv_bytes": {
+    "private": [
+      88576,
+      92672,
+      85504,
+      88576,
+      51712,
+      53248,
+      38912,
+      39936
+    ],
+    "written": [
+      4096,
+      4096,
+      3072,
+      3072,
+      1536,
+      1536,
+      1024,
+      1024
+    ],
+    "copied": {
+      "compact": [
+        84480,
+        88576,
+        82432,
+        85504,
+        50176,
+        51712,
+        37888,
+        38912
+      ],
+      "paged": [
+        7680,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fork_private": 80896,
+    "total_copied": {
+      "compact": 519680,
+      "paged": 7680
+    },
+    "total_written": 19456,
+    "prompt": 2106880
+  },
+  "pages": {
+    "batch_pages": [
+      26,
+      32,
+      28,
+      28,
+      16,
+      16,
+      12,
+      12
+    ],
+    "live_pages": [
+      26,
+      32,
+      28,
+      28,
+      16,
+      16,
+      12,
+      12
+    ],
+    "batch_bytes": [
+      106496,
+      131072,
+      114688,
+      114688,
+      65536,
+      65536,
+      49152,
+      49152
+    ],
+    "reserved_bytes": 393216
+  },
+  "timings": {
+    "compact": {
+      "milliseconds": [
+        134.606400039047,
+        162.37270005512983,
+        118.32930007949471,
+        130.6335999397561,
+        113.39269997552037,
+        162.72199992090464
+      ],
+      "median_ms": 132.61999998940155,
+      "incremental_peak_bytes": 1077248
+    },
+    "paged": {
+      "milliseconds": [
+        110.8072999631986,
+        118.75700007658452,
+        139.56130004953593,
+        106.71429999638349,
+        114.96440006885678,
+        116.86880001798272
+      ],
+      "median_ms": 115.91660004341975,
+      "incremental_peak_bytes": 1067520
+    }
+  },
+  "trial_order": [
+    [
+      "compact",
+      "paged"
+    ],
+    [
+      "paged",
+      "compact"
+    ],
+    [
+      "compact",
+      "paged"
+    ],
+    [
+      "paged",
+      "compact"
+    ],
+    [
+      "compact",
+      "paged"
+    ],
+    [
+      "paged",
+      "compact"
+    ]
+  ]
+}

@@ -32,11 +32,17 @@ The [temporal-group study](qwen2_5_vl.md#reproduce-the-video-edits) keeps
 visual work and contextual reuse counts separate. The [7B schema test](qwen2_5_vl_weights.md)
 checks both historical and current weight names.
 
-Next, profile the cost of packing private histories and copying old rows
-during single-token decode. Compare preallocated or paged private storage
-with the current immutable branch API at equal prompt and answer lengths.
-Include repeated parents, early stops, cache eviction and rollback. Measure
-steady-state time independently of compilation and initialization.
+The [paged branch study](branch_pages.md) now isolates private KV updates
+during steady-state answer decoding. It uses identical teacher-forced
+histories, repeated parents and early stops. Regression tests exercise
+rollback, local eviction and capacity failure. Each page table belongs to
+one thread and stream. Keep compact storage as the default.
+
+Next, profile host page-table encoding and transfer separately from the
+attention and append kernels. Evaluate incremental metadata updates for
+unchanged parent rows. Include mixed owners, repeated parent IDs, rollback
+after an allocation failure and local layers whose first offset changes.
+Compare the same eight-step traces before considering a default change.
 
 [CRISP](privileged_distillation.md) checks training restarts across a teacher
 refresh. [Offline V-JEPA 2-AC planning](vjepa2_ac_planning.md) compares

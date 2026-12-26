@@ -102,8 +102,10 @@ assert result.projected_tokens == 6
 ```
 
 The [launcher](../src/coai/kernels/shared_decode.py) preserves independent
-strides and storage offsets for the shared keys and values. Private tokens
-are packed separately without padding. Each warp handles a partition of one
+strides and storage offsets for the shared keys and values. The default
+private path packs tokens separately without padding. With
+[paged branches](branch_pages.md) it reads token-major storage through
+a per-request page table. Each warp handles a partition of one
 query head. The second kernel rescales local softmax statistics to a common
 maximum before summing them. Empty partitions contribute zero mass. The
 [attention decomposition](https://arxiv.org/abs/2402.05099) and

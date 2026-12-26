@@ -317,6 +317,10 @@ by each strategy and the memory used while computing the answers.
 [⚡ Multi-step GPU measurements](docs/branch_decode.md) compare the
 optional CUDA kernel, tiled PyTorch and replicated batched decoding.
 Run `coai-bench branch-decode --family qwen2_5_vl --device cuda --decode-backend cuda`.
+[📄 Paged answers](docs/branch_pages.md) let siblings share old text KV.
+[🎬 Fork a video answer](examples/paged_branches.py), check the required
+capacity and retry from an earlier snapshot. Use `coai-bench branch-pages`
+to measure copying, reserved storage and decode time separately.
 The [🖼️ Idefics3 example](examples/idefics3.py) trains one step, then
 selects a continuation without encoding its images again. The
 [🔁 cross-request cache](docs/idefics3_prefix.md) also checks pixel masks.

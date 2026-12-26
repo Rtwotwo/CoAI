@@ -56,8 +56,15 @@ MiniMax Lightning、MSA2、Qwen Gated DeltaNet 和 DeepSeek CSA2 等实现可通
 [多步解码基准](branch_decode.md) 在相同 token 和退出顺序下比较共享与复制 KV。
 默认用 PyTorch。在 NVIDIA GPU 上可显式选择单步 CUDA 内核。
 
+[分页 KV 示例](../examples/paged_branches.py) 演示如何从同一段视频生成两个回答，
+保留原分支并回退重试。给 `harness.fork` 同时传入 `page_size` 和 `max_pages`，
+再用 `batch.plan_advance([1, 1], parents=[0, 0])` 检查每层是否有足够的空闲页。
+[分页对照实验](branch_pages.md) 分开记录旧 KV 复制量、预留容量和实测耗时。
+
 ```powershell
 coai-bench branch-decode --family qwen2_5_vl --device cuda --decode-backend cuda --text-length 4096
+python examples/paged_branches.py
+coai-bench branch-pages --family qwen2_5_vl --history 31 --page-size 16
 ```
 
 [Qwen3-VL](qwen3_media_cache.md) 可在修改时间标签后复用视频投影，同时重算受影响的文本上下文。

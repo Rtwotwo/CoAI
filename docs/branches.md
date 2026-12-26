@@ -66,7 +66,7 @@ Only final hidden states reach the vocabulary projection during a fork.
 
 Fork only ordinary causal text. Changing a bidirectional instruction or
 adding new media requires a new prompt. The public fork returns final logits
-and compact deltas. Issuing all independent caches copies all requested
+and compact deltas by default. Issuing all independent caches copies all requested
 prefix rows. To keep the prompt shared for more than one step, run the
 [multi-step example](../examples/branch_decode.py).
 
@@ -86,7 +86,9 @@ unchanged. Pass only fresh text IDs, right padded with per-row lengths when
 needed. Logical positions advance by the full text length even when a local
 layer discards old keys. The [attention kernel](../src/coai/nn/attention/autoregressive/shared.py)
 combines the shared prompt, retained private history and causal new tokens
-in one normalization. Updating a branch copies its retained private history.
+in one normalization. Compact updates copy each surviving private history.
+[Optional paging](branch_pages.md#keep-a-rollback-point) shares complete
+pages and copies a partial tail only when a sibling would overwrite it.
 The parent KV remains shared. Release old batches when they are no longer needed.
 
 [Generation](../src/coai/generation/branch_stream.py) accepts a prepared prefix

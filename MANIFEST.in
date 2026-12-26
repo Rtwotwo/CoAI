@@ -47,6 +47,10 @@ include docs/benchmarks/qwen2_5_vl-cuda-decode-16384-3060.json
 include docs/benchmarks/qwen2_5_vl-interleaved-256-3060.json
 include docs/benchmarks/qwen2_5_vl-interleaved-4096-3060.json
 include docs/benchmarks/qwen2_5_vl-interleaved-16384-3060.json
+include docs/benchmarks/qwen2_5_vl-pages-31-3060.json
+include docs/benchmarks/qwen2_5_vl-pages-255-3060.json
+include docs/benchmarks/qwen2_5_vl-pages-1023-3060.json
+include docs/benchmarks/qwen2_5_vl-pages-1023-tight-3060.json
 include docs/benchmarks/loopvl-stages-3060.json
 include docs/benchmarks/loopvl-prefix-3060.json
 include docs/benchmarks/loopvl-precision-3060.json
