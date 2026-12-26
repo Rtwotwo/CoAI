@@ -18,6 +18,7 @@ from torch import Tensor
 
 from ...cache_utils import DecoderCache
 from ..multimodal import MultimodalCache
+from .features import FeatureCacheInfo, ProjectionStore
 from .plan import PrefixRow
 
 
@@ -42,6 +43,10 @@ def model_revision(model) -> tuple:
             cast = torch.get_autocast_gpu_dtype() if torch.is_autocast_enabled() else None
     return (
         id(model), id(model.config), cast, torch.get_float32_matmul_precision(),
+        # A math-only validation run must not reuse a fused-backend snapshot.
+        tuple(getattr(torch.backends.cuda, flag)() for flag in (
+            "flash_sdp_enabled", "math_sdp_enabled", "mem_efficient_sdp_enabled", "cudnn_sdp_enabled",
+        ) if hasattr(torch.backends.cuda, flag)),
         tuple((id(p), p._version, p.device, p.dtype, p.data_ptr()) for p in weights),
     )
 
@@ -54,6 +59,9 @@ class PrefixUsage:
     matched_tokens: tuple[int, ...]
     matched_images: tuple[int, ...]
     matched_videos: tuple[int, ...]
+    projected_hits: int = 0
+    projected_misses: int = 0
+    coalesced_images: int = 0
 
     @property
     def computed_tokens(self) -> int:
@@ -138,16 +146,25 @@ class MultimodalPrefixCache:
     Python metadata, temporary concatenations and issued snapshots are
     outside the budget. The store never persists input tensors.
 
+    Set max_feature_bytes to enable a separate projected-image LRU on
+    models that implement cached_suffix. The sum of the two budgets bounds
+    persistent tensor bytes. A complete KV hit skips the vision LRU entirely.
+
     Use eval mode. Calls on this store are serialized. Coordinate training,
     device transfers and changes to model behavior externally. Clear after
     changes to hooks, external adapters or untracked parameter storage.
     """
 
-    def __init__(self, model, *, max_bytes: int, block_size: int = 64):
+    def __init__(self, model, *, max_bytes: int, block_size: int = 64, max_feature_bytes: int = 0):
         if type(max_bytes) is not int or max_bytes <= 0 or type(block_size) is not int or block_size <= 0:
             raise ValueError("max_bytes and block_size must be positive integers")
         if not all(callable(getattr(model, name, None)) for name in ("plan_prefix", "prefill_suffix")):
             raise TypeError("This model has no prefix reuse policy")
+        if type(max_feature_bytes) is not int or max_feature_bytes < 0:
+            raise ValueError("max_feature_bytes must be a nonnegative integer")
+        if max_feature_bytes and not callable(getattr(model, "cached_suffix", None)):
+            raise TypeError("This model does not support independent image projections")
+        self._features = ProjectionStore(max_feature_bytes)
         self._model = model
         self._limit = max_bytes
         self._block_size = block_size
@@ -168,9 +185,15 @@ class MultimodalPrefixCache:
             return CacheInfo(len(self._nodes), self._bytes, self._limit, self._hits,
                              self._partial, self._misses, self._evictions, self._invalidations)
 
+    def feature_info(self) -> FeatureCacheInfo:
+        """Inspect the independent image budget and per-image work counters."""
+        with self._lock:
+            return self._features.info()
+
     def clear(self, *, namespace: str | None = None):
         """Discard one namespace or all resident blocks, keeping counters."""
         with self._lock:
+            self._features.clear(namespace)
             if namespace is None:
                 self._nodes.clear()
                 self._leaves.clear()
@@ -215,6 +238,9 @@ class MultimodalPrefixCache:
         if positions.ndim == 3:
             positions = positions[0]  # First axis of interleaved MRoPE.
         cursors = (positions[0, ends] + 1).tolist()
+        # An image-only LoopVL prompt may end on a non-diagonal coordinate.
+        # The last cursor is authoritative even for a rectangular final grid.
+        cursors[-1] = int(result.past_key_values.next_position[0])
         start = offset
         for item, end, cursor in zip(missing, ends, cursors, strict=True):
             size = (item.stop - start) * bytes_per_token + hidden_bytes
@@ -255,7 +281,11 @@ class MultimodalPrefixCache:
         if len(path) == len(row.blocks):
             self._hits += 1
             return parent.hidden, previous, len(path)
-        result = self.model.prefill_suffix(row.suffix(len(path)), previous)
+        if self._features.info().max_bytes:
+            inputs = self.model.cached_suffix(row, len(path), self._features, namespace)
+        else:
+            inputs = row.suffix(len(path))
+        result = self.model.prefill_suffix(inputs, previous)
         self._insert(row, namespace, path, result)
         if path:
             self._partial += 1
@@ -277,17 +307,24 @@ class MultimodalPrefixCache:
                 self._invalidations += 1
             self._revision = version
             rows, valid = self.model.plan_prefix(prompt, self._block_size)
+            before = self._features.info()
             vectors, snapshots, matches = [], [], []
             for row in rows:
                 hidden, cache, count = self._request(row, namespace)
                 vectors.append(hidden)
                 snapshots.append(cache)
                 matches.append(row.blocks[:count])
+            after = self._features.info()
             usage = PrefixUsage(
                 tuple(row.ids.numel() for row in rows),
                 tuple(path[-1].stop if path else 0 for path in matches),
                 tuple(sum(b.media_count for b in path if b.kind == "image") for path in matches),
                 tuple(sum(b.kind == "video" for b in path) for path in matches),
+                after.hits - before.hits, after.misses - before.misses, after.coalesced - before.coalesced,
             )
             logits = self.model.lm_head(torch.stack(vectors))
-            return PrefixResult(logits, _restore_batch(snapshots, valid), usage)
+            snapshot = _restore_batch(snapshots, valid)
+            restore = getattr(self.model, "restore_prefix", None)
+            if restore is not None:
+                snapshot = restore(snapshot, version)
+            return PrefixResult(logits, snapshot, usage)

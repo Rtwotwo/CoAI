@@ -25,6 +25,7 @@ from ...language.hrm_text.modeling_hrm_text import (
     shifted_loss, visibility,
 )
 from .configuration_loopvl import LoopVLConfig
+from .prefix import cached_loop_inputs, plan_loop_prefix
 from .processing_loopvl import LoopVLImageFeatures, layout
 from .vision import PenguinVisionEncoder, VisionProjector, VisualAnchor, VisualGate
 
@@ -224,6 +225,28 @@ class LoopVLForConditionalGeneration(LoopVLModel):
     def output(self):
         return self.language_model.lm_head
 
+    @property
+    def lm_head(self):
+        """Expose the language projection without registering a duplicate weight."""
+        return self.output
+
+    def plan_prefix(self, prompt, block_size):
+        """The whole prompt forms one atomic block, regardless of block_size."""
+        return plan_loop_prefix(self, prompt)
+
+    def cached_suffix(self, row, matched, features, namespace):
+        return cached_loop_inputs(self, row, matched, features, namespace)
+
+    @torch.no_grad()
+    def prefill_suffix(self, inputs, cache):
+        if cache is not None:
+            raise ValueError("A LoopVL prompt must be recomputed in full")
+        return self.inspect(**inputs, use_cache=True)
+
+    def restore_prefix(self, snapshot, revision):
+        """Retain the model revision when private request rows are repacked."""
+        return LoopVLCache(snapshot.kv, snapshot.key_mask, snapshot.next_position, revision)
+
     def forward(self, input_ids, **options):
         return self.output(super().forward(input_ids, **options))
 
@@ -279,7 +302,7 @@ class LoopVLForConditionalGeneration(LoopVLModel):
     @torch.no_grad()
     def generate(
         self, input_ids, max_new_tokens, *, temperature=0., top_k=None, top_p=1.,
-        eos_token_id=None, generator=None, **inputs,
+        eos_token_id=None, generator=None, prefix_cache=None, namespace=None, **inputs,
     ):
         """Append answer tokens while preserving the caller's prompt and training flags."""
         if type(max_new_tokens) is not int or max_new_tokens < 0:
@@ -292,7 +315,15 @@ class LoopVLForConditionalGeneration(LoopVLModel):
         modes = [(m, m.training) for m in self.modules()]
         try:
             self.eval()
-            logits, state = self.prefill(input_ids, **inputs)
+            if prefix_cache is None:
+                if namespace is not None:
+                    raise ValueError("A namespace requires a prefix cache")
+                logits, state = self.prefill(input_ids, **inputs)
+            else:
+                if prefix_cache.model is not self:
+                    raise ValueError("Cache belongs to a different model")
+                cached = prefix_cache.prefill(dict(input_ids=input_ids, **inputs), namespace=namespace)
+                logits, state = cached.logits, cached.cache
             sequences = [input_ids]
             finished = input_ids.new_zeros(len(input_ids), dtype=torch.bool)
             for i in range(max_new_tokens):

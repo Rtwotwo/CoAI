@@ -1,0 +1,135 @@
+"""Reuse independent vision projections when the surrounding text changes.
+
+The key follows the content-aware media keys in vLLM
+https://docs.vllm.ai/en/latest/design/prefix_caching/
+The two-level separation is important for bidirectional prompts. A projected
+image is independent of text, whereas the first language block can already
+depend on every word in the question. Only store pre-fusion vision features.
+"""
+
+from collections import OrderedDict
+from dataclasses import dataclass
+from typing import Callable, Sequence
+
+import torch
+from torch import Tensor
+
+from .plan import block_identity
+
+
+@dataclass(frozen=True)
+class ProjectedInput:
+    """Short-lived view of one image in the model's processed representation."""
+
+    pixels: Tensor
+    grid: tuple[int, ...]
+    identity: bytes
+
+    @classmethod
+    def image(cls, pixels: Tensor, grid: tuple[int, ...]):
+        """Include the grid even when two different layouts have identical bytes."""
+        return cls(pixels, grid, block_identity([], kind="projection", grid=grid, pixels=pixels))
+
+
+@dataclass(frozen=True)
+class FeatureCacheInfo:
+    """Cumulative per-image counts and current retained tensor payload.
+
+    hits counts resident entries and coalesced counts extra occurrences of
+    the same missing image within a single projection call. Misses count
+    actual encoded images, including images too large for the store.
+    """
+
+    images: int
+    tensor_bytes: int
+    max_bytes: int
+    hits: int
+    coalesced: int
+    misses: int
+    evictions: int
+    bypasses: int
+
+
+class ProjectionStore:
+    """A private LRU owned and synchronized by one MultimodalPrefixCache.
+
+    The parent store supplies namespace isolation, model revision tracking
+    and a shared lock around lookup, vision computation, and KV installation.
+    It must clear this store whenever the corresponding model changes.
+    Entries own independent compact storage. Neither a request tensor nor
+    a slice into an entire batch allocation may be retained by the LRU.
+    """
+
+    def __init__(self, max_bytes: int):
+        self._limit = max_bytes
+        self._entries: OrderedDict[tuple[str, bytes], Tensor] = OrderedDict()
+        self._bytes = 0
+        self._hits = self._coalesced = self._misses = self._evictions = self._bypasses = 0
+
+    def info(self) -> FeatureCacheInfo:
+        return FeatureCacheInfo(len(self._entries), self._bytes, self._limit, self._hits,
+                                self._coalesced, self._misses, self._evictions, self._bypasses)
+
+    def clear(self, namespace: str | None):
+        if namespace is None:
+            self._entries.clear()
+            self._bytes = 0
+        else:
+            for key in [key for key in self._entries if key[0] == namespace]:
+                tensor = self._entries.pop(key)
+                self._bytes -= tensor.numel() * tensor.element_size()
+
+    def _insert(self, key, tensor):
+        size = tensor.numel() * tensor.element_size()
+        if size > self._limit:
+            self._bypasses += 1
+            return
+        while self._bytes + size > self._limit:
+            _, oldest = self._entries.popitem(last=False)
+            self._bytes -= oldest.numel() * oldest.element_size()
+            self._evictions += 1
+        self._entries[key] = tensor.detach().clone(memory_format=torch.contiguous_format)
+        self._bytes += size
+
+    def project(
+        self,
+        namespace: str,
+        images: Sequence[ProjectedInput],
+        encode: Callable[[list[ProjectedInput]], Sequence[Tensor]],
+    ) -> Tensor:
+        """Project each missing image once and gather in request order.
+
+        The callback receives only unique misses and returns one [tokens,
+        hidden] tensor per input. Keep local references until assembly so
+        the current batch can safely exceed the entire persistent budget.
+        """
+        if not images:
+            raise ValueError("Expected at least one processed image")
+        keys = [(namespace, image.identity) for image in images]
+        resolved = {}
+        missing = {}
+        hits = coalesced = 0
+        for key, item in zip(keys, images, strict=True):
+            if key in self._entries:
+                resolved[key] = self._entries[key]
+                self._entries.move_to_end(key)
+                hits += 1
+            elif key in missing:
+                coalesced += 1
+            else:
+                missing[key] = item
+        if missing:
+            outputs = tuple(encode(list(missing.values())))
+            if len(outputs) != len(missing) or any(
+                not isinstance(x, Tensor) or x.ndim != 2 or not x.numel() or not x.is_floating_point()
+                for x in outputs
+            ):
+                raise ValueError("Vision projection must return one nonempty matrix per missing image")
+            for key, value in zip(missing, outputs, strict=True):
+                resolved[key] = value
+                self._insert(key, value)
+        self._hits += hits
+        self._misses += len(missing)
+        self._coalesced += coalesced
+        # cat also copies a single matrix, so mutation cannot poison the LRU.
+        return torch.cat([resolved[key] for key in keys], dim=0)
