@@ -470,7 +470,9 @@ class Qwen3_5ForConditionalGeneration(Qwen3_5PreTrainedModel):
     def loss(self, input_ids: Tensor, labels: Tensor | None = None, **inputs) -> Tensor:
         return self.training_loss(input_ids, labels, **inputs).loss
 
-    def plan_prefix(self, prompt: dict[str, Tensor], block_size: int):
+    supports_video_groups = True
+
+    def plan_prefix(self, prompt: dict[str, Tensor], block_size: int, *, video_groups: bool = False):
         """Validate explicit modality markers even for a complete cache hit."""
         inputs = dict(prompt)
         token_types = inputs.pop("mm_token_type_ids", None)
@@ -478,7 +480,7 @@ class Qwen3_5ForConditionalGeneration(Qwen3_5PreTrainedModel):
             ids = inputs["input_ids"]
             valid = self.model._valid(ids, inputs.get("attention_mask"), None)
             _validate_modalities(self.config, ids, valid, token_types)
-        return prefix_rows(self.model, inputs, block_size)
+        return prefix_rows(self.model, inputs, block_size, video_groups=video_groups)
 
     def cached_suffix(self, row, matched, features, namespace):
         """Reuse pre-fusion image and video features after the last matching KV block."""

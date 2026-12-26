@@ -35,13 +35,64 @@ logits, state = model.decode(torch.tensor([[10]]), result.cache)
 - A different header invalidates downstream KV. Identical preprocessed patches,
   dtype, modality and temporal and spatial grid can still reuse each tower output.
   Images and single-group videos have separate keys even with identical patches.
-- A video is one item, including every temporal group. Changing a timestamp
+- By default a video is one item, including every temporal group. Changing a timestamp
   preserves its projection. The decoder processes the new label tokens and
   recomputes positions from the last matching cursor. Changing even the final
   frame invalidates the whole video projection.
 - Padding is stripped for matching and restored in the issued KV snapshot.
   Supply complete media in their original row order on every request. The
   planner validates spans and grids even for warm requests.
+
+## Reuse complete temporal groups
+
+Qwen3-VL and both Qwen3.5 decoders support an opt-in finer boundary.
+The temporal convolution consumes a fixed number of frames together.
+The vision transformer then attends within the spatial lattice for each
+group. Its position tables and DeepStack taps repeat independently.
+A label such as a timestamp enters the decoder as ordinary tokens.
+
+```python
+import torch
+from coai import Qwen3VLConfig, Qwen3VLForConditionalGeneration, Qwen3VLProcessor
+from coai.models.vision_language.qwen3_vl import Video
+from coai.generation import MultimodalPrefixCache
+
+model = Qwen3VLForConditionalGeneration(Qwen3VLConfig()).eval()
+pack = Qwen3VLProcessor(model.config)
+cache = MultimodalPrefixCache(
+    model, max_bytes=1 << 20, max_feature_bytes=1 << 20, video_granularity="group",
+)
+clip = torch.randn(5, 3, 16, 24)
+
+
+def ask(frames, labels):
+    prompt = pack([[[1], Video(frames, labels), [9]]])
+    return cache.prefill(prompt, namespace="editing")
+
+
+ask(clip, [[5], [6], [7]])
+result = ask(clip, [[5], [10, 11], [7]])
+assert result.usage.matched_video_groups == (1,)
+assert result.usage.matched_videos == (0,)
+assert result.usage.projected_hits == 2
+changed = clip.clone()
+changed[-1].neg_()
+assert ask(changed, [[5], [6], [7]]).usage.projected_misses == 1
+```
+
+The second request shares KV through the first wrapper. Both later groups
+reuse visual embeddings. The decoder processes the longer label and
+rebuilds its suffix from the matched rotary cursor. A full clip counts
+only when the final group in the current request matches. In clip mode
+`matched_video_groups` is empty. In group mode `feature_info().images`
+counts retained images and temporal groups, including duplicate padding
+in the final group's identity. Reordering groups reorders their projected
+outputs. Swapping two frames *inside* a group changes its identity.
+
+With [hybrid checkpoints](hybrid_prefix.md), additional boundaries cost
+recurrent snapshots under the default policy. Use `hybrid_policy="media"`
+to skip text boundaries or `"adaptive"` to retain observed forks. A logical
+match can require replay if no recurrent checkpoint ends there.
 
 ## Sizing and measurement
 

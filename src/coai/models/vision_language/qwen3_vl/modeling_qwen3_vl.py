@@ -323,9 +323,11 @@ class Qwen3VLForConditionalGeneration(RotaryBranchMixin, Qwen3VLPreTrainedModel)
             )
         return next_token_loss(self.lm_head(states), targets)
 
-    def plan_prefix(self, prompt: dict[str, Tensor], block_size: int):
+    supports_video_groups = True
+
+    def plan_prefix(self, prompt: dict[str, Tensor], block_size: int, *, video_groups: bool = False):
         """Validate media placement and choose complete cross-request boundaries."""
-        return prefix_rows(self.model, prompt, block_size)
+        return prefix_rows(self.model, prompt, block_size, video_groups=video_groups)
 
     def cached_suffix(self, row, matched, features, namespace):
         """Reuse pre-fusion image and video features after the last matching KV block."""

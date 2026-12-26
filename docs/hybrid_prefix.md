@@ -38,7 +38,12 @@ logits, cache = model.decode(torch.tensor([[9]]), branch.cache)
 
 ## What a hit restores
 
-The planner removes padding, splits each text run into blocks of up to `block_size` tokens and keeps each image or complete video together. Matching stops at the first changed block. A short final text block matches only as a whole. Changing a later video frame or an internal timestamp invalidates the entire video block.
+By default the planner removes padding, splits each text run into blocks of up to `block_size` tokens and keeps each image or complete video together. Matching stops at the first changed block. A short final text block matches only as a whole. Changing a later video frame or an internal timestamp invalidates the entire video block.
+
+For incremental clips, [temporal group matching](qwen3_media_cache.md#reuse-complete-temporal-groups)
+retains complete wrapped groups before the first change. Every timestamp
+still participates in the decoder path. A group is also the smallest
+video input a bounded prefill call can process.
 
 Models with `hybrid_prefix = True` run the decoder once per missing block. Each boundary saves the last hidden vector, the next rotary coordinate, the new attention keys and values, and a complete copy of each recurrent matrix and convolution history. A later recurrent state cannot reconstruct an earlier one. A hit joins attention columns along the matched path and takes recurrent state from its last node. An exact hit runs only the language head after lookup and restoration of the matching state.
 

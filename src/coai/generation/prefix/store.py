@@ -99,6 +99,8 @@ class PrefixUsage:
     tile_hits: int = 0
     tile_misses: int = 0
     coalesced_tiles: int = 0
+    # Empty in whole-clip mode. Partial clips count here, never as matched videos.
+    matched_video_groups: tuple[int, ...] = ()
 
     @property
     def computed_tokens(self) -> int:
@@ -245,6 +247,12 @@ class MultimodalPrefixCache:
     models with a staged planner. Zero preserves scalar content hashing.
     This scratch budget never affects resident KV or projection limits.
 
+    video_granularity="group" allows a supported planner to split a
+    clip at independent temporal encoder boundaries. The KV path includes
+    every intervening timestamp token. The projection LRU counts complete
+    groups instead of clips. The default "clip" preserves the original
+    atomic lookup and checkpoint schedule.
+
     Hybrid decoders default to saving a recurrent snapshot after every
     block. With hybrid_policy="adaptive" a cold prompt saves just the last
     state. A future divergent request replays and promotes the shared part.
@@ -262,7 +270,16 @@ class MultimodalPrefixCache:
     def __init__(self, model, *, max_bytes: int, block_size: int = 64, max_feature_bytes: int = 0,
                  packed_kv: bool = True, hybrid_policy: HybridPolicy = "all",
                  max_prefill_tokens: int | None = None, coalesce_kv: bool = False,
-                 media_staging_bytes: int = 0, max_tile_bytes: int = 0):
+                 media_staging_bytes: int = 0, max_tile_bytes: int = 0,
+                 video_granularity: str = "clip"):
+        if video_granularity not in ("clip", "group"):
+            raise ValueError("Expected video_granularity to be clip or group")
+        self._video_groups = video_granularity == "group"
+        if self._video_groups:
+            if not getattr(model, "supports_video_groups", False):
+                raise TypeError("This model cannot partition video into independent temporal groups")
+            if max_tile_bytes or media_staging_bytes:
+                raise ValueError("Video groups require the model's native prefix planner")
         if type(packed_kv) is not bool:
             raise ValueError("packed_kv must be a boolean")
         self._packed = packed_kv
@@ -605,7 +622,9 @@ class MultimodalPrefixCache:
                 self._invalidations += 1
             self._revision = version
             with phase("plan"):
-                if self._tiles is not None:
+                if self._video_groups:
+                    rows, valid = self.model.plan_prefix(prompt, self._block_size, video_groups=True)
+                elif self._tiles is not None:
                     rows, valid = self.model.plan_tiled_prefix(prompt, self._block_size)
                 elif self._staging_bytes:
                     rows, valid = self.model.plan_staged_prefix(prompt, self._block_size, self._staging_bytes)
@@ -625,11 +644,12 @@ class MultimodalPrefixCache:
                 tuple(row.ids.numel() for row in rows),
                 tuple(path[-1].stop if path else 0 for path in matches),
                 tuple(sum(b.media_count for b in path if b.kind == "image") for path in matches),
-                tuple(sum(b.kind == "video" for b in path) for path in matches),
+                tuple(sum(b.media_count for b in path if b.kind == "video") for path in matches),
                 after.hits - before.hits, after.misses - before.misses, after.coalesced - before.coalesced,
                 tiles_after.hits - tiles_before.hits if tiles_after else 0,
                 tiles_after.misses - tiles_before.misses if tiles_after else 0,
                 tiles_after.coalesced - tiles_before.coalesced if tiles_after else 0,
+                tuple(sum(b.kind == "video" for b in path) for path in matches) if self._video_groups else (),
             )
             with phase("head"):
                 logits = self.model.lm_head(torch.stack(vectors))

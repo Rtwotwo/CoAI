@@ -3,8 +3,10 @@
 The public Qwen3-VL architecture uses time labels between video spans.
 https://arxiv.org/abs/2511.21631
 https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/qwen3_vl/modeling_qwen3_vl.py
-The caching strategy here keeps every complete video together so a hit
-can never split the vision tower input in the middle of a temporal group.
+The tower constructs one attention sequence per temporal patch. Only the
+text decoder joins those sequences in time. A group always includes all
+spatial patches and all raw frames in one temporal convolution window.
+https://github.com/huggingface/transformers/blob/v5.15.1/src/transformers/models/qwen3_5/modeling_qwen3_5.py
 """
 
 from dataclasses import dataclass
@@ -42,7 +44,40 @@ def _unpack(prompt, cfg, kind, device):
     return layout, list(zip(pixels.split(counts), grid.split(1), strict=True))
 
 
-def prefix_rows(backbone, prompt: dict[str, Tensor], block_size: int) -> tuple[list[PrefixRow], Tensor]:
+def _group_blocks(tokens, spans, videos, packed_videos, add_text, blocks, cursor):
+    """Index a complete video using frame-group boundaries after validation.
+
+    Copy each packed clip to the host once for hashing. The tower receives
+    views of the original device tensor. No cache entry retains these views.
+    A different clip length may share the same opening groups. Media counts
+    come from the current request's closing group, even on an exact hit.
+    """
+    slot = spans[0].item
+    time, height, width = videos[slot]
+    pixels, _ = packed_videos[slot]
+    geometry = (1, height, width)
+    grid = torch.tensor([geometry], dtype=torch.long, device="cpu")
+    host = pixels.detach().contiguous().cpu()
+    area = height * width
+    for span in spans:
+        add_text(cursor, span.start)
+        start = span.frame * area
+        content = block_identity([], kind="video_group", grid=geometry, pixels=host.narrow(0, start, area))
+        group = pixels.narrow(0, start, area)
+        projection = ProjectedInput(group, geometry, content)
+        # Parent edges carry every preceding label, even empty or repeated ones.
+        digest = content + block_identity(tokens[span.start:span.stop])
+        blocks.append(_MediaBlock(
+            span.stop, digest, "video", group, grid, media_count=int(span.frame + 1 == time),
+            projection=projection,
+        ))
+        cursor = span.stop
+    return cursor
+
+
+def prefix_rows(
+    backbone, prompt: dict[str, Tensor], block_size: int, *, video_groups: bool = False,
+) -> tuple[list[PrefixRow], Tensor]:
     """Strip padding for lookup, validating even inputs that yield exact hits."""
     allowed = {"input_ids", "attention_mask", "pixel_values", "image_grid_thw",
                "pixel_values_videos", "video_grid_thw"}
@@ -72,7 +107,14 @@ def prefix_rows(backbone, prompt: dict[str, Tensor], block_size: int) -> tuple[l
                 blocks.append(PrefixBlock(end, block_identity(tokens[start:end])))
 
         cursor = 0
-        for span in media:
+        for ordinal, span in enumerate(media):
+            if video_groups and span.kind == "video":
+                if span.frame == 0:
+                    count = videos[span.item][0]
+                    cursor = _group_blocks(
+                        tokens, media[ordinal:ordinal + count], videos, packed_videos, add_text, blocks, cursor,
+                    )
+                continue
             layout, packed = ((images, packed_images) if span.kind == "image" else (videos, packed_videos))
             grid = layout[span.item]
             if span.frame == 0:
