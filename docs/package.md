@@ -53,6 +53,10 @@ checks reduced-precision shared attention on LoopVL.
 [HRM-Text and LoopVL](recurrent_depth.md) share parameters across repeated
 Transformer calls while retaining separate KV histories. Try
 `coai-bench recurrent` to measure the cost of increasing depth.
+[Qwen3-VL](qwen3_media_cache.md) reuses visual projections across timestamp
+edits. [Prefix profiling](prefix_profile.md) compares packed and separate KV
+allocations. [SDPO](sdpo.md) handles text feedback and multimodal response
+alignment. [V-JEPA 2-AC](vjepa2_ac.md) learns dynamics from frozen patches.
 [Music-JEPA](music_jepa.md) aligns spectrograms with key and pedal controls.
 [Entropy-aware distillation](advanced_opd.md) and [TAPO](advanced_policy.md)
 both train from sampled responses.

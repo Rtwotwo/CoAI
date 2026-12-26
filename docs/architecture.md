@@ -150,6 +150,7 @@ families work with `AutoModel`. A task factory narrows the valid inputs.
 | `deepseek_v3`, `gemma`, `gemma2`, `llama`, `mistral`, `mixtral`, `qwen2`, `qwen3` | Token IDs or input embeddings | CausalLM, SequenceClassification, TokenClassification |
 | `coai_mamba2`, `coai_jamba` | Token IDs and optional prefix state | CausalLM |
 | `coai_modernbert`, `coai_bd3lm` | Text tokens | MaskedLM |
+| `coai_vjepa2_ac` | [Frozen patch features, controls and optional camera poses](vjepa2_ac.md) | WorldModeling |
 | `coai_music_jepa` | [Aligned sound, piano keys and pedals](music_jepa.md) | PreTraining |
 | `coai_mjepa`, `coai_pjepa` | Synchronized audio/video or procedural features | PreTraining |
 | `coai_jit` | Image tensor and class IDs | ImageGeneration |

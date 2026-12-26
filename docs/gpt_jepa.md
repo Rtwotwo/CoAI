@@ -86,6 +86,7 @@ families with a teacher. A missing scalar metric is returned as None.
 | --- | --- | --- |
 | I-JEPA | Images. Pass `mask_options={"blocks": 4}` to sample independent rectangles and remove their union from the context crop | [Multi-block sampler](https://github.com/facebookresearch/ijepa/blob/main/src/masks/multiblock.py) |
 | V-JEPA | Video [B,T,C,H,W]. Use `multiscale_loss` for several masks and one teacher forward | [Spacetime sampler](https://github.com/facebookresearch/jepa/blob/main/src/masks/multiblock3d.py) |
+| [V-JEPA 2-AC](vjepa2_ac.md) | `dict(latents=z, actions=a, states=s)`. Supply one action per frame transition | [Paper](https://arxiv.org/abs/2506.09985) |
 | V-JEPA 2.1 | Image or video. Dense masking retains a complete context/target partition and intermediate supervision | [Paper](https://arxiv.org/abs/2603.14482) |
 | LeJEPA | A tensor [B,V,C,H,W] or `dict(views=[global1, global2, local])`. Characteristic-function moments span the logical batch | [Paper](https://arxiv.org/abs/2511.08544) |
 | VL-JEPA | `dict(pixels=x, query=q, answers=y)`. Contrastive negatives span the logical batch. `selective_decode` calls a supplied decoder only at selected frame events | [Paper](https://arxiv.org/abs/2512.10942) |

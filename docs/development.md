@@ -15,10 +15,17 @@ continued cache on identical input patches. The [precision harness](attention_pr
 now traces each visit against a double-precision reference. Keep its default
 BF16 discrepancy visible in comparisons. [Gemma 3](gemma3.md) and LoopVL
 exercise independent image projections, exact repeats and changed prompts.
-The next check is to profile host fingerprinting, vision projection, tree
-assembly and decoder time separately on partial hits. Compare with a
-cache-free run at the same precision, sequence length and batch size.
-Preserve the existing KV and logits checks when changing the hot path.
+The [phase study](prefix_profile.md) now replays identical inputs under
+three storage policies and checks [Qwen3-VL video timestamps](qwen3_media_cache.md).
+Trace medians show that a short partial hit can still spend most of its
+time executing the decoder. The next experiment is to batch independent
+suffixes sharing a prefix and bound their workspace. Keep per-request
+rotary cursors and image ownership intact. Compare singleton and grouped
+requests with different retained lengths and nonzero position offsets.
+
+[SDPO](sdpo.md) now checks response alignment for multimodal models. The
+[V-JEPA 2-AC predictor](vjepa2_ac.md) has an optional comparison against
+the released architecture and a deterministic training restart check.
 
 ## Start with one reproducible user problem
 

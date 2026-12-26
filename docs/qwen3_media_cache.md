@@ -60,6 +60,12 @@ projection reuse, vary the first text block while keeping media fixed and check
 both KV and feature counters. Use `cache.clear(namespace="session")` to release
 both kinds of entries for the session. Tracked model changes invalidate both.
 
+For a five-frame replay, run `coai-bench prefix --family qwen3_vl --frames 5 --profile`.
+The [controlled timings](prefix_profile.md) distinguish a changed question
+from a changed timestamp. Each clip occupies one projection entry, regardless
+of the number of temporal patches. Changing a timestamp can reuse every
+projected level but must rebuild the affected decoder context.
+
 The [Qwen3-VL technical report](https://arxiv.org/abs/2511.21631) describes
 DeepStack and textual time alignment. The [reference implementation](https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/qwen3_vl/modeling_qwen3_vl.py)
 shows how intermediate visual features enter the decoder.

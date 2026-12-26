@@ -66,6 +66,10 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/paligemma-tiles-3060.json",
                      "docs/mllama.md", "examples/mllama.py", "docs/benchmarks/mllama-3060.json",
                      "docs/benchmarks/mllama-tiles-3060.json",
+                     "docs/prefix_profile.md", "docs/qwen3_media_cache.md", "docs/sdpo.md", "docs/vjepa2_ac.md",
+                     "docs/benchmarks/gemma3-stages-3060.json", "docs/benchmarks/qwen3_vl-stages-3060.json",
+                     "docs/benchmarks/loopvl-stages-3060.json", "examples/sdpo.py", "examples/vjepa2_ac.py",
+                     "examples/multimodal_sdpo.py",
                      "docs/gemma3.md", "examples/gemma3.py", "docs/attention_precision.md",
                      "docs/benchmarks/loopvl-precision-3060.json", "docs/benchmarks/gemma3-prefix-3060.json",
                      "docs/benchmarks/loopvl-prefix-3060.json",
@@ -179,6 +183,15 @@ sys.argv = ['coai-bench', 'prefix', '--family', 'paligemma2', '--image-size', '1
             '--text-length', '8', '--attention-tile-size', '4', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Cross-request prefix benchmark failed')
+from coai import AutoModelForWorldModeling
+from coai.rl import SDPOTrainer, multimodal_sdpo_loss, sample_multimodal_answers
+ac = AutoModelForWorldModeling.from_config(AutoConfig.for_model('coai_vjepa2_ac'))
+if not callable(ac.rollout) or not all(map(callable, (SDPOTrainer, multimodal_sdpo_loss, sample_multimodal_answers))):
+    raise RuntimeError('Missing V-JEPA 2-AC or feedback training API')
+sys.argv = ['coai-bench', 'prefix', '--family', 'qwen3_vl', '--frames', '5', '--image-size', '16',
+            '--text-length', '8', '--block-size', '4', '--profile', '--warmup', '0', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Qwen3-VL video profile failed')
 for name in ('gemma3', 'loopvl'):
     sys.argv = ['coai-bench', 'prefix', '--family', name, '--image-size', '16',
                 '--text-length', '8', '--block-size', '4', '--warmup', '0', '--repeats', '1']

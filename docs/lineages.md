@@ -51,6 +51,7 @@ does not imply compatibility with a vendor's weights, data or training recipe.
 | [LeWorldModel](https://arxiv.org/abs/2603.19312) | [LeWM](../src/coai/models/jepa/lewm) | CLS projection, action-conditioned causal prediction and time-wise SIGReg |
 | [LeWAM](https://arxiv.org/abs/2610.12818) | [LeWAM](../src/coai/models/jepa/lewam) | Masked two-branch attention, action flow matching, policy integration and latent plan refinement |
 | [DreamerV3](https://arxiv.org/abs/2301.04104) | [Dreamer](../src/coai/models/jepa/dreamer) | Related RSSM baseline for control |
+| [V-JEPA 2-AC](https://arxiv.org/abs/2506.09985) | [Frame-causal world model](vjepa2_ac.md) | Teacher-forced and autoregressive dynamics over frozen patches |
 | [V-JEPA 2.1](https://arxiv.org/abs/2603.14482) | [Dense prediction](../src/coai/models/jepa/vjepa21) | Image and video stems, depth supervision and distance-weighted context prediction |
 | [Music-JEPA](https://arxiv.org/abs/2607.22000) | [Action-conditioned piano model](music_jepa.md) | Spectrogram and control prediction with an optional action prior |
 | [MJEPA](https://arxiv.org/abs/2606.25225) | [Audio and video](../src/coai/models/jepa/mjepa) | Structured spectrogram and video masking, nine prediction tasks |
@@ -206,7 +207,8 @@ compatibility is assessed separately for each checkpoint.
 
 [Recurrent depth](recurrent_depth.md) covers the text and vision-language
 stacks. The RL series includes [TAPO](advanced_policy.md) for prefix
-likelihoods and [EOPD](advanced_opd.md) for teacher entropy gating.
+likelihoods, [SDPO](sdpo.md) for rich feedback and [EOPD](advanced_opd.md)
+for teacher entropy gating.
 
 The [research guide](research_updates.md) distinguishes the three DGPO
 objectives and documents attention direction, procedural features and

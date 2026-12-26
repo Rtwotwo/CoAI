@@ -156,6 +156,10 @@ print(logits.shape)  # torch.Size([2, 10])
 
 ### Train from sampled responses
 
+[📝 Self-Distillation Policy Optimization](docs/sdpo.md) scores a student's
+answer twice, with and without feedback. The [🖼️ multimodal example](examples/multimodal_sdpo.py)
+samples text, aligns the two contexts and backpropagates through the student.
+
 [🎓 Entropy-aware distillation](docs/advanced_opd.md) selects uncertain
 teacher positions for a top-k forward KL term while retaining the student
 rollout objective. [🧭 Trajectory-aware policy optimization](docs/advanced_policy.md)
@@ -229,6 +233,7 @@ and separate planning histories at each level.
 | --- | --- | --- |
 | Image regions and representations across views | I-JEPA, LeJEPA | [🖼️ JEPA sources](src/coai/models/jepa) |
 | Video regions, features and procedure steps | V-JEPA, V-JEPA 2.1, P-JEPA | [🎞️ Video training](docs/gpt_jepa.md) |
+| Next video features from actions and robot states | V-JEPA 2-AC | [🤖 Frame-causal prediction](docs/vjepa2_ac.md) |
 | Next piano sound and control embeddings | Music-JEPA | [🎹 Aligned piano controls](docs/music_jepa.md) |
 | Audio, video and language embeddings | MJEPA, VL-JEPA | [🎧 Multimodal learning](src/coai/models/jepa/mjepa) |
 | Latent transitions, actions and plans | LeWorldModel (LeWM), LeWAM, H-JEPA | [🧭 Hierarchical planning](src/coai/models/jepa/hjepa) |
@@ -298,6 +303,11 @@ for family in list_architectures(family="jepa", modality="video"):
 ```
 
 ### Reuse an image across questions
+
+[🎞️ Qwen3-VL media reuse](docs/qwen3_media_cache.md) retains both final
+and intermediate visual features when a timestamp changes. Inspect the
+[⏱️ paired measurements](docs/prefix_profile.md) or run
+`coai-bench prefix --family qwen3_vl --frames 5 --profile`.
 
 [🪟 Gemma 3](docs/gemma3.md) alternates local and global attention.
 Text is causal and each image forms a bidirectional block. Changing a

@@ -20,7 +20,7 @@ coai-models --mechanism jepa
 
 | 系列 | 可直接调用的模型 | 使用方法 |
 | --- | --- | --- |
-| [🧩 JEPA](../src/coai/models/jepa/README.md) | I-JEPA、LeJEPA、V-JEPA、V-JEPA 2.1、P-JEPA、MJEPA、[Music-JEPA](music_jepa.md)、VL-JEPA、LeWM、LeWAM、H-JEPA | 导入 `coai.models.jepa`，用 `JEPAHarness` 训练 |
+| [🧩 JEPA](../src/coai/models/jepa/README.md) | I-JEPA、LeJEPA、V-JEPA、[V-JEPA 2-AC](vjepa2_ac.md)、V-JEPA 2.1、P-JEPA、MJEPA、[Music-JEPA](music_jepa.md)、VL-JEPA、LeWM、LeWAM、H-JEPA | 导入 `coai.models.jepa`，用 `JEPAHarness` 训练 |
 | [🌍 JEPA 世界模型对照](../src/coai/models/jepa/dreamer) | DreamerV3 | 使用 RSSM 和想象轨迹，对比联合嵌入预测方法 |
 | [💬 GPT](lineages.md#gpt-implementations-and-evaluation) | GPT-1、GPT-2、GPT-3、GPT-oss | 用 `AutoModelForCausalLM` 创建本地模型 |
 | [🇨🇳 国产语言模型](lineages.md#chinese-language-model-families) | Qwen2、Qwen3、[Qwen3 MoE](qwen3_moe.md)、Qwen3-VL、Qwen3.5 稠密与 MoE 文本模型、DeepSeek-V3、GLM-4-0414、Kimi K2 | 训练、保存、重载小模型并检查专家路由 |
@@ -43,6 +43,10 @@ MiniMax Lightning、MSA2、Qwen Gated DeltaNet 和 DeepSeek CSA2 等实现可通
 
 ## 多模态输入与文本输出
 
+[Qwen3-VL](qwen3_media_cache.md) 可在修改时间标签后复用视频投影，同时重算受影响的文本上下文。
+运行 `coai-bench prefix --family qwen3_vl --frames 5 --profile`，
+可对照[逐阶段测量](prefix_profile.md)中的完整重算、打包 KV 和逐层存储结果。
+
 [Gemma 3](gemma3.md) 同时提供纯文本和图文输入两套入口。文本按因果顺序读取，
 每张图片内部双向可见。改动图片后的问题时，图片上下文 KV 可以复用。
 改动图片前的指令时，仅可复用与文字无关的视觉投影。
@@ -63,6 +67,9 @@ coai-bench recurrent --image-size 32 --text-length 32
 
 [循环深度实测](benchmarks/loopvl-3060.json) 使用随机小模型。384 个图文位置在
 4、8、16 个逻辑层下分别占用 0.75、1.5、3 MiB 的 KV。
+[V-JEPA 2-AC](vjepa2_ac.md) 输入冻结的逐帧特征、动作和状态。
+运行 `python examples/vjepa2_ac.py` 训练一步并预测后续帧的特征。
+
 [Music-JEPA](music_jepa.md) 的训练样例使用预先对齐的频谱、琴键和踏板信号，
 可运行 `python examples/music_jepa.py` 验证一次更新和重载。
 
@@ -135,7 +142,7 @@ coai-bench attention --lengths 32 128
 coai-bench attention --device cuda --operators gdn_single gdn kda_single kda --lengths 128 512 2048 --repeats 11 --warmup 3
 ```
 
-在[本次单层 FP32 测量](benchmarks/delta-batches-3060.json)中，2,050 个 token 时，
+在[本次单层 FP32 测量](benchmarks/delta-batches-3060.json)中，2,048 个 token 时，
 GDN 和 KDA 的批量预填充速度分别是每次处理一个分块的 4.76 倍和 6.21 倍。
 批量计算占用更多临时显存，持久缓存大小保持一致。独立算子使用 `chunks_per_batch=1`，
 CoAI 和 Qwen3.5 文本模型使用 `delta_chunks_per_batch=1` 即可限制每次求解的分块数。
@@ -160,7 +167,7 @@ python examples/mla_cache.py
 coai-bench mla --batch 2 --length 257 --suffix 3
 ```
 
-RTX 3060 Laptop 上的单层随机权重测试中，DeepSeek-V3 的 2,050 个 token
+RTX 3060 Laptop 上的单层随机权重测试中，DeepSeek-V3 的 2,048 个 token
 前缀在 FP32 下从 320 MiB 降至 4.5 MiB。32 个 token 的短前缀上，压缩模式反而更慢。
 这里统计的是逻辑缓存大小。峰值分配、测量边界和原始数据见[🗜️ MLA 缓存对照](mla_cache.md)。
 
@@ -234,6 +241,10 @@ coai-bench loss --device cuda --tokens 2048 --width 256 --vocab 32768 --budget-m
 两种文本模型都完成了公开规格的张量形状核对和小模型数值对照。现在可以从本地多模态 SafeTensors 分片中单独加载文本模型。
 
 ## 用有限显存训练 OPD 和 OPSD
+
+[SDPO](sdpo.md) 让教师分支额外看到环境反馈，并给原回答的每个位置打分。
+运行 `python examples/sdpo.py` 检查文本训练，或用
+`python examples/multimodal_sdpo.py` 验证图文输入、文本采样和梯度更新。
 
 [熵感知在线蒸馏](advanced_opd.md) 和 [轨迹感知策略优化](advanced_policy.md)
 分别提供训练器与损失函数。运行 `python examples/advanced_opd.py` 检查教师熵
@@ -370,7 +381,7 @@ python examples/evaluate_shards.py
 
 ## 查找模型和加载本地权重
 
-使用以下命令查看 50 个已注册家族，再筛选支持上游权重交换的模型。
+使用以下命令查看 51 个已注册家族，再筛选支持上游权重交换的模型。
 示例会用随机权重完成训练、分片保存、重新加载和增量解码。
 
 ```powershell
@@ -410,7 +421,7 @@ python examples/model_lineages.py
 [对应示例](../examples/gpt2_family.py) 训练一步后，对照两条共享前缀的分支，
 再迁移骨干权重做问答。
 
-[家族源码导航](modeling.md) 列出了 50 个模型目录。修改带有
+[家族源码导航](modeling.md) 列出了 51 个模型目录。修改带有
 `BEGIN GENERATED` 标记的公共层时，请编辑生成源，再运行
 `python tools/expand_models.py` 和 `python tools/expand_models.py --check`。
 其中 12 个家族支持单独复制目录，使用 `coai-models --checkpoint-format native_safetensors`

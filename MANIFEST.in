@@ -31,6 +31,9 @@ include docs/benchmarks/mllama-tiles-3060.json
 include docs/benchmarks/long-context-3060.json
 include docs/benchmarks/loopvl-3060.json
 include docs/benchmarks/gemma3-prefix-3060.json
+include docs/benchmarks/gemma3-stages-3060.json
+include docs/benchmarks/qwen3_vl-stages-3060.json
+include docs/benchmarks/loopvl-stages-3060.json
 include docs/benchmarks/loopvl-prefix-3060.json
 include docs/benchmarks/loopvl-precision-3060.json
 recursive-include tests *.py
