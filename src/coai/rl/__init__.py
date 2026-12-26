@@ -3,6 +3,8 @@
 from .control import ControlConfig, ControlTrainer, PrioritizedReplay, TransitionBatch, multi_step_batch
 from ..models.jepa.dreamer.trainer import DreamerTrainer, DreamerTrainingConfig
 from .dvpo import dvpo_advantages, dvpo_policy_loss, dvpo_value_loss
+from .grouped import TAPOConfig, tapo_loss
+from .distillation import EOPDConfig, EOPDResult, EOPDTrajectory, EOPDTrainer, eopd_loss
 from .distillation import OPDConfig, OPDTrainer, OPSDTrainer, distillation_loss, linear_distillation_loss
 from .diffusion import density_transport_loss, diffusion_dgpo_loss, dipole_guidance, dipole_loss, dppo_loss
 from .trajectory import TrajectoryTargets, reasoning_targets
@@ -24,6 +26,8 @@ from .trainers import GRPOConfig, GRPOTrainer, PPOConfig, PPOTrainer
 from .agentic import AgentBatch, AgentGRPOTrainer, pack_traces
 
 __all__ = [
+    "TAPOConfig", "tapo_loss",
+    "EOPDConfig", "EOPDResult", "EOPDTrajectory", "EOPDTrainer", "eopd_loss",
     "AgentBatch", "AgentGRPOTrainer", "pack_traces",
     "dvpo_advantages", "dvpo_policy_loss", "dvpo_value_loss",
     "density_transport_loss", "diffusion_dgpo_loss", "dipole_guidance", "dipole_loss", "dppo_loss",
