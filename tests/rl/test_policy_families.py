@@ -15,6 +15,11 @@ def reward(prompts, responses, mask):
 
 def tiny(name):
     dims = dict(vocab_size=29, dim=24, heads=4, layers=2, hidden_dim=32)
+    if name == "huginn_raven":
+        # QKV projections use full-width interleaved heads. The number
+        # of recurrent visits is independent of the physical stack depth.
+        return coai.HuginnConfig(vocab_size=29, n_embd=24, n_heads=4, intermediate_size=32,
+                                 n_layers_in_recurrent_block=1, mean_recurrence=2)
     if name == "coai_mamba2":
         dims.pop("hidden_dim")
         return coai.Mamba2Config(**dims, state_dim=4)

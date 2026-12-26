@@ -86,6 +86,18 @@ norm of the last update divided by the norm of the final core state.
 These measurements exclude allocator overhead. NLL on random weights
 only checks execution.
 
+## Replay a policy for PPO or GRPO
+
+A token-only rollout cannot recover independent Gaussian states from the
+original sample. CoAI's PPO and GRPO trainers enter `model.policy_replay()`
+for Huginn policies and reference models during collection and scoring.
+The scope fixes depth to the configured mean and initializes the latent
+state to zero. It leaves gradients enabled for the update and restores
+the original stochastic behavior on exit. Use the same context around
+manual sampling and rescoring to reproduce these policy probabilities.
+This objective trains the deterministic-initialization policy. Estimating
+the marginal likelihood over random initial states is a separate task.
+
 ## Inspect published geometry
 
 ```sh

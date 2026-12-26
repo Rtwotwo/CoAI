@@ -70,6 +70,11 @@ class HuginnConfig(PretrainedConfig):
         return self.n_embd // self.n_heads
 
     @property
+    def dim(self):
+        """Feature width used by CoAI's scalar value head."""
+        return self.n_embd
+
+    @property
     def hidden_size(self):
         return self.n_embd
 

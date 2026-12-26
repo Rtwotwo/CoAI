@@ -7,6 +7,7 @@ See grouped/credit.py for GFPO filtering, GDPO and token-level credit sources.
 # DAPO reference: https://arxiv.org/abs/2503.14476
 
 from collections.abc import Callable, Iterable
+from contextlib import ExitStack
 from functools import wraps
 import math
 from dataclasses import dataclass, field
@@ -47,7 +48,15 @@ def _policy_scoring(method):
         try:
             for model in models:
                 model.eval()
-            return method(self, *args, **kwargs)
+            # A decoder may have additional randomness that eval() preserves.
+            # Apply its replay policy to both the behavior and reference models.
+            with ExitStack() as stack:
+                for model in models:
+                    policy = model.policy if isinstance(model, ActorCritic) else model
+                    scope = getattr(policy, "policy_replay", None)
+                    if scope is not None:
+                        stack.enter_context(scope())
+                return method(self, *args, **kwargs)
         finally:
             for module, training in flags.items():
                 module.training = training

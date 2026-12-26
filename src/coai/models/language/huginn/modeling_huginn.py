@@ -13,6 +13,8 @@ are functions of different latent states and must remain separate.
 """
 
 import math
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 
 import torch
@@ -27,6 +29,11 @@ from ....generation.utils import GenerationMixin
 from ....losses import linear_cross_entropy
 from ....modeling_utils import PreTrainedModel
 from .configuration_huginn import HuginnConfig
+
+
+# Keep the rollout policy local to the current request. A second model in
+# the same process can continue to draw independent Gaussian latents.
+_REPLAY_OWNERS = ContextVar("huginn_rollout_owners", default=frozenset())
 
 
 def sample_depth(config: HuginnConfig, *, generator=None) -> tuple[int, int]:
@@ -248,9 +255,24 @@ class HuginnModel(PreTrainedModel):
     def embedding(self):
         return self.transformer.wte
 
+    @contextmanager
+    def policy_replay(self):
+        """Use a fixed depth and zero initial states for on-policy scoring.
+
+        CoAI rollouts store tokens, not per-token Gaussian noise. Resampling
+        the noise during PPO or GRPO would change the behavior distribution
+        even if no parameter has changed. The scope covers both the sampler
+        and the differentiable rescoring path and leaves the config intact.
+        """
+        token = _REPLAY_OWNERS.set(_REPLAY_OWNERS.get() | {self.owner})
+        try:
+            yield self
+        finally:
+            _REPLAY_OWNERS.reset(token)
+
     def initialize_state(self, context: Tensor, *, generator=None) -> Tensor:
         """Draw independent truncated-normal states, or use deterministic zeros."""
-        if self.config.state_init == "zero":
+        if self.config.state_init == "zero" or self.owner in _REPLAY_OWNERS.get():
             return torch.zeros_like(context)
         std = self.config.initializer_range
         states = torch.empty_like(context)
@@ -264,7 +286,7 @@ class HuginnModel(PreTrainedModel):
         if num_steps is None:
             if past is not None:
                 num_steps = past.num_steps
-            elif self.training and not use_cache:
+            elif self.training and not use_cache and self.owner not in _REPLAY_OWNERS.get():
                 num_steps, _ = sample_depth(self.config, generator=generator)
             else:
                 num_steps = self.config.mean_recurrence
