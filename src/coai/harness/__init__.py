@@ -8,6 +8,9 @@ from .recurrent_depth import benchmark_recurrent_depth
 from .huginn import DepthReplay, replay_huginn
 from .loop_training import benchmark_loop_training
 from .duplex import DuplexReplay, replay_duplex
+from .skydive import SkydiveHarness, SkydiveConfig, replay_skydive
+from .stream_adapters import LocalStreamAdapter, StreamPlugin, StreamRegistry
+from .live import LiveTrace, LiveResult, benchmark_live
 from .attention_precision import benchmark_attention_precision
 from .image_batching import MllamaBatcher, MllamaBucket
 from .mla_benchmark import MLABenchmarkConfig, benchmark_mla
@@ -36,6 +39,8 @@ from .agent import AgentPlugin, compose_agent
 from .backends import SGLangBackend
 
 __all__ = [
+    "SkydiveHarness", "SkydiveConfig", "replay_skydive", "LocalStreamAdapter",
+    "StreamPlugin", "StreamRegistry", "LiveTrace", "LiveResult", "benchmark_live",
     "benchmark_attention_precision",
     "DepthReplay", "replay_huginn", "benchmark_loop_training",
     "DuplexReplay", "replay_duplex",

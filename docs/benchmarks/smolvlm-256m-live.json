@@ -1,0 +1,107 @@
+{
+  "revision": "d039ab0d4b9311b617e8ffec1d06c8464364aeb3",
+  "sha256": {
+    "config.json": "b70fb4bfde88df9eeebc9d8ff523733b8bf70d6c9b06c610325960e06ae9db52",
+    "tokenizer.json": "5ece781dc8d2b2f3e2f289ca0ae50b17cfc27dd27bfe7971bb8241e0b964331a",
+    "model.safetensors": "74dea5904032e5ae99a2e0eef5179e6ac0f1dedc3ab0c7c2a5d4d387c843203e"
+  },
+  "parameters": 256484928,
+  "torch": "2.14.0+cpu",
+  "transformers": "4.57.3",
+  "dtype": "float32",
+  "device": "cpu",
+  "prompt": "What color is the image?",
+  "cases": [
+    {
+      "color": "red",
+      "prompt_tokens": 81,
+      "ids": [
+        378,
+        2443,
+        314,
+        2382,
+        30,
+        49279
+      ],
+      "text": " The image is red.",
+      "input_max_abs": 0.0,
+      "next_max_abs": 1.049041748046875e-05
+    },
+    {
+      "color": "green",
+      "prompt_tokens": 81,
+      "ids": [
+        378,
+        2443,
+        314,
+        2654,
+        30,
+        49279
+      ],
+      "text": " The image is green.",
+      "input_max_abs": 0.0,
+      "next_max_abs": 9.5367431640625e-06
+    },
+    {
+      "color": "blue",
+      "prompt_tokens": 81,
+      "ids": [
+        378,
+        2443,
+        314,
+        4461,
+        30,
+        49279
+      ],
+      "text": " The image is blue.",
+      "input_max_abs": 0.0,
+      "next_max_abs": 1.2993812561035156e-05
+    }
+  ],
+  "live_matches": 24,
+  "metrics": {
+    "frames": 5,
+    "duplicate_frames": 1,
+    "coalesced_frames": 0,
+    "ignored_inputs": 0,
+    "evicted_messages": 0,
+    "evicted_outputs": 0,
+    "starts": 5,
+    "proactive_starts": 3,
+    "steps": 25,
+    "tokens": 25,
+    "interruptions": 1,
+    "cancellations": 0,
+    "stale_prefills": 0,
+    "stale_steps": 0,
+    "completed": 4,
+    "proposals": 0,
+    "rejected": 0,
+    "prefill_ms": 32344,
+    "decode_ms": 2297,
+    "guard_wait_ms": 0,
+    "last_input_to_token_ms": 47,
+    "max_input_to_token_ms": 11110,
+    "last_frame_age_ms": 594
+  },
+  "cache": {
+    "blocks": 11,
+    "tensor_bytes": 11130624,
+    "max_bytes": 67108864,
+    "hits": 1,
+    "partial_hits": 3,
+    "misses": 1,
+    "evictions": 0,
+    "invalidations": 0
+  },
+  "projections": {
+    "images": 3,
+    "tensor_bytes": 442368,
+    "max_bytes": 2097152,
+    "hits": 0,
+    "coalesced": 0,
+    "misses": 3,
+    "evictions": 0,
+    "bypasses": 0
+  }
+}

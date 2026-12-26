@@ -1,0 +1,1074 @@
+[
+  {
+    "family": "gemma3",
+    "device": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "torch_version": "2.5.1+cu121",
+    "dtype": "torch.float32",
+    "seed": 71,
+    "direct": {
+      "starts": 6,
+      "steps": 26,
+      "interruptions": 2,
+      "coalesced_frames": 1,
+      "duplicate_frames": 1,
+      "prompt_tokens": 136,
+      "matched_tokens": 0,
+      "projected_hits": 0,
+      "resident_bytes": 0,
+      "output": [
+        [
+          75
+        ],
+        [
+          93
+        ],
+        [
+          93,
+          117,
+          78,
+          78,
+          111,
+          93
+        ],
+        [
+          101,
+          101,
+          115,
+          115,
+          115,
+          115
+        ],
+        [
+          101,
+          55,
+          39,
+          96,
+          93,
+          111
+        ],
+        [
+          101,
+          101,
+          115,
+          115,
+          115,
+          115
+        ]
+      ],
+      "frame_keys": [
+        "A",
+        "A",
+        "C",
+        "C",
+        "A",
+        "C"
+      ]
+    },
+    "reuse": {
+      "starts": 6,
+      "steps": 26,
+      "interruptions": 2,
+      "coalesced_frames": 1,
+      "duplicate_frames": 1,
+      "prompt_tokens": 136,
+      "matched_tokens": 76,
+      "projected_hits": 0,
+      "resident_bytes": 52736,
+      "output": [
+        [
+          75
+        ],
+        [
+          93
+        ],
+        [
+          93,
+          117,
+          78,
+          78,
+          111,
+          93
+        ],
+        [
+          101,
+          101,
+          115,
+          115,
+          115,
+          115
+        ],
+        [
+          101,
+          55,
+          39,
+          96,
+          93,
+          111
+        ],
+        [
+          101,
+          101,
+          115,
+          115,
+          115,
+          115
+        ]
+      ],
+      "frame_keys": [
+        "A",
+        "A",
+        "C",
+        "C",
+        "A",
+        "C"
+      ]
+    },
+    "direct_ms": [
+      921.2174999993294,
+      779.9474999774247,
+      977.7992999879643,
+      1323.6102999653667,
+      930.456200032495
+    ],
+    "reuse_ms": [
+      836.3993000239134,
+      796.8205999350175,
+      1174.1192999761552,
+      1236.4814999746159,
+      1004.0414000395685
+    ],
+    "matches": 26,
+    "compared": 26,
+    "median_speedup": 0.926710990200032
+  },
+  {
+    "family": "idefics3",
+    "device": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "torch_version": "2.5.1+cu121",
+    "dtype": "torch.float32",
+    "seed": 71,
+    "direct": {
+      "starts": 6,
+      "steps": 26,
+      "interruptions": 2,
+      "coalesced_frames": 1,
+      "duplicate_frames": 1,
+      "prompt_tokens": 124,
+      "matched_tokens": 0,
+      "projected_hits": 0,
+      "resident_bytes": 0,
+      "output": [
+        [
+          124
+        ],
+        [
+          26
+        ],
+        [
+          26,
+          55,
+          87,
+          31,
+          17,
+          24
+        ],
+        [
+          124,
+          40,
+          59,
+          2,
+          42,
+          0
+        ],
+        [
+          124,
+          40,
+          50,
+          124,
+          40,
+          50
+        ],
+        [
+          124,
+          40,
+          59,
+          2,
+          42,
+          0
+        ]
+      ],
+      "frame_keys": [
+        "A",
+        "A",
+        "C",
+        "C",
+        "A",
+        "C"
+      ]
+    },
+    "reuse": {
+      "starts": 6,
+      "steps": 26,
+      "interruptions": 2,
+      "coalesced_frames": 1,
+      "duplicate_frames": 1,
+      "prompt_tokens": 124,
+      "matched_tokens": 70,
+      "projected_hits": 0,
+      "resident_bytes": 61440,
+      "output": [
+        [
+          124
+        ],
+        [
+          26
+        ],
+        [
+          26,
+          55,
+          87,
+          31,
+          17,
+          24
+        ],
+        [
+          124,
+          40,
+          59,
+          2,
+          42,
+          0
+        ],
+        [
+          124,
+          40,
+          50,
+          124,
+          40,
+          50
+        ],
+        [
+          124,
+          40,
+          59,
+          2,
+          42,
+          0
+        ]
+      ],
+      "frame_keys": [
+        "A",
+        "A",
+        "C",
+        "C",
+        "A",
+        "C"
+      ]
+    },
+    "direct_ms": [
+      546.2317999918014,
+      692.6157000707462,
+      713.089199969545,
+      582.4011999648064,
+      591.4096999913454
+    ],
+    "reuse_ms": [
+      478.9092999417335,
+      564.8778000613675,
+      950.4393000388518,
+      630.4573999950662,
+      552.5736000854522
+    ],
+    "matches": 26,
+    "compared": 26,
+    "median_speedup": 1.0469692735793397
+  },
+  {
+    "family": "internvl",
+    "device": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "torch_version": "2.5.1+cu121",
+    "dtype": "torch.float32",
+    "seed": 71,
+    "direct": {
+      "starts": 6,
+      "steps": 26,
+      "interruptions": 2,
+      "coalesced_frames": 1,
+      "duplicate_frames": 1,
+      "prompt_tokens": 136,
+      "matched_tokens": 0,
+      "projected_hits": 0,
+      "resident_bytes": 0,
+      "output": [
+        [
+          26
+        ],
+        [
+          97
+        ],
+        [
+          97,
+          3,
+          117,
+          1,
+          83,
+          0
+        ],
+        [
+          14,
+          58,
+          96,
+          81,
+          96,
+          81
+        ],
+        [
+          38,
+          1,
+          83,
+          0,
+          81,
+          96
+        ],
+        [
+          14,
+          58,
+          96,
+          81,
+          96,
+          81
+        ]
+      ],
+      "frame_keys": [
+        "A",
+        "A",
+        "C",
+        "C",
+        "A",
+        "C"
+      ]
+    },
+    "reuse": {
+      "starts": 6,
+      "steps": 26,
+      "interruptions": 2,
+      "coalesced_frames": 1,
+      "duplicate_frames": 1,
+      "prompt_tokens": 136,
+      "matched_tokens": 76,
+      "projected_hits": 0,
+      "resident_bytes": 68096,
+      "output": [
+        [
+          26
+        ],
+        [
+          97
+        ],
+        [
+          97,
+          3,
+          117,
+          1,
+          83,
+          0
+        ],
+        [
+          14,
+          58,
+          96,
+          81,
+          96,
+          81
+        ],
+        [
+          38,
+          1,
+          83,
+          0,
+          81,
+          96
+        ],
+        [
+          14,
+          58,
+          96,
+          81,
+          96,
+          81
+        ]
+      ],
+      "frame_keys": [
+        "A",
+        "A",
+        "C",
+        "C",
+        "A",
+        "C"
+      ]
+    },
+    "direct_ms": [
+      754.1950000450015,
+      635.9849999425933,
+      694.1249000374228,
+      1159.8691999679431,
+      893.954599974677
+    ],
+    "reuse_ms": [
+      658.5710000945255,
+      572.0983000937849,
+      630.515200085938,
+      731.8679000018165,
+      868.5157999861985
+    ],
+    "matches": 26,
+    "compared": 26,
+    "median_speedup": 1.1451992267147368
+  },
+  {
+    "family": "loopvl",
+    "device": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "torch_version": "2.5.1+cu121",
+    "dtype": "torch.float32",
+    "seed": 71,
+    "direct": {
+      "starts": 6,
+      "steps": 26,
+      "interruptions": 2,
+      "coalesced_frames": 1,
+      "duplicate_frames": 1,
+      "prompt_tokens": 196,
+      "matched_tokens": 0,
+      "projected_hits": 0,
+      "resident_bytes": 0,
+      "output": [
+        [
+          31
+        ],
+        [
+          94
+        ],
+        [
+          94,
+          72,
+          124,
+          95,
+          23,
+          106
+        ],
+        [
+          86,
+          109,
+          7,
+          90,
+          50,
+          110
+        ],
+        [
+          86,
+          109,
+          7,
+          90,
+          50,
+          110
+        ],
+        [
+          86,
+          109,
+          7,
+          90,
+          50,
+          110
+        ]
+      ],
+      "frame_keys": [
+        "A",
+        "A",
+        "C",
+        "C",
+        "A",
+        "C"
+      ]
+    },
+    "reuse": {
+      "starts": 6,
+      "steps": 26,
+      "interruptions": 2,
+      "coalesced_frames": 1,
+      "duplicate_frames": 1,
+      "prompt_tokens": 196,
+      "matched_tokens": 38,
+      "projected_hits": 3,
+      "resident_bytes": 1303808,
+      "output": [
+        [
+          31
+        ],
+        [
+          94
+        ],
+        [
+          94,
+          72,
+          124,
+          95,
+          23,
+          106
+        ],
+        [
+          86,
+          109,
+          7,
+          90,
+          50,
+          110
+        ],
+        [
+          86,
+          109,
+          7,
+          90,
+          50,
+          110
+        ],
+        [
+          86,
+          109,
+          7,
+          90,
+          50,
+          110
+        ]
+      ],
+      "frame_keys": [
+        "A",
+        "A",
+        "C",
+        "C",
+        "A",
+        "C"
+      ]
+    },
+    "direct_ms": [
+      4731.258200015873,
+      4417.315399972722,
+      3423.164500040002,
+      3526.076599955559,
+      3158.121500047855
+    ],
+    "reuse_ms": [
+      4681.118900072761,
+      4923.8002999918535,
+      3868.2568999938667,
+      3543.815099983476,
+      2622.0892999554053
+    ],
+    "matches": 26,
+    "compared": 26,
+    "median_speedup": 0.9115414749111285
+  },
+  {
+    "family": "mistral3",
+    "device": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "torch_version": "2.5.1+cu121",
+    "dtype": "torch.float32",
+    "seed": 71,
+    "direct": {
+      "starts": 6,
+      "steps": 26,
+      "interruptions": 2,
+      "coalesced_frames": 1,
+      "duplicate_frames": 1,
+      "prompt_tokens": 136,
+      "matched_tokens": 0,
+      "projected_hits": 0,
+      "resident_bytes": 0,
+      "output": [
+        [
+          68
+        ],
+        [
+          25
+        ],
+        [
+          25,
+          57,
+          91,
+          23,
+          52,
+          25
+        ],
+        [
+          68,
+          9,
+          70,
+          85,
+          52,
+          9
+        ],
+        [
+          124,
+          20,
+          68,
+          49,
+          25,
+          91
+        ],
+        [
+          68,
+          9,
+          70,
+          85,
+          52,
+          9
+        ]
+      ],
+      "frame_keys": [
+        "A",
+        "A",
+        "C",
+        "C",
+        "A",
+        "C"
+      ]
+    },
+    "reuse": {
+      "starts": 6,
+      "steps": 26,
+      "interruptions": 2,
+      "coalesced_frames": 1,
+      "duplicate_frames": 1,
+      "prompt_tokens": 136,
+      "matched_tokens": 78,
+      "projected_hits": 0,
+      "resident_bytes": 35840,
+      "output": [
+        [
+          68
+        ],
+        [
+          25
+        ],
+        [
+          25,
+          57,
+          91,
+          23,
+          52,
+          25
+        ],
+        [
+          68,
+          9,
+          70,
+          85,
+          52,
+          9
+        ],
+        [
+          124,
+          20,
+          68,
+          49,
+          25,
+          91
+        ],
+        [
+          68,
+          9,
+          70,
+          85,
+          52,
+          9
+        ]
+      ],
+      "frame_keys": [
+        "A",
+        "A",
+        "C",
+        "C",
+        "A",
+        "C"
+      ]
+    },
+    "direct_ms": [
+      669.5040999911726,
+      605.3832999896258,
+      588.1691999966279,
+      672.1005000872537,
+      627.1887000184506
+    ],
+    "reuse_ms": [
+      808.4479999961331,
+      671.6836000559852,
+      566.6390999685973,
+      773.7086999695748,
+      627.4722999660298
+    ],
+    "matches": 26,
+    "compared": 26,
+    "median_speedup": 0.9337561613327676
+  },
+  {
+    "family": "mllama",
+    "device": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "torch_version": "2.5.1+cu121",
+    "dtype": "torch.float32",
+    "seed": 71,
+    "direct": {
+      "starts": 6,
+      "steps": 26,
+      "interruptions": 2,
+      "coalesced_frames": 1,
+      "duplicate_frames": 1,
+      "prompt_tokens": 106,
+      "matched_tokens": 0,
+      "projected_hits": 0,
+      "resident_bytes": 0,
+      "output": [
+        [
+          38
+        ],
+        [
+          91
+        ],
+        [
+          91,
+          73,
+          91,
+          73,
+          91,
+          73
+        ],
+        [
+          78,
+          89,
+          91,
+          113,
+          91,
+          48
+        ],
+        [
+          78,
+          89,
+          91,
+          113,
+          91,
+          48
+        ],
+        [
+          78,
+          89,
+          91,
+          113,
+          91,
+          48
+        ]
+      ],
+      "frame_keys": [
+        "A",
+        "A",
+        "C",
+        "C",
+        "A",
+        "C"
+      ]
+    },
+    "reuse": null,
+    "direct_ms": [
+      1730.5444000521675,
+      1298.5456999158487,
+      1227.2744999499992,
+      1615.826900000684,
+      1449.1301999660209
+    ],
+    "reuse_ms": [],
+    "matches": 0,
+    "compared": 0,
+    "median_speedup": null
+  },
+  {
+    "family": "paligemma",
+    "device": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "torch_version": "2.5.1+cu121",
+    "dtype": "torch.float32",
+    "seed": 71,
+    "direct": {
+      "starts": 6,
+      "steps": 26,
+      "interruptions": 2,
+      "coalesced_frames": 1,
+      "duplicate_frames": 1,
+      "prompt_tokens": 202,
+      "matched_tokens": 0,
+      "projected_hits": 0,
+      "resident_bytes": 0,
+      "output": [
+        [
+          36
+        ],
+        [
+          49
+        ],
+        [
+          49,
+          49,
+          49,
+          49,
+          49,
+          49
+        ],
+        [
+          41,
+          41,
+          41,
+          41,
+          41,
+          41
+        ],
+        [
+          41,
+          41,
+          41,
+          41,
+          41,
+          41
+        ],
+        [
+          41,
+          41,
+          41,
+          41,
+          41,
+          41
+        ]
+      ],
+      "frame_keys": [
+        "A",
+        "A",
+        "C",
+        "C",
+        "A",
+        "C"
+      ]
+    },
+    "reuse": {
+      "starts": 6,
+      "steps": 26,
+      "interruptions": 2,
+      "coalesced_frames": 1,
+      "duplicate_frames": 1,
+      "prompt_tokens": 202,
+      "matched_tokens": 39,
+      "projected_hits": 0,
+      "resident_bytes": 126464,
+      "output": [
+        [
+          36
+        ],
+        [
+          49
+        ],
+        [
+          49,
+          49,
+          49,
+          49,
+          49,
+          49
+        ],
+        [
+          41,
+          41,
+          41,
+          41,
+          41,
+          41
+        ],
+        [
+          41,
+          41,
+          41,
+          41,
+          41,
+          41
+        ],
+        [
+          41,
+          41,
+          41,
+          41,
+          41,
+          41
+        ]
+      ],
+      "frame_keys": [
+        "A",
+        "A",
+        "C",
+        "C",
+        "A",
+        "C"
+      ]
+    },
+    "direct_ms": [
+      1160.3619999950752,
+      1006.1418999684975,
+      859.850800014101,
+      961.3059000112116,
+      806.0143999755383
+    ],
+    "reuse_ms": [
+      1413.8858000515029,
+      1199.6386999962851,
+      1063.3607999188825,
+      966.5209000231698,
+      750.3128999378532
+    ],
+    "matches": 26,
+    "compared": 26,
+    "median_speedup": 0.9040260841706257
+  },
+  {
+    "family": "smolvlm",
+    "device": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "torch_version": "2.5.1+cu121",
+    "dtype": "torch.float32",
+    "seed": 71,
+    "direct": {
+      "starts": 6,
+      "steps": 26,
+      "interruptions": 2,
+      "coalesced_frames": 1,
+      "duplicate_frames": 1,
+      "prompt_tokens": 124,
+      "matched_tokens": 0,
+      "projected_hits": 0,
+      "resident_bytes": 0,
+      "output": [
+        [
+          40
+        ],
+        [
+          111
+        ],
+        [
+          96,
+          87,
+          116,
+          59,
+          74,
+          112
+        ],
+        [
+          111,
+          45,
+          45,
+          45,
+          45,
+          45
+        ],
+        [
+          111,
+          45,
+          45,
+          45,
+          45,
+          45
+        ],
+        [
+          111,
+          45,
+          45,
+          45,
+          45,
+          45
+        ]
+      ],
+      "frame_keys": [
+        "A",
+        "A",
+        "C",
+        "C",
+        "A",
+        "C"
+      ]
+    },
+    "reuse": {
+      "starts": 6,
+      "steps": 26,
+      "interruptions": 2,
+      "coalesced_frames": 1,
+      "duplicate_frames": 1,
+      "prompt_tokens": 124,
+      "matched_tokens": 70,
+      "projected_hits": 0,
+      "resident_bytes": 33792,
+      "output": [
+        [
+          40
+        ],
+        [
+          111
+        ],
+        [
+          96,
+          87,
+          116,
+          59,
+          74,
+          112
+        ],
+        [
+          111,
+          45,
+          45,
+          45,
+          45,
+          45
+        ],
+        [
+          111,
+          45,
+          45,
+          45,
+          45,
+          45
+        ],
+        [
+          111,
+          45,
+          45,
+          45,
+          45,
+          45
+        ]
+      ],
+      "frame_keys": [
+        "A",
+        "A",
+        "C",
+        "C",
+        "A",
+        "C"
+      ]
+    },
+    "direct_ms": [
+      642.8329999325797,
+      547.5980000337586,
+      541.9251000275835,
+      540.477899950929,
+      574.6607000473887
+    ],
+    "reuse_ms": [
+      573.1991000939161,
+      609.7265999997035,
+      514.2680000280961,
+      520.6092000007629,
+      505.26310002896935
+    ],
+    "matches": 26,
+    "compared": 26,
+    "median_speedup": 1.0518408050279482
+  }
+]
