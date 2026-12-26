@@ -12,6 +12,7 @@ import math
 import torch
 from torch import Tensor
 
+from ..nn.branch_pages import validate_page_options
 from .branches import BranchBatch, _indices, advance_branches, fork_branches
 from .prefix.store import model_revision
 from .sampling import sample_next
@@ -71,6 +72,7 @@ def _eos(model, eos_token_id):
 def generate_branches(
     model, start, max_new_tokens, *, owners=None, eos_token_id=None, chunk_size=4,
     tile_size=128, temperature=0., top_k=None, top_p=1., generator=None,
+    page_size=None, max_pages=None,
 ):
     """Compact active requests after every sample without issuing private prompts.
 
@@ -92,6 +94,9 @@ def generate_branches(
             or (top_k is not None and (type(top_k) is not int or not 1 <= top_k <= model.config.vocab_size))):
         raise ValueError("Invalid sampling settings")
     initial = isinstance(start, BranchBatch)
+    validate_page_options(page_size, max_pages)
+    if initial and page_size is not None:
+        raise ValueError("A BranchBatch already owns its storage policy")
     versions = start._versions if initial else start.versions
     if versions != model_revision(model):
         raise ValueError("Stale prompt or branch precision, device or weights")
@@ -156,7 +161,9 @@ def generate_branches(
             selected = tuple(source[i] for i in live)
             options = dict(chunk_size=chunk_size, max_tokens=chunk_size, tile_size=tile_size)
             if current is None:
-                current = fork_branches(model, start, fresh, None, selected, **options)
+                current = fork_branches(
+                    model, start, fresh, None, selected, page_size=page_size, max_pages=max_pages, **options,
+                )
             else:
                 current = advance_branches(model, current, fresh, parents=selected, **options)
             source = tuple(range(len(survivors)))

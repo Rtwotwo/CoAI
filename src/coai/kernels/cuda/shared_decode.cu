@@ -1,6 +1,7 @@
 // Single-step GQA over a strided visual prompt and ragged answer histories.
 // Shared prefix layout https://arxiv.org/abs/2402.05099
 // Split-KV softmax merge https://flashinfer.ai/2024/02/02/cascade-inference.html
+// Paged private histories https://arxiv.org/abs/2309.06180
 //
 // One warp reduces one partition for a (request, query head) pair. Q and K
 // can be FP32 after RoPE even when the value projection is FP16 or BF16.
@@ -17,6 +18,7 @@ extern "C" __global__ void branch_partial(
     const void *shared_key, const Scalar *shared_value,
     const unsigned char *prefix_mask, const unsigned char *new_mask,
     const void *prior_key, const Scalar *prior_value, const int *offsets,
+    const int *pages, int page_stride, int page_size,
     float *partials, int rows, int choices, int heads, int kv_heads,
     int width, int history, int uniform_length, int splits, int fp32,
     int kb, int kh, int kt, int vb, int vh, int vt,
@@ -30,8 +32,11 @@ extern "C" __global__ void branch_partial(
     int request = row / heads;
     int batch = request / choices;
     int group = (row % heads) / (heads / kv_heads);
-    int prior = offsets ? offsets[request] : request * uniform_length;
-    int length = offsets ? offsets[request + 1] - prior : uniform_length;
+    // A paged row stores [first offset, live length, physical page IDs...].
+    // Compact rows use a contiguous token interval, with optional offsets.
+    const int *table = pages ? pages + request * page_stride : nullptr;
+    int prior = table ? table[0] : (offsets ? offsets[request] : request * uniform_length);
+    int length = table ? table[1] : (offsets ? offsets[request + 1] - prior : uniform_length);
     int last = history + length;
     int oldest = window > 0 ? max(0, last + 1 - window) : 0;
     int begin = window_prefix ? oldest : 0;
@@ -60,7 +65,12 @@ extern "C" __global__ void branch_partial(
         } else if (column < last) {
             // A globally visible prompt can accompany a local answer window.
             if (column < oldest) continue;
-            ki = vi = ((prior + (column - history)) * kv_heads + group) * width;
+            int index = prior + (column - history);
+            if (table) {
+                int block = index / page_size;
+                index = table[2 + block] * page_size + (index - block * page_size);
+            }
+            ki = vi = (index * kv_heads + group) * width;
             keys = prior_key;
             values = prior_value;
         } else {

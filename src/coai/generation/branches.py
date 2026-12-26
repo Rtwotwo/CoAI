@@ -9,11 +9,15 @@ branch produces an ordinary single-request decoder cache, so existing
 sampling loops need no knowledge of shared attention or padding buckets.
 """
 
+from contextlib import nullcontext
 from dataclasses import dataclass, replace
 
 import torch
 from torch import Tensor
 
+from ..nn.branch_pages import (
+    BranchArena, BranchPagePlan, BranchPageStats, PageHistory, PageRow, validate_page_options,
+)
 from .multimodal import MultimodalCache
 from .prefix.store import model_revision
 
@@ -93,7 +97,7 @@ def plan_branches(owners, lengths, *, chunk_size, max_tokens):
 class _Delta:
     owner: int
     length: int
-    layers: tuple[dict[str, Tensor], ...]
+    layers: tuple[dict[str, Tensor] | PageRow, ...]
     limits: tuple[int | None, ...]
 
 
@@ -110,6 +114,16 @@ class BranchBatch:
     parent: MultimodalCache
     _versions: tuple
     _deltas: tuple[_Delta, ...]
+    _arena: BranchArena | None = None
+    _copied: int = 0
+    _written: int = 0
+
+    @property
+    def page_stats(self) -> BranchPageStats | None:
+        """Report physical arena use separately from logical branch sizes."""
+        if self._arena is None:
+            return None
+        return self._arena.stats(self._deltas, self._copied, self._written)
 
     @property
     def lengths(self):
@@ -121,7 +135,9 @@ class BranchBatch:
 
     @property
     def private_kv_bytes(self):
-        """Count compact private projections, excluding logits and metadata."""
+        """Count logical projections, including repeated rows on shared pages."""
+        if self._arena is not None:
+            return sum(row.nbytes for delta in self._deltas for row in delta.layers)
         return sum(t.numel() * t.element_size()
                    for delta in self._deltas for layer in delta.layers for t in layer.values())
 
@@ -129,6 +145,30 @@ class BranchBatch:
     def retained_kv_bytes(self):
         """Include the entire prepared prompt batch exactly once."""
         return self.parent.kv.nbytes + self.private_kv_bytes
+
+    def _parents(self, parents, count):
+        indices = _indices(range(len(self._deltas)) if parents is None else parents, count)
+        if min(indices) < 0 or max(indices) >= len(self._deltas):
+            raise ValueError("Parent index out of range")
+        return tuple(self._deltas[i] for i in indices)
+
+    def plan_advance(self, lengths, *, parents=None) -> BranchPagePlan:
+        """Check physical capacity before projecting fresh tokens.
+
+        Supply one positive valid-token count per child. Parents use the
+        same convention as advance_branches. The result concerns the KV
+        pool only. It does not check model context or temporary memory.
+        """
+        if self._arena is None:
+            raise ValueError("Capacity planning requires paged branches")
+        if isinstance(lengths, Tensor) and lengths.ndim != 1:
+            raise ValueError("Expected one length per child")
+        if not isinstance(lengths, (Tensor, tuple, list, range)) or not len(lengths):
+            raise ValueError("Expected a nonempty length sequence")
+        sizes = _indices(lengths, len(lengths))
+        if min(sizes) < 1:
+            raise ValueError("Lengths must be positive")
+        return self._arena.plan(self._parents(parents, len(sizes)), sizes)
 
     def materialize(self, model, index: int) -> MultimodalCache:
         """Issue one isolated snapshot for ordinary model.decode calls.
@@ -148,6 +188,8 @@ class BranchBatch:
         layers = []
         for prompt, private, limit in zip(cache.kv.layers, delta.layers, delta.limits, strict=True):
             current = {}
+            if isinstance(private, PageRow):
+                private = private.materialize()
             for name, suffix in private.items():
                 previous = prompt[name][row]
                 if limit is not None:
@@ -182,14 +224,15 @@ def branch_context(cache, valid, past):
     if valid.size(0) != 1 or valid.size(1) != len(past):
         raise ValueError("Group private continuations by their original owner")
     offsets = start.new_tensor([row.length for row in past])
-    history = tuple(
-        dict(layer, private=tuple(row.layers[i] for row in past))
-        for i, layer in enumerate(cache.kv.layers)
-    )
-    return start + offsets[None, :, None], history
+    history = []
+    for i, layer in enumerate(cache.kv.layers):
+        rows = tuple(row.layers[i] for row in past)
+        private = PageHistory(rows) if isinstance(rows[0], PageRow) else rows
+        history.append(dict(layer, private=private))
+    return start + offsets[None, :, None], tuple(history)
 
 
-def _pack(group, lengths, result, past):
+def _pack(group, lengths, result, past, update):
     """Combine only live private projections into compact, independent rows.
 
     One concatenation per layer and stream copies the new tokens alongside
@@ -201,6 +244,11 @@ def _pack(group, lengths, result, past):
     total = tuple(old + new for old, new in zip(previous, sizes, strict=True))
     packed = [[] for _ in sizes]
     for depth, (layer, limit) in enumerate(zip(result.layers, result.limits, strict=True)):
+        if update is not None:
+            rows = update.append(depth, layer, sizes, past, limit)
+            for blocks, row in zip(packed, rows, strict=True):
+                blocks.append(row)
+            continue
         keep = total if limit is None else tuple(min(size, limit) for size in total)
         parts = {}
         for name, tensor in layer.items():
@@ -229,7 +277,8 @@ def _indices(values, count):
     return tuple(values)
 
 
-def _extend(model, cache, versions, tokens, lengths, owners, previous, chunk_size, max_tokens, tile_size):
+def _extend(model, cache, versions, tokens, lengths, owners, previous, chunk_size, max_tokens,
+            tile_size, update):
     if model_revision(model) != versions:
         raise ValueError("Prefix is stale or belongs to a different model")
     if type(tile_size) is not int or tile_size < 1:
@@ -270,19 +319,31 @@ def _extend(model, cache, versions, tokens, lengths, owners, previous, chunk_siz
         if logits is None:
             logits = result.logits.new_empty((count, result.logits.size(-1)))
         logits.index_copy_(0, rows, result.logits[0])
-        for index, delta in _pack(group, lengths, result, past):
+        for index, delta in _pack(group, lengths, result, past, update):
             deltas[index] = delta
         del result
+    if update is not None:
+        return BranchBatch(logits, groups, cache, versions, tuple(deltas),
+                           update.arena, update.copied, update.written)
     return BranchBatch(logits, groups, cache, versions, tuple(deltas))
 
 
 @torch.no_grad()
-def fork_branches(model, prefix, tokens, lengths, owners, *, chunk_size, max_tokens, tile_size):
-    """Evaluate text suffixes against prepared prompts, once per schedule group."""
+def fork_branches(model, prefix, tokens, lengths, owners, *, chunk_size, max_tokens, tile_size,
+                  page_size=None, max_pages=None):
+    """Evaluate suffixes with compact storage or a bounded per-layer arena.
+
+    Set both page_size (tokens) and max_pages (per logical layer) to
+    retain immutable snapshots with copy-on-write tails. See the page
+    sharing algorithm at https://arxiv.org/abs/2309.06180
+    """
     if not callable(getattr(model, "branch_prefill", None)):
         raise ValueError("This family does not implement cacheable text branches")
-    return _extend(model, prefix.cache, prefix.versions, tokens, lengths, owners, None,
-                   chunk_size, max_tokens, tile_size)
+    validate_page_options(page_size, max_pages)
+    arena = BranchArena(page_size, max_pages) if page_size is not None else None
+    with arena.update() if arena is not None else nullcontext() as update:
+        return _extend(model, prefix.cache, prefix.versions, tokens, lengths, owners, None,
+                       chunk_size, max_tokens, tile_size, update)
 
 
 @torch.no_grad()
@@ -297,10 +358,8 @@ def advance_branches(model, batch, tokens, lengths=None, *, parents=None, chunk_
     """
     if not isinstance(batch, BranchBatch) or tokens.ndim != 2 or not tokens.numel():
         raise ValueError("Expected a branch batch and nonempty [children, time] token IDs")
-    count = len(batch._deltas)
-    parents = _indices(range(count) if parents is None else parents, len(tokens))
-    if min(parents) < 0 or max(parents) >= count:
-        raise ValueError("Parent index out of range")
-    previous = tuple(batch._deltas[i] for i in parents)
-    return _extend(model, batch.parent, batch._versions, tokens, lengths,
-                   tuple(row.owner for row in previous), previous, chunk_size, max_tokens, tile_size)
+    previous = batch._parents(parents, len(tokens))
+    with batch._arena.update() if batch._arena is not None else nullcontext() as update:
+        return _extend(model, batch.parent, batch._versions, tokens, lengths,
+                       tuple(row.owner for row in previous), previous, chunk_size, max_tokens,
+                       tile_size, update)

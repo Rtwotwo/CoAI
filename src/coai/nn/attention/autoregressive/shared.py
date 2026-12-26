@@ -17,6 +17,8 @@ import math
 import torch
 from torch import Tensor
 
+from ...branch_pages import PageHistory
+
 
 _DECODE_BACKEND = ContextVar("coai_shared_decode_backend", default="torch")
 
@@ -62,7 +64,7 @@ def shared_prefix_attention(
     query: Tensor, key: Tensor, value: Tensor, prefix_key: Tensor, prefix_value: Tensor,
     *, prefix_mask: Tensor, suffix_mask: Tensor, tile_size: int = 128,
     scale: float | None = None, softcap: float | None = None, window: int | None = None,
-    window_prefix: bool = False, private: tuple[dict[str, Tensor], ...] | None = None,
+    window_prefix: bool = False, private: tuple[dict[str, Tensor], ...] | PageHistory | None = None,
 ) -> Tensor:
     """Attend to read-only shared history and a private causal suffix.
 
@@ -81,7 +83,7 @@ def shared_prefix_attention(
         window_prefix: Extend the window to physical prompt positions as in
             Gemma 3 local attention. PaliGemma 2 keeps the prefix global.
             https://arxiv.org/abs/2503.19786
-        private: Optional previous private K/V dictionaries in flattened
+        private: Optional PageHistory or previous K/V dictionaries in flattened
             batch-major, branch-minor order. Each holds a contiguous valid
             history, with local eviction already applied. Only the current
             query chunk is projected. See the hierarchical KV reduction at
@@ -125,7 +127,11 @@ def shared_prefix_attention(
 
     longest = shortest = 0
     lengths = []
-    if private is not None:
+    paged = isinstance(private, PageHistory)
+    if paged:
+        lengths = private.validate(key, value, batch * branches)
+        longest, shortest = max(lengths), min(lengths)
+    elif private is not None:
         if len(private) != batch * branches:
             raise ValueError("Expected one private history per branch")
         for layer in private:
@@ -144,7 +150,11 @@ def shared_prefix_attention(
         return _decode(query, key, value, prefix_key, prefix_value, prefix_mask, suffix_mask,
                        private, lengths, scale, softcap, window, window_prefix)
     if private is not None:
-        retained = torch.tensor(lengths, device=query.device).reshape(batch, branches)
+        if paged:
+            table = private.table()
+            retained = table[:, 1].long().reshape(batch, branches)
+        else:
+            retained = torch.tensor(lengths, device=query.device).reshape(batch, branches)
 
     def cap(scores):
         # Gemma 2 applies the nonlinearity to finite scores before masking.
@@ -180,8 +190,11 @@ def shared_prefix_attention(
                 stop = min(start + tile_size, 0 if start < 0 else end)
                 columns = torch.arange(start, stop, device=query.device)
                 if start < 0:
-                    keys = _private_tile(private, "key", start, stop, batch, branches)
-                    values = _private_tile(private, "value", start, stop, batch, branches)
+                    if paged:
+                        keys, values = private.tile(table, columns, batch, branches)
+                    else:
+                        keys = _private_tile(private, "key", start, stop, batch, branches)
+                        values = _private_tile(private, "value", start, stop, batch, branches)
                     valid_keys = columns >= -retained[..., None]
                 else:
                     keys = private_k[..., start:stop, :]

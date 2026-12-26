@@ -3,7 +3,7 @@
 Only shared_prefix_attention dispatches here, after checking the complete
 projection shapes, masks, dtypes and history ownership. The CUDA entry
 point never sees caller-provided row offsets. Its metadata comes from
-validated tensor shapes on the host.
+validated tensor shapes or live, host-managed page leases.
 
 https://arxiv.org/abs/2402.05099
 https://flashinfer.ai/2024/02/02/cascade-inference.html
@@ -13,6 +13,7 @@ from itertools import accumulate
 
 import torch
 
+from ..nn.branch_pages import PageHistory
 from .cuda.runtime import launch
 
 
@@ -62,9 +63,11 @@ def _decode(query, key, value, prefix_key, prefix_value, prefix_mask, suffix_mas
         raise ValueError("CUDA shared decoding supports FP32, FP16 or BF16 and head widths up to 256")
     if torch.is_grad_enabled():
         tensors = (query, key, value, prefix_key, prefix_value)
-        if any(x.requires_grad for x in tensors) or any(
-            row[name].requires_grad for row in private or () for name in ("key", "value")
-        ):
+        if isinstance(private, PageHistory):
+            saved = (private.pool.key, private.pool.value)
+        else:
+            saved = (row[name] for row in private or () for name in ("key", "value"))
+        if any(x.requires_grad for x in tensors) or any(x.requires_grad for x in saved):
             raise ValueError("CUDA shared decoding is inference-only. Use the torch backend for gradients")
     rows = batch * choices * heads
     longest = max(lengths, default=0)
@@ -73,7 +76,16 @@ def _decode(query, key, value, prefix_key, prefix_value, prefix_mask, suffix_mas
         raise ValueError("CUDA shared decoding requires signed 32-bit tensor indexing")
     prompt_k, strides_k = _strided_storage(prefix_key)
     prompt_v, strides_v = _strided_storage(prefix_value)
-    prior_k, prior_v, offsets, uniform = _private_storage(private, lengths, query.device)
+    if isinstance(private, PageHistory):
+        # A single small metadata transfer replaces two host-driven
+        # concatenations of every retained K/V token on every step.
+        offsets, uniform = None, 0
+        prior_k, prior_v = private.pool.key, private.pool.value
+        table = private.table()
+        stride, page_size = table.size(1), private.pool.page_size
+    else:
+        prior_k, prior_v, offsets, uniform = _private_storage(private, lengths, query.device)
+        table, stride, page_size = None, 0, 0
     visible = history + longest + 1
     if window and window_prefix:
         visible = min(visible, window)
@@ -85,7 +97,8 @@ def _decode(query, key, value, prefix_key, prefix_value, prefix_mask, suffix_mas
     launch(
         "branch_partial", value, (rows * splits + 3) // 4, 128,
         query.contiguous(), key.contiguous(), value.contiguous(), prompt_k, prompt_v,
-        prefix_mask.contiguous(), suffix_mask.contiguous(), prior_k, prior_v, offsets, partials,
+        prefix_mask.contiguous(), suffix_mask.contiguous(), prior_k, prior_v, offsets,
+        table, stride, page_size, partials,
         rows, choices, heads, kv_heads, width, history, uniform, splits, int(query.dtype == torch.float32),
         *strides_k, *strides_v, float(scale), float(softcap or 0.), min(window or 0, 2 ** 30), int(window_prefix),
     )

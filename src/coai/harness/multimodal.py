@@ -167,6 +167,7 @@ class MultimodalHarness:
     def fork(
         self, prefix: VisualPrefix, suffixes: Tensor, lengths=None, *, owners=None,
         max_tokens: int = 4096, tile_size: int = 128,
+        page_size: int | None = None, max_pages: int | None = None,
     ) -> BranchBatch:
         """Prepare resumable causal text branches from one or more complete prompts.
 
@@ -174,10 +175,16 @@ class MultimodalHarness:
         and a zero-based prompt owner per request. A single prepared row
         owns every suffix by default. Sibling groups share attention tiles.
         The padded group cannot exceed max_tokens or chunk_size requests.
+
+        For long answers, set page_size (tokens) and max_pages (per
+        logical layer) together. Hold an old batch to preserve a rollback
+        point. Drop unused batches to make their pages available again.
+        Keep a paged session on the same thread and CUDA stream.
         """
         with _evaluate(self.model):
             return fork_branches(self.model, prefix, suffixes, lengths, owners,
-                                 chunk_size=self.chunk_size, max_tokens=max_tokens, tile_size=tile_size)
+                                 chunk_size=self.chunk_size, max_tokens=max_tokens, tile_size=tile_size,
+                                 page_size=page_size, max_pages=max_pages)
 
     def advance(
         self, branches: BranchBatch, tokens: Tensor, lengths=None, *, parents=None,
@@ -197,13 +204,19 @@ class MultimodalHarness:
         self, start: VisualPrefix | BranchBatch, max_new_tokens, *, owners=None, eos_token_id=None,
         tile_size: int = 128, temperature: float = 0., top_k: int | None = None,
         top_p: float = 1., generator: torch.Generator | None = None,
+        page_size: int | None = None, max_pages: int | None = None,
     ) -> BranchGeneration:
-        """Sample text per request and remove finished rows before every decoder step."""
+        """Remove finished rows before every decoder step.
+
+        Only a VisualPrefix accepts new page options. A BranchBatch
+        automatically continues in the storage it acquired at fork time.
+        """
         with _evaluate(self.model):
             return generate_branches(
                 self.model, start, max_new_tokens, owners=owners, eos_token_id=eos_token_id,
                 chunk_size=self.chunk_size, tile_size=tile_size, temperature=temperature,
                 top_k=top_k, top_p=top_p, generator=generator,
+                page_size=page_size, max_pages=max_pages,
             )
 
     def _choices(self, answers: Tensor, lengths: Tensor | None, batch: int, device):

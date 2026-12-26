@@ -12,6 +12,7 @@ import torch
 
 from coai.harness.branch_decode import benchmark_branch_decode
 from coai.kernels.shared_decode import _strided_storage
+from coai.nn.branch_pages import BranchArena, PageHistory
 from coai.nn.attention.autoregressive import shared_decode_backend, shared_prefix_attention
 
 
@@ -168,3 +169,47 @@ def test_rotating_schedule_uses_one_common_reference():
         assert len(report["timings"][mode]["milliseconds"]) == 3
     assert set(report["max_abs_error"]) == {"tiled", "cuda"}
     assert max(max(row.values()) for row in report["max_abs_error"].values()) < 3e-5
+
+
+@cuda
+@pytest.mark.parametrize("dtype,promoted", [
+    (torch.float32, False), (torch.float16, False), (torch.float16, True),
+    (torch.bfloat16, False), (torch.bfloat16, True),
+])
+@pytest.mark.parametrize("size,limit,local", [(3, 45, True), (16, 257, False), (7, 1, True)])
+def test_direct_page_lookup_against_independent_fp64_rows(dtype, promoted, size, limit, local, monkeypatch):
+    """Check ragged lengths, mixed precision and an unaligned first page."""
+    from types import SimpleNamespace
+    from coai.kernels import shared_decode
+
+    if dtype == torch.bfloat16 and not torch.cuda.is_bf16_supported():
+        pytest.skip("BF16 unavailable")
+    lengths = [2, 9, 73, 138, 157, 11]
+    args, kwargs = data("cuda", 31, 133, dtype, promoted, lengths)
+    private = kwargs["private"]
+    # Store requests in reverse order. The kernel must use physical IDs,
+    # not assume a prefix sum of lengths or request-major storage.
+    arena = BranchArena(size, 256)
+    rows = []
+    with arena.update() as step:
+        for saved, n in reversed(list(zip(private, lengths, strict=True))):
+            old, = step.append(0, {k: v[:, :, :-1] for k, v in saved.items()}, (n - 1,), None, None)
+            row, = step.append(0, {k: v[:, :, -1:] for k, v in saved.items()}, (1,),
+                               [SimpleNamespace(layers=[old])], limit - 1)
+            rows.append(row)
+    kwargs.update(window=limit, window_prefix=local, softcap=2.)
+    kwargs["private"] = tuple({k: v[:, :, max(0, v.size(2) - limit + 1):] for k, v in item.items()}
+                              for item in private)
+    expected = oracle(args, kwargs)
+    kwargs["private"] = PageHistory(rows[::-1])
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Paged decoding must not concatenate private histories")
+
+    monkeypatch.setattr(shared_decode, "_private_storage", forbidden)
+    monkeypatch.setattr(PageHistory, "tile", forbidden)
+    with shared_decode_backend("cuda"):
+        actual = shared_prefix_attention(*args, **kwargs)
+    tolerance = {torch.float32: 4e-6, torch.float16: 1e-3, torch.bfloat16: 8e-3}[dtype]
+    assert actual.dtype == dtype and torch.isfinite(actual).all()
+    torch.testing.assert_close(actual.cpu(), expected, atol=tolerance, rtol=tolerance)
