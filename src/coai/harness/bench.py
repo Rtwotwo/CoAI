@@ -15,6 +15,12 @@ def main():
     if sys.argv[1:2] == ["precision-replay"]:
         from .precision_replay import main as replay_main
         return replay_main(sys.argv[2:])
+    if sys.argv[1:2] == ["video-prefix"]:
+        from .video_prefix import main as video_prefix_main
+        return video_prefix_main(sys.argv[2:])
+    if sys.argv[1:2] == ["patch-positions"]:
+        from .patch_positions import main as patch_positions_main
+        return patch_positions_main(sys.argv[2:])
     if sys.argv[1:2] == ["hybrid-cache"]:
         from .hybrid_benchmark import main as hybrid_cache_main
         return hybrid_cache_main(sys.argv[2:])

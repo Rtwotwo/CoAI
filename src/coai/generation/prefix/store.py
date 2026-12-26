@@ -73,7 +73,8 @@ def model_revision(model) -> tuple:
         else:
             cast = torch.get_autocast_gpu_dtype() if torch.is_autocast_enabled() else None
     return (
-        id(model), id(model.config), cast, torch.get_float32_matmul_precision(),
+        # Legacy visual bucket boundaries use the active floating-point default.
+        id(model), id(model.config), cast, torch.get_default_dtype(), torch.get_float32_matmul_precision(),
         _cuda_compute_policy() if device == "cuda" else None,
         # A math-only validation run must not reuse a fused-backend snapshot.
         tuple(getattr(torch.backends.cuda, flag)() for flag in (
