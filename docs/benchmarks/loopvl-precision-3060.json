@@ -1,0 +1,457 @@
+{
+  "schema": "coai.attention_precision.v1",
+  "family": "loopvl",
+  "weights": "random",
+  "seed": 19,
+  "torch": "2.5.1+cu121",
+  "device": "cuda",
+  "dtype": "bfloat16",
+  "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "threads": 1,
+  "matmul_precision": "highest",
+  "choices": 3,
+  "answer_length": 4,
+  "tile_size": 128,
+  "metric": "max absolute difference from FP64 rounded to bfloat16",
+  "default_backend": {
+    "prefix": {
+      "width": 8,
+      "valid_tokens": [
+        8,
+        2
+      ],
+      "visual_tokens": [
+        6,
+        0
+      ],
+      "next_positions": [
+        5,
+        2
+      ],
+      "layer_kv_bytes": [
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096
+      ],
+      "metadata_bytes": 32,
+      "logits_bytes": 512,
+      "cross_layer_kv_bytes": [],
+      "kv_bytes": 65536
+    },
+    "choices": 3,
+    "tokens": 24,
+    "max_log_prob_error": 0.0,
+    "max_sum_error": 0.0,
+    "max_shared_log_prob_error": 0.032146453857421875,
+    "same_winners": true,
+    "passed": false
+  },
+  "math_backend": {
+    "prefix": {
+      "width": 8,
+      "valid_tokens": [
+        8,
+        2
+      ],
+      "visual_tokens": [
+        6,
+        0
+      ],
+      "next_positions": [
+        5,
+        2
+      ],
+      "layer_kv_bytes": [
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096,
+        4096
+      ],
+      "metadata_bytes": 32,
+      "logits_bytes": 512,
+      "cross_layer_kv_bytes": [],
+      "kv_bytes": 65536
+    },
+    "choices": 3,
+    "tokens": 24,
+    "max_log_prob_error": 0.0,
+    "max_sum_error": 0.0,
+    "max_shared_log_prob_error": 0.0,
+    "same_winners": true,
+    "passed": true
+  },
+  "logits": {
+    "default_sdpa": {
+      "max_abs": 0.052734375,
+      "max_abs_by_token": [
+        0.0,
+        0.052734375,
+        0.041015625,
+        0.046875
+      ],
+      "first_divergence": 1,
+      "max_log_prob_error": 0.032146453857421875,
+      "max_sum_error": 0.026195526123046875,
+      "sums": {
+        "shared": [
+          [
+            -20.627763748168945,
+            -23.108125686645508,
+            -18.823570251464844
+          ],
+          [
+            -19.2688045501709,
+            -18.859371185302734,
+            -23.298114776611328
+          ]
+        ],
+        "explicit": [
+          [
+            -20.640056610107422,
+            -23.096393585205078,
+            -18.814245223999023
+          ],
+          [
+            -19.280948638916016,
+            -18.836456298828125,
+            -23.324310302734375
+          ]
+        ]
+      },
+      "winners": {
+        "shared": [
+          2,
+          1
+        ],
+        "explicit": [
+          2,
+          1
+        ]
+      },
+      "same_winners": true
+    },
+    "math_sdpa": {
+      "max_abs": 0.0,
+      "max_abs_by_token": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "first_divergence": null,
+      "max_log_prob_error": 0.0,
+      "max_sum_error": 0.0,
+      "sums": {
+        "shared": [
+          [
+            -20.626331329345703,
+            -23.084156036376953,
+            -18.852914810180664
+          ],
+          [
+            -19.29703140258789,
+            -18.8099422454834,
+            -23.324729919433594
+          ]
+        ],
+        "explicit": [
+          [
+            -20.626331329345703,
+            -23.084156036376953,
+            -18.852914810180664
+          ],
+          [
+            -19.29703140258789,
+            -18.8099422454834,
+            -23.324729919433594
+          ]
+        ]
+      },
+      "winners": {
+        "shared": [
+          2,
+          1
+        ],
+        "explicit": [
+          2,
+          1
+        ]
+      },
+      "same_winners": true
+    }
+  },
+  "layer_differences": [
+    {
+      "slot": 0,
+      "stack": "L",
+      "layer": 0,
+      "shared": 0.0,
+      "default_sdpa": 0.0078125,
+      "math_sdpa": 0.0,
+      "shared_vs_default_sdpa": 0.0078125,
+      "shared_vs_math_sdpa": 0.0,
+      "unrounded_max_abs": {
+        "shared": 0.0037285843896577298,
+        "default_sdpa": 0.004583139686579196,
+        "math_sdpa": 0.0037285843896577298
+      }
+    },
+    {
+      "slot": 1,
+      "stack": "L",
+      "layer": 1,
+      "shared": 0.0,
+      "default_sdpa": 0.0078125,
+      "math_sdpa": 0.0,
+      "shared_vs_default_sdpa": 0.0078125,
+      "shared_vs_math_sdpa": 0.0,
+      "unrounded_max_abs": {
+        "shared": 0.005918470048171365,
+        "default_sdpa": 0.005918470048171365,
+        "math_sdpa": 0.005918470048171365
+      }
+    },
+    {
+      "slot": 2,
+      "stack": "L",
+      "layer": 0,
+      "shared": 0.0,
+      "default_sdpa": 0.0078125,
+      "math_sdpa": 0.0,
+      "shared_vs_default_sdpa": 0.0078125,
+      "shared_vs_math_sdpa": 0.0,
+      "unrounded_max_abs": {
+        "shared": 0.0038686702402097595,
+        "default_sdpa": 0.004620045311167775,
+        "math_sdpa": 0.0038686702402097595
+      }
+    },
+    {
+      "slot": 3,
+      "stack": "L",
+      "layer": 1,
+      "shared": 0.0,
+      "default_sdpa": 0.0078125,
+      "math_sdpa": 0.0,
+      "shared_vs_default_sdpa": 0.0078125,
+      "shared_vs_math_sdpa": 0.0,
+      "unrounded_max_abs": {
+        "shared": 0.004526149088804221,
+        "default_sdpa": 0.004526149088804221,
+        "math_sdpa": 0.004526149088804221
+      }
+    },
+    {
+      "slot": 4,
+      "stack": "L",
+      "layer": 0,
+      "shared": 0.0,
+      "default_sdpa": 0.0078125,
+      "math_sdpa": 0.0,
+      "shared_vs_default_sdpa": 0.0078125,
+      "shared_vs_math_sdpa": 0.0,
+      "unrounded_max_abs": {
+        "shared": 0.0037927564665485303,
+        "default_sdpa": 0.005451125427880399,
+        "math_sdpa": 0.0037927564665485303
+      }
+    },
+    {
+      "slot": 5,
+      "stack": "L",
+      "layer": 1,
+      "shared": 0.0,
+      "default_sdpa": 0.0078125,
+      "math_sdpa": 0.0,
+      "shared_vs_default_sdpa": 0.0078125,
+      "shared_vs_math_sdpa": 0.0,
+      "unrounded_max_abs": {
+        "shared": 0.003888547541399223,
+        "default_sdpa": 0.004023805778596179,
+        "math_sdpa": 0.003888547541399223
+      }
+    },
+    {
+      "slot": 6,
+      "stack": "H",
+      "layer": 0,
+      "shared": 0.0,
+      "default_sdpa": 0.0078125,
+      "math_sdpa": 5.960464477539063e-08,
+      "shared_vs_default_sdpa": 0.0078125,
+      "shared_vs_math_sdpa": 5.960464477539063e-08,
+      "unrounded_max_abs": {
+        "shared": 0.0039040003636254816,
+        "default_sdpa": 0.004934682945875624,
+        "math_sdpa": 0.0039040003636254816
+      }
+    },
+    {
+      "slot": 7,
+      "stack": "H",
+      "layer": 1,
+      "shared": 0.0,
+      "default_sdpa": 0.0078125,
+      "math_sdpa": 0.0,
+      "shared_vs_default_sdpa": 0.0078125,
+      "shared_vs_math_sdpa": 0.0,
+      "unrounded_max_abs": {
+        "shared": 0.005583228627142223,
+        "default_sdpa": 0.005583228627142223,
+        "math_sdpa": 0.005583228627142223
+      }
+    },
+    {
+      "slot": 8,
+      "stack": "L",
+      "layer": 0,
+      "shared": 0.0,
+      "default_sdpa": 0.0078125,
+      "math_sdpa": 0.0,
+      "shared_vs_default_sdpa": 0.0078125,
+      "shared_vs_math_sdpa": 0.0,
+      "unrounded_max_abs": {
+        "shared": 0.003888308640843885,
+        "default_sdpa": 0.004849732758710257,
+        "math_sdpa": 0.003888308640843885
+      }
+    },
+    {
+      "slot": 9,
+      "stack": "L",
+      "layer": 1,
+      "shared": 0.0,
+      "default_sdpa": 0.0078125,
+      "math_sdpa": 0.0,
+      "shared_vs_default_sdpa": 0.0078125,
+      "shared_vs_math_sdpa": 0.0,
+      "unrounded_max_abs": {
+        "shared": 0.0038981443586183495,
+        "default_sdpa": 0.004706772995514363,
+        "math_sdpa": 0.0038981443586183495
+      }
+    },
+    {
+      "slot": 10,
+      "stack": "L",
+      "layer": 0,
+      "shared": 0.0,
+      "default_sdpa": 0.0078125,
+      "math_sdpa": 0.0001220703125,
+      "shared_vs_default_sdpa": 0.0078125,
+      "shared_vs_math_sdpa": 0.0001220703125,
+      "unrounded_max_abs": {
+        "shared": 0.003896393127875264,
+        "default_sdpa": 0.0053050793784505945,
+        "math_sdpa": 0.003896393127875264
+      }
+    },
+    {
+      "slot": 11,
+      "stack": "L",
+      "layer": 1,
+      "shared": 0.0,
+      "default_sdpa": 0.0078125,
+      "math_sdpa": 0.0,
+      "shared_vs_default_sdpa": 0.0078125,
+      "shared_vs_math_sdpa": 0.0,
+      "unrounded_max_abs": {
+        "shared": 0.006069872663650777,
+        "default_sdpa": 0.006069872663650777,
+        "math_sdpa": 0.006069872663650777
+      }
+    },
+    {
+      "slot": 12,
+      "stack": "L",
+      "layer": 0,
+      "shared": 0.000244140625,
+      "default_sdpa": 0.0078125,
+      "math_sdpa": 0.000244140625,
+      "shared_vs_default_sdpa": 0.0078125,
+      "shared_vs_math_sdpa": 1.4901161193847656e-08,
+      "unrounded_max_abs": {
+        "shared": 0.0038759303955377966,
+        "default_sdpa": 0.004730159918336918,
+        "math_sdpa": 0.0038759303955377966
+      }
+    },
+    {
+      "slot": 13,
+      "stack": "L",
+      "layer": 1,
+      "shared": 0.0,
+      "default_sdpa": 0.0078125,
+      "math_sdpa": 0.0,
+      "shared_vs_default_sdpa": 0.0078125,
+      "shared_vs_math_sdpa": 0.0,
+      "unrounded_max_abs": {
+        "shared": 0.006729530921690152,
+        "default_sdpa": 0.006729530921690152,
+        "math_sdpa": 0.006729530921690152
+      }
+    },
+    {
+      "slot": 14,
+      "stack": "H",
+      "layer": 0,
+      "shared": 0.0,
+      "default_sdpa": 0.0078125,
+      "math_sdpa": 0.0,
+      "shared_vs_default_sdpa": 0.0078125,
+      "shared_vs_math_sdpa": 0.0,
+      "unrounded_max_abs": {
+        "shared": 0.003874668807249959,
+        "default_sdpa": 0.005043317008831538,
+        "math_sdpa": 0.003874668807249959
+      }
+    },
+    {
+      "slot": 15,
+      "stack": "H",
+      "layer": 1,
+      "shared": 0.0,
+      "default_sdpa": 0.0078125,
+      "math_sdpa": 0.0,
+      "shared_vs_default_sdpa": 0.0078125,
+      "shared_vs_math_sdpa": 0.0,
+      "unrounded_max_abs": {
+        "shared": 0.003829438709407107,
+        "default_sdpa": 0.004900074042327951,
+        "math_sdpa": 0.003829438709407107
+      }
+    }
+  ],
+  "first_divergence": {
+    "shared": 12,
+    "default_sdpa": 0,
+    "math_sdpa": 6,
+    "shared_vs_default_sdpa": 0,
+    "shared_vs_math_sdpa": 6
+  }
+}
