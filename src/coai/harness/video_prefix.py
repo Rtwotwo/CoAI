@@ -193,8 +193,10 @@ def _verify(model, prompt, teacher, answer, result, direct, chunk_size, toleranc
     # Generation masks the image marker. Training CE still spans the whole vocabulary.
     text = scores.clone()
     baseline = expected.clone()
-    text[:, model.config.image_token_id] = -torch.inf
-    baseline[:, model.config.image_token_id] = -torch.inf
+    # Pixtral also reserves row-break and end markers for image assembly.
+    blocked = list(getattr(model.config, "media_ids", (model.config.image_token_id,)))
+    text[:, blocked] = -torch.inf
+    baseline[:, blocked] = -torch.inf
     return dict(
         labels=answer.numel(), final_tokens=cache.length, layers=len(cache.kv.layers),
         max_prefill_error=prefill_error, max_decode_error=incremental, max_forward_error=teacher_error,

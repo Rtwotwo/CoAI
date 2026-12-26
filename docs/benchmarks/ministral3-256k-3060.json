@@ -1,0 +1,329 @@
+{
+  "schema": "coai.visual_context.v1",
+  "family": "ministral3_vl",
+  "seed": 17,
+  "synthetic": true,
+  "random_initialization": true,
+  "torch": "2.5.1+cu121",
+  "dtype": "float32",
+  "device": "cuda:0",
+  "max_bytes": 268435456,
+  "block_size": 512,
+  "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "decoder_layers": 2,
+  "decoder_width": 64,
+  "atol": 1e-05,
+  "rtol": 3e-05,
+  "results": [
+    {
+      "boundary": 131072,
+      "prefix_tokens": 131070,
+      "image_stop": 131078,
+      "original_context": 16384,
+      "crosses_query_gain_interval": true,
+      "prefix_logits_error": 0.0,
+      "prefix_kv_error": {
+        "key": 0.0,
+        "value": 0.0
+      },
+      "resident_kv_bytes": 67185152,
+      "edits": [
+        {
+          "name": "append",
+          "usage": {
+            "valid_tokens": [
+              131080
+            ],
+            "matched_tokens": [
+              131070
+            ],
+            "matched_images": [
+              1
+            ],
+            "matched_videos": [
+              0
+            ],
+            "projected_hits": 0,
+            "projected_misses": 1,
+            "coalesced_images": 0,
+            "tile_hits": 0,
+            "tile_misses": 0,
+            "coalesced_tiles": 0
+          },
+          "checks": {
+            "labels": 4,
+            "final_tokens": 131084,
+            "layers": 2,
+            "max_prefill_error": 6.332993507385254e-08,
+            "max_decode_error": 6.332993507385254e-08,
+            "max_forward_error": 8.195638656616211e-08,
+            "max_direct_forward_error": 8.195638656616211e-08,
+            "max_nll_error": 4.76837158203125e-07,
+            "prefill_kv_error": {
+              "key": 9.685754776000977e-08,
+              "value": 1.1920928955078125e-07
+            },
+            "final_kv_error": {
+              "key": 9.685754776000977e-08,
+              "value": 1.1920928955078125e-07
+            },
+            "answer_loss": 4.933520317077637,
+            "teacher_loss": 4.933520317077637,
+            "text_argmax_changes": 0
+          }
+        },
+        {
+          "name": "replace",
+          "usage": {
+            "valid_tokens": [
+              131080
+            ],
+            "matched_tokens": [
+              131070
+            ],
+            "matched_images": [
+              1
+            ],
+            "matched_videos": [
+              0
+            ],
+            "projected_hits": 0,
+            "projected_misses": 1,
+            "coalesced_images": 0,
+            "tile_hits": 0,
+            "tile_misses": 0,
+            "coalesced_tiles": 0
+          },
+          "checks": {
+            "labels": 4,
+            "final_tokens": 131084,
+            "layers": 2,
+            "max_prefill_error": 8.940696716308594e-08,
+            "max_decode_error": 8.940696716308594e-08,
+            "max_forward_error": 1.1920928955078125e-07,
+            "max_direct_forward_error": 8.940696716308594e-08,
+            "max_nll_error": 0.0,
+            "prefill_kv_error": {
+              "key": 1.341104507446289e-07,
+              "value": 1.1920928955078125e-07
+            },
+            "final_kv_error": {
+              "key": 1.341104507446289e-07,
+              "value": 1.1920928955078125e-07
+            },
+            "answer_loss": 4.933521270751953,
+            "teacher_loss": 4.933521270751953,
+            "text_argmax_changes": 0
+          }
+        }
+      ]
+    },
+    {
+      "boundary": 245760,
+      "prefix_tokens": 245758,
+      "image_stop": 245766,
+      "original_context": 16384,
+      "crosses_query_gain_interval": true,
+      "prefix_logits_error": 0.0,
+      "prefix_kv_error": {
+        "key": 0.0,
+        "value": 0.0
+      },
+      "resident_kv_bytes": 125962752,
+      "edits": [
+        {
+          "name": "append",
+          "usage": {
+            "valid_tokens": [
+              245768
+            ],
+            "matched_tokens": [
+              245758
+            ],
+            "matched_images": [
+              1
+            ],
+            "matched_videos": [
+              0
+            ],
+            "projected_hits": 0,
+            "projected_misses": 1,
+            "coalesced_images": 0,
+            "tile_hits": 0,
+            "tile_misses": 0,
+            "coalesced_tiles": 0
+          },
+          "checks": {
+            "labels": 4,
+            "final_tokens": 245772,
+            "layers": 2,
+            "max_prefill_error": 7.450580596923828e-08,
+            "max_decode_error": 7.450580596923828e-08,
+            "max_forward_error": 7.450580596923828e-08,
+            "max_direct_forward_error": 7.450580596923828e-08,
+            "max_nll_error": 0.0,
+            "prefill_kv_error": {
+              "key": 1.1920928955078125e-07,
+              "value": 1.1920928955078125e-07
+            },
+            "final_kv_error": {
+              "key": 1.1920928955078125e-07,
+              "value": 1.1920928955078125e-07
+            },
+            "answer_loss": 4.9330854415893555,
+            "teacher_loss": 4.9330854415893555,
+            "text_argmax_changes": 0
+          }
+        },
+        {
+          "name": "replace",
+          "usage": {
+            "valid_tokens": [
+              245768
+            ],
+            "matched_tokens": [
+              245758
+            ],
+            "matched_images": [
+              1
+            ],
+            "matched_videos": [
+              0
+            ],
+            "projected_hits": 0,
+            "projected_misses": 1,
+            "coalesced_images": 0,
+            "tile_hits": 0,
+            "tile_misses": 0,
+            "coalesced_tiles": 0
+          },
+          "checks": {
+            "labels": 4,
+            "final_tokens": 245772,
+            "layers": 2,
+            "max_prefill_error": 5.960464477539063e-08,
+            "max_decode_error": 5.960464477539063e-08,
+            "max_forward_error": 8.940696716308594e-08,
+            "max_direct_forward_error": 8.940696716308594e-08,
+            "max_nll_error": 0.0,
+            "prefill_kv_error": {
+              "key": 1.1920928955078125e-07,
+              "value": 8.940696716308594e-08
+            },
+            "final_kv_error": {
+              "key": 1.1920928955078125e-07,
+              "value": 8.940696716308594e-08
+            },
+            "answer_loss": 4.933084964752197,
+            "teacher_loss": 4.933084964752197,
+            "text_argmax_changes": 0
+          }
+        }
+      ]
+    },
+    {
+      "boundary": 262132,
+      "prefix_tokens": 262130,
+      "image_stop": 262138,
+      "original_context": 16384,
+      "crosses_query_gain_interval": false,
+      "prefix_logits_error": 0.0,
+      "prefix_kv_error": {
+        "key": 0.0,
+        "value": 0.0
+      },
+      "resident_kv_bytes": 134353408,
+      "edits": [
+        {
+          "name": "append",
+          "usage": {
+            "valid_tokens": [
+              262140
+            ],
+            "matched_tokens": [
+              262130
+            ],
+            "matched_images": [
+              1
+            ],
+            "matched_videos": [
+              0
+            ],
+            "projected_hits": 0,
+            "projected_misses": 1,
+            "coalesced_images": 0,
+            "tile_hits": 0,
+            "tile_misses": 0,
+            "coalesced_tiles": 0
+          },
+          "checks": {
+            "labels": 4,
+            "final_tokens": 262144,
+            "layers": 2,
+            "max_prefill_error": 5.960464477539063e-08,
+            "max_decode_error": 5.960464477539063e-08,
+            "max_forward_error": 1.1920928955078125e-07,
+            "max_direct_forward_error": 1.1920928955078125e-07,
+            "max_nll_error": 4.76837158203125e-07,
+            "prefill_kv_error": {
+              "key": 1.4901161193847656e-07,
+              "value": 8.940696716308594e-08
+            },
+            "final_kv_error": {
+              "key": 1.4901161193847656e-07,
+              "value": 8.940696716308594e-08
+            },
+            "answer_loss": 4.933577537536621,
+            "teacher_loss": 4.933577537536621,
+            "text_argmax_changes": 0
+          }
+        },
+        {
+          "name": "replace",
+          "usage": {
+            "valid_tokens": [
+              262140
+            ],
+            "matched_tokens": [
+              262130
+            ],
+            "matched_images": [
+              1
+            ],
+            "matched_videos": [
+              0
+            ],
+            "projected_hits": 0,
+            "projected_misses": 1,
+            "coalesced_images": 0,
+            "tile_hits": 0,
+            "tile_misses": 0,
+            "coalesced_tiles": 0
+          },
+          "checks": {
+            "labels": 4,
+            "final_tokens": 262144,
+            "layers": 2,
+            "max_prefill_error": 5.960464477539063e-08,
+            "max_decode_error": 5.960464477539063e-08,
+            "max_forward_error": 8.940696716308594e-08,
+            "max_direct_forward_error": 8.940696716308594e-08,
+            "max_nll_error": 4.76837158203125e-07,
+            "prefill_kv_error": {
+              "key": 1.043081283569336e-07,
+              "value": 1.1920928955078125e-07
+            },
+            "final_kv_error": {
+              "key": 1.043081283569336e-07,
+              "value": 1.1920928955078125e-07
+            },
+            "answer_loss": 4.933577537536621,
+            "teacher_loss": 4.933578014373779,
+            "text_argmax_changes": 0
+          }
+        }
+      ]
+    }
+  ],
+  "math_sdpa": false
+}

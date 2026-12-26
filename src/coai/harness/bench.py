@@ -15,6 +15,9 @@ def main():
     if sys.argv[1:2] == ["precision-replay"]:
         from .precision_replay import main as replay_main
         return replay_main(sys.argv[2:])
+    if sys.argv[1:2] == ["vision-context"]:
+        from .visual_context import main as visual_context_main
+        return visual_context_main(sys.argv[2:])
     if sys.argv[1:2] == ["anyres"]:
         from .anyres import main as anyres_main
         return anyres_main(sys.argv[2:])
@@ -83,7 +86,7 @@ def main():
         return loss_main(sys.argv[2:])
     parser = argparse.ArgumentParser(
         description=__doc__,
-        epilog="Run coai-bench COMMAND --help for anyres, long-context, cross, prefix, branches, branch-decode, multimodal, "
+        epilog="Run coai-bench COMMAND --help for vision-context, anyres, long-context, cross, prefix, branches, branch-decode, multimodal, "
                "attention, mla, loss, muon, denoise, sigreg, router or distill.",
     )
     parser.add_argument("--device", default="cpu")

@@ -10,6 +10,8 @@ include docs/benchmarks/live-3060.json
 include docs/benchmarks/smolvlm-256m-live.json
 include docs/benchmarks/precision-replay-3060.json
 include docs/benchmarks/patch-positions-3060.json
+include docs/benchmarks/ministral3-context-3060.json
+include docs/benchmarks/ministral3-256k-3060.json
 include docs/benchmarks/video-prefix-3060.json
 include docs/benchmarks/video-storage-3060.json
 include docs/benchmarks/anyres-edits-3060.json
