@@ -20,7 +20,7 @@ from threading import RLock
 import torch
 from torch import Tensor, nn
 
-from ..generation import MultimodalPrefixCache
+from ..generation import MultimodalPrefixCache, PrefixUsage
 from ..generation.prefix.store import model_revision
 from .skydive.protocol import Snapshot, Step, StreamAdapter, ToolProposal
 
@@ -40,6 +40,7 @@ class LocalStreamState:
     emitted: list[int] = field(default_factory=list)
     finished: bool = False
     closed: bool = False
+    prefix_usage: PrefixUsage | None = None
 
 
 class LocalStreamAdapter:
@@ -147,6 +148,7 @@ class LocalStreamAdapter:
                 or ids.ndim != 2 or ids.size(0) != 1 or not ids.numel() or ids.device != device):
             raise ValueError("Expected one nonempty row of token IDs on the model device")
         matched = projected = 0
+        usage = None
         if visual:
             if "labels" in inputs:
                 raise ValueError("A streaming prompt cannot contain training labels")
@@ -155,6 +157,7 @@ class LocalStreamAdapter:
             else:
                 result = self.prefix_cache.prefill(dict(inputs), namespace=self.namespace)
                 logits, cache = result.logits, result.cache
+                usage = result.usage
                 matched = result.usage.matched_tokens[0]
                 projected = result.usage.projected_hits
         else:
@@ -166,6 +169,7 @@ class LocalStreamAdapter:
             raise ValueError("Expected one next-token distribution per snapshot")
         return LocalStreamState(
             self._owner, revision, logits, cache, ids.size(1), matched, projected,
+            prefix_usage=usage,
         )
 
     @torch.no_grad()

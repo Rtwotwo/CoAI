@@ -54,6 +54,10 @@ class LiveTrace:
     resident_bytes: int
     output: tuple[tuple[int, ...], ...]
     frame_keys: tuple[str, ...]
+    tile_hits: int = 0
+    tile_misses: int = 0
+    coalesced_tiles: int = 0
+    tile_bytes: int = 0
 
 
 @dataclass(frozen=True)
@@ -70,6 +74,8 @@ class LiveResult:
     matches: int
     compared: int
     median_speedup: float | None
+    local_edits: bool = False
+    tile_budget: int = 0
 
 
 class _RecordedAdapter(LocalStreamAdapter):
@@ -90,7 +96,7 @@ class _RecordedAdapter(LocalStreamAdapter):
         super().close(state)
 
 
-def _one_run(model, processor, frames, new_tokens, budget, features):
+def _one_run(model, processor, frames, new_tokens, budget, features, tiles):
     device = model.embedding.weight.device
     family = model.config.model_type
 
@@ -107,7 +113,8 @@ def _one_run(model, processor, frames, new_tokens, budget, features):
 
     cache = None
     if budget:
-        cache = MultimodalPrefixCache(model, max_bytes=budget, block_size=4, max_feature_bytes=features)
+        cache = MultimodalPrefixCache(model, max_bytes=budget, block_size=4,
+                                       max_feature_bytes=features, max_tile_bytes=tiles)
     policy = _RecordedAdapter(
         model, pack, max_new_tokens=new_tokens, eos_token_ids=[],
         prefix_cache=cache, namespace="one-session" if budget else None,
@@ -152,23 +159,29 @@ def _one_run(model, processor, frames, new_tokens, budget, features):
         if keys != ("A", "A", "C", "C", "A", "C") or metrics.interruptions != 2:
             raise AssertionError(f"Unexpected scheduling trace {keys}")
 
+    tile_info = cache.tile_info() if cache else None
     return LiveTrace(
         metrics.starts, metrics.steps, metrics.interruptions, metrics.coalesced_frames,
         metrics.duplicate_frames, sum(p[1] for p in policy.prompts),
         sum(p[2] for p in policy.prompts), sum(p[3] for p in policy.prompts),
-        cache.info().tensor_bytes + cache.feature_info().tensor_bytes if cache else 0,
+        cache.info().tensor_bytes + cache.feature_info().tensor_bytes + tile_info.tensor_bytes if cache else 0,
         tuple(policy.outputs), keys,
+        tile_info.hits if cache else 0, tile_info.misses if cache else 0,
+        tile_info.coalesced if cache else 0, tile_info.tensor_bytes if cache else 0,
     )
 
 
 def benchmark_live(
     family: str, *, device="cpu", seed=71, repeats=3, new_tokens=4,
     cache_bytes=4 << 20, feature_bytes=1 << 20, require_match=True,
+    local_edits=False, tile_bytes=0,
 ) -> LiveResult:
     """Measure paired runs with fresh stores and identical inputs on a tiny model.
 
-    All families use a common 16x16 synthetic frame. Each processor applies
-    its own patch geometry and image delimiters. Mllama keeps cross-attention
+    Default traces use a common 16x16 synthetic frame. With local_edits
+    the LLaVA-NeXT trace sends a 32x32 canvas and changes a corner. The
+    intermediate frame B must still be dropped before CLIP. Processors apply
+    their own patch geometry and image delimiters. Mllama keeps cross-attention
     memory in a separate model-specific structure and runs the direct trace.
     """
     if family not in _PROCESSORS:
@@ -177,12 +190,24 @@ def benchmark_live(
             or type(cache_bytes) is not int or cache_bytes <= 0 or type(feature_bytes) is not int
             or feature_bytes < 0):
         raise ValueError("Expected positive repeats, at least two tokens and valid byte budgets")
+    if type(local_edits) is not bool or type(tile_bytes) is not int or tile_bytes < 0:
+        raise ValueError("Expected a boolean edit flag and nonnegative integer tile budget")
+    if (local_edits or tile_bytes) and family != "llava_next":
+        raise ValueError("Local edits and tile projections require llava_next")
     device = torch.device(device)
     with torch.random.fork_rng(devices=[]):
         torch.random.default_generator.manual_seed(seed)
         config = AutoConfig.for_model(family)
         model = AutoModelForImageTextToText.from_config(config).eval().to(device)
-        frames = torch.rand(3, 3, 16, 16).to(device)
+        if local_edits:
+            # Only C should reach the model after the transcript revision.
+            # The unrelated B frame would poison the work count if processed.
+            frames = torch.rand(3, 3, 32, 32)
+            frames[2].copy_(frames[0])
+            frames[2, :, 2:6, 1:5].neg_()
+            frames = frames.to(device)
+        else:
+            frames = torch.rand(3, 3, 16, 16).to(device)
     processor = _PROCESSORS[family](config)
     reusable = callable(getattr(model, "plan_prefix", None))
     if not callable(getattr(model, "cached_suffix", None)):
@@ -200,7 +225,7 @@ def benchmark_live(
         for budget in order:
             sync()
             start = perf_counter()
-            trace = _one_run(model, processor, frames, new_tokens, budget, feature_bytes)
+            trace = _one_run(model, processor, frames, new_tokens, budget, feature_bytes, tile_bytes)
             sync()
             duration = 1000 * (perf_counter() - start)
             if iteration:
@@ -227,6 +252,7 @@ def benchmark_live(
         str(torch.__version__), str(model.embedding.weight.dtype), seed,
         direct, reuse, tuple(measurements[0]), tuple(measurements.get(cache_bytes, ())),
         matches, compared, speedup if matches == compared else None,
+        local_edits, tile_bytes,
     )
 
 
@@ -237,14 +263,18 @@ def main(argv=None):
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--tokens", type=int, default=4)
     parser.add_argument("--seed", type=int, default=71)
+    parser.add_argument("--local-edits", action="store_true", help="Change one corner of the LLaVA-NeXT frame")
+    parser.add_argument("--tile-bytes", type=int, default=0, help="Budget for independent LLaVA-NeXT projections")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     if args.device == "cpu":
         torch.set_num_threads(1)
+    families = args.family or (["llava_next"] if args.local_edits or args.tile_bytes else sorted(_PROCESSORS))
     reports = [
         asdict(benchmark_live(key, device=args.device, repeats=args.repeats,
-                              new_tokens=args.tokens, seed=args.seed))
-        for key in args.family or sorted(_PROCESSORS)
+                              new_tokens=args.tokens, seed=args.seed, local_edits=args.local_edits,
+                              tile_bytes=args.tile_bytes))
+        for key in families
     ]
     content = json.dumps(reports, indent=2, allow_nan=False)
     if args.output:

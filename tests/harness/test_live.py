@@ -29,12 +29,16 @@ def test_latest_frame_replay(family):
 
 
 @pytest.mark.parametrize("phase", ["prefill", "decode"])
-def test_replace_image_while_model_is_in_flight(phase):
+@pytest.mark.parametrize("tiled", [False, True])
+def test_replace_image_while_model_is_in_flight(phase, tiled):
     """Pause a real transformer's return path until a newer input wins."""
     torch.manual_seed(147)
-    cfg = AutoConfig.for_model("smolvlm")
+    from coai import LlavaNextProcessor
+    from coai.generation import MultimodalPrefixCache
+
+    cfg = AutoConfig.for_model("llava_next" if tiled else "smolvlm")
     model = AutoModelForImageTextToText.from_config(cfg).eval()
-    processor = SmolVLMProcessor(cfg)
+    processor = (LlavaNextProcessor if tiled else SmolVLMProcessor)(cfg)
     pack = lambda snapshot: processor([[snapshot.frame.payload, [5, 3, 7]]])
     initialized, resume = Event(), Event()
     retained = []
@@ -63,8 +67,16 @@ def test_replace_image_while_model_is_in_flight(phase):
             retained.append(state)
 
     async def run():
-        first, second = torch.rand(2, 3, 16, 16)
-        adapter = Barrier(model, pack, max_new_tokens=2, eos_token_ids=[])
+        options = {}
+        if tiled:
+            first = torch.rand(3, 32, 32)
+            second = first.clone()
+            second[:, 1:5, 2:6].neg_()
+            store = MultimodalPrefixCache(model, max_bytes=2 << 20, max_tile_bytes=1 << 18)
+            options = dict(prefix_cache=store, namespace="trace")
+        else:
+            first, second = torch.rand(2, 3, 16, 16)
+        adapter = Barrier(model, pack, max_new_tokens=2, eos_token_ids=[], **options)
         with SkydiveHarness(adapter) as live:
             live.frame("old", first)
             live.text("describe")
@@ -88,8 +100,24 @@ def test_replace_image_while_model_is_in_flight(phase):
         actual = model.generate(**processor([[second, [5, 3, 7]]]), max_new_tokens=2, eos_token_id=[])
         assert tokens == actual[0, -2:].tolist()
         assert len(retained) == 2 and all(s.closed and s.cache is None for s in retained)
+        if tiled:
+            assert [state.prefix_usage.tile_misses for state in retained] == [5, 2]
+            assert retained[-1].prefix_usage.tile_hits == 3
+            assert retained[-1].prefix_usage.matched_images == (0,)
+            assert store.tile_info().tiles == 7
 
     asyncio.run(run())
+
+
+def test_interrupted_tile_trace_drops_frame_before_projection():
+    trace = benchmark_live("llava_next", local_edits=True, tile_bytes=1 << 18, repeats=1)
+    assert trace.matches == trace.compared == 18 and trace.direct.output == trace.reuse.output
+    assert trace.direct.tile_bytes == 0 and trace.reuse.tile_bytes > 0
+    assert trace.reuse.interruptions == 2 and trace.reuse.coalesced_frames == 1
+    assert trace.reuse.tile_misses == 7 and trace.reuse.tile_hits == 3
+    assert trace.reuse.coalesced_tiles == 0
+    with pytest.raises(ValueError, match="require llava_next"):
+        benchmark_live("llava", local_edits=True)
 
 
 def test_invalid_live_dimensions():

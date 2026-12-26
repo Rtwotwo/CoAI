@@ -93,6 +93,8 @@ with registry.install(plugin), registry.acquire("local") as adapter:
 Use `--family llava` for [LLaVA 1.5](llava.md) or `--family llava_next`
 for [LLaVA-NeXT](llava_next.md). NeXT uses the original image dimensions
 to choose the number of visual tokens for each frame.
+Select `--family ministral3_vl` for [Ministral 3](ministral3.md).
+Its nested decoder applies YaRN and position-dependent query scaling.
 The published eight-model benchmark below predates these integrations.
 
 ```sh
@@ -129,6 +131,27 @@ Mllama runs the direct trace because it keeps separate cross-attention
 memory. Seven families matched on every token. Only three had lower median
 time with the shared store. For short prompts, extra cache bookkeeping can
 outweigh saved work. These timings do not measure a live camera or microphone.
+
+## Interrupt an image edit
+
+```sh
+coai-bench live --family llava_next --local-edits --tile-bytes 262144 --tokens 6 --repeats 3
+```
+
+With `--local-edits`, frame A covers a 2 × 2 AnyRes grid. Frame B is
+unrelated and gets replaced before the encoder sees it. Frame C edits the
+upper-left corner of A. The [tile cache](anyres.md) can restore three
+unchanged detail views from A. The overview and changed corner need new
+projections. An exact causal prefix hit needs no projection lookup.
+
+`LiveTrace.tile_hits` and `tile_misses` count projected views, while
+`matched_tokens` counts causal prefix reuse. `tile_bytes` is included
+in `resident_bytes`. For per-request details, inspect the local adapter's
+`state.prefix_usage`. It contains counters only. The
+[interruption tests](../tests/harness/test_live.py) pause real model calls
+during prefill and decoding. They verify that a newer frame suppresses
+stale text, releases private state and reuses only context-free tiles
+from the superseded image.
 
 ## Replay the released SmolVLM weights
 
