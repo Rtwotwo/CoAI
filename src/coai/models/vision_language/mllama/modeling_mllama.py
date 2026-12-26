@@ -25,7 +25,7 @@ from ....generation.prefix.store import model_revision
 from ....generation.sampling import sample_next
 from ....losses import linear_cross_entropy
 from ....modeling_utils import PreTrainedModel
-from ....nn.attention.autoregressive import shared_prefix_attention
+from ....nn.attention.autoregressive import shared_prefix_attention, tiled_causal_attention
 from ...language.llama.modeling_llama import (
     LlamaDecoderLayer, LlamaMLP, LlamaRMSNorm, LlamaRotaryEmbedding,
 )
@@ -204,6 +204,43 @@ class MllamaCrossDecoderLayer(nn.Module):
         return states + self.cross_attn_mlp_gate.tanh() * delta, weights
 
 
+class MllamaSelfDecoderLayer(LlamaDecoderLayer):
+    """Preserve the Llama checkpoint layout while bounding padded SDPA masks.
+
+    A dense validity matrix grows quadratically for long, uneven questions.
+    Tiling operates on the projected heads, after rotary encoding and before
+    the output projection. Each layer still appends to its grouped cache once.
+    """
+
+    def __init__(self, geometry, index, tile_size):
+        super().__init__(geometry, index)
+        self.tile_size = tile_size
+
+    def forward(
+        self, states, phases, *, prefix, offset, use_cache, output_attentions, attention_mask,
+    ):
+        attention = self.self_attn
+        # Keep unpadded square prefill on fused causal SDPA. Diagnostic
+        # weights require the complete matrix and use the parent path.
+        if (self.tile_size is None or states.size(1) <= self.tile_size or attention_mask is None
+                or output_attentions or attention.backend != "sdpa"):
+            return super().forward(
+                states, phases, prefix=prefix, offset=offset, use_cache=use_cache,
+                output_attentions=output_attentions, attention_mask=attention_mask,
+            )
+        q, k, v = attention.project(self.input_layernorm(states), phases)
+        if offset:
+            k, v = attention._append(k, v, prefix, offset)
+        snapshot = attention._snapshot(k, v) if use_cache else {}
+        heads = tiled_causal_attention(
+            q, k, v, key_mask=attention_mask, tile_size=self.tile_size,
+            scale=attention.scaling, dropout_p=attention.dropout if self.training else 0.,
+        )
+        states = states + attention.o_proj(heads.transpose(1, 2).flatten(2))
+        states = states + self.mlp(self.post_attention_layernorm(states))
+        return states, snapshot, None, None
+
+
 class MllamaTextModel(nn.Module):
     """Alternate causal text layers with the configured visual adapters."""
 
@@ -216,7 +253,8 @@ class MllamaTextModel(nn.Module):
         self.embed_tokens = nn.Embedding(text.vocab_size + 8, text.hidden_size, text.pad_token_id)
         self.cross = frozenset(text.cross_attention_layers)
         self.layers = nn.ModuleList(
-            MllamaCrossDecoderLayer(config, geometry) if i in self.cross else LlamaDecoderLayer(geometry, i)
+            MllamaCrossDecoderLayer(config, geometry) if i in self.cross
+            else MllamaSelfDecoderLayer(geometry, i, config.text_query_chunk_size)
             for i in range(text.num_hidden_layers)
         )
         self.norm = LlamaRMSNorm(text.hidden_size, text.rms_norm_eps)

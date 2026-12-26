@@ -155,7 +155,8 @@ def test_image_bank_repeated_questions_and_invalidation(monkeypatch):
 def test_compact_memory_gradients_checkpointing_and_tiled_loss(device):
     full, p = build(device, compact_memory=False)
     compact = coai.AutoModelForImageTextToText.from_config(
-        replace(full.config, compact_memory=True, gradient_checkpointing=True, cross_query_chunk_size=3),
+        replace(full.config, compact_memory=True, gradient_checkpointing=True,
+                cross_query_chunk_size=3, text_query_chunk_size=2),
     ).to(device)
     compact.load_state_dict(full.state_dict(), strict=True)
     rows = samples()
@@ -204,6 +205,30 @@ def test_serialization_auto_and_input_failures(tmp_path):
         replace(config.text_config, cross_attention_layers=(1, 1))
     with pytest.raises(ValueError, match="positive"):
         replace(config, cross_query_chunk_size=0)
+    with pytest.raises(ValueError, match="positive"):
+        replace(config, text_query_chunk_size=0)
+
+
+@pytest.mark.parametrize("device", DEVICES)
+def test_tiled_suffix_with_noncontiguous_validity_and_diagnostics(device):
+    baseline, processor = build(device)
+    model, _ = build(device, text_query_chunk_size=3)
+    model.load_state_dict(baseline.state_dict(), strict=True)
+    prompt = processor(samples(), device=device)
+    _, prefix = baseline.prefill(**prompt)
+    _, tiled = model.prefill(**prompt)
+    suffix = torch.randint(3, 75, (3, 8), device=device)
+    mask = torch.ones_like(suffix, dtype=torch.bool)
+    mask[0, 0:3] = False
+    mask[1, 3:6] = False
+    a, left = baseline.decode(suffix, prefix, attention_mask=mask)
+    b, right = model.decode(suffix, tiled, attention_mask=mask)
+    torch.testing.assert_close(a, b, atol=5e-6, rtol=1e-5)
+    assert right.memory is tiled.memory
+    for layer, reference in zip(right.kv.layers, left.kv.layers, strict=True):
+        torch.testing.assert_close(layer, reference, atol=5e-6, rtol=1e-5)
+    diagnostic = model.model.inspect(**prompt, output_attentions=True)
+    assert diagnostic.attentions[0].shape[-2:] == (prefix.length, prefix.length)
 
 
 def test_last_valid_route_and_custom_restrictions():

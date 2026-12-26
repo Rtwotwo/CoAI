@@ -164,6 +164,7 @@ class MllamaConfig(PretrainedConfig):
     gradient_checkpointing: bool = False
     compact_memory: bool = True
     cross_query_chunk_size: int = 256
+    text_query_chunk_size: int | None = None
 
     def __post_init__(self):
         vision = _nested(MllamaVisionConfig, self.vision_config, False)
@@ -175,6 +176,8 @@ class MllamaConfig(PretrainedConfig):
         if type(self.image_token_index) is not int or not text.vocab_size <= self.image_token_index < text.vocab_size + 8:
             raise ValueError("The image marker must use one of the eight input-only embeddings")
         _dimensions(self.cross_query_chunk_size)
+        if self.text_query_chunk_size is not None:
+            _dimensions(self.text_query_chunk_size)
         text.decoder_config(self.attention_backend)
 
     @property
