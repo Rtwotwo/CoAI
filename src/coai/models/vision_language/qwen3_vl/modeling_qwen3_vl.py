@@ -26,8 +26,8 @@ from ....nn.attention.autoregressive import shared_prefix_attention
 from ...language.qwen3.modeling_qwen3 import Qwen3DecoderLayer, Qwen3RMSNorm, next_token_loss
 from .configuration_qwen3_vl import Qwen3VLConfig
 from .position import interleaved_rope, multimodal_positions, read_grid
-from .prefix_qwen3_vl import prefix_rows
-from .vision import Qwen3VLVisionModel
+from .prefix_qwen3_vl import cached_inputs, prefix_rows
+from .vision import Qwen3VLVisionModel, VisualFeatures
 
 
 class Qwen3VLOutput(NamedTuple):
@@ -160,8 +160,8 @@ class Qwen3VLModel(Qwen3VLPreTrainedModel):
     """Fuse complete media spans and advance a causal text decoder.
 
     Call inspect to access the token-to-coordinate map or a reusable prefix.
-    A cached call accepts text only. Supply the current suffix mask or the
-    full key mask with an identical cached prefix. No media are re-encoded.
+    Decode accepts text only. Supply the current suffix mask or the full key
+    mask with an identical cached prefix. Prefix reuse can append whole media.
     """
 
     def __init__(self, config: Qwen3VLConfig):
@@ -196,6 +196,20 @@ class Qwen3VLModel(Qwen3VLPreTrainedModel):
         past_key_values: MultimodalCache | None = None, use_cache: bool = False,
         append_media: bool = False,
     ) -> Qwen3VLOutput:
+        return self._inspect(
+            input_ids, attention_mask=attention_mask, pixel_values=pixel_values, image_grid_thw=image_grid_thw,
+            pixel_values_videos=pixel_values_videos, video_grid_thw=video_grid_thw,
+            past_key_values=past_key_values, use_cache=use_cache, append_media=append_media,
+        )
+
+    def _inspect(
+        self, input_ids: Tensor, *, attention_mask: Tensor | None = None,
+        pixel_values: Tensor | None = None, image_grid_thw: Tensor | None = None,
+        pixel_values_videos: Tensor | None = None, video_grid_thw: Tensor | None = None,
+        image_features: VisualFeatures | None = None, video_features: VisualFeatures | None = None,
+        past_key_values: MultimodalCache | None, use_cache: bool, append_media: bool,
+    ) -> Qwen3VLOutput:
+        """Share positions and fusion while keeping projected inputs private to prefix reuse."""
         if input_ids.ndim != 2 or not input_ids.numel() or input_ids.dtype not in (torch.int32, torch.long):
             raise ValueError("Expected a nonempty integer prompt or suffix [batch, time]")
         if past_key_values is not None and not isinstance(past_key_values, MultimodalCache):
@@ -207,22 +221,25 @@ class Qwen3VLModel(Qwen3VLPreTrainedModel):
         if past_key_values is None or append_media:
             if not valid.any(dim=1).all():
                 raise ValueError("Each prompt needs a visible token")
-            if ((pixel_values is None) != (image_grid_thw is None)
-                    or (pixel_values_videos is None) != (video_grid_thw is None)):
-                raise ValueError("Supply pixels and grid together for each modality")
+            media = (
+                (cfg.image_token_id, pixel_values, image_grid_thw, image_features),
+                (cfg.video_token_id, pixel_values_videos, video_grid_thw, video_features),
+            )
+            for _, pixels, grid, projected in media:
+                if pixels is not None and projected is not None:
+                    raise ValueError("Cannot combine raw pixels and projections for one modality")
+                if (pixels is None and projected is None) != (grid is None):
+                    raise ValueError("Supply pixels and grid together for each modality")
             merge = cfg.vision_config.spatial_merge_size
             images = read_grid(image_grid_thw, merge, image=True)
             videos = read_grid(video_grid_thw, merge, image=False)
             positions, cursor = multimodal_positions(cfg, input_ids, valid, images, videos)
             visible = valid
-            for symbol, pixels, grid in (
-                (cfg.image_token_id, pixel_values, image_grid_thw),
-                (cfg.video_token_id, pixel_values_videos, video_grid_thw),
-            ):
-                if pixels is None:
+            for symbol, pixels, grid, projected in media:
+                if grid is None:
                     continue
                 rows = ((input_ids == symbol) & valid).flatten().nonzero(as_tuple=True)[0]
-                features = self.visual(pixels, grid)
+                features = self.visual(pixels, grid) if projected is None else projected
                 states = states.flatten(0, 1).index_copy(
                     0, rows, features.embeddings.to(states.dtype),
                 ).view_as(states)
@@ -238,7 +255,8 @@ class Qwen3VLModel(Qwen3VLPreTrainedModel):
                 previous = past_key_values.kv
                 visible = torch.cat((past_key_values.key_mask, valid), dim=1)
         else:
-            if any(x is not None for x in (pixel_values, image_grid_thw, pixel_values_videos, video_grid_thw)):
+            if any(x is not None for x in (pixel_values, image_grid_thw, pixel_values_videos, video_grid_thw,
+                                           image_features, video_features)):
                 raise ValueError("Provide complete media during prefill only")
             if (torch.isin(input_ids, input_ids.new_tensor(cfg.media_ids)) & valid).any():
                 raise ValueError("Only text may follow a cached multimodal prompt")
@@ -309,10 +327,14 @@ class Qwen3VLForConditionalGeneration(Qwen3VLPreTrainedModel):
         """Validate media placement and choose complete cross-request boundaries."""
         return prefix_rows(self.model, prompt, block_size)
 
+    def cached_suffix(self, row, matched, features, namespace):
+        """Reuse pre-fusion image and video features after the last matching KV block."""
+        return cached_inputs(self.model.visual, row, matched, features, namespace)
+
     @torch.no_grad()
     def prefill_suffix(self, inputs, cache: MultimodalCache | None):
         """Append an unpadded suffix starting at a validated media boundary."""
-        return self.model.inspect(**inputs, past_key_values=cache, use_cache=True, append_media=True)
+        return self.model._inspect(**inputs, past_key_values=cache, use_cache=True, append_media=True)
 
     @torch.no_grad()
     def prefill(self, input_ids: Tensor, **inputs) -> tuple[Tensor, MultimodalCache]:

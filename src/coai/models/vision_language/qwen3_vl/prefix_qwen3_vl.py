@@ -2,17 +2,28 @@
 
 The public Qwen3-VL architecture uses time labels between video spans.
 https://arxiv.org/abs/2511.21631
+https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/qwen3_vl/modeling_qwen3_vl.py
 The caching strategy here keeps every complete video together so a hit
 can never split the vision tower input in the middle of a temporal group.
 """
 
+from dataclasses import dataclass
 import math
 
 import torch
 from torch import Tensor
 
+from ....generation.prefix.features import ProjectedInput, ProjectionStore
 from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity
 from .position import parse_media, read_grid
+from .vision import Qwen3VLVisionModel, VisualFeatures
+
+
+@dataclass(frozen=True, kw_only=True)
+class _MediaBlock(PrefixBlock):
+    """Keep the independent tower input alongside the timestamp-sensitive KV key."""
+
+    projection: ProjectedInput
 
 
 def _unpack(prompt, cfg, kind, device):
@@ -69,9 +80,49 @@ def prefix_rows(backbone, prompt: dict[str, Tensor], block_size: int) -> tuple[l
                 cursor = span.start
             if span.frame + 1 == grid[0]:
                 pixels, geometry = packed[span.item]
-                digest = block_identity(tokens[cursor:span.stop], kind=span.kind, grid=grid, pixels=pixels)
-                blocks.append(PrefixBlock(span.stop, digest, span.kind, pixels, geometry))
+                # Hash packed pixels once. Only the language path sees timestamps.
+                content = block_identity([], kind=span.kind, grid=grid, pixels=pixels)
+                projection = ProjectedInput(pixels, grid, content)
+                digest = content + block_identity(tokens[cursor:span.stop])
+                blocks.append(_MediaBlock(span.stop, digest, span.kind, pixels, geometry, projection=projection))
                 cursor = span.stop
         add_text(cursor, len(tokens))
         result.append(PrefixRow(compact[row], tuple(blocks)))
     return result, valid
+
+
+def cached_inputs(
+    visual: Qwen3VLVisionModel, row: PrefixRow, matched: int, features: ProjectionStore, namespace: str,
+) -> dict[str, Tensor | VisualFeatures]:
+    """Resolve only the suffix's complete media items, in order within each modality."""
+    cfg = visual.config
+    levels = 1 + len(cfg.deepstack_visual_indexes)
+    area = cfg.spatial_merge_size ** 2
+
+    def encode(items: list[ProjectedInput]):
+        grids = [item.grid for item in items]
+        pixels = torch.cat([item.pixels for item in items]) if len(items) > 1 else items[0].pixels
+        output = visual(pixels, torch.tensor(grids, dtype=torch.long))
+        # Adjacent rows hold one token's final embedding and ordered DeepStack
+        # taps. Concatenating variable-size items preserves this grouping.
+        packed = torch.stack((output.embeddings, *output.residuals), dim=1).flatten(0, 1)
+        return packed.split([math.prod(grid) // area * levels for grid in grids])
+
+    start = row.blocks[matched - 1].stop if matched else 0
+    inputs: dict[str, Tensor | VisualFeatures] = {"input_ids": row.ids[None, start:]}
+    media = [block for block in row.blocks[matched:] if isinstance(block, _MediaBlock)]
+    for kind in ("image", "video"):
+        items = [block.projection for block in media if block.kind == kind]
+        if not items:
+            continue
+        packed = features.project(namespace, items, encode)
+        count = sum(math.prod(item.grid) // area for item in items)
+        if (packed.shape != (count * levels, cfg.out_hidden_size)
+                or packed.device != row.ids.device or not packed.is_floating_point()):
+            raise ValueError("Invalid cached Qwen3-VL projection for the supplied grids")
+        embeddings, *residuals = packed.unflatten(0, (count, levels)).unbind(1)
+        inputs[kind + "_features"] = VisualFeatures(embeddings, tuple(residuals))
+        # read_grid consumes host metadata. Reuse the validated tuples without
+        # copying device grids back to the host a second time on a cache hit.
+        inputs[kind + "_grid_thw"] = torch.tensor([item.grid for item in items], dtype=torch.long, device="cpu")
+    return inputs
