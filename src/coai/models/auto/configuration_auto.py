@@ -18,6 +18,7 @@ from ..vision_language.paligemma.configuration_paligemma import PaliGemmaConfig
 from ..vision_language.qwen2_5_vl.configuration_qwen2_5_vl import Qwen2_5_VLConfig
 from ..vision_language.qwen3_vl.configuration_qwen3_vl import Qwen3VLConfig
 from ..vision_language.qwen3_5_vl import Qwen3_5Config
+from ..vision_language.qwen3_5_moe_vl import Qwen3_5MoeConfig
 from ..jepa.lewm.configuration_lewm import LeWMConfig
 from ..jepa.lewam.configuration_lewam import LeWAMConfig
 from ..language.glm4.configuration_glm4 import Glm4Config
@@ -74,6 +75,7 @@ class AutoConfig:
         HuginnConfig,
         PaliGemmaConfig,
         LeWMConfig, LeWAMConfig, Glm4Config, KimiK2Config, Qwen2_5_VLConfig, Qwen3VLConfig, Qwen3_5Config,
+        Qwen3_5MoeConfig,
         GemmaConfig, Gemma2Config,
         DiTConfig, IJepaConfig,
         BD3LMConfig, ModernBertConfig, MJEPAConfig, PJEPAConfig, JiTConfig,

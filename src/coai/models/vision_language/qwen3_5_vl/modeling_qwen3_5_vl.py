@@ -47,6 +47,7 @@ class Qwen3_5Output:
     next_position: Tensor
     hidden_states: tuple[Tensor, ...] = ()
     attentions: tuple[Tensor | None, ...] = ()
+    router_logits: tuple[Tensor, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -136,14 +137,22 @@ class Qwen3_5PreTrainedModel(PreTrainedModel):
                             for t in state.values()):
             raise ValueError("Expected materialized floating-point tensors")
         tied = cls.has_lm_head and config.tie_word_embeddings
+        left, right = "model.language_model.embed_tokens.weight", "lm_head.weight"
         if tied:
-            left, right = "model.language_model.embed_tokens.weight", "lm_head.weight"
             if left not in state and right not in state:
                 raise ValueError("Missing shared text embedding")
-            if left in state and right in state and not torch.equal(state[left], state[right]):
+            if left in state and right in state and (
+                state[left].dtype != state[right].dtype or not torch.equal(state[left], state[right])
+            ):
                 raise ValueError("Tied projection and embedding disagree")
             shared = state.get(left, state.get(right))
             state[left] = state[right] = shared
+        elif cls.has_lm_head and left in state and right in state:
+            # assign=True preserves aliases. Two names in a native archive
+            # can still refer to a single table from a previously tied model.
+            embedding, head = state[left], state[right]
+            if embedding.device == head.device and embedding.data_ptr() == head.data_ptr():
+                state[right] = head.clone()
         with torch.device("meta"):
             result = cls(config)
         result.load_state_dict(state, strict=True, assign=True)
@@ -173,13 +182,17 @@ class Qwen3_5PreTrainedModel(PreTrainedModel):
 class Qwen3_5Model(Qwen3_5PreTrainedModel):
     """Inject merged visual features into the dense Qwen3.5 text tower."""
 
+    text_model_class = Qwen3_5TextModel
+
     def __init__(self, config):
         super().__init__(config)
+        if config.model_type != self.config_class.model_type:
+            raise TypeError(f"Expected a {self.config_class.model_type} multimodal configuration")
         self.visual = Qwen3VLVisionModel(
             config.vision_config, backend=config.attention_backend, checkpointing=config.gradient_checkpointing,
         )
         self.visual.apply(lambda module: _initialize(module, config.vision_config.initializer_range))
-        self.language_model = Qwen3_5TextModel(config.text_config)
+        self.language_model = self.text_model_class(config.text_config)
         self._owner = object()
 
     @staticmethod
@@ -256,14 +269,14 @@ class Qwen3_5Model(Qwen3_5PreTrainedModel):
             ).view_as(states)
         return states, positions, cursor
 
-    def _decode_layers(self, hidden, phases, visible, past, owner, use_cache, capture, attentions):
+    def _decode_layers(self, hidden, phases, visible, past, owner, use_cache, capture, attentions, routers):
         """Apply one shared rotary table only to the full attention layers."""
         model = self.language_model
         offset = 0 if past is None else past.length
         recompute = model.gradient_checkpointing and self.training and torch.is_grad_enabled()
         if recompute and (past is not None or use_cache):
             raise ValueError("Gradient checkpointing requires cache-free training")
-        history, weights, snapshots = [], [], []
+        history, weights, snapshots, scores = [], [], [], []
         # A prefill without padding can take the native causal SDPA path.
         mask = None if visible.all() else visible
         recurrent = model.prepare_recurrent_batch(mask, hidden.size(1))
@@ -276,9 +289,11 @@ class Qwen3_5Model(Qwen3_5PreTrainedModel):
                 use_cache=use_cache, output_attentions=attentions,
             )
             if recompute:
-                hidden, state, attn, _ = checkpoint(layer, hidden, phases, use_reentrant=False, **options)
+                hidden, state, attn, router = checkpoint(layer, hidden, phases, use_reentrant=False, **options)
             else:
-                hidden, state, attn, _ = layer(hidden, phases, **options)
+                hidden, state, attn, router = layer(hidden, phases, **options)
+            if routers and router is not None:
+                scores.append(router)
             if use_cache:
                 snapshots.append(state)
             if attentions:
@@ -287,7 +302,7 @@ class Qwen3_5Model(Qwen3_5PreTrainedModel):
         if capture:
             history.append(hidden)
         kv = DecoderCache(owner, visible.size(1), len(hidden), tuple(snapshots)) if use_cache else None
-        return hidden, kv, tuple(history), tuple(weights)
+        return hidden, kv, tuple(history), tuple(weights), tuple(scores)
 
     def inspect(
         self, input_ids: Tensor, *, attention_mask: Tensor | None = None,
@@ -296,7 +311,7 @@ class Qwen3_5Model(Qwen3_5PreTrainedModel):
         mm_token_type_ids: Tensor | None = None,
         past_key_values: MultimodalCache | None = None, use_cache: bool = False,
         append_media: bool = False, output_hidden_states: bool = False,
-        output_attentions: bool = False,
+        output_attentions: bool = False, output_router_logits: bool = False,
     ) -> Qwen3_5Output:
         """Process packed media or advance an existing request with text.
 
@@ -310,13 +325,14 @@ class Qwen3_5Model(Qwen3_5PreTrainedModel):
             mm_token_type_ids=mm_token_type_ids, past_key_values=past_key_values,
             use_cache=use_cache, append_media=append_media,
             output_hidden_states=output_hidden_states, output_attentions=output_attentions,
+            output_router_logits=output_router_logits,
         )
 
     def _inspect(
         self, input_ids, *, attention_mask=None, pixel_values=None, image_grid_thw=None,
         pixel_values_videos=None, video_grid_thw=None, mm_token_type_ids=None,
         past_key_values=None, use_cache=False, append_media=False, output_hidden_states=False,
-        output_attentions=False, image_features: VisualFeatures | None = None,
+        output_attentions=False, output_router_logits=False, image_features: VisualFeatures | None = None,
         video_features: VisualFeatures | None = None,
     ):
         cfg = self.config
@@ -350,11 +366,12 @@ class Qwen3_5Model(Qwen3_5PreTrainedModel):
             raise ValueError("Multimodal position exceeds the configured context")
         positions = positions.masked_fill(~valid[None], 0)
         phases = partial_mrope(positions, cfg, states.dtype)
-        hidden, kv, history, weights = self._decode_layers(
+        hidden, kv, history, weights, routers = self._decode_layers(
             states, phases, visible, past, owner, use_cache, output_hidden_states, output_attentions,
+            output_router_logits,
         )
         cache = MultimodalCache(kv, visible.clone(), cursor.clone()) if kv is not None else None
-        return Qwen3_5Output(hidden, cache, positions, cursor, history, weights)
+        return Qwen3_5Output(hidden, cache, positions, cursor, history, weights, routers)
 
     def forward(self, input_ids: Tensor, **inputs) -> Tensor:
         return self.inspect(input_ids, **inputs).last_hidden_state
@@ -365,23 +382,42 @@ class Qwen3_5ForConditionalGeneration(Qwen3_5PreTrainedModel):
 
     has_lm_head = True
     hybrid_prefix = True
+    backbone_class = Qwen3_5Model
 
     def __init__(self, config):
         super().__init__(config)
-        self.model = Qwen3_5Model(config)
+        self.model = self.backbone_class(config)
         self.lm_head = nn.Linear(config.text_config.dim, config.vocab_size, bias=False)
         if config.tie_word_embeddings:
             self.lm_head.weight = self.embedding.weight
         else:
             _initialize(self.lm_head, config.text_config.initializer_range)
         if config.mtp_num_hidden_layers:
-            from .mtp import Qwen3_5MTP
+            self.mtp = self._make_mtp(config.text_config, config.mtp_num_hidden_layers)
 
-            self.mtp = Qwen3_5MTP(config.text_config, config.mtp_num_hidden_layers)
+    @staticmethod
+    def _make_mtp(text_config, depth):
+        from .mtp import Qwen3_5MTP
+
+        return Qwen3_5MTP(text_config, depth)
 
     def forward(self, input_ids: Tensor, **inputs) -> Tensor:
         """Return logits for all positions. Use prefill for last-visible logits."""
         return self.lm_head(self.model(input_ids, **inputs))
+
+    def _targets(self, input_ids, labels, attention_mask):
+        """Align text supervision to valid, unshifted positions before selecting the prediction horizon."""
+        labels = input_ids if labels is None else labels
+        if (labels.shape != input_ids.shape or labels.device != input_ids.device
+                or labels.dtype not in (torch.int32, torch.long)):
+            raise ValueError("Expected unshifted integer labels aligned with token IDs")
+        valid = self.model._valid(input_ids, attention_mask, None)
+        text = valid & ~torch.isin(input_ids, input_ids.new_tensor(self.config.media_ids))
+        return valid, text, labels.long().masked_fill(~text, -100)
+
+    def _loss_result(self, result, main, n_main, draft=None, n_draft=0, mtp_weight=0.):
+        total = main if draft is None else main + mtp_weight * draft
+        return Qwen3_5Loss(total, main, draft, n_main, n_draft)
 
     def training_loss(
         self, input_ids: Tensor, labels: Tensor | None = None, *,
@@ -400,13 +436,7 @@ class Qwen3_5ForConditionalGeneration(Qwen3_5PreTrainedModel):
             raise ValueError("A positive MTP weight requires a configured draft head")
         if inputs.get("past_key_values") is not None or inputs.get("use_cache"):
             raise ValueError("Training requires complete cache-free examples")
-        labels = input_ids if labels is None else labels
-        if (labels.shape != input_ids.shape or labels.device != input_ids.device
-                or labels.dtype not in (torch.int32, torch.long)):
-            raise ValueError("Expected unshifted integer labels aligned with token IDs")
-        valid = self.model._valid(input_ids, inputs.get("attention_mask"), None)
-        text = valid & ~torch.isin(input_ids, input_ids.new_tensor(self.config.media_ids))
-        targets = labels.long().masked_fill(~text, -100)
+        valid, text, targets = self._targets(input_ids, labels, inputs.get("attention_mask"))
         result = self.model.inspect(input_ids, **inputs)
         states = result.last_hidden_state
 
@@ -422,9 +452,9 @@ class Qwen3_5ForConditionalGeneration(Qwen3_5PreTrainedModel):
 
         main, n_main = objective(states[:, :-1], targets[:, 1:].masked_fill(~valid[:, :-1], -100))
         if not mtp_weight:
-            return Qwen3_5Loss(main, main, None, n_main, 0)
+            return self._loss_result(result, main, n_main)
         if input_ids.size(1) < 3:
-            return Qwen3_5Loss(main, main, states.sum() * 0., n_main, 0)
+            return self._loss_result(result, main, n_main, states.sum() * 0.)
 
         # Keep all context columns aligned with the main sequence. Replace
         # teacher-forced visual slots with masked columns, never raw token
@@ -435,7 +465,7 @@ class Qwen3_5ForConditionalGeneration(Qwen3_5PreTrainedModel):
             states[:, :-2], self.embedding(input_ids[:, 1:-1]), phases, attention_mask=usable,
         )
         auxiliary, n_aux = objective(draft, targets[:, 2:].masked_fill(~usable, -100))
-        return Qwen3_5Loss(main + mtp_weight * auxiliary, main, auxiliary, n_main, n_aux)
+        return self._loss_result(result, main, n_main, auxiliary, n_aux, mtp_weight)
 
     def loss(self, input_ids: Tensor, labels: Tensor | None = None, **inputs) -> Tensor:
         return self.training_loss(input_ids, labels, **inputs).loss

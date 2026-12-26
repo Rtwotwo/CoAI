@@ -25,28 +25,28 @@ class Qwen3_5VisionConfig(Qwen3VLVisionConfig):
             raise ValueError("Qwen3.5 requires a single visual merger without DeepStack")
 
 
-def _tiny_text():
-    return Qwen3_5TextConfig(
+def _tiny_text(text_class=Qwen3_5TextConfig, **options):
+    return text_class(
         vocab_size=128, hidden_size=64, intermediate_size=128, num_hidden_layers=4,
         num_attention_heads=4, num_key_value_heads=2, head_dim=16, max_position_embeddings=4096,
         partial_rotary_factor=0.5, linear_num_key_heads=2, linear_num_value_heads=4,
         linear_key_head_dim=8, linear_value_head_dim=12, delta_chunk_size=16,
-        attention_backend="sdpa",
+        attention_backend="sdpa", **options,
     )
 
 
-def _vision(value):
+def _vision(value, vision_class, model_type):
     if isinstance(value, Qwen3VLVisionConfig):
-        return Qwen3_5VisionConfig(**asdict(value))
+        return vision_class(**asdict(value))
     if not isinstance(value, dict):
         raise TypeError("Expected a vision configuration or its serialized fields")
     options = dict(value)
-    if options.get("model_type", "qwen3_5") not in ("qwen3_5", "qwen3_5_vision"):
+    if options.get("model_type", model_type) not in (model_type, f"{model_type}_vision"):
         raise ValueError("Expected a Qwen3.5 vision tower")
     if options.get("quantization_config") or options.get("auto_map"):
         raise ValueError("Expected an unquantized native vision configuration")
-    keys = {item.name for item in fields(Qwen3_5VisionConfig)}
-    return Qwen3_5VisionConfig(**{k: v for k, v in options.items() if k in keys})
+    keys = {item.name for item in fields(vision_class)}
+    return vision_class(**{k: v for k, v in options.items() if k in keys})
 
 
 @dataclass(frozen=True)
@@ -59,6 +59,9 @@ class Qwen3_5Config(PretrainedConfig):
     """
 
     model_type = "qwen3_5"
+    text_config_class = Qwen3_5TextConfig
+    vision_config_class = Qwen3_5VisionConfig
+    architecture = "Qwen3_5ForConditionalGeneration"
     text_config: Qwen3_5TextConfig = field(default_factory=_tiny_text)
     vision_config: Qwen3_5VisionConfig = field(default_factory=Qwen3_5VisionConfig)
     image_token_id: int = 124
@@ -86,9 +89,9 @@ class Qwen3_5Config(PretrainedConfig):
             container = {"text_config": raw}
             if self.tie_word_embeddings is not None:
                 container["tie_word_embeddings"] = self.tie_word_embeddings
-            text = Qwen3_5TextConfig.from_text_config(container)
-        if not isinstance(text, Qwen3_5TextConfig) or text.model_type != "qwen3_5_text":
-            raise TypeError("Expected a dense Qwen3.5 text tower")
+            text = self.text_config_class.from_text_config(container)
+        if not isinstance(text, self.text_config_class) or text.model_type != self.text_config_class.model_type:
+            raise TypeError(f"Expected a {self.text_config_class.model_type} tower")
         if raw.get("mtp_use_dedicated_embeddings", False):
             raise ValueError("Separate MTP token tables are unsupported")
         if raw.get("mamba_ssm_dtype", "float32") not in (None, "float32"):
@@ -113,7 +116,7 @@ class Qwen3_5Config(PretrainedConfig):
             depth = raw.get("mtp_num_hidden_layers", 0)
         if type(depth) is not int or depth < 0 or depth != raw.get("mtp_num_hidden_layers", depth):
             raise ValueError("Expected a consistent nonnegative MTP depth")
-        vision = _vision(self.vision_config)
+        vision = _vision(self.vision_config, self.vision_config_class, self.model_type)
         if vision.out_hidden_size != text.dim:
             raise ValueError("Vision merger output must equal text width")
         if len(set(self.media_ids)) != 4 or any(
@@ -179,7 +182,7 @@ class Qwen3_5Config(PretrainedConfig):
         data = self.to_dict()
         data["text_config"]["layer_types"] = list(data["text_config"]["layer_types"])
         data["vision_config"]["deepstack_visual_indexes"] = []
-        data["architectures"] = ["Qwen3_5ForConditionalGeneration"]
+        data["architectures"] = [self.architecture]
         data.pop("attention_backend")
         data.pop("gradient_checkpointing")
         for key in ("delta_backend", "delta_chunk_size", "delta_chunks_per_batch",

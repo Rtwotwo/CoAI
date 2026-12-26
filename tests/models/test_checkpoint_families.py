@@ -169,7 +169,7 @@ def test_family_packages_and_dispatch():
     portable = coai.list_architectures(checkpoint_format="safetensors")
     other = {
         "coai_gpt2", "gemma", "gemma2", "qwen3_moe", "qwen3_5_text", "qwen3_5_moe_text",
-        "qwen2_5_vl", "qwen3_vl", "qwen3_5", "paligemma", "mllama", "idefics3",
+        "qwen2_5_vl", "qwen3_vl", "qwen3_5", "qwen3_5_moe", "paligemma", "mllama", "idefics3",
         "hrm_text", "loopvl", "gemma3_text", "gemma3",
         "ouro",
         "huginn_raven",

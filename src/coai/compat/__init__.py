@@ -41,6 +41,7 @@ def install_model_aliases() -> None:
         "qwen2_5_vl": ("position", "processing_qwen2_5_vl", "vision", "prefix_qwen2_5_vl"),
         "qwen3_vl": ("position", "processing_qwen3_vl", "vision", "prefix_qwen3_vl"),
         "qwen3_5_vl": ("processing_qwen3_5_vl", "mtp"),
+        "qwen3_5_moe_vl": ("processing_qwen3_5_moe_vl", "mtp"),
     }
     for package in BUILTIN_PACKAGES.values():
         family = package.rsplit(".", 1)[1]
