@@ -1,5 +1,7 @@
 # V-JEPA 2-AC
 
+Use the [offline action planner](vjepa2_ac_planning.md) to search for a trajectory toward a target grid.
+
 `VJEPA2ACModel` predicts a grid of next-frame features conditioned on actions and proprioception.
 Supply features from a frozen encoder applied independently to each frame. The
 [released trainer](https://github.com/facebookresearch/vjepa2/blob/main/app/vjepa_droid/train.py#L379-L416)

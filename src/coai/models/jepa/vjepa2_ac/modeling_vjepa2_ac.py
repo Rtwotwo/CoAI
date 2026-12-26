@@ -202,6 +202,17 @@ class VJEPA2ACModel(PreTrainedModel):
         self._check_conditions(actions, states, extrinsics, start.size(0), steps, start.device)
         return self._unroll(self._normalize(start[:, None]), actions, states, extrinsics, steps)
 
+    def plan(self, start: Tensor, goal: Tensor, states: Tensor, **options):
+        """Plan from frozen frame features using the offline CEM search.
+
+        Supply a source state for each step or an initial state and a
+        candidate-wise motion model. No external actions are performed.
+        See https://arxiv.org/abs/2506.09985 for the energy objective.
+        """
+        from .planning import plan_vjepa2_ac
+
+        return plan_vjepa2_ac(self, start, goal, states, **options)
+
     def forward(self, latents: Tensor, actions: Tensor, states: Tensor, extrinsics=None,
                 *, generator=None) -> VJEPA2ACOutput:
         """Train on T frames with T states and T-1 actions. The harness RNG is unused."""
