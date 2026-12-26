@@ -41,6 +41,30 @@ python examples/chinese_decoders.py
 示例使用随机初始化的小模型。Kimi K2 的验证覆盖浮点计算路径，加载官方 FP8 分片前需要另行转换。
 MiniMax Lightning、MSA2、Qwen Gated DeltaNet 和 DeepSeek CSA2 等实现可通过注意力库单独调用。
 
+## 边生成边接收新输入
+
+运行 [Skydive 调度示例](../examples/skydive.py)，观察用户在回答中途修正问题时，
+哪些输出会被丢弃。接着用两个本地小模型回放同一种打断，比较独立 KV 和跨请求复用。
+最后一条命令测量低精度预测与 FP32 的差异。三条命令都能在 CPU 上运行。
+
+```sh
+python examples/skydive.py
+coai-bench live --family internvl --family mistral3 --tokens 4 --repeats 1
+coai-bench precision-replay --family smolvlm --groups 1 --seeds 17
+```
+
+[调度器](skydive.md)接受图像、文字和带时间戳的语音转写。模型每次只走一步，
+调用方在显示缓冲区内容前用 `is_current` 检查输出是否仍然有效。
+目前需由调用方提供画面和语音转写。查看 [SmolVLM 完整权重回放](live.md)
+和 [小模型精度对照](precision_results.md) 可以区分两组实验。
+
+| 研究目的 | 本地入口 |
+| --- | --- |
+| 检查循环层共享权重和各轮 KV | [GLM 循环架构](glm_loop.md) |
+| 跟踪稀疏专家路由及训练损失 | [MiniMax-M2](minimax_m2.md) |
+| 在 GPT-oss 中拟合、替换和消融特征 | [稀疏自编码器和跨层转码器](interpretability.md) |
+| 从文本特征训练流匹配，解码视频帧 | [Wan2.1](wan.md) |
+
 ## 多模态输入与文本输出
 
 [Idefics3](idefics3.md) 支持多图与文本交错输入，输出文本。运行

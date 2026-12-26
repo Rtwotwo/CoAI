@@ -15,6 +15,11 @@ def reward(prompts, responses, mask):
 
 def tiny(name):
     dims = dict(vocab_size=29, dim=24, heads=4, layers=2, hidden_dim=32)
+    if name == "coai_glm_loop":
+        # A dense prelude anchors the sparse block visited twice. Count the
+        # shared parameters once, while GRPO replay must preserve both caches.
+        return coai.GlmLoopConfig(vocab_size=29, loop_prelude_layers=1, loop_layers=1,
+                                  loop_cycles=2, loop_coda_layers=0)
     if name == "huginn_raven":
         # QKV projections use full-width interleaved heads. The number
         # of recurrent visits is independent of the physical stack depth.

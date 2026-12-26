@@ -67,6 +67,15 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/qwen3_5_vl.md", "docs/hybrid_multimodal.md", "docs/hybrid_prefix.md",
                      "docs/qwen3_5_moe_vl.md", "docs/qwen3_5_moe_parity.md", "examples/qwen3_5_moe_vl.py",
                      "docs/hybrid_cache.md", "examples/hybrid_cache.py",
+                     "docs/live.md", "docs/skydive.md", "examples/skydive.py", "tools/verify_smolvlm.py",
+                     "docs/benchmarks/live-3060.json", "docs/benchmarks/smolvlm-256m-live.json",
+                     "docs/precision_replay.md", "docs/precision_results.md", "examples/precision_replay.py",
+                     "docs/benchmarks/precision-replay-3060.json",
+                     "docs/wan.md", "docs/wan_vae.md", "docs/wan_transformer.md", "examples/wan.py",
+                     "docs/smolvlm.md", "docs/internvl.md", "docs/mistral3.md",
+                     "examples/smolvlm.py", "examples/internvl.py", "examples/mistral3.py",
+                     "docs/minimax_m2.md", "docs/glm_loop.md", "docs/interpretability.md",
+                     "examples/minimax_m2.py", "examples/glm_loop.py", "examples/interpretability.py",
                      "docs/benchmarks/hybrid-qwen35-bf16-1024.json", "docs/benchmarks/hybrid-qwen35-fp32-1024.json",
                      "docs/benchmarks/hybrid-qwen35-bf16-4096.json",
                      "docs/qwen3_5_parity.md", "docs/qwen3_5_mtp.md", "docs/recurrent_batch.md",
@@ -189,7 +198,8 @@ if catalog.load()() != 0:
 families = {item.model_type for item in list_architectures(checkpoint_format='safetensors')}
 if not {'coai_gpt2', 'deepseek_v3', 'glm4', 'kimi_k2', 'gemma', 'gemma2', 'llama', 'mistral',
         'mixtral', 'qwen2', 'qwen3', 'qwen3_moe', 'qwen2_5_vl', 'qwen3_vl', 'qwen3_5', 'qwen3_5_moe', 'paligemma', 'mllama',
-        'huginn_raven', 'ouro', 'hrm_text', 'loopvl', 'gemma3_text', 'gemma3', 'idefics3'} <= families:
+        'huginn_raven', 'ouro', 'hrm_text', 'loopvl', 'gemma3_text', 'gemma3', 'idefics3',
+        'smolvlm', 'internvl', 'mistral3', 'minimax_m2', 'coai_glm_loop'} <= families:
     raise RuntimeError('A required checkpoint family is missing')
 cfg = AutoConfig.for_model(
     'qwen3', vocab_size=32, hidden_size=16, intermediate_size=32, num_hidden_layers=1,

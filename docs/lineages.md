@@ -161,6 +161,15 @@ are text evaluation targets. No private layer designs, parameter counts or
 weights are assumed. See [hosted evaluation](harness.md#hosted-text-evaluation)
 for a separate opt-in API example.
 
+### Sparse features in a local model
+
+The [GPT-oss experiment](interpretability.md) fits a
+[Top-k sparse autoencoder](https://github.com/openai/sparse_autoencoder)
+and a [cross-layer transcoder](https://transformer-circuits.pub/2025/attribution-graphs/methods.html).
+It measures how feature removal changes logits and checks that removing
+the hooks restores the original model. These are published interpretability
+methods. They do not imply knowledge of a private GPT or Claude backbone.
+
 ## Chinese language model families
 
 `coai-models --family chinese_llm` selects local language and vision-language models.
@@ -181,6 +190,9 @@ use small, explicit dimensions and can train, save and reload without a network.
 | [Qwen3.5-35B-A3B tensor index](https://huggingface.co/Qwen/Qwen3.5-35B-A3B/blob/main/model.safetensors.index.json) | [MoE with image and video](qwen3_5_moe_vl.md) | Shared visual merger, routed expert matrices, separate MTP experts and hybrid cache reuse |
 | [DeepSeek-V3](https://arxiv.org/abs/2412.19437) | [DeepSeek-V3](../src/coai/models/language/deepseek_v3) | MLA, shared experts and group-limited routing |
 | [GLM-4-9B-0414](https://huggingface.co/zai-org/GLM-4-9B-0414/blob/main/config.json) | [GLM-4](../src/coai/models/language/glm4) | Partial interleaved rotary coordinates, separate QKV biases, four RMSNorms and fused gate/up projections |
+| [GLM-5.4](https://huggingface.co/zai-org/GLM-5.4) | [GLM text study](glm_loop.md) | Shared middle layers, gated visits and sparse latent memory. Official weights remain unverified |
+| [MiniMax-M2](https://huggingface.co/MiniMaxAI/MiniMax-M2) | [MiniMax-M2](minimax_m2.md) | Full-width QK normalization, partial rotary coordinates and sigmoid routing with selection bias |
+| [InternVL](https://github.com/OpenGVLab/InternVL) | [InternVL](internvl.md) | Image tiling, pixel shuffle and Llama or Qwen2 decoding |
 | [Kimi K2 Base](https://huggingface.co/moonshotai/Kimi-K2-Base/blob/main/config.json) | [Kimi K2](../src/coai/models/language/kimi_k2) | MLA, a single global routing group, normalized sigmoid scores and the K2 YaRN ramp |
 
 [Qwen3.5 reference tests](../tests/models/test_qwen35_reference.py) use Transformers 5.5.4

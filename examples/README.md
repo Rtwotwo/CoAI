@@ -8,6 +8,20 @@ with the small CPU examples. Use `.[weights]` for SafeTensors. The
 [⚙️ runtime guide](../docs/accelerated.md) covers optional CUDA and
 multi-process requirements.
 
+## Streaming, model internals and video
+
+| Experiment | Script |
+| --- | --- |
+| Interrupt a caption and discard obsolete screen updates | [🎙️ skydive.py](skydive.py) |
+| Compare cached BF16 decisions with selective FP32 replay | [🔬 precision_replay.py](precision_replay.py) |
+| Run SmolVLM with local visual prompts | [🖼️ smolvlm.py](smolvlm.py) |
+| Process image tiles with InternVL | [🧩 internvl.py](internvl.py) |
+| Inspect Pixtral vision and a Mistral text decoder | [📷 mistral3.py](mistral3.py) |
+| Train and sample a small Wan2.1 video model | [🎞️ wan.py](wan.py) |
+| Trace sparse attention across GLM loop visits | [🔁 glm_loop.py](glm_loop.py) |
+| Exercise expert routing in MiniMax-M2 | [🧠 minimax_m2.py](minimax_m2.py) |
+| Intervene on sparse features inside GPT-oss | [🔍 interpretability.py](interpretability.py) |
+
 ## Models and checkpoints
 
 | Experiment | Script |

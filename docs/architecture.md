@@ -38,6 +38,7 @@ src/coai/
     computer_vision/              Classification, image and video backbones
     vision_language/              Media processors, vision towers and language decoders
     diffusion_models/             Discrete text diffusion, image diffusion and flow
+    video_generation/             Wan causal VAE, video transformer and flow sampling
   compat/                         Flat family names and historical component imports
   components/                     Reusable heads and standalone modules without an AutoConfig
     vision/                       Point-cloud, distillation and compatibility exports
@@ -70,6 +71,7 @@ src/coai/
     grouped/                      Group baselines and sequence importance ratios
     off_policy/                   V-trace targets and critic regression
   harness/                        Evaluation backends, reports and controlled tool loops
+    skydive/                      Versioned snapshots, event scheduling and trace replay
     benchmark/                    Kernel latency distributions and cache checks
     agent/                        Permissions, tool dispatch, plugins and replay
       token_agent.py              Causal policy and tool token boundaries
@@ -148,7 +150,10 @@ families work with `AutoModel`. A task factory narrows the valid inputs.
 | `hrm_text` | [Shared low and high stacks with per-visit KV](recurrent_depth.md) | CausalLM |
 | `loopvl` | [Recurrent image prefix with a text output head](recurrent_depth.md) | ImageTextToText |
 | `qwen3_moe` | [Rotary GQA with periodic sparse SwiGLU experts](qwen3_moe.md) | CausalLM |
+| `minimax_m2`, `coai_glm_loop` | [MiniMax-M2 routing](minimax_m2.md) and [GLM recurrent layers](glm_loop.md) | CausalLM |
 | `qwen3_vl` | [Token IDs with optional images and video](vision_language.md) | ImageTextToText |
+| `smolvlm`, `internvl`, `mistral3` | [Images and text during live decoding](live.md) | ImageTextToText |
+| `wan` | [Text features and video latents](wan.md) | VideoGeneration |
 | `qwen3_5` | [Images, videos and text with hybrid recurrent state and KV](qwen3_5_vl.md) | ImageTextToText |
 | `qwen3_5_moe` | [Interleaved media, routed and shared FFNs, MoE draft head](qwen3_5_moe_vl.md) | ImageTextToText |
 | `paligemma` | [SigLIP patches, bidirectional prompts and causal answer tokens](paligemma.md) | ImageTextToText |

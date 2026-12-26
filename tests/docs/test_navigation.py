@@ -51,6 +51,10 @@ def test_example_index_is_complete():
 def test_navigation_targets_exist():
     for name in ("README.md", "docs/agentic_generation.md", "docs/quickstart.zh-CN.md", "docs/modeling.md",
                  "docs/architecture.md", "docs/checkpoint_families.md",
+                 "docs/live.md", "docs/skydive.md", "docs/smolvlm.md", "docs/internvl.md",
+                 "docs/mistral3.md", "docs/minimax_m2.md", "docs/glm_loop.md", "docs/interpretability.md",
+                 "docs/wan.md", "docs/wan_vae.md", "docs/wan_transformer.md",
+                 "docs/precision_replay.md", "docs/precision_results.md",
                  "docs/vjepa2_ac_planning.md", "docs/privileged_distillation.md", "docs/idefics3.md",
                  "docs/branch_decode.md", "docs/branch_pages.md", "docs/qwen2_5_vl_weights.md",
                  "docs/loop_training.md", "docs/page_profile.md", "docs/huginn.md", "docs/ouro.md", "docs/moshi.md",

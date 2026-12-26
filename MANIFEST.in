@@ -6,6 +6,9 @@ include notebooks/qwen3_5-0.8b-eager-3060.json notebooks/qwen3_5-0.8b-sdpa-3060.
 recursive-include src/coai *.md
 recursive-include docs *.md *.svg *.png
 include docs/benchmarks/loop-training-3060.json
+include docs/benchmarks/live-3060.json
+include docs/benchmarks/smolvlm-256m-live.json
+include docs/benchmarks/precision-replay-3060.json
 include docs/benchmarks/recurrent-batch-3060.json
 include docs/benchmarks/qwen3_5-0.8b-fp32.json
 include docs/benchmarks/hybrid-qwen35-bf16-1024.json

@@ -12,6 +12,9 @@ def main():
     if sys.argv[1:2] == ["live"]:
         from .live import main as live_main
         return live_main(sys.argv[2:])
+    if sys.argv[1:2] == ["precision-replay"]:
+        from .precision_replay import main as replay_main
+        return replay_main(sys.argv[2:])
     if sys.argv[1:2] == ["hybrid-cache"]:
         from .hybrid_benchmark import main as hybrid_cache_main
         return hybrid_cache_main(sys.argv[2:])

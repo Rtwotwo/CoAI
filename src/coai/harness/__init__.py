@@ -11,6 +11,7 @@ from .duplex import DuplexReplay, replay_duplex
 from .skydive import SkydiveHarness, SkydiveConfig, replay_skydive
 from .stream_adapters import LocalStreamAdapter, StreamPlugin, StreamRegistry
 from .live import LiveTrace, LiveResult, benchmark_live
+from .precision_replay import ReplayRequest, benchmark_precision_replay, replay_precision
 from .attention_precision import benchmark_attention_precision
 from .image_batching import MllamaBatcher, MllamaBucket
 from .mla_benchmark import MLABenchmarkConfig, benchmark_mla
@@ -41,6 +42,7 @@ from .backends import SGLangBackend
 __all__ = [
     "SkydiveHarness", "SkydiveConfig", "replay_skydive", "LocalStreamAdapter",
     "StreamPlugin", "StreamRegistry", "LiveTrace", "LiveResult", "benchmark_live",
+    "ReplayRequest", "benchmark_precision_replay", "replay_precision",
     "benchmark_attention_precision",
     "DepthReplay", "replay_huginn", "benchmark_loop_training",
     "DuplexReplay", "replay_duplex",

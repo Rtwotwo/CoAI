@@ -3,11 +3,11 @@
 </h1>
 
 <p align="center">
-  <strong>PyTorch reference models and tests for multimodal LLMs.</strong>
+  <strong>AI models and algorithms you can train, inspect and test in PyTorch.</strong>
 </p>
 
 <p align="center">
-  Fork a video prompt, pause a decoding stream and check every cache layer against a fresh forward pass.
+  Send a new frame mid-answer, trace the KV cache or follow a token through a looped Transformer.
 </p>
 
 <p align="center">
@@ -20,7 +20,8 @@
 <p align="center">
   <a href="#installation">📦 Install</a> &nbsp;·&nbsp;
   <a href="#quickstart">⚡ Quickstart</a> &nbsp;·&nbsp;
-  <a href="docs/qwen3_5_vl.md">🎬 Qwen3.5 replay</a> &nbsp;·&nbsp;
+  <a href="docs/live.md">🎙️ Live decoding</a> &nbsp;·&nbsp;
+  <a href="docs/wan.md">🎞️ Video generation</a> &nbsp;·&nbsp;
   <a href="#choose-a-loss-under-a-memory-budget">📏 Loss benchmark</a> &nbsp;·&nbsp;
   <a href="#model-families">🗂️ Model families</a> &nbsp;·&nbsp;
   <a href="#jepa-and-world-models">🧩 JEPA</a> &nbsp;·&nbsp;
@@ -34,17 +35,27 @@
 
 ---
 
-**Does the same video give the same next token after a cache hit?** CoAI
-lets you inspect the attention keys, convolution history and recurrent memory
-that decide the answer. Start with a tiny Qwen3.5 model on CPU. The example
-uses synthetic inputs and downloads no weights.
+**Can a model change its answer mid-sentence?** The [Skydive harness](docs/skydive.md)
+accepts new frames, text and speech transcripts while a local decoder is
+working. Try a correction with two small models on CPU. No downloads are
+needed after installation.
 
 ```sh
 git clone https://github.com/Rtwotwo/CoAI.git
 cd CoAI
 python -m pip install -e .
-python examples/hybrid_multimodal.py
+coai-bench live --family internvl --family mistral3 --tokens 4 --repeats 1
 ```
+
+With the released SmolVLM-256M weights, a correction and four solid-color
+frames produced four complete answers. All 24 output tokens matched separate
+Transformers runs. On a different test with seven tiny models, a shared KV
+cache preserved all 182 tokens and reduced the median runtime for three models.
+
+[🎙️ Replay the interruption](docs/live.md) · [📊 Inspect the checkpoint trace](docs/benchmarks/smolvlm-256m-live.json) · [🔍 Check BF16 decisions](docs/precision_results.md)
+
+Want to inspect video prompts layer by layer? Run `python examples/hybrid_multimodal.py`
+or use the Qwen3.5 notebook.
 
 [📓 Open the notebook](notebooks/hybrid_cache_replay.ipynb) · [🪄 Run in Colab](https://colab.research.google.com/github/Rtwotwo/CoAI/blob/main/notebooks/hybrid_cache_replay.ipynb) · [🧪 Reproduce a result](.github/CONTRIBUTING.md)
 
@@ -287,7 +298,7 @@ python examples/world_action.py
 | Series | Local architectures | Core mechanisms |
 | --- | --- | --- |
 | [📝 GPT](docs/lineages.md#gpt-implementations-and-evaluation) | [GPT-1](src/coai/models/language/gpt1), [GPT-2](src/coai/models/language/gpt2), [GPT-3](src/coai/models/language/gpt3), [GPT-oss](src/coai/models/language/gpt_oss) | Post-norm, pre-norm, alternating local layers, routed experts and attention sinks |
-| [🇨🇳 Chinese LLMs](docs/lineages.md#chinese-language-model-families) | [Qwen2](src/coai/models/language/qwen2), [Qwen3](src/coai/models/language/qwen3), [Qwen3 MoE](docs/qwen3_moe.md), [Qwen2.5-VL](docs/qwen2_5_vl.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 multimodal](docs/qwen3_5_vl.md), [Qwen3.5 MoE multimodal](docs/qwen3_5_moe_vl.md), [Qwen3.5 dense and MoE text](docs/hybrid_text.md), [DeepSeek-V3](src/coai/models/language/deepseek_v3), [GLM-4-0414](src/coai/models/language/glm4), [Kimi K2](src/coai/models/language/kimi_k2) | GQA, Gated DeltaNet, latent attention, partial RoPE and expert routing |
+| [🇨🇳 Chinese LLMs](docs/lineages.md#chinese-language-model-families) | [MiniMax-M2](docs/minimax_m2.md), [GLM loop study](docs/glm_loop.md), [Qwen2](src/coai/models/language/qwen2), [Qwen3](src/coai/models/language/qwen3), [Qwen3 MoE](docs/qwen3_moe.md), [Qwen2.5-VL](docs/qwen2_5_vl.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 multimodal](docs/qwen3_5_vl.md), [Qwen3.5 MoE multimodal](docs/qwen3_5_moe_vl.md), [Qwen3.5 dense and MoE text](docs/hybrid_text.md), [DeepSeek-V3](src/coai/models/language/deepseek_v3), [GLM-4-0414](src/coai/models/language/glm4), [Kimi K2](src/coai/models/language/kimi_k2) | GQA, Gated DeltaNet, latent attention, partial RoPE and expert routing |
 | [📚 More language models](src/coai/models/language) | BERT, ModernBERT, T5, Llama, Gemma, Gemma 2, [Gemma 3 text](docs/gemma3.md), Mistral, Mixtral, CoAI | Encoder, encoder-decoder, sliding windows and configurable decoder layers |
 
 `--family` lists models you can build locally. `--series` adds individual
@@ -327,9 +338,10 @@ checks losses and all parameter gradients with and without activation checkpoint
 | --- | --- | --- |
 | [🎧 Audio and language](src/coai/models/audio_language) | [Moshi](docs/moshi.md), [Mimi adapter](docs/moshi_codec.md) | Overlapping speech streams, text and codec prediction, [interruption replay](docs/duplex.md) |
 | [🖼️ Computer vision](src/coai/models/computer_vision) | ResNet, ViT, MoonViT | Image classification and visual tokenization |
-| [📷 Vision and language](src/coai/models/vision_language) | [Qwen2.5-VL](docs/qwen2_5_vl.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 multimodal](docs/qwen3_5_vl.md), [Qwen3.5 MoE multimodal](docs/qwen3_5_moe_vl.md), [PaliGemma and PaliGemma 2](docs/paligemma.md), [Llama 3.2 Vision](docs/mllama.md), [LoopVL](docs/recurrent_depth.md), [Gemma 3](docs/gemma3.md), [Idefics3](docs/idefics3.md) | Causal, bidirectional and cross-attention, answer training and KV reuse |
+| [📷 Vision and language](src/coai/models/vision_language) | [SmolVLM](docs/smolvlm.md), [InternVL](docs/internvl.md), [Mistral3](docs/mistral3.md), [Qwen2.5-VL](docs/qwen2_5_vl.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 multimodal](docs/qwen3_5_vl.md), [Qwen3.5 MoE multimodal](docs/qwen3_5_moe_vl.md), [PaliGemma and PaliGemma 2](docs/paligemma.md), [Llama 3.2 Vision](docs/mllama.md), [LoopVL](docs/recurrent_depth.md), [Gemma 3](docs/gemma3.md), [Idefics3](docs/idefics3.md) | Causal, bidirectional and cross-attention, answer training and KV reuse |
 | [🌊 Sequence modeling](src/coai/models/sequence_modeling) | Encoder, Mamba-2, Jamba | Feature encoding, state-space recurrence and hybrid MoE |
 | [🎨 Diffusion and flow](src/coai/models/diffusion_models) | LLaDA, BD3-LM, DiT, JiT | Text infilling, image denoising and flow integration |
+| [🎞️ Video generation](src/coai/models/video_generation) | [Wan2.1](docs/wan.md) | Causal video VAE, 3D attention and flow matching with precomputed text features |
 
 ```sh
 coai-models --task audio_text_to_audio
@@ -526,6 +538,7 @@ explains token ownership, cache repair and sampling correctness.
 | [🛠️ Optimization](src/coai/optim) | AdamW, Adafactor, Lion, Muon, NorMuon and Shampoo | [🏋️ Training](docs/training.md) · [🧮 Gram Newton-Schulz](docs/gram_muon.md) |
 | [🎛️ Adaptation](src/coai/tuning) | LoRA, DoRA, quantization and calibration | [🧰 Tuning](docs/tuning.md) |
 | [⚡ Inference](src/coai/inference) | KV caching, paged decoding, prefix sharing and speculative decoding | [🌊 Streaming](docs/streaming.md) |
+| [🔬 Interpretability](src/coai/nn/interpretability) | Top-k sparse autoencoders, cross-layer transcoders and feature ablation | [🧠 Intervene on GPT-oss](docs/interpretability.md) |
 | [⚙️ CUDA kernels](src/coai/kernels) | Attention, LayerNorm, rotary embeddings and packed MXFP4 experts | [🧮 Hardware and precision](docs/accelerated.md) |
 | [🖧 Distributed training](src/coai/distributed) | Tensor, pipeline, context and optimizer-state partitioning | [🗺️ Systems](docs/systems.md) |
 | [🧪 Evaluation](src/coai/harness) | Likelihood, generation, regression reports, SGLang and agent tool traces | [📋 Harness](docs/harness.md) |
