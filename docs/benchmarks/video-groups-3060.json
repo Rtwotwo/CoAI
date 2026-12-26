@@ -1,0 +1,2982 @@
+[
+  {
+    "family": "llava_next_video",
+    "device": "cuda:0",
+    "torch": "2.5.1+cu121",
+    "seed": 319,
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "time_labels": "header",
+    "weights": "tiny random float32",
+    "hybrid_policy": "all",
+    "block_size": 4,
+    "continuation_ids": [
+      7,
+      5,
+      3
+    ],
+    "layouts": {
+      "clip": {
+        "totals": {
+          "vision_calls": 7,
+          "encoded_groups": 55,
+          "encoded_patches": 880,
+          "decoder_tokens": 323,
+          "max_abs_error": {
+            "logits": 5.960464477539063e-08,
+            "attention": 5.960464477539063e-08,
+            "recurrent": 0.0
+          }
+        },
+        "kv": {
+          "blocks": 25,
+          "tensor_bytes": 85888,
+          "max_bytes": 16777216,
+          "hits": 2,
+          "partial_hits": 6,
+          "misses": 3,
+          "evictions": 0,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 7,
+          "tensor_bytes": 28160,
+          "max_bytes": 1048576,
+          "hits": 2,
+          "coalesced": 0,
+          "misses": 7,
+          "evictions": 0,
+          "bypasses": 0
+        },
+        "hybrid": null,
+        "requests": [
+          {
+            "edit": "cold",
+            "vision_calls": 1,
+            "encoded_groups": 8,
+            "encoded_patches": 128,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 40,
+            "max_abs_error": {
+              "logits": 4.470348358154297e-08,
+              "attention": 4.470348358154297e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "repeat",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 40,
+            "max_abs_error": {
+              "logits": 4.470348358154297e-08,
+              "attention": 4.470348358154297e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "relabel_middle",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 42,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 1,
+            "projection_misses": 0,
+            "next_position": 42,
+            "max_abs_error": {
+              "logits": 3.3527612686157227e-08,
+              "attention": 5.960464477539063e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "relabel_first",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 39,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 1,
+            "projection_misses": 0,
+            "next_position": 39,
+            "max_abs_error": {
+              "logits": 4.470348358154297e-08,
+              "attention": 5.960464477539063e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "edit_last_frame",
+            "vision_calls": 1,
+            "encoded_groups": 8,
+            "encoded_patches": 128,
+            "decoder_tokens": 34,
+            "matched_tokens": 6,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 40,
+            "max_abs_error": {
+              "logits": 3.725290298461914e-08,
+              "attention": 4.470348358154297e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "swap_groups",
+            "vision_calls": 1,
+            "encoded_groups": 8,
+            "encoded_patches": 128,
+            "decoder_tokens": 34,
+            "matched_tokens": 6,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 40,
+            "max_abs_error": {
+              "logits": 4.470348358154297e-08,
+              "attention": 4.470348358154297e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "repeated_group",
+            "vision_calls": 1,
+            "encoded_groups": 8,
+            "encoded_patches": 128,
+            "decoder_tokens": 34,
+            "matched_tokens": 6,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 40,
+            "max_abs_error": {
+              "logits": 5.21540641784668e-08,
+              "attention": 5.960464477539063e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "slide_two_frames",
+            "vision_calls": 1,
+            "encoded_groups": 8,
+            "encoded_patches": 128,
+            "decoder_tokens": 36,
+            "matched_tokens": 4,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 40,
+            "max_abs_error": {
+              "logits": 4.470348358154297e-08,
+              "attention": 4.470348358154297e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "slide_one_frame",
+            "vision_calls": 1,
+            "encoded_groups": 8,
+            "encoded_patches": 128,
+            "decoder_tokens": 34,
+            "matched_tokens": 6,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 40,
+            "max_abs_error": {
+              "logits": 5.960464477539063e-08,
+              "attention": 5.960464477539063e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "trim_final_frame",
+            "vision_calls": 1,
+            "encoded_groups": 7,
+            "encoded_patches": 112,
+            "decoder_tokens": 30,
+            "matched_tokens": 6,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 36,
+            "max_abs_error": {
+              "logits": 3.725290298461914e-08,
+              "attention": 4.470348358154297e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "restore",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 40,
+            "max_abs_error": {
+              "logits": 4.470348358154297e-08,
+              "attention": 4.470348358154297e-08,
+              "recurrent": 0.0
+            }
+          }
+        ]
+      },
+      "group": {
+        "totals": {
+          "vision_calls": 3,
+          "encoded_groups": 11,
+          "encoded_patches": 176,
+          "decoder_tokens": 243,
+          "max_abs_error": {
+            "logits": 5.21540641784668e-08,
+            "attention": 8.940696716308594e-08,
+            "recurrent": 0.0
+          }
+        },
+        "kv": {
+          "blocks": 67,
+          "tensor_bytes": 70784,
+          "max_bytes": 16777216,
+          "hits": 2,
+          "partial_hits": 6,
+          "misses": 3,
+          "evictions": 0,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 11,
+          "tensor_bytes": 5632,
+          "max_bytes": 1048576,
+          "hits": 40,
+          "coalesced": 0,
+          "misses": 11,
+          "evictions": 0,
+          "bypasses": 0
+        },
+        "hybrid": null,
+        "requests": [
+          {
+            "edit": "cold",
+            "vision_calls": 1,
+            "encoded_groups": 8,
+            "encoded_patches": 128,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 0,
+            "projection_misses": 8,
+            "next_position": 40,
+            "max_abs_error": {
+              "logits": 4.470348358154297e-08,
+              "attention": 4.470348358154297e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "repeat",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": 8,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 40,
+            "max_abs_error": {
+              "logits": 4.470348358154297e-08,
+              "attention": 4.470348358154297e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "relabel_middle",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 42,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 8,
+            "projection_misses": 0,
+            "next_position": 42,
+            "max_abs_error": {
+              "logits": 3.3527612686157227e-08,
+              "attention": 5.960464477539063e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "relabel_first",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 39,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 8,
+            "projection_misses": 0,
+            "next_position": 39,
+            "max_abs_error": {
+              "logits": 4.470348358154297e-08,
+              "attention": 5.960464477539063e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "edit_last_frame",
+            "vision_calls": 1,
+            "encoded_groups": 1,
+            "encoded_patches": 16,
+            "decoder_tokens": 6,
+            "matched_tokens": 34,
+            "complete_clips": 0,
+            "matched_groups": 7,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 40,
+            "max_abs_error": {
+              "logits": 4.470348358154297e-08,
+              "attention": 8.940696716308594e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "swap_groups",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 26,
+            "matched_tokens": 14,
+            "complete_clips": 0,
+            "matched_groups": 2,
+            "projection_hits": 6,
+            "projection_misses": 0,
+            "next_position": 40,
+            "max_abs_error": {
+              "logits": 4.470348358154297e-08,
+              "attention": 4.470348358154297e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "repeated_group",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 18,
+            "matched_tokens": 22,
+            "complete_clips": 0,
+            "matched_groups": 4,
+            "projection_hits": 4,
+            "projection_misses": 0,
+            "next_position": 40,
+            "max_abs_error": {
+              "logits": 5.21540641784668e-08,
+              "attention": 5.960464477539063e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "slide_two_frames",
+            "vision_calls": 1,
+            "encoded_groups": 2,
+            "encoded_patches": 32,
+            "decoder_tokens": 36,
+            "matched_tokens": 4,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 6,
+            "projection_misses": 2,
+            "next_position": 40,
+            "max_abs_error": {
+              "logits": 4.470348358154297e-08,
+              "attention": 8.195638656616211e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "slide_one_frame",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 34,
+            "matched_tokens": 6,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 8,
+            "projection_misses": 0,
+            "next_position": 40,
+            "max_abs_error": {
+              "logits": 4.470348358154297e-08,
+              "attention": 8.940696716308594e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "trim_final_frame",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 2,
+            "matched_tokens": 34,
+            "complete_clips": 1,
+            "matched_groups": 7,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 36,
+            "max_abs_error": {
+              "logits": 4.470348358154297e-08,
+              "attention": 5.960464477539063e-08,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "restore",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": 8,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 40,
+            "max_abs_error": {
+              "logits": 4.470348358154297e-08,
+              "attention": 4.470348358154297e-08,
+              "recurrent": 0.0
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "family": "qwen3_vl",
+    "device": "cuda:0",
+    "torch": "2.5.1+cu121",
+    "seed": 319,
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "time_labels": "interleaved",
+    "weights": "tiny random float32",
+    "hybrid_policy": "all",
+    "block_size": 4,
+    "continuation_ids": [
+      7,
+      5,
+      3
+    ],
+    "layouts": {
+      "clip": {
+        "totals": {
+          "vision_calls": 7,
+          "encoded_groups": 28,
+          "encoded_patches": 672,
+          "decoder_tokens": 343,
+          "max_abs_error": {
+            "logits": 1.4528632164001465e-07,
+            "attention": 5.960464477539062e-07,
+            "recurrent": 0.0
+          }
+        },
+        "kv": {
+          "blocks": 21,
+          "tensor_bytes": 268800,
+          "max_bytes": 16777216,
+          "hits": 2,
+          "partial_hits": 6,
+          "misses": 3,
+          "evictions": 0,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 7,
+          "tensor_bytes": 129024,
+          "max_bytes": 1048576,
+          "hits": 2,
+          "coalesced": 0,
+          "misses": 7,
+          "evictions": 0,
+          "bypasses": 0
+        },
+        "hybrid": null,
+        "requests": [
+          {
+            "edit": "cold",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 9.685754776000977e-08,
+              "attention": 4.76837158203125e-07,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "repeat",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 9.685754776000977e-08,
+              "attention": 4.76837158203125e-07,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "relabel_middle",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 39,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 1,
+            "projection_misses": 0,
+            "next_position": 30,
+            "max_abs_error": {
+              "logits": 1.1920928955078125e-07,
+              "attention": 4.76837158203125e-07,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "relabel_first",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 39,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 1,
+            "projection_misses": 0,
+            "next_position": 27,
+            "max_abs_error": {
+              "logits": 8.940696716308594e-08,
+              "attention": 4.76837158203125e-07,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "edit_last_frame",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 7.450580596923828e-08,
+              "attention": 4.172325134277344e-07,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "swap_groups",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.1920928955078125e-07,
+              "attention": 5.960464477539062e-07,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "repeated_group",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.4528632164001465e-07,
+              "attention": 4.76837158203125e-07,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "slide_two_frames",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.2665987014770508e-07,
+              "attention": 5.960464477539062e-07,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "slide_one_frame",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 8.940696716308594e-08,
+              "attention": 5.960464477539062e-07,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "trim_final_frame",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.043081283569336e-07,
+              "attention": 5.066394805908203e-07,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "restore",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 9.685754776000977e-08,
+              "attention": 4.76837158203125e-07,
+              "recurrent": 0.0
+            }
+          }
+        ]
+      },
+      "group": {
+        "totals": {
+          "vision_calls": 5,
+          "encoded_groups": 11,
+          "encoded_patches": 264,
+          "decoder_tokens": 254,
+          "max_abs_error": {
+            "logits": 1.4528632164001465e-07,
+            "attention": 1.2516975402832031e-06,
+            "recurrent": 0.0
+          }
+        },
+        "kv": {
+          "blocks": 56,
+          "tensor_bytes": 209408,
+          "max_bytes": 16777216,
+          "hits": 2,
+          "partial_hits": 6,
+          "misses": 3,
+          "evictions": 0,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 11,
+          "tensor_bytes": 50688,
+          "max_bytes": 1048576,
+          "hits": 15,
+          "coalesced": 0,
+          "misses": 11,
+          "evictions": 0,
+          "bypasses": 0
+        },
+        "hybrid": null,
+        "requests": [
+          {
+            "edit": "cold",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 0,
+            "projection_misses": 4,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 9.685754776000977e-08,
+              "attention": 4.76837158203125e-07,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "repeat",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": 4,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 9.685754776000977e-08,
+              "attention": 4.76837158203125e-07,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "relabel_middle",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 31,
+            "matched_tokens": 11,
+            "complete_clips": 0,
+            "matched_groups": 1,
+            "projection_hits": 3,
+            "projection_misses": 0,
+            "next_position": 30,
+            "max_abs_error": {
+              "logits": 1.1920928955078125e-07,
+              "attention": 4.76837158203125e-07,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "relabel_first",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 39,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 4,
+            "projection_misses": 0,
+            "next_position": 27,
+            "max_abs_error": {
+              "logits": 8.940696716308594e-08,
+              "attention": 4.76837158203125e-07,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "edit_last_frame",
+            "vision_calls": 1,
+            "encoded_groups": 1,
+            "encoded_patches": 24,
+            "decoder_tokens": 10,
+            "matched_tokens": 30,
+            "complete_clips": 0,
+            "matched_groups": 3,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.1920928955078125e-07,
+              "attention": 8.493661880493164e-07,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "swap_groups",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 28,
+            "matched_tokens": 12,
+            "complete_clips": 0,
+            "matched_groups": 1,
+            "projection_hits": 3,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.1920928955078125e-07,
+              "attention": 5.960464477539062e-07,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "repeated_group",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 19,
+            "matched_tokens": 21,
+            "complete_clips": 0,
+            "matched_groups": 2,
+            "projection_hits": 2,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.4528632164001465e-07,
+              "attention": 4.76837158203125e-07,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "slide_two_frames",
+            "vision_calls": 1,
+            "encoded_groups": 1,
+            "encoded_patches": 24,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 3,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.043081283569336e-07,
+              "attention": 8.940696716308594e-07,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "slide_one_frame",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 0,
+            "projection_misses": 4,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 8.940696716308594e-08,
+              "attention": 5.960464477539062e-07,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "trim_final_frame",
+            "vision_calls": 1,
+            "encoded_groups": 1,
+            "encoded_patches": 24,
+            "decoder_tokens": 10,
+            "matched_tokens": 30,
+            "complete_clips": 0,
+            "matched_groups": 3,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 9.685754776000977e-08,
+              "attention": 1.2516975402832031e-06,
+              "recurrent": 0.0
+            }
+          },
+          {
+            "edit": "restore",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": 4,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 9.685754776000977e-08,
+              "attention": 4.76837158203125e-07,
+              "recurrent": 0.0
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "family": "qwen3_5",
+    "device": "cuda:0",
+    "torch": "2.5.1+cu121",
+    "seed": 319,
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "time_labels": "interleaved",
+    "weights": "tiny random float32",
+    "hybrid_policy": "all",
+    "block_size": 4,
+    "continuation_ids": [
+      7,
+      5,
+      3
+    ],
+    "layouts": {
+      "clip": {
+        "totals": {
+          "vision_calls": 7,
+          "encoded_groups": 28,
+          "encoded_patches": 672,
+          "decoder_tokens": 343,
+          "max_abs_error": {
+            "logits": 3.8743019104003906e-07,
+            "attention": 2.473592758178711e-06,
+            "recurrent": 2.086162567138672e-07
+          }
+        },
+        "kv": {
+          "blocks": 21,
+          "tensor_bytes": 250432,
+          "max_bytes": 16777216,
+          "hits": 2,
+          "partial_hits": 6,
+          "misses": 3,
+          "evictions": 0,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 7,
+          "tensor_bytes": 43008,
+          "max_bytes": 1048576,
+          "hits": 2,
+          "coalesced": 0,
+          "misses": 7,
+          "evictions": 0,
+          "bypasses": 0
+        },
+        "hybrid": {
+          "checkpoints": 21,
+          "attention_bytes": 87808,
+          "recurrent_bytes": 157248,
+          "hidden_bytes": 5376,
+          "promotions": 0,
+          "replayed_tokens": 0,
+          "decoder_calls": 21
+        },
+        "requests": [
+          {
+            "edit": "cold",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.341104507446289e-07,
+              "attention": 1.0728836059570312e-06,
+              "recurrent": 1.6391277313232422e-07
+            }
+          },
+          {
+            "edit": "repeat",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.341104507446289e-07,
+              "attention": 1.0728836059570312e-06,
+              "recurrent": 1.6391277313232422e-07
+            }
+          },
+          {
+            "edit": "relabel_middle",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 39,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 1,
+            "projection_misses": 0,
+            "next_position": 30,
+            "max_abs_error": {
+              "logits": 1.6391277313232422e-07,
+              "attention": 1.817941665649414e-06,
+              "recurrent": 1.341104507446289e-07
+            }
+          },
+          {
+            "edit": "relabel_first",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 39,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 1,
+            "projection_misses": 0,
+            "next_position": 27,
+            "max_abs_error": {
+              "logits": 1.4901161193847656e-07,
+              "attention": 2.3096799850463867e-06,
+              "recurrent": 1.341104507446289e-07
+            }
+          },
+          {
+            "edit": "edit_last_frame",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.2351741790771484e-07,
+              "attention": 1.6093254089355469e-06,
+              "recurrent": 1.4156103134155273e-07
+            }
+          },
+          {
+            "edit": "swap_groups",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.7881393432617188e-07,
+              "attention": 1.3113021850585938e-06,
+              "recurrent": 1.1920928955078125e-07
+            }
+          },
+          {
+            "edit": "repeated_group",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.123415470123291e-07,
+              "attention": 1.0132789611816406e-06,
+              "recurrent": 1.1920928955078125e-07
+            }
+          },
+          {
+            "edit": "slide_two_frames",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 3.8743019104003906e-07,
+              "attention": 1.430511474609375e-06,
+              "recurrent": 2.086162567138672e-07
+            }
+          },
+          {
+            "edit": "slide_one_frame",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 3.5762786865234375e-07,
+              "attention": 2.473592758178711e-06,
+              "recurrent": 2.086162567138672e-07
+            }
+          },
+          {
+            "edit": "trim_final_frame",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.4901161193847656e-07,
+              "attention": 9.5367431640625e-07,
+              "recurrent": 1.341104507446289e-07
+            }
+          },
+          {
+            "edit": "restore",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.341104507446289e-07,
+              "attention": 1.0728836059570312e-06,
+              "recurrent": 1.6391277313232422e-07
+            }
+          }
+        ]
+      },
+      "group": {
+        "totals": {
+          "vision_calls": 11,
+          "encoded_groups": 11,
+          "encoded_patches": 264,
+          "decoder_tokens": 254,
+          "max_abs_error": {
+            "logits": 5.066394805908203e-07,
+            "attention": 6.198883056640625e-06,
+            "recurrent": 5.885958671569824e-07
+          }
+        },
+        "kv": {
+          "blocks": 56,
+          "tensor_bytes": 498688,
+          "max_bytes": 16777216,
+          "hits": 2,
+          "partial_hits": 6,
+          "misses": 3,
+          "evictions": 0,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 11,
+          "tensor_bytes": 16896,
+          "max_bytes": 1048576,
+          "hits": 15,
+          "coalesced": 0,
+          "misses": 11,
+          "evictions": 0,
+          "bypasses": 0
+        },
+        "hybrid": {
+          "checkpoints": 56,
+          "attention_bytes": 65024,
+          "recurrent_bytes": 419328,
+          "hidden_bytes": 14336,
+          "promotions": 0,
+          "replayed_tokens": 0,
+          "decoder_calls": 56
+        },
+        "requests": [
+          {
+            "edit": "cold",
+            "vision_calls": 4,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 0,
+            "projection_misses": 4,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.4586915969848633e-07,
+              "attention": 5.185604095458984e-06,
+              "recurrent": 2.086162567138672e-07
+            }
+          },
+          {
+            "edit": "repeat",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": 4,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.4586915969848633e-07,
+              "attention": 5.185604095458984e-06,
+              "recurrent": 2.086162567138672e-07
+            }
+          },
+          {
+            "edit": "relabel_middle",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 31,
+            "matched_tokens": 11,
+            "complete_clips": 0,
+            "matched_groups": 1,
+            "projection_hits": 3,
+            "projection_misses": 0,
+            "next_position": 30,
+            "max_abs_error": {
+              "logits": 2.384185791015625e-07,
+              "attention": 2.3245811462402344e-06,
+              "recurrent": 2.384185791015625e-07
+            }
+          },
+          {
+            "edit": "relabel_first",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 39,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 4,
+            "projection_misses": 0,
+            "next_position": 27,
+            "max_abs_error": {
+              "logits": 1.862645149230957e-07,
+              "attention": 2.644956111907959e-06,
+              "recurrent": 1.862645149230957e-07
+            }
+          },
+          {
+            "edit": "edit_last_frame",
+            "vision_calls": 1,
+            "encoded_groups": 1,
+            "encoded_patches": 24,
+            "decoder_tokens": 10,
+            "matched_tokens": 30,
+            "complete_clips": 0,
+            "matched_groups": 3,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.5331974029541016e-07,
+              "attention": 5.185604095458984e-06,
+              "recurrent": 2.384185791015625e-07
+            }
+          },
+          {
+            "edit": "swap_groups",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 28,
+            "matched_tokens": 12,
+            "complete_clips": 0,
+            "matched_groups": 1,
+            "projection_hits": 3,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.8312206268310547e-07,
+              "attention": 2.562999725341797e-06,
+              "recurrent": 2.086162567138672e-07
+            }
+          },
+          {
+            "edit": "repeated_group",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 19,
+            "matched_tokens": 21,
+            "complete_clips": 0,
+            "matched_groups": 2,
+            "projection_hits": 2,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.3096799850463867e-07,
+              "attention": 3.904104232788086e-06,
+              "recurrent": 2.384185791015625e-07
+            }
+          },
+          {
+            "edit": "slide_two_frames",
+            "vision_calls": 1,
+            "encoded_groups": 1,
+            "encoded_patches": 24,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 3,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.6391277313232422e-07,
+              "attention": 2.592802047729492e-06,
+              "recurrent": 1.4901161193847656e-07
+            }
+          },
+          {
+            "edit": "slide_one_frame",
+            "vision_calls": 4,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 0,
+            "projection_misses": 4,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 5.066394805908203e-07,
+              "attention": 3.680586814880371e-06,
+              "recurrent": 2.980232238769531e-07
+            }
+          },
+          {
+            "edit": "trim_final_frame",
+            "vision_calls": 1,
+            "encoded_groups": 1,
+            "encoded_patches": 24,
+            "decoder_tokens": 10,
+            "matched_tokens": 30,
+            "complete_clips": 0,
+            "matched_groups": 3,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 3.3155083656311035e-07,
+              "attention": 6.198883056640625e-06,
+              "recurrent": 5.885958671569824e-07
+            }
+          },
+          {
+            "edit": "restore",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": 4,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.4586915969848633e-07,
+              "attention": 5.185604095458984e-06,
+              "recurrent": 2.086162567138672e-07
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "family": "qwen3_5",
+    "device": "cuda:0",
+    "torch": "2.5.1+cu121",
+    "seed": 319,
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "time_labels": "interleaved",
+    "weights": "tiny random float32",
+    "hybrid_policy": "adaptive",
+    "block_size": 4,
+    "continuation_ids": [
+      7,
+      5,
+      3
+    ],
+    "layouts": {
+      "clip": {
+        "totals": {
+          "vision_calls": 7,
+          "encoded_groups": 28,
+          "encoded_patches": 672,
+          "decoder_tokens": 346,
+          "max_abs_error": {
+            "logits": 1.7881393432617188e-07,
+            "attention": 1.817941665649414e-06,
+            "recurrent": 1.4901161193847656e-07
+          }
+        },
+        "kv": {
+          "blocks": 10,
+          "tensor_bytes": 166016,
+          "max_bytes": 16777216,
+          "hits": 2,
+          "partial_hits": 5,
+          "misses": 4,
+          "evictions": 0,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 7,
+          "tensor_bytes": 43008,
+          "max_bytes": 1048576,
+          "hits": 2,
+          "coalesced": 0,
+          "misses": 7,
+          "evictions": 0,
+          "bypasses": 0
+        },
+        "hybrid": {
+          "checkpoints": 10,
+          "attention_bytes": 88576,
+          "recurrent_bytes": 74880,
+          "hidden_bytes": 2560,
+          "promotions": 1,
+          "replayed_tokens": 3,
+          "decoder_calls": 10
+        },
+        "requests": [
+          {
+            "edit": "cold",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.341104507446289e-07,
+              "attention": 9.834766387939453e-07,
+              "recurrent": 9.685754776000977e-08
+            }
+          },
+          {
+            "edit": "repeat",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.341104507446289e-07,
+              "attention": 9.834766387939453e-07,
+              "recurrent": 9.685754776000977e-08
+            }
+          },
+          {
+            "edit": "relabel_middle",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 42,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 1,
+            "projection_misses": 0,
+            "next_position": 30,
+            "max_abs_error": {
+              "logits": 1.1920928955078125e-07,
+              "attention": 1.817941665649414e-06,
+              "recurrent": 1.1920928955078125e-07
+            }
+          },
+          {
+            "edit": "relabel_first",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 39,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 1,
+            "projection_misses": 0,
+            "next_position": 27,
+            "max_abs_error": {
+              "logits": 1.1920928955078125e-07,
+              "attention": 7.152557373046875e-07,
+              "recurrent": 9.685754776000977e-08
+            }
+          },
+          {
+            "edit": "edit_last_frame",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.4901161193847656e-07,
+              "attention": 1.1920928955078125e-06,
+              "recurrent": 1.043081283569336e-07
+            }
+          },
+          {
+            "edit": "swap_groups",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.7136335372924805e-07,
+              "attention": 1.4007091522216797e-06,
+              "recurrent": 1.4901161193847656e-07
+            }
+          },
+          {
+            "edit": "repeated_group",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.7881393432617188e-07,
+              "attention": 9.5367431640625e-07,
+              "recurrent": 1.1920928955078125e-07
+            }
+          },
+          {
+            "edit": "slide_two_frames",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.1920928955078125e-07,
+              "attention": 6.258487701416016e-07,
+              "recurrent": 8.940696716308594e-08
+            }
+          },
+          {
+            "edit": "slide_one_frame",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.4901161193847656e-07,
+              "attention": 9.5367431640625e-07,
+              "recurrent": 1.1920928955078125e-07
+            }
+          },
+          {
+            "edit": "trim_final_frame",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.1920928955078125e-07,
+              "attention": 9.5367431640625e-07,
+              "recurrent": 1.2665987014770508e-07
+            }
+          },
+          {
+            "edit": "restore",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.341104507446289e-07,
+              "attention": 9.834766387939453e-07,
+              "recurrent": 9.685754776000977e-08
+            }
+          }
+        ]
+      },
+      "group": {
+        "totals": {
+          "vision_calls": 5,
+          "encoded_groups": 11,
+          "encoded_patches": 264,
+          "decoder_tokens": 297,
+          "max_abs_error": {
+            "logits": 3.427267074584961e-07,
+            "attention": 6.258487701416016e-06,
+            "recurrent": 6.109476089477539e-07
+          }
+        },
+        "kv": {
+          "blocks": 14,
+          "tensor_bytes": 184448,
+          "max_bytes": 16777216,
+          "hits": 2,
+          "partial_hits": 4,
+          "misses": 5,
+          "evictions": 0,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 11,
+          "tensor_bytes": 16896,
+          "max_bytes": 1048576,
+          "hits": 19,
+          "coalesced": 0,
+          "misses": 11,
+          "evictions": 0,
+          "bypasses": 0
+        },
+        "hybrid": {
+          "checkpoints": 14,
+          "attention_bytes": 76032,
+          "recurrent_bytes": 104832,
+          "hidden_bytes": 3584,
+          "promotions": 5,
+          "replayed_tokens": 43,
+          "decoder_calls": 14
+        },
+        "requests": [
+          {
+            "edit": "cold",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 0,
+            "projection_misses": 4,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.341104507446289e-07,
+              "attention": 9.834766387939453e-07,
+              "recurrent": 9.685754776000977e-08
+            }
+          },
+          {
+            "edit": "repeat",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": 4,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.341104507446289e-07,
+              "attention": 9.834766387939453e-07,
+              "recurrent": 9.685754776000977e-08
+            }
+          },
+          {
+            "edit": "relabel_middle",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 42,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 4,
+            "projection_misses": 0,
+            "next_position": 30,
+            "max_abs_error": {
+              "logits": 1.043081283569336e-07,
+              "attention": 5.4836273193359375e-06,
+              "recurrent": 1.043081283569336e-07
+            }
+          },
+          {
+            "edit": "relabel_first",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 39,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 4,
+            "projection_misses": 0,
+            "next_position": 27,
+            "max_abs_error": {
+              "logits": 1.1920928955078125e-07,
+              "attention": 7.152557373046875e-07,
+              "recurrent": 9.685754776000977e-08
+            }
+          },
+          {
+            "edit": "edit_last_frame",
+            "vision_calls": 1,
+            "encoded_groups": 1,
+            "encoded_patches": 24,
+            "decoder_tokens": 29,
+            "matched_tokens": 11,
+            "complete_clips": 0,
+            "matched_groups": 1,
+            "projection_hits": 2,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 3.427267074584961e-07,
+              "attention": 5.4836273193359375e-06,
+              "recurrent": 2.384185791015625e-07
+            }
+          },
+          {
+            "edit": "swap_groups",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 29,
+            "matched_tokens": 11,
+            "complete_clips": 0,
+            "matched_groups": 1,
+            "projection_hits": 3,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.7881393432617188e-07,
+              "attention": 5.4836273193359375e-06,
+              "recurrent": 1.1920928955078125e-07
+            }
+          },
+          {
+            "edit": "repeated_group",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 28,
+            "matched_tokens": 12,
+            "complete_clips": 0,
+            "matched_groups": 1,
+            "projection_hits": 3,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.341104507446289e-07,
+              "attention": 5.4836273193359375e-06,
+              "recurrent": 1.341104507446289e-07
+            }
+          },
+          {
+            "edit": "slide_two_frames",
+            "vision_calls": 1,
+            "encoded_groups": 1,
+            "encoded_patches": 24,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 3,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.4901161193847656e-07,
+              "attention": 1.7881393432617188e-06,
+              "recurrent": 1.2665987014770508e-07
+            }
+          },
+          {
+            "edit": "slide_one_frame",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 0,
+            "projection_misses": 4,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.4901161193847656e-07,
+              "attention": 9.5367431640625e-07,
+              "recurrent": 1.1920928955078125e-07
+            }
+          },
+          {
+            "edit": "trim_final_frame",
+            "vision_calls": 1,
+            "encoded_groups": 1,
+            "encoded_patches": 24,
+            "decoder_tokens": 10,
+            "matched_tokens": 30,
+            "complete_clips": 0,
+            "matched_groups": 3,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.8312206268310547e-07,
+              "attention": 6.258487701416016e-06,
+              "recurrent": 6.109476089477539e-07
+            }
+          },
+          {
+            "edit": "restore",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": 4,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.341104507446289e-07,
+              "attention": 9.834766387939453e-07,
+              "recurrent": 9.685754776000977e-08
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "family": "qwen3_5_moe",
+    "device": "cuda:0",
+    "torch": "2.5.1+cu121",
+    "seed": 319,
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "time_labels": "interleaved",
+    "weights": "tiny random float32",
+    "hybrid_policy": "all",
+    "block_size": 4,
+    "continuation_ids": [
+      7,
+      5,
+      3
+    ],
+    "layouts": {
+      "clip": {
+        "totals": {
+          "vision_calls": 7,
+          "encoded_groups": 28,
+          "encoded_patches": 672,
+          "decoder_tokens": 343,
+          "max_abs_error": {
+            "logits": 4.842877388000488e-07,
+            "attention": 3.2186508178710938e-06,
+            "recurrent": 3.129243850708008e-07
+          }
+        },
+        "kv": {
+          "blocks": 21,
+          "tensor_bytes": 250432,
+          "max_bytes": 16777216,
+          "hits": 2,
+          "partial_hits": 6,
+          "misses": 3,
+          "evictions": 0,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 7,
+          "tensor_bytes": 43008,
+          "max_bytes": 1048576,
+          "hits": 2,
+          "coalesced": 0,
+          "misses": 7,
+          "evictions": 0,
+          "bypasses": 0
+        },
+        "hybrid": {
+          "checkpoints": 21,
+          "attention_bytes": 87808,
+          "recurrent_bytes": 157248,
+          "hidden_bytes": 5376,
+          "promotions": 0,
+          "replayed_tokens": 0,
+          "decoder_calls": 21
+        },
+        "requests": [
+          {
+            "edit": "cold",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 4.172325134277344e-07,
+              "attention": 2.86102294921875e-06,
+              "recurrent": 1.6391277313232422e-07
+            }
+          },
+          {
+            "edit": "repeat",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 4.172325134277344e-07,
+              "attention": 2.86102294921875e-06,
+              "recurrent": 1.6391277313232422e-07
+            }
+          },
+          {
+            "edit": "relabel_middle",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 39,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 1,
+            "projection_misses": 0,
+            "next_position": 30,
+            "max_abs_error": {
+              "logits": 2.980232238769531e-07,
+              "attention": 2.1457672119140625e-06,
+              "recurrent": 1.6391277313232422e-07
+            }
+          },
+          {
+            "edit": "relabel_first",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 39,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 1,
+            "projection_misses": 0,
+            "next_position": 27,
+            "max_abs_error": {
+              "logits": 3.8743019104003906e-07,
+              "attention": 2.86102294921875e-06,
+              "recurrent": 1.6391277313232422e-07
+            }
+          },
+          {
+            "edit": "edit_last_frame",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.60770320892334e-07,
+              "attention": 1.1324882507324219e-06,
+              "recurrent": 2.086162567138672e-07
+            }
+          },
+          {
+            "edit": "swap_groups",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 3.8743019104003906e-07,
+              "attention": 3.2186508178710938e-06,
+              "recurrent": 1.6391277313232422e-07
+            }
+          },
+          {
+            "edit": "repeated_group",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 4.842877388000488e-07,
+              "attention": 1.6689300537109375e-06,
+              "recurrent": 3.129243850708008e-07
+            }
+          },
+          {
+            "edit": "slide_two_frames",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.8312206268310547e-07,
+              "attention": 2.2649765014648438e-06,
+              "recurrent": 1.7881393432617188e-07
+            }
+          },
+          {
+            "edit": "slide_one_frame",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.384185791015625e-07,
+              "attention": 1.1920928955078125e-06,
+              "recurrent": 1.3783574104309082e-07
+            }
+          },
+          {
+            "edit": "trim_final_frame",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.4901161193847656e-07,
+              "attention": 1.1324882507324219e-06,
+              "recurrent": 1.341104507446289e-07
+            }
+          },
+          {
+            "edit": "restore",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 4.172325134277344e-07,
+              "attention": 2.86102294921875e-06,
+              "recurrent": 1.6391277313232422e-07
+            }
+          }
+        ]
+      },
+      "group": {
+        "totals": {
+          "vision_calls": 11,
+          "encoded_groups": 11,
+          "encoded_patches": 264,
+          "decoder_tokens": 254,
+          "max_abs_error": {
+            "logits": 5.960464477539062e-07,
+            "attention": 4.649162292480469e-06,
+            "recurrent": 3.5762786865234375e-07
+          }
+        },
+        "kv": {
+          "blocks": 56,
+          "tensor_bytes": 498688,
+          "max_bytes": 16777216,
+          "hits": 2,
+          "partial_hits": 6,
+          "misses": 3,
+          "evictions": 0,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 11,
+          "tensor_bytes": 16896,
+          "max_bytes": 1048576,
+          "hits": 15,
+          "coalesced": 0,
+          "misses": 11,
+          "evictions": 0,
+          "bypasses": 0
+        },
+        "hybrid": {
+          "checkpoints": 56,
+          "attention_bytes": 65024,
+          "recurrent_bytes": 419328,
+          "hidden_bytes": 14336,
+          "promotions": 0,
+          "replayed_tokens": 0,
+          "decoder_calls": 56
+        },
+        "requests": [
+          {
+            "edit": "cold",
+            "vision_calls": 4,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 0,
+            "projection_misses": 4,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 5.811452865600586e-07,
+              "attention": 2.1457672119140625e-06,
+              "recurrent": 2.086162567138672e-07
+            }
+          },
+          {
+            "edit": "repeat",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": 4,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 5.811452865600586e-07,
+              "attention": 2.1457672119140625e-06,
+              "recurrent": 2.086162567138672e-07
+            }
+          },
+          {
+            "edit": "relabel_middle",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 31,
+            "matched_tokens": 11,
+            "complete_clips": 0,
+            "matched_groups": 1,
+            "projection_hits": 3,
+            "projection_misses": 0,
+            "next_position": 30,
+            "max_abs_error": {
+              "logits": 5.662441253662109e-07,
+              "attention": 3.6954879760742188e-06,
+              "recurrent": 2.086162567138672e-07
+            }
+          },
+          {
+            "edit": "relabel_first",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 39,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 4,
+            "projection_misses": 0,
+            "next_position": 27,
+            "max_abs_error": {
+              "logits": 5.960464477539062e-07,
+              "attention": 2.9802322387695312e-06,
+              "recurrent": 2.086162567138672e-07
+            }
+          },
+          {
+            "edit": "edit_last_frame",
+            "vision_calls": 1,
+            "encoded_groups": 1,
+            "encoded_patches": 24,
+            "decoder_tokens": 10,
+            "matched_tokens": 30,
+            "complete_clips": 0,
+            "matched_groups": 3,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 3.501772880554199e-07,
+              "attention": 1.773238182067871e-06,
+              "recurrent": 2.384185791015625e-07
+            }
+          },
+          {
+            "edit": "swap_groups",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 28,
+            "matched_tokens": 12,
+            "complete_clips": 0,
+            "matched_groups": 1,
+            "projection_hits": 3,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 5.960464477539062e-07,
+              "attention": 3.7550926208496094e-06,
+              "recurrent": 2.086162567138672e-07
+            }
+          },
+          {
+            "edit": "repeated_group",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 19,
+            "matched_tokens": 21,
+            "complete_clips": 0,
+            "matched_groups": 2,
+            "projection_hits": 2,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 5.513429641723633e-07,
+              "attention": 2.3245811462402344e-06,
+              "recurrent": 3.5762786865234375e-07
+            }
+          },
+          {
+            "edit": "slide_two_frames",
+            "vision_calls": 1,
+            "encoded_groups": 1,
+            "encoded_patches": 24,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 3,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 4.172325134277344e-07,
+              "attention": 4.649162292480469e-06,
+              "recurrent": 2.7939677238464355e-07
+            }
+          },
+          {
+            "edit": "slide_one_frame",
+            "vision_calls": 4,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 0,
+            "projection_misses": 4,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.905726432800293e-07,
+              "attention": 4.425644874572754e-06,
+              "recurrent": 2.0116567611694336e-07
+            }
+          },
+          {
+            "edit": "trim_final_frame",
+            "vision_calls": 1,
+            "encoded_groups": 1,
+            "encoded_patches": 24,
+            "decoder_tokens": 10,
+            "matched_tokens": 30,
+            "complete_clips": 0,
+            "matched_groups": 3,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.1606683731079102e-07,
+              "attention": 1.7881393432617188e-06,
+              "recurrent": 1.7881393432617188e-07
+            }
+          },
+          {
+            "edit": "restore",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": 4,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 5.811452865600586e-07,
+              "attention": 2.1457672119140625e-06,
+              "recurrent": 2.086162567138672e-07
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "family": "qwen3_5_moe",
+    "device": "cuda:0",
+    "torch": "2.5.1+cu121",
+    "seed": 319,
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "time_labels": "interleaved",
+    "weights": "tiny random float32",
+    "hybrid_policy": "adaptive",
+    "block_size": 4,
+    "continuation_ids": [
+      7,
+      5,
+      3
+    ],
+    "layouts": {
+      "clip": {
+        "totals": {
+          "vision_calls": 7,
+          "encoded_groups": 28,
+          "encoded_patches": 672,
+          "decoder_tokens": 346,
+          "max_abs_error": {
+            "logits": 3.5762786865234375e-07,
+            "attention": 2.771615982055664e-06,
+            "recurrent": 2.5331974029541016e-07
+          }
+        },
+        "kv": {
+          "blocks": 10,
+          "tensor_bytes": 166016,
+          "max_bytes": 16777216,
+          "hits": 2,
+          "partial_hits": 5,
+          "misses": 4,
+          "evictions": 0,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 7,
+          "tensor_bytes": 43008,
+          "max_bytes": 1048576,
+          "hits": 2,
+          "coalesced": 0,
+          "misses": 7,
+          "evictions": 0,
+          "bypasses": 0
+        },
+        "hybrid": {
+          "checkpoints": 10,
+          "attention_bytes": 88576,
+          "recurrent_bytes": 74880,
+          "hidden_bytes": 2560,
+          "promotions": 1,
+          "replayed_tokens": 3,
+          "decoder_calls": 10
+        },
+        "requests": [
+          {
+            "edit": "cold",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.2351741790771484e-07,
+              "attention": 1.2516975402832031e-06,
+              "recurrent": 1.4156103134155273e-07
+            }
+          },
+          {
+            "edit": "repeat",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.2351741790771484e-07,
+              "attention": 1.2516975402832031e-06,
+              "recurrent": 1.4156103134155273e-07
+            }
+          },
+          {
+            "edit": "relabel_middle",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 42,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 1,
+            "projection_misses": 0,
+            "next_position": 30,
+            "max_abs_error": {
+              "logits": 2.0116567611694336e-07,
+              "attention": 1.2516975402832031e-06,
+              "recurrent": 1.4156103134155273e-07
+            }
+          },
+          {
+            "edit": "relabel_first",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 39,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 1,
+            "projection_misses": 0,
+            "next_position": 27,
+            "max_abs_error": {
+              "logits": 2.1606683731079102e-07,
+              "attention": 1.2516975402832031e-06,
+              "recurrent": 1.4156103134155273e-07
+            }
+          },
+          {
+            "edit": "edit_last_frame",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.980232238769531e-07,
+              "attention": 1.3709068298339844e-06,
+              "recurrent": 2.5331974029541016e-07
+            }
+          },
+          {
+            "edit": "swap_groups",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.9371509552001953e-07,
+              "attention": 1.1920928955078125e-06,
+              "recurrent": 1.4156103134155273e-07
+            }
+          },
+          {
+            "edit": "repeated_group",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 3.5762786865234375e-07,
+              "attention": 1.5497207641601562e-06,
+              "recurrent": 2.5331974029541016e-07
+            }
+          },
+          {
+            "edit": "slide_two_frames",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.682209014892578e-07,
+              "attention": 2.771615982055664e-06,
+              "recurrent": 1.1920928955078125e-07
+            }
+          },
+          {
+            "edit": "slide_one_frame",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.384185791015625e-07,
+              "attention": 1.564621925354004e-06,
+              "recurrent": 1.0058283805847168e-07
+            }
+          },
+          {
+            "edit": "trim_final_frame",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 37,
+            "matched_tokens": 3,
+            "complete_clips": 0,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.682209014892578e-07,
+              "attention": 1.6689300537109375e-06,
+              "recurrent": 2.0489096641540527e-07
+            }
+          },
+          {
+            "edit": "restore",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": null,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.2351741790771484e-07,
+              "attention": 1.2516975402832031e-06,
+              "recurrent": 1.4156103134155273e-07
+            }
+          }
+        ]
+      },
+      "group": {
+        "totals": {
+          "vision_calls": 5,
+          "encoded_groups": 11,
+          "encoded_patches": 264,
+          "decoder_tokens": 297,
+          "max_abs_error": {
+            "logits": 5.029141902923584e-07,
+            "attention": 4.500150680541992e-06,
+            "recurrent": 2.8312206268310547e-07
+          }
+        },
+        "kv": {
+          "blocks": 14,
+          "tensor_bytes": 184448,
+          "max_bytes": 16777216,
+          "hits": 2,
+          "partial_hits": 4,
+          "misses": 5,
+          "evictions": 0,
+          "invalidations": 0
+        },
+        "features": {
+          "images": 11,
+          "tensor_bytes": 16896,
+          "max_bytes": 1048576,
+          "hits": 19,
+          "coalesced": 0,
+          "misses": 11,
+          "evictions": 0,
+          "bypasses": 0
+        },
+        "hybrid": {
+          "checkpoints": 14,
+          "attention_bytes": 76032,
+          "recurrent_bytes": 104832,
+          "hidden_bytes": 3584,
+          "promotions": 5,
+          "replayed_tokens": 43,
+          "decoder_calls": 14
+        },
+        "requests": [
+          {
+            "edit": "cold",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 0,
+            "projection_misses": 4,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.2351741790771484e-07,
+              "attention": 1.2516975402832031e-06,
+              "recurrent": 1.4156103134155273e-07
+            }
+          },
+          {
+            "edit": "repeat",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": 4,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.2351741790771484e-07,
+              "attention": 1.2516975402832031e-06,
+              "recurrent": 1.4156103134155273e-07
+            }
+          },
+          {
+            "edit": "relabel_middle",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 42,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 4,
+            "projection_misses": 0,
+            "next_position": 30,
+            "max_abs_error": {
+              "logits": 2.1606683731079102e-07,
+              "attention": 1.0132789611816406e-06,
+              "recurrent": 1.4156103134155273e-07
+            }
+          },
+          {
+            "edit": "relabel_first",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 39,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 4,
+            "projection_misses": 0,
+            "next_position": 27,
+            "max_abs_error": {
+              "logits": 2.1606683731079102e-07,
+              "attention": 1.2516975402832031e-06,
+              "recurrent": 1.4156103134155273e-07
+            }
+          },
+          {
+            "edit": "edit_last_frame",
+            "vision_calls": 1,
+            "encoded_groups": 1,
+            "encoded_patches": 24,
+            "decoder_tokens": 29,
+            "matched_tokens": 11,
+            "complete_clips": 0,
+            "matched_groups": 1,
+            "projection_hits": 2,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 3.3527612686157227e-07,
+              "attention": 1.7881393432617188e-06,
+              "recurrent": 2.60770320892334e-07
+            }
+          },
+          {
+            "edit": "swap_groups",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 29,
+            "matched_tokens": 11,
+            "complete_clips": 0,
+            "matched_groups": 1,
+            "projection_hits": 3,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.421438694000244e-07,
+              "attention": 2.384185791015625e-06,
+              "recurrent": 1.4156103134155273e-07
+            }
+          },
+          {
+            "edit": "repeated_group",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 28,
+            "matched_tokens": 12,
+            "complete_clips": 0,
+            "matched_groups": 1,
+            "projection_hits": 3,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.905726432800293e-07,
+              "attention": 1.519918441772461e-06,
+              "recurrent": 2.8312206268310547e-07
+            }
+          },
+          {
+            "edit": "slide_two_frames",
+            "vision_calls": 1,
+            "encoded_groups": 1,
+            "encoded_patches": 24,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 3,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 5.029141902923584e-07,
+              "attention": 4.500150680541992e-06,
+              "recurrent": 2.086162567138672e-07
+            }
+          },
+          {
+            "edit": "slide_one_frame",
+            "vision_calls": 1,
+            "encoded_groups": 4,
+            "encoded_patches": 96,
+            "decoder_tokens": 40,
+            "matched_tokens": 0,
+            "complete_clips": 0,
+            "matched_groups": 0,
+            "projection_hits": 0,
+            "projection_misses": 4,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.384185791015625e-07,
+              "attention": 1.564621925354004e-06,
+              "recurrent": 1.0058283805847168e-07
+            }
+          },
+          {
+            "edit": "trim_final_frame",
+            "vision_calls": 1,
+            "encoded_groups": 1,
+            "encoded_patches": 24,
+            "decoder_tokens": 10,
+            "matched_tokens": 30,
+            "complete_clips": 0,
+            "matched_groups": 3,
+            "projection_hits": 0,
+            "projection_misses": 1,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 1.9371509552001953e-07,
+              "attention": 1.2218952178955078e-06,
+              "recurrent": 1.6391277313232422e-07
+            }
+          },
+          {
+            "edit": "restore",
+            "vision_calls": 0,
+            "encoded_groups": 0,
+            "encoded_patches": 0,
+            "decoder_tokens": 0,
+            "matched_tokens": 40,
+            "complete_clips": 1,
+            "matched_groups": 4,
+            "projection_hits": 0,
+            "projection_misses": 0,
+            "next_position": 28,
+            "max_abs_error": {
+              "logits": 2.2351741790771484e-07,
+              "attention": 1.2516975402832031e-06,
+              "recurrent": 1.4156103134155273e-07
+            }
+          }
+        ]
+      }
+    }
+  }
+]

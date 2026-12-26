@@ -77,6 +77,7 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/llava.md", "examples/llava.py", "docs/smolvlm_video.md", "examples/smolvlm_video.py",
                      "docs/llava_next.md", "examples/llava_next.py",
                      "docs/llava_next_video.md", "examples/llava_next_video.py",
+                     "docs/video_groups.md", "docs/benchmarks/video-groups-3060.json", "tools/check_llava_video.py",
                      "examples/recipes/llava_next_video_connector.json",
                      "docs/visual_data.md", "examples/recipe_visual_data.py",
                      "docs/video_storage.md", "docs/benchmarks/video-storage-3060.json",

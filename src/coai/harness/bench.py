@@ -21,6 +21,9 @@ def main():
     if sys.argv[1:2] == ["anyres"]:
         from .anyres import main as anyres_main
         return anyres_main(sys.argv[2:])
+    if sys.argv[1:2] == ["video-groups"]:
+        from .video_groups import main as video_groups_main
+        return video_groups_main(sys.argv[2:])
     if sys.argv[1:2] == ["video-prefix"]:
         from .video_prefix import main as video_prefix_main
         return video_prefix_main(sys.argv[2:])

@@ -116,6 +116,10 @@ Train [LLaVA 1.5](docs/llava.md), [LLaVA-NeXT](docs/llava_next.md),
 [Qwen3.5 MoE](docs/recipes.md#train-two-text-horizons) on visual prompts
 with text-only answers. Check [patch positions](docs/patch_positions.md)
 and [sliding video windows](docs/video_prefix.md) against full recomputation.
+The [🎞️ video replay](docs/video_groups.md) measures when an edited clip can reuse
+individual frames. On an 11-request LLaVA-NeXT-Video trace, CLIP processed
+11 frames with group reuse and 55 with whole-clip reuse. The report also
+shows the extra recurrent memory that finer boundaries can cost.
 
 [🎞️ Train on local media](docs/visual_data.md) · [🔬 Compare KV storage layouts](docs/video_storage.md)
 
@@ -130,6 +134,7 @@ coai-train plan --model ministral-3-14b
 coai-train plan --recipe examples/recipes/llava_next_connector.json
 coai-bench vision-context --family ministral3_vl --boundaries 127 128 129
 coai-bench anyres
+coai-bench video-groups --family llava_next_video
 ```
 
 One JSONL file can interleave images, frame sequences and token IDs. The

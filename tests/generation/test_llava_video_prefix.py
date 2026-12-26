@@ -10,6 +10,35 @@ import torch
 
 from coai import AutoConfig, AutoModelForImageTextToText, LlavaNextVideoProcessor
 from coai.generation import MultimodalPrefixCache
+from coai.models.vision_language.llava.vision import SpatialPatchProjection
+
+
+@pytest.mark.parametrize("channels,patch,bias", [(3, 4, False), (5, 2, True), (2, 3, True)])
+def test_nonoverlapping_patch_forward_and_backward(channels, patch, bias):
+    """Check incomplete edges, storage order and the gradient of every parameter."""
+    layer = SpatialPatchProjection(channels, 7, patch, bias=bias).double()
+    pixels = torch.randn(4, channels, 13, 17, dtype=torch.double).transpose(-1, -2).requires_grad_()
+    actual = layer._project_cells(pixels)
+    reference = torch.nn.functional.conv2d(pixels, layer.weight, layer.bias, stride=patch)
+    torch.testing.assert_close(actual, reference, atol=1e-12, rtol=1e-12)
+    upstream = torch.randn_like(reference)
+    variables = (pixels, *layer.parameters())
+    observed = torch.autograd.grad(actual, variables, upstream)
+    expected = torch.autograd.grad(reference, variables, upstream)
+    torch.testing.assert_close(observed, expected, atol=1e-12, rtol=1e-12)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA precision dispatch")
+def test_frame_count_does_not_choose_a_reduced_precision_convolution():
+    """Compare the real miss batch with an FP64 reference, retaining process settings."""
+    torch.manual_seed(142)
+    layer = SpatialPatchProjection(3, 32, 4, bias=False).cuda()
+    pixels = torch.randn(10, 3, 16, 16, device="cuda")
+    expected = torch.nn.functional.conv2d(pixels.double(), layer.weight.double(), stride=4).float()
+    before = torch.backends.cudnn.allow_tf32, torch.get_float32_matmul_precision()
+    for size in (1, 4, 10):
+        torch.testing.assert_close(layer(pixels[:size]), expected[:size], atol=1e-5, rtol=3e-5)
+    assert (torch.backends.cudnn.allow_tf32, torch.get_float32_matmul_precision()) == before
 
 
 def build(*, mode="group", pool="average", device="cpu", feature_bytes=1 << 20):

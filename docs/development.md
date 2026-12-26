@@ -21,7 +21,7 @@ the canvas and crop between requests. [Visual recipes](visual_data.md)
 bind local image and frame contents to the resume checkpoint. The
 [edit replay](anyres.md) reduced the encoded view count from 23 to 11
 under the same projection budget. The [connector recipe](connector_training.md)
-supports all seven visual training families. The [position replay](visual_context.md)
+supports all eight visual training families. The [position replay](visual_context.md)
 places an image across actual Ministral query scaling boundaries and checks
 every KV layer, including the four-token continuation.
 
@@ -29,10 +29,18 @@ The [live edit replay](live.md#interrupt-an-image-edit) checks late
 prefill and decoding completions. A superseded image can donate three
 unchanged CLIP views while its private KV and stale output are dropped.
 The [long run](visual_context.md#fill-the-configured-context) filled
-262,144 physical slots on a tiny random Ministral decoder. Next, test
-time-coded video requests with repeated frames at different timestamps.
-Preserve the decoder's temporal coordinates and compare each answer
-against an independent full forward pass.
+262,144 physical slots on a tiny random Ministral decoder.
+
+The [temporal replay](video_groups.md) checks overlapping video windows,
+frame edits and timestamp changes on four families. Across 528 comparisons
+of prefill and teacher-forced answer boundaries, every layer matched its
+fresh forward pass within the reported tolerances. The [video connector](llava_next_video.md)
+can resume from ragged batches containing both AnyRes stills and clips.
+The [Skydive regression](../tests/harness/test_skydive_video.py) interrupts
+each family inside its first visual forward. Two replacement clips arrive
+before decoding resumes. Only the newest clip may emit tokens, and each
+token is compared with a complete raw prompt. Next, repeat this trace with
+shared visual memory under eviction pressure and distinct request namespaces.
 
 ## Recurrent depth and next checks
 

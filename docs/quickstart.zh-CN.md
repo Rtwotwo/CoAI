@@ -50,10 +50,14 @@ coai-train plan --recipe examples/recipes/qwen35_397b_plan.json --world-size 8
 coai-train plan --model ministral-3-14b
 coai-train plan --recipe examples/recipes/llava_next_connector.json
 coai-bench anyres
+coai-bench video-groups --family llava_next_video
+coai-bench video-groups --family qwen3_5_moe --hybrid-policy adaptive
 coai-bench vision-context --family ministral3_vl --boundaries 127 128 129
 ```
 
 [局部改图实验](anyres.md) 统计实际送入 CLIP 的图块数。
+[视频编辑回放](video_groups.md) 对照整段与分组缓存，逐层核验视觉输入、解码状态和续写结果。
+LLaVA-NeXT-Video 可复用单帧，Qwen3 系列按完整的时间卷积窗口复用。
 [长上下文实验](visual_context.md) 把第二张图片放在指定的词元位置，
 分别检查图像追加、替换、增量解码和逐层 KV。
 

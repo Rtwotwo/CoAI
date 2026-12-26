@@ -6,6 +6,7 @@ https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models
 import torch
 from torch import Tensor, nn
 
+from ..llava.vision import SpatialPatchProjection
 from .configuration_llava_next_video import LlavaNextVideoConfig
 
 
@@ -19,7 +20,7 @@ class LlavaNextVideoPooler(nn.Module):
         self.side = vision.image_size // vision.patch_size
         stride = config.spatial_pool_stride
         if config.spatial_pool_mode == "conv":
-            self.pool = nn.Conv2d(vision.hidden_size, config.spatial_pool_out_channels, stride, stride)
+            self.pool = SpatialPatchProjection(vision.hidden_size, config.spatial_pool_out_channels, stride)
         elif config.spatial_pool_mode == "max":
             self.pool = nn.MaxPool2d(stride, stride)
         else:
