@@ -149,6 +149,7 @@ families work with `AutoModel`. A task factory narrows the valid inputs.
 | `loopvl` | [Recurrent image prefix with a text output head](recurrent_depth.md) | ImageTextToText |
 | `qwen3_moe` | [Rotary GQA with periodic sparse SwiGLU experts](qwen3_moe.md) | CausalLM |
 | `qwen3_vl` | [Token IDs with optional images and video](vision_language.md) | ImageTextToText |
+| `qwen3_5` | [Images, videos and text with hybrid recurrent state and KV](qwen3_5_vl.md) | ImageTextToText |
 | `paligemma` | [SigLIP patches, bidirectional prompts and causal answer tokens](paligemma.md) | ImageTextToText |
 | `mllama` | [Tiled images, causal text and separate visual cross-attention KV](mllama.md) | ImageTextToText |
 | `deepseek_v3`, `gemma`, `gemma2`, `llama`, `mistral`, `mixtral`, `qwen2`, `qwen3` | Token IDs or input embeddings | CausalLM, SequenceClassification, TokenClassification |

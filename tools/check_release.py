@@ -61,6 +61,12 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/sigreg.md", "docs/benchmarks/sigreg-3060.json",
                      "docs/agentic_generation.md", "examples/hjepa_context.py",
                      "docs/vision_language.md", "examples/qwen3_vl.py", "docs/benchmarks/qwen3-vl-3060.json",
+                     "docs/qwen3_5_vl.md", "docs/hybrid_multimodal.md", "docs/hybrid_prefix.md",
+                     "docs/qwen3_5_parity.md", "docs/qwen3_5_mtp.md", "docs/recurrent_batch.md",
+                     "docs/adamw_batched.md", "examples/qwen3_5_vl.py", "examples/hybrid_multimodal.py",
+                     "docs/benchmarks/qwen3_5-0.8b-fp32.json",
+                     "docs/benchmarks/recurrent-batch-3060.json", "tools/benchmark_recurrent_batch.py",
+                     "tools/check_qwen3_5_vl.py",
                      "docs/benchmarks/qwen3-vl-sdpa-3060.json",
                      "docs/paligemma.md", "examples/paligemma.py", "docs/benchmarks/prefix-3060.json",
                      "docs/benchmarks/paligemma-tiles-3060.json",
@@ -175,7 +181,7 @@ if catalog.load()() != 0:
     raise RuntimeError('Catalog CLI failed')
 families = {item.model_type for item in list_architectures(checkpoint_format='safetensors')}
 if not {'coai_gpt2', 'deepseek_v3', 'glm4', 'kimi_k2', 'gemma', 'gemma2', 'llama', 'mistral',
-        'mixtral', 'qwen2', 'qwen3', 'qwen3_moe', 'qwen2_5_vl', 'qwen3_vl', 'paligemma', 'mllama',
+        'mixtral', 'qwen2', 'qwen3', 'qwen3_moe', 'qwen2_5_vl', 'qwen3_vl', 'qwen3_5', 'paligemma', 'mllama',
         'huginn_raven', 'ouro', 'hrm_text', 'loopvl', 'gemma3_text', 'gemma3', 'idefics3'} <= families:
     raise RuntimeError('A required checkpoint family is missing')
 cfg = AutoConfig.for_model(

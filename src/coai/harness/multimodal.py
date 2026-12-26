@@ -305,6 +305,10 @@ class MultimodalHarness:
                 batch = dict(prompt)
                 batch["input_ids"] = torch.cat((ids, tokens), 1)
                 batch["attention_mask"] = torch.cat((mask, active), 1)
+                if "mm_token_type_ids" in prompt:
+                    batch["mm_token_type_ids"] = torch.cat(
+                        (prompt["mm_token_type_ids"], torch.zeros_like(tokens)), dim=1,
+                    )
                 if "cross_attention_mask" in prompt:
                     # Answers inherit the final valid prompt's image group.
                     routes = prompt["cross_attention_mask"]

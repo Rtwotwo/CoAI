@@ -56,6 +56,14 @@ from .vision_language.qwen2_5_vl import (
     Qwen2_5_VLForConditionalGeneration,
     Qwen2_5_VLProcessor,
 )
+from .vision_language.qwen3_5_vl import (
+    Qwen3_5Config,
+    Qwen3_5VisionConfig,
+    Qwen3_5Model,
+    Qwen3_5ForConditionalGeneration,
+    Qwen3_5Processor,
+    Qwen3_5MTP,
+)
 from .vision_language.qwen3_vl import (
     Qwen3VLConfig,
     Qwen3VLTextConfig,
@@ -317,6 +325,12 @@ __all__ = [
     "Qwen3VLForConditionalGeneration",
     "Qwen2_5_VLProcessor",
     "Qwen3VLProcessor",
+    "Qwen3_5Config",
+    "Qwen3_5VisionConfig",
+    "Qwen3_5Model",
+    "Qwen3_5ForConditionalGeneration",
+    "Qwen3_5Processor",
+    "Qwen3_5MTP",
     "AutoModelForImageClassification",
     "AutoModelForMaskedLM",
     "AutoModelForMultipleChoice",

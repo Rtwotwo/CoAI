@@ -98,6 +98,8 @@ _INDEX = (
     _part("chinese_llm", 2025, "Kimi Linear", "nn.attention:KimiDeltaAttention", _paper("2510.26692")),
     _part("chinese_llm", 2025, "DeepSeek V3.2 indexer", "nn.attention:LightningIndexer",
           "https://huggingface.co/deepseek-ai/DeepSeek-V3.2-Exp"),
+    _model("chinese_llm", 2026, "Qwen3.5 Vision", "qwen3_5", "Qwen3_5ForConditionalGeneration",
+           "https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/config.json"),
     _model("chinese_llm", 2026, "Qwen3.5 Text", "qwen3_5_text", "Qwen3_5ForCausalLM",
            "https://huggingface.co/Qwen/Qwen3.5-0.8B"),
     _model("chinese_llm", 2026, "Qwen3.5 MoE Text", "qwen3_5_moe_text", "Qwen3_5MoeForCausalLM",

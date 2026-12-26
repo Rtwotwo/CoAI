@@ -176,6 +176,7 @@ use small, explicit dimensions and can train, save and reload without a network.
 | [Qwen2.5-VL](https://arxiv.org/abs/2502.13923) | [Windowed visual decoder](../src/coai/models/vision_language/qwen2_5_vl) | Contiguous rotary bands, absolute time and [temporal group reuse](qwen2_5_vl.md#reuse-a-video-across-questions) |
 | [Qwen3-VL](https://arxiv.org/abs/2511.21631) | [Dense multimodal decoder](../src/coai/models/vision_language/qwen3_vl) | DeepStack, interleaved MRoPE and [shared prefix scoring](vision_language.md) |
 | [Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/config.json) | [Dense text](../src/coai/models/language/qwen3_5) | Gated DeltaNet, gated full attention, partial RoPE and SwiGLU |
+| [Qwen3.5 multimodal](https://huggingface.co/Qwen/Qwen3.5-0.8B) | [Vision and hybrid text](qwen3_5_vl.md) | Packed image and video patches, partial M-RoPE, recurrent and KV snapshots, dense MTP |
 | [Qwen3.5-35B-A3B](https://huggingface.co/Qwen/Qwen3.5-35B-A3B/blob/main/config.json) | [MoE text](../src/coai/models/language/qwen3_5_moe) | Packed top-k experts and gated shared expert on the same hybrid stack |
 | [DeepSeek-V3](https://arxiv.org/abs/2412.19437) | [DeepSeek-V3](../src/coai/models/language/deepseek_v3) | MLA, shared experts and group-limited routing |
 | [GLM-4-9B-0414](https://huggingface.co/zai-org/GLM-4-9B-0414/blob/main/config.json) | [GLM-4](../src/coai/models/language/glm4) | Partial interleaved rotary coordinates, separate QKV biases, four RMSNorms and fused gate/up projections |

@@ -63,6 +63,7 @@ _TAGS = {
     "paligemma": ("image text", "attention gqa rotary siglip prefix_lm bidirectional vision_language"),
     "qwen2_5_vl": ("image video text", "attention gqa mrope window_attention vision_language"),
     "qwen3_vl": ("image video text", "attention gqa qk_norm mrope deepstack vision_language"),
+    "qwen3_5": ("image video text", "attention gqa qk_norm mrope gated_deltanet hybrid recurrent mtp vision_language"),
     "coai_lewm": ("image video action", "jepa sigreg causal adaln world_model"),
     "coai_lewam": ("image video action", "jepa sigreg flow planning world_model mixture_of_transformers"),
     "glm4": ("text", "attention gqa partial_rotary interleaved_rope swiglu"),
@@ -118,7 +119,7 @@ FAMILIES = {
             | {"coai_dreamer"},
     "gpt": frozenset(key for key, (_, tags) in _TAGS.items() if "gpt" in tags.split()),
     "chinese_llm": frozenset({"deepseek_v3", "qwen2", "qwen3", "qwen3_moe", "glm4", "kimi_k2",
-                              "qwen3_5_text", "qwen3_5_moe_text", "qwen2_5_vl", "qwen3_vl"}),
+                              "qwen3_5_text", "qwen3_5_moe_text", "qwen2_5_vl", "qwen3_vl", "qwen3_5"}),
 }
 
 

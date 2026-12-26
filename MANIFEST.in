@@ -2,6 +2,8 @@ include README.md LICENSE pyproject.toml
 recursive-include src/coai *.md
 recursive-include docs *.md *.svg *.png
 include docs/benchmarks/loop-training-3060.json
+include docs/benchmarks/recurrent-batch-3060.json
+include docs/benchmarks/qwen3_5-0.8b-fp32.json
 include docs/benchmarks/linear-loss-3060.json
 include docs/benchmarks/attention-3060.json
 include docs/benchmarks/delta-batches-3060.json

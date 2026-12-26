@@ -4,13 +4,14 @@ The design follows the prefix tree in SGLang and multimodal keys in vLLM.
 https://arxiv.org/abs/2312.07104
 https://docs.vllm.ai/en/latest/design/prefix_caching/
 
-Each edge owns exactly its segment of grouped keys and values plus the
-last normalized hidden state. No edge holds a reference to input media or
-the complete parent allocation. Each caller receives independent tensors.
+Each edge owns its segment of grouped keys and values, the last normalized
+hidden state and any recurrent state at that boundary. No edge holds a
+reference to input media or the complete parent allocation. Each caller
+receives independent tensors.
 """
 
 from collections import OrderedDict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from threading import RLock
 
 import torch
@@ -142,6 +143,7 @@ def _materialize(path: list[_Node], separate_layers: bool) -> MultimodalCache:
         # With independent sliding windows a surviving global view could
         # pin the discarded local history if the allocation were shared.
         layers = tuple(
+            {key: value.clone() for key, value in layer.items()} if "memory" in layer else
             {key: torch.cat([node.layers[i][key] for node in path], dim=2) for key in layer}
             for i, layer in enumerate(tail.layers)
         )
@@ -159,6 +161,11 @@ def _restore_batch(rows: list[MultimodalCache], valid: Tensor) -> MultimodalCach
     slots = [mask.nonzero(as_tuple=True)[0] for mask in valid]
     layers = []
     for index, layer in enumerate(rows[0].kv.layers):
+        if "memory" in layer:
+            # Padding occupies physical attention slots only. Each recurrent
+            # matrix and convolution history already represents one whole row.
+            layers.append({name: torch.cat([row.kv.layers[index][name] for row in rows]) for name in layer})
+            continue
         output = {}
         for name, prototype in layer.items():
             heads, dim = prototype.size(1), prototype.size(-1)
@@ -198,6 +205,7 @@ class MultimodalPrefixCache:
         if type(packed_kv) is not bool:
             raise ValueError("packed_kv must be a boolean")
         self._packed = packed_kv
+        self._hybrid = getattr(model, "hybrid_prefix", False)
         text = getattr(getattr(model, "config", None), "text_config", None)
         self._separate_layers = getattr(text, "per_layer_window", False)
         if type(max_bytes) is not int or max_bytes <= 0 or type(block_size) is not int or block_size <= 0:
@@ -267,31 +275,35 @@ class MultimodalPrefixCache:
         return True
 
     @measured("insert")
-    def _insert(self, row, namespace, path, result):
-        """Copy only new columns. A tiny slice must never pin a whole prefill."""
-        parent = path[-1] if path else None
+    def _insert(self, missing, namespace, parent, result):
+        """Own new attention columns and the full state of each recurrent boundary."""
         offset = parent.stop if parent else 0
-        missing = row.blocks[len(path):]
         kv = result.past_key_values.kv
         hidden = result.last_hidden_state[0]
         planes = _planes(kv) if self._packed else None
-        bytes_per_token = kv.nbytes // kv.length
+        fixed_bytes = sum(
+            tensor.numel() * tensor.element_size()
+            for layer in kv.layers if "memory" in layer for tensor in layer.values()
+        ) if self._hybrid else 0
+        bytes_per_token = (kv.nbytes - fixed_bytes) // kv.length
         hidden_bytes = hidden.size(-1) * hidden.element_size()
         ends = [item.stop - offset - 1 for item in missing]
         # Every boundary ends on a text token or a media closing symbol.
         # All three rotary axes agree there, even after a rectangular image.
-        positions = result.position_ids
-        if positions.ndim == 3:
-            positions = positions[0]  # First axis of interleaved MRoPE.
-        cursors = (positions[0, ends] + 1).tolist() if len(ends) > 1 else [0]
+        cursors = []
+        if len(ends) > 1:
+            positions = result.position_ids
+            if positions.ndim == 3:
+                positions = positions[0]  # First axis of interleaved MRoPE.
+            cursors = (positions[0, ends[:-1]] + 1).tolist()
         # An image-only LoopVL prompt may end on a non-diagonal coordinate.
         # The last cursor is authoritative even for a rectangular final grid.
-        cursors[-1] = int(result.past_key_values.next_position[0])
+        cursors.append(int(result.past_key_values.next_position[0]))
         start = offset
         for item, end, cursor in zip(missing, ends, cursors, strict=True):
-            size = (item.stop - start) * bytes_per_token + hidden_bytes
+            size = (item.stop - start) * bytes_per_token + fixed_bytes + hidden_bytes
             if not self._reserve(parent, size):
-                break
+                return None
             key = (namespace, parent, item.identity)
             try:
                 if planes is not None:
@@ -301,7 +313,8 @@ class MultimodalPrefixCache:
                 else:
                     packed = None
                     layers = tuple(
-                        {k: v[:, :, start:item.stop].clone(memory_format=torch.contiguous_format)
+                        {k: (v if "memory" in layer else v[:, :, start:item.stop]).clone(
+                            memory_format=torch.contiguous_format)
                          for k, v in layer.items()}
                         for layer in kv.layers
                     )
@@ -317,6 +330,7 @@ class MultimodalPrefixCache:
             self._leaves[node] = None
             self._bytes += size
             parent, start = node, item.stop
+        return parent
 
     @measured("lookup", host_only=True)
     def _lookup(self, row: PrefixRow, namespace: str):
@@ -332,20 +346,41 @@ class MultimodalPrefixCache:
             self._leaves.move_to_end(parent)
         return path
 
+    def _suffix(self, row, matched, namespace, previous):
+        with phase("projection_lookup"):
+            if self._features.info().max_bytes:
+                inputs = self.model.cached_suffix(row, matched, self._features, namespace)
+            else:
+                inputs = row.suffix(matched)
+        with phase("decoder"):
+            return self.model.prefill_suffix(inputs, previous)
+
     def _request(self, row: PrefixRow, namespace: str):
         path = self._lookup(row, namespace)
         previous = _materialize(path, self._separate_layers) if path else None
         if len(path) == len(row.blocks):
             self._hits += 1
             return path[-1].hidden, previous, len(path)
-        with phase("projection_lookup"):
-            if self._features.info().max_bytes:
-                inputs = self.model.cached_suffix(row, len(path), self._features, namespace)
-            else:
-                inputs = row.suffix(len(path))
-        with phase("decoder"):
-            result = self.model.prefill_suffix(inputs, previous)
-        self._insert(row, namespace, path, result)
+        parent = path[-1] if path else None
+        missing = row.blocks[len(path):]
+        if self._hybrid:
+            # A final DeltaNet state cannot be sliced back to an earlier
+            # boundary. Advance once per block, even when the tree fills up.
+            # https://arxiv.org/abs/2412.06464
+            start = parent.stop if parent else 0
+            retain = True
+            for block in missing:
+                ids = row.ids[start:block.stop]
+                segment = PrefixRow(ids, (replace(block, stop=ids.numel()),))
+                result = self._suffix(segment, 0, namespace, previous)
+                previous = result.past_key_values
+                if retain:
+                    parent = self._insert((block,), namespace, parent, result)
+                    retain = parent is not None
+                start = block.stop
+        else:
+            result = self._suffix(row, len(path), namespace, previous)
+            self._insert(missing, namespace, parent, result)
         if path:
             self._partial += 1
         else:

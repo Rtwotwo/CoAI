@@ -64,12 +64,16 @@ Next, measure temporal attention, depth decoding and codec buffering
 separately for simultaneous speech. Compare streaming and offline
 decoding with the same audio codes and explicit convolution state.
 
-Also connect the Qwen3.5 text stack to multimodal inputs. Verify the
-published vision merger, rotary coordinates and language-layer schedule
-against upstream code before sharing any request state. Compare full
-prefill with chunked private answers for both recurrent and attention
-layers. Preserve existing text-only checkpoints and account for recurrent
-state separately from append-only KV.
+[Qwen3.5 multimodal](qwen3_5_vl.md) now joins the existing text-only
+families. The full 0.8B checkpoint has a short FP32 reference run.
+[Replay](hybrid_multimodal.md) checks pauses and forks, and
+[prefix reuse](hybrid_prefix.md) accounts for complete recurrent boundary
+states. [Length grouping](recurrent_batch.md) shares planning across layers.
+The [optimizer guide](adamw_batched.md) covers bounded multi-tensor updates.
+
+Next, vary prefix block size on the full 0.8B model. Report cache hit rate,
+boundary memory, cold and warm latency and eviction on mixed-resolution
+clips. Compare against recomputation with the same answer tokens.
 
 [CRISP](privileged_distillation.md) checks training restarts across a teacher
 refresh. [Offline V-JEPA 2-AC planning](vjepa2_ac_planning.md) compares

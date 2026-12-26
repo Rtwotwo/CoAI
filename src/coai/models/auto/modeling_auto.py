@@ -17,6 +17,7 @@ from ..jepa.music_jepa import MusicJEPAConfig, MusicJEPAModel, MusicJEPAForPreTr
 from ..vision_language.paligemma import PaliGemmaConfig, PaliGemmaModel, PaliGemmaForConditionalGeneration
 from ..vision_language.qwen2_5_vl import Qwen2_5_VLConfig, Qwen2_5_VLModel, Qwen2_5_VLForConditionalGeneration
 from ..vision_language.qwen3_vl import Qwen3VLConfig, Qwen3VLModel, Qwen3VLForConditionalGeneration
+from ..vision_language.qwen3_5_vl import Qwen3_5Config, Qwen3_5Model, Qwen3_5ForConditionalGeneration
 from ..language.qwen3_5 import Qwen3_5TextConfig, Qwen3_5TextModel, Qwen3_5ForCausalLM
 from ..language.qwen3_5_moe import Qwen3_5MoeTextConfig, Qwen3_5MoeTextModel, Qwen3_5MoeForCausalLM
 from ..language.qwen3_moe import Qwen3MoeConfig, Qwen3MoeModel, Qwen3MoeForCausalLM
@@ -157,6 +158,7 @@ class AutoModel(_AutoFactory):
         PaliGemmaConfig: PaliGemmaModel,
         Qwen2_5_VLConfig: Qwen2_5_VLModel,
         Qwen3VLConfig: Qwen3VLModel,
+        Qwen3_5Config: Qwen3_5Model,
         LeWMConfig: LeWMModel, LeWAMConfig: LeWAMModel,
         DiTConfig: DiTModel, IJepaConfig: IJepaModel,
         BD3LMConfig: BD3LMModel, ModernBertConfig: ModernBertModel,
@@ -194,6 +196,7 @@ class AutoModelForImageTextToText(_AutoFactory):
     _registry = {
         Qwen2_5_VLConfig: Qwen2_5_VLForConditionalGeneration,
         Qwen3VLConfig: Qwen3VLForConditionalGeneration,
+        Qwen3_5Config: Qwen3_5ForConditionalGeneration,
         MllamaConfig: MllamaForConditionalGeneration,
         Gemma3Config: Gemma3ForConditionalGeneration,
         Idefics3Config: Idefics3ForConditionalGeneration,
