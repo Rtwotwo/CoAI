@@ -72,7 +72,7 @@ def _eos(model, eos_token_id):
 def generate_branches(
     model, start, max_new_tokens, *, owners=None, eos_token_id=None, chunk_size=4,
     tile_size=128, temperature=0., top_k=None, top_p=1., generator=None,
-    page_size=None, max_pages=None,
+    page_size=None, max_pages=None, table_mode="rebuild",
 ):
     """Compact active requests after every sample without issuing private prompts.
 
@@ -94,7 +94,7 @@ def generate_branches(
             or (top_k is not None and (type(top_k) is not int or not 1 <= top_k <= model.config.vocab_size))):
         raise ValueError("Invalid sampling settings")
     initial = isinstance(start, BranchBatch)
-    validate_page_options(page_size, max_pages)
+    validate_page_options(page_size, max_pages, table_mode)
     if initial and page_size is not None:
         raise ValueError("A BranchBatch already owns its storage policy")
     versions = start._versions if initial else start.versions
@@ -162,7 +162,8 @@ def generate_branches(
             options = dict(chunk_size=chunk_size, max_tokens=chunk_size, tile_size=tile_size)
             if current is None:
                 current = fork_branches(
-                    model, start, fresh, None, selected, page_size=page_size, max_pages=max_pages, **options,
+                    model, start, fresh, None, selected, page_size=page_size, max_pages=max_pages,
+                    table_mode=table_mode, **options,
                 )
             else:
                 current = advance_branches(model, current, fresh, parents=selected, **options)

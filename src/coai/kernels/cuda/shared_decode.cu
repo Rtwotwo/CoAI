@@ -8,6 +8,33 @@
 // The parent prompt keeps its original [batch, KV head, token, channel]
 // strides. Every sibling reads those same addresses without a gather.
 
+// Apply request-local block-table changes to a fresh immutable matrix.
+// Each warp handles one (request, logical layer) segment. Columns past the
+// valid pages are cleared so padding cannot disclose an unrelated page ID.
+// References https://arxiv.org/abs/2309.06180 and
+// https://docs.flashinfer.ai/tutorials/kv_layout.html
+extern "C" __global__ void branch_table_update(
+    int *out, const int *old, const int *payload, int jobs, int page_size
+) {
+    int warp = int(blockIdx.x) * (blockDim.x / 32) + threadIdx.x / 32;
+    if (warp >= jobs) return;
+    int lane = threadIdx.x & 31;
+    // The last command is followed by a single destination sentinel.
+    const int *op = payload + warp * 6;
+    int dest = op[0], begin = op[1], length = op[2];
+    int source = op[3], keep = op[4], patch = op[5];
+    int capacity = op[6] - dest - 2;
+    int pages = length ? 1 + (begin + length - 1) / page_size : 0;
+    if (lane == 0) out[dest] = begin;
+    if (lane == 1) out[dest + 1] = length;
+    for (int i = lane; i < capacity; i += 32) {
+        int id = 0;
+        if (i < keep) id = old[source + i];
+        else if (i < pages) id = payload[patch + (i - keep)];
+        out[dest + 2 + i] = id;
+    }
+}
+
 __device__ __forceinline__ float branch_read(const void *data, int i, int fp32) {
     return fp32 ? static_cast<const float *>(data)[i]
                 : read_value(static_cast<const Scalar *>(data)[i]);
@@ -19,6 +46,7 @@ extern "C" __global__ void branch_partial(
     const unsigned char *prefix_mask, const unsigned char *new_mask,
     const void *prior_key, const Scalar *prior_value, const int *offsets,
     const int *pages, int page_stride, int page_size,
+    int table_width, int num_pages,
     float *partials, int rows, int choices, int heads, int kv_heads,
     int width, int history, int uniform_length, int splits, int fp32,
     int kb, int kh, int kt, int vb, int vh, int vt,
@@ -68,7 +96,10 @@ extern "C" __global__ void branch_partial(
             int index = prior + (column - history);
             if (table) {
                 int block = index / page_size;
-                index = table[2 + block] * page_size + (index - block * page_size);
+                if (block < 0 || block >= table_width - 2) continue;
+                int slot = table[2 + block];
+                if (slot < 0 || slot >= num_pages) continue;
+                index = slot * page_size + (index - block * page_size);
             }
             ki = vi = (index * kv_heads + group) * width;
             keys = prior_key;

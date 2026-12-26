@@ -167,7 +167,7 @@ class MultimodalHarness:
     def fork(
         self, prefix: VisualPrefix, suffixes: Tensor, lengths=None, *, owners=None,
         max_tokens: int = 4096, tile_size: int = 128,
-        page_size: int | None = None, max_pages: int | None = None,
+        page_size: int | None = None, max_pages: int | None = None, table_mode: str = "rebuild",
     ) -> BranchBatch:
         """Prepare resumable causal text branches from one or more complete prompts.
 
@@ -180,11 +180,13 @@ class MultimodalHarness:
         logical layer) together. Hold an old batch to preserve a rollback
         point. Drop unused batches to make their pages available again.
         Keep a paged session on the same thread and CUDA stream.
+        Use table_mode="incremental" to retain ordered device metadata
+        in a batch and update only changed page IDs for long histories.
         """
         with _evaluate(self.model):
             return fork_branches(self.model, prefix, suffixes, lengths, owners,
                                  chunk_size=self.chunk_size, max_tokens=max_tokens, tile_size=tile_size,
-                                 page_size=page_size, max_pages=max_pages)
+                                 page_size=page_size, max_pages=max_pages, table_mode=table_mode)
 
     def advance(
         self, branches: BranchBatch, tokens: Tensor, lengths=None, *, parents=None,
@@ -204,7 +206,7 @@ class MultimodalHarness:
         self, start: VisualPrefix | BranchBatch, max_new_tokens, *, owners=None, eos_token_id=None,
         tile_size: int = 128, temperature: float = 0., top_k: int | None = None,
         top_p: float = 1., generator: torch.Generator | None = None,
-        page_size: int | None = None, max_pages: int | None = None,
+        page_size: int | None = None, max_pages: int | None = None, table_mode: str = "rebuild",
     ) -> BranchGeneration:
         """Remove finished rows before every decoder step.
 
@@ -216,7 +218,7 @@ class MultimodalHarness:
                 self.model, start, max_new_tokens, owners=owners, eos_token_id=eos_token_id,
                 chunk_size=self.chunk_size, tile_size=tile_size, temperature=temperature,
                 top_k=top_k, top_p=top_p, generator=generator,
-                page_size=page_size, max_pages=max_pages,
+                page_size=page_size, max_pages=max_pages, table_mode=table_mode,
             )
 
     def _choices(self, answers: Tensor, lengths: Tensor | None, batch: int, device):

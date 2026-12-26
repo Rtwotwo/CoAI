@@ -18,6 +18,7 @@ from torch import Tensor
 from ..nn.branch_pages import (
     BranchArena, BranchPagePlan, BranchPageStats, PageHistory, PageRow, validate_page_options,
 )
+from ..nn.page_metadata import PageTables, phase
 from .multimodal import MultimodalCache
 from .prefix.store import model_revision
 
@@ -99,6 +100,8 @@ class _Delta:
     length: int
     layers: tuple[dict[str, Tensor] | PageRow, ...]
     limits: tuple[int | None, ...]
+    tables: PageTables | None = None
+    index: int = 0
 
 
 @dataclass(frozen=True)
@@ -117,6 +120,12 @@ class BranchBatch:
     _arena: BranchArena | None = None
     _copied: int = 0
     _written: int = 0
+
+    @property
+    def table_bytes(self) -> int:
+        """Resident device metadata shared by this batch's logical layers."""
+        tables = self._deltas[0].tables
+        return tables.values.nbytes if tables is not None else 0
 
     @property
     def page_stats(self) -> BranchPageStats | None:
@@ -199,16 +208,25 @@ class BranchBatch:
             layers.append(current)
         kv = replace(cache.kv, batch_size=1, length=cache.length + delta.length, layers=tuple(layers))
         new_keys = cache.key_mask.new_ones((1, delta.length))
-        return replace(cache, kv=kv, key_mask=torch.cat((cache.key_mask[row], new_keys), dim=1),
-                       next_position=cache.next_position[row] + delta.length)
+        mask = torch.cat((cache.key_mask[row], new_keys), dim=1)
+        cursor = cache.next_position[row] + delta.length
+        return _snapshot(cache, kv, mask, cursor, delta.owner)
+
+
+def _snapshot(cache, kv, mask, cursor, owner):
+    """Delegate model-specific row metadata such as PrefixLM boundaries."""
+    build = getattr(cache, "branch_snapshot", None)
+    if build is not None:
+        return build(kv, mask, cursor, owner)
+    return replace(cache, kv=kv, key_mask=mask, next_position=cursor)
 
 
 def _view(cache, owner):
     """Slice one row without copying a large parent, even for packed KV."""
     span = slice(owner, owner + 1)
     layers = tuple({name: value[span] for name, value in layer.items()} for layer in cache.kv.layers)
-    return replace(cache, kv=replace(cache.kv, batch_size=1, layers=layers),
-                   key_mask=cache.key_mask[span], next_position=cache.next_position[span])
+    kv = replace(cache.kv, batch_size=1, layers=layers)
+    return _snapshot(cache, kv, cache.key_mask[span], cache.next_position[span], owner)
 
 
 def branch_context(cache, valid, past):
@@ -224,10 +242,12 @@ def branch_context(cache, valid, past):
     if valid.size(0) != 1 or valid.size(1) != len(past):
         raise ValueError("Group private continuations by their original owner")
     offsets = start.new_tensor([row.length for row in past])
+    resident = past[0].tables
+    selected = resident.select(past) if resident is not None else None
     history = []
     for i, layer in enumerate(cache.kv.layers):
         rows = tuple(row.layers[i] for row in past)
-        private = PageHistory(rows) if isinstance(rows[0], PageRow) else rows
+        private = PageHistory(rows, tables=selected, depth=i) if isinstance(rows[0], PageRow) else rows
         history.append(dict(layer, private=private))
     return start + offsets[None, :, None], tuple(history)
 
@@ -245,7 +265,8 @@ def _pack(group, lengths, result, past, update):
     packed = [[] for _ in sizes]
     for depth, (layer, limit) in enumerate(zip(result.layers, result.limits, strict=True)):
         if update is not None:
-            rows = update.append(depth, layer, sizes, past, limit)
+            with phase("append", layer["key"].device):
+                rows = update.append(depth, layer, sizes, past, limit)
             for blocks, row in zip(packed, rows, strict=True):
                 blocks.append(row)
             continue
@@ -323,6 +344,11 @@ def _extend(model, cache, versions, tokens, lengths, owners, previous, chunk_siz
             deltas[index] = delta
         del result
     if update is not None:
+        if update.arena.table_mode == "incremental":
+            # Publish only after all scheduled groups have acquired their
+            # leases. A failure here still triggers the arena's rollback.
+            tables = PageTables.publish(deltas, previous)
+            deltas = [replace(d, tables=tables, index=i) for i, d in enumerate(deltas)]
         return BranchBatch(logits, groups, cache, versions, tuple(deltas),
                            update.arena, update.copied, update.written)
     return BranchBatch(logits, groups, cache, versions, tuple(deltas))
@@ -330,7 +356,7 @@ def _extend(model, cache, versions, tokens, lengths, owners, previous, chunk_siz
 
 @torch.no_grad()
 def fork_branches(model, prefix, tokens, lengths, owners, *, chunk_size, max_tokens, tile_size,
-                  page_size=None, max_pages=None):
+                  page_size=None, max_pages=None, table_mode="rebuild"):
     """Evaluate suffixes with compact storage or a bounded per-layer arena.
 
     Set both page_size (tokens) and max_pages (per logical layer) to
@@ -339,8 +365,8 @@ def fork_branches(model, prefix, tokens, lengths, owners, *, chunk_size, max_tok
     """
     if not callable(getattr(model, "branch_prefill", None)):
         raise ValueError("This family does not implement cacheable text branches")
-    validate_page_options(page_size, max_pages)
-    arena = BranchArena(page_size, max_pages) if page_size is not None else None
+    validate_page_options(page_size, max_pages, table_mode)
+    arena = BranchArena(page_size, max_pages, table_mode) if page_size is not None else None
     with arena.update() if arena is not None else nullcontext() as update:
         return _extend(model, prefix.cache, prefix.versions, tokens, lengths, owners, None,
                        chunk_size, max_tokens, tile_size, update)

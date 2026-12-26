@@ -18,6 +18,8 @@ from threading import get_ident
 
 import torch
 
+from .page_metadata import rebuild
+
 
 @dataclass(frozen=True)
 class BranchPageStats:
@@ -70,8 +72,13 @@ def _retention(available, length, limit):
     return min(available, max(0, limit - length)), min(length, limit)
 
 
-def validate_page_options(page_size, max_pages):
-    """Require an explicit upper bound before allocating any physical KV."""
+def validate_page_options(page_size, max_pages, table_mode="rebuild"):
+    """Check storage policy and arena size before projecting a single token."""
+    if table_mode not in ("rebuild", "incremental"):
+        raise ValueError("Use rebuild or incremental for table_mode")
+    if table_mode == "incremental" and page_size is None:
+        raise ValueError("Incremental tables require page_size and max_pages")
+    # Bound the physical allocation independently of table encoding.
     if page_size is None and max_pages is None:
         return
     if any(type(n) is not int or n < 1 for n in (page_size, max_pages)):
@@ -167,6 +174,9 @@ class PageRow:
     pages: tuple[_Lease, ...]
     start: int
     length: int
+    # A contiguous interval of the immediate parent's immutable ID sequence.
+    skipped: int = 0
+    inherited: int = 0
 
     @property
     def nbytes(self):
@@ -188,7 +198,9 @@ class PageRow:
 class PageHistory:
     """A layer's ordered request rows, kept alive until attention finishes."""
 
-    def __init__(self, rows):
+    def __init__(self, rows, *, tables=None, depth=None):
+        self._tables = tables
+        self._depth = depth
         self.rows = tuple(rows)
         self.pool = self.rows[0].pool
         if any(row.pool is not self.pool for row in self.rows):
@@ -202,28 +214,11 @@ class PageHistory:
         return [row.length for row in self.rows]
 
     def table(self):
-        """Encode [first valid offset, length, page IDs...] in one transfer.
-
-        Derive every address from live leases. Never accept a device page
-        table or arbitrary offsets from a caller of shared attention.
-        """
-        pool = self.pool
-        pool.check()
-        width = max(len(row.pages) for row in self.rows)
-        encoded = []
-        for row in self.rows:
-            if (not 0 <= row.start < pool.page_size or row.length < 0
-                    or (row.start + row.length + pool.page_size - 1) // pool.page_size != len(row.pages)):
-                raise ValueError("Invalid private page span")
-            slots = []
-            for i, page in enumerate(row.pages):
-                end = min(pool.page_size, row.start + row.length - i * pool.page_size)
-                if (page.pool is not pool or page.end != end
-                        or end not in pool.ends.get(page.slot, ())):
-                    raise ValueError("Private page outside its live lease")
-                slots.append(page.slot)
-            encoded.append([row.start, row.length, *slots, *([0] * (width - len(slots)))])
-        return torch.tensor(encoded, device=pool.device, dtype=torch.int32)
+        """Get this layer's published view or rebuild from the live leases."""
+        self.pool.check()
+        if self._tables is not None:
+            return self._tables.layer(self._depth)
+        return rebuild(self.rows, self.pool.device)
 
     def tile(self, table, columns, batch, branches):
         """Gather only visible negative columns, zeroing empty row padding.
@@ -249,8 +244,9 @@ class PageHistory:
 class BranchArena:
     """Allocate independent layer pools lazily with the projection's dtype."""
 
-    def __init__(self, page_size, max_pages):
-        validate_page_options(page_size, max_pages)
+    def __init__(self, page_size, max_pages, table_mode="rebuild"):
+        validate_page_options(page_size, max_pages, table_mode)
+        self.table_mode = table_mode
         if page_size is None:
             raise ValueError("An arena needs a page_size and max_pages")
         self.page_size = page_size
@@ -331,7 +327,7 @@ class _Update:
     def _plan(self, pool, previous, keep, fresh):
         """Return one persistent row and the physical runs for new tokens."""
         size = pool.page_size
-        start = 0
+        start = first = 0
         pages = []
         if keep:
             if previous.pool is not pool or keep > previous.length:
@@ -340,6 +336,7 @@ class _Update:
             first, start = divmod(expired, size)
             pages.extend(previous.pages[first:])
 
+        inherited = len(pages)
         writes = []
         if pages and pages[-1].end < size:
             tail = pages.pop()
@@ -351,6 +348,7 @@ class _Update:
                 slot = pool.allocate()
             pages.append(self._lease(pool, slot, end + length))
             if slot != tail.slot:
+                inherited -= 1
                 begin = 0 if len(pages) > 1 else start
                 span = end - begin
                 for storage in (pool.key, pool.value):
@@ -366,7 +364,8 @@ class _Update:
             pages.append(self._lease(pool, slot, length))
             writes.append((slot * size, length))
             fresh -= length
-        return PageRow(pool, tuple(pages), start, keep + sum(n for _, n in writes)), writes
+        count = keep + sum(n for _, n in writes)
+        return PageRow(pool, tuple(pages), start, count, first, inherited), writes
 
     def append(self, depth, layer, sizes, past, limit):
         """Store fresh projections only, after eviction and right unpadding."""

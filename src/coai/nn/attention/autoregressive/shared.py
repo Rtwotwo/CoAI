@@ -18,6 +18,7 @@ import torch
 from torch import Tensor
 
 from ...branch_pages import PageHistory
+from ...page_metadata import profile_attention
 
 
 _DECODE_BACKEND = ContextVar("coai_shared_decode_backend", default="torch")
@@ -60,6 +61,7 @@ def _private_tile(private, name, start, stop, batch, branches):
     return packed.unflatten(0, (batch, branches)).transpose(1, 2)
 
 
+@profile_attention
 def shared_prefix_attention(
     query: Tensor, key: Tensor, value: Tensor, prefix_key: Tensor, prefix_value: Tensor,
     *, prefix_mask: Tensor, suffix_mask: Tensor, tile_size: int = 128,

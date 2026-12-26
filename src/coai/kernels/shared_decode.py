@@ -82,10 +82,15 @@ def _decode(query, key, value, prefix_key, prefix_value, prefix_mask, suffix_mas
         offsets, uniform = None, 0
         prior_k, prior_v = private.pool.key, private.pool.value
         table = private.table()
-        stride, page_size = table.size(1), private.pool.page_size
+        # Combined metadata interleaves layers in each request row. Give
+        # the driver a contiguous bounding span and keep the row stride.
+        stride, page_size = table.stride(0), private.pool.page_size
+        table_width, num_pages = table.size(1), private.pool.max_pages
+        span = (table.size(0) - 1) * stride + table_width
+        table = table.as_strided((span,), (1,))
     else:
         prior_k, prior_v, offsets, uniform = _private_storage(private, lengths, query.device)
-        table, stride, page_size = None, 0, 0
+        table, stride, page_size, table_width, num_pages = None, 0, 0, 0, 0
     visible = history + longest + 1
     if window and window_prefix:
         visible = min(visible, window)
@@ -98,7 +103,7 @@ def _decode(query, key, value, prefix_key, prefix_value, prefix_mask, suffix_mas
         "branch_partial", value, (rows * splits + 3) // 4, 128,
         query.contiguous(), key.contiguous(), value.contiguous(), prompt_k, prompt_v,
         prefix_mask.contiguous(), suffix_mask.contiguous(), prior_k, prior_v, offsets,
-        table, stride, page_size, partials,
+        table, stride, page_size, table_width, num_pages, partials,
         rows, choices, heads, kv_heads, width, history, uniform, splits, int(query.dtype == torch.float32),
         *strides_k, *strides_v, float(scale), float(softcap or 0.), min(window or 0, 2 ** 30), int(window_prefix),
     )
