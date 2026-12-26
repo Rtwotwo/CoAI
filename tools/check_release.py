@@ -70,7 +70,9 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/gemma3-stages-3060.json", "docs/benchmarks/qwen3_vl-stages-3060.json",
                      "docs/benchmarks/loopvl-stages-3060.json", "examples/sdpo.py", "examples/vjepa2_ac.py",
                      "examples/multimodal_sdpo.py",
-                     "docs/branches.md", "examples/branches.py",
+                     "docs/branches.md", "examples/branches.py", "examples/branch_decode.py",
+                     "docs/idefics3_prefix.md", "examples/idefics3_prefix.py",
+                     "docs/qwen2_5_vl.md", "examples/qwen2_5_vl.py",
                      "docs/idefics3.md", "examples/idefics3.py",
                      "docs/privileged_distillation.md", "examples/privileged_distillation.py",
                      "docs/vjepa2_ac_planning.md", "examples/vjepa2_ac_planning.py",
@@ -148,7 +150,7 @@ if catalog.load()() != 0:
     raise RuntimeError('Catalog CLI failed')
 families = {item.model_type for item in list_architectures(checkpoint_format='safetensors')}
 if not {'coai_gpt2', 'deepseek_v3', 'glm4', 'kimi_k2', 'gemma', 'gemma2', 'llama', 'mistral',
-        'mixtral', 'qwen2', 'qwen3', 'qwen3_moe', 'qwen3_vl', 'paligemma', 'mllama',
+        'mixtral', 'qwen2', 'qwen3', 'qwen3_moe', 'qwen2_5_vl', 'qwen3_vl', 'paligemma', 'mllama',
         'hrm_text', 'loopvl', 'gemma3_text', 'gemma3', 'idefics3'} <= families:
     raise RuntimeError('A required checkpoint family is missing')
 cfg = AutoConfig.for_model(
@@ -207,6 +209,17 @@ imodel = AutoModelForImageTextToText.from_config(icfg).eval()
 iprompt = Idefics3Processor(icfg)([[[1], torch.ones(3, 12, 16), [3]]])
 if imodel.generate(**iprompt, max_new_tokens=1).size(1) != iprompt['input_ids'].size(1) + 1:
     raise RuntimeError('Idefics3 generation failed')
+from coai.harness import MultimodalHarness
+iharness = MultimodalHarness(imodel)
+ires = iharness.generate_branches(iharness.prepare(iprompt), [1, 3], owners=[0, 0], eos_token_id=[])
+if ires.lengths.tolist() != [1, 3] or ires.projected_tokens != 2:
+    raise RuntimeError('Shared multi-step generation failed')
+from coai import Qwen2_5_VLProcessor
+vcfg = AutoConfig.for_model('qwen2_5_vl')
+vmodel = AutoModelForImageTextToText.from_config(vcfg).eval()
+vprompt = Qwen2_5_VLProcessor(vcfg)([[[1], torch.ones(3, 16, 16), [4]]])
+if vmodel.prefill(**vprompt)[1].length != vprompt['input_ids'].size(1):
+    raise RuntimeError('Qwen2.5-VL prefill failed')
 sys.argv = ['coai-bench', 'branches', '--requests', '3', '--width', '4',
             '--text-length', '8', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:

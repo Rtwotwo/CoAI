@@ -47,6 +47,14 @@ from .vision_language.paligemma import (
     PaliGemmaModel,
     PaliGemmaForConditionalGeneration,
 )
+from .vision_language.qwen2_5_vl import (
+    Qwen2_5_VLConfig,
+    Qwen2_5_VLTextConfig,
+    Qwen2_5_VLVisionConfig,
+    Qwen2_5_VLModel,
+    Qwen2_5_VLForConditionalGeneration,
+    Qwen2_5_VLProcessor,
+)
 from .vision_language.qwen3_vl import (
     Qwen3VLConfig,
     Qwen3VLTextConfig,
@@ -283,11 +291,17 @@ __all__ = [
     "PaliGemmaProcessor",
     "PaliGemmaModel",
     "PaliGemmaForConditionalGeneration",
+    "Qwen2_5_VLConfig",
     "Qwen3VLConfig",
+    "Qwen2_5_VLTextConfig",
     "Qwen3VLTextConfig",
+    "Qwen2_5_VLVisionConfig",
     "Qwen3VLVisionConfig",
+    "Qwen2_5_VLModel",
     "Qwen3VLModel",
+    "Qwen2_5_VLForConditionalGeneration",
     "Qwen3VLForConditionalGeneration",
+    "Qwen2_5_VLProcessor",
     "Qwen3VLProcessor",
     "AutoModelForImageClassification",
     "AutoModelForMaskedLM",

@@ -21,10 +21,14 @@ Trace medians show that a short partial hit can still spend most of its
 time executing the decoder. The [branch study](branches.md) now checks
 singleton and grouped text extensions over the same prompt, including
 variable local retention and [Idefics3](idefics3.md) position offsets.
-Next, keep the parent shared across *multiple* decoding steps. Compare
-different stopping times and active-row compaction to independent caches.
-Measure the crossover between temporary score buffers and retained KV.
-Extend prefix identities to Idefics3 pixel masks and test change isolation.
+The [multi-step decoder](branches.md#continue-several-requests) removes
+finished rows and checks surviving branches against independent caches.
+[Idefics3 prefix tests](idefics3_prefix.md) isolate changes to pixel masks.
+[Qwen2.5-VL](qwen2_5_vl.md) adds time-aware positions for sampled clips.
+
+Next, compare active-row compaction against a replicated batched cache
+on identical answer lengths. Measure temporary allocations separately
+from retained KV. Check how the crossover moves with prompt length.
 
 [CRISP](privileged_distillation.md) checks training restarts across a teacher
 refresh. [Offline V-JEPA 2-AC planning](vjepa2_ac_planning.md) compares

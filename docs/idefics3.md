@@ -75,8 +75,8 @@ token per row. `model.decode(tokens, cache)` accepts a text chunk and returns it
 logits and a new cache. Positions advance only for visible tokens. For reference
 comparisons on padded batches, pass matching explicit positions and compare visible
 outputs. The [shared branch interface](branches.md) scores and resumes
-independent text extensions of one fused prompt. Idefics3 does not yet
-index media in the cross-request prefix tree.
+independent text extensions of one fused prompt. The [cross-request cache](idefics3_prefix.md)
+tracks complete image blocks and keys projected features by pixels and pixel masks.
 
 ## Compatibility
 

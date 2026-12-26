@@ -390,7 +390,7 @@ python examples/evaluate_shards.py
 
 ## 查找模型和加载本地权重
 
-使用以下命令查看 52 个已注册家族，再筛选支持上游权重交换的模型。
+使用以下命令查看 53 个已注册家族，再筛选支持上游权重交换的模型。
 示例会用随机权重完成训练、分片保存、重新加载和增量解码。
 
 ```powershell
@@ -430,7 +430,7 @@ python examples/model_lineages.py
 [对应示例](../examples/gpt2_family.py) 训练一步后，对照两条共享前缀的分支，
 再迁移骨干权重做问答。
 
-[家族源码导航](modeling.md) 列出了 52 个模型目录。修改带有
+[家族源码导航](modeling.md) 列出了 53 个模型目录。修改带有
 `BEGIN GENERATED` 标记的公共层时，请编辑生成源，再运行
 `python tools/expand_models.py` 和 `python tools/expand_models.py --check`。
 其中 12 个家族支持单独复制目录，使用 `coai-models --checkpoint-format native_safetensors`

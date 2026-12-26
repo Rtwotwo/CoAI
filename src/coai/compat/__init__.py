@@ -31,12 +31,13 @@ def install_model_aliases() -> None:
         "dreamer": ("trainer",),
         "hjepa": ("evaluation", "planning", "training"),
         "vjepa2_ac": ("planning",),
-        "idefics3": ("processing_idefics3", "vision"),
+        "idefics3": ("processing_idefics3", "vision", "prefix_idefics3"),
         "qwen3_5": ("checkpoint_qwen3_5",),
         "mllama": ("processing_mllama", "memory", "vision"),
         "gemma3_vl": ("processing_gemma3_vl",),
         "loopvl": ("processing_loopvl", "vision", "prefix"),
         "paligemma": ("processing_paligemma",),
+        "qwen2_5_vl": ("position", "processing_qwen2_5_vl", "vision"),
         "qwen3_vl": ("position", "processing_qwen3_vl", "vision", "prefix_qwen3_vl"),
     }
     for package in BUILTIN_PACKAGES.values():

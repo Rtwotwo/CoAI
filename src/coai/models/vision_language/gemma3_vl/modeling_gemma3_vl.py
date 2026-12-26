@@ -17,7 +17,7 @@ import torch
 from torch import Tensor, nn
 
 from ....checkpoint_utils import checkpoint_files, read_weights, save_weights
-from ....generation.branches import BranchPrefill
+from ....generation.branches import BranchPrefill, branch_context
 from ....generation.multimodal import MultimodalCache
 from ....generation.prefix.features import ProjectedInput
 from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity, prompt_metadata
@@ -434,7 +434,7 @@ class Gemma3ForConditionalGeneration(Gemma3PreTrainedModel):
         """
         return self._branches(tokens, cache, attention_mask, tile_size, retain=True)
 
-    def _branches(self, tokens, cache, attention_mask, tile_size, *, retain):
+    def _branches(self, tokens, cache, attention_mask, tile_size, *, retain, past=None):
         if self.training or tokens.ndim != 3 or not tokens.numel():
             raise ValueError("Expected eval mode and nonempty [batch, choices, time] tokens")
         batch, choices, time = tokens.shape
@@ -448,14 +448,15 @@ class Gemma3ForConditionalGeneration(Gemma3PreTrainedModel):
         if valid.shape != tokens.shape or valid.dtype != torch.bool or valid.device != tokens.device:
             raise ValueError("Invalid candidate mask")
         cfg = self.config.text_config
-        end = cache.next_position[:, None, None] + valid.long().cumsum(-1)
+        origin, histories = branch_context(cache, valid, past)
+        end = origin + valid.long().cumsum(-1)
         if (end > cfg.max_position_embeddings).any():
             raise ValueError("Candidate exceeds the context limit")
         positions = (end - 1).masked_fill(~valid, 0).flatten(0, 1)
         states = self.embedding(tokens.flatten(0, 1))
         phases = self.language_model.rotary_emb(positions, states.dtype)
         layers, limits = [], []
-        for layer, kind, history in zip(self.language_model.layers, cfg.layer_types, cache.kv.layers, strict=True):
+        for layer, kind, history in zip(self.language_model.layers, cfg.layer_types, histories, strict=True):
             attention = layer.self_attn
             normed = layer.input_layernorm(states)
 
@@ -470,7 +471,7 @@ class Gemma3ForConditionalGeneration(Gemma3PreTrainedModel):
                 limits.append(cfg.sliding_window - 1 if kind == "sliding_attention" else None)
             output = shared_prefix_attention(
                 *(x.unflatten(0, (batch, choices)) for x in (q, k, v)),
-                history["key"], history["value"], suffix_mask=valid,
+                history["key"], history["value"], suffix_mask=valid, private=history.get("private"),
                 prefix_mask=cache.key_mask[:, cache.kv.length - history["key"].size(2):],
                 tile_size=tile_size, scale=attention.scale, window_prefix=True,
                 window=cfg.sliding_window if kind == "sliding_attention" else None,

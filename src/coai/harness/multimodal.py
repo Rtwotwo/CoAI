@@ -16,7 +16,8 @@ from dataclasses import asdict, dataclass
 import torch
 from torch import Tensor
 
-from ..generation.branches import BranchBatch, fork_branches
+from ..generation.branches import BranchBatch, advance_branches, fork_branches
+from ..generation.branch_stream import BranchGeneration, generate_branches
 from ..generation.multimodal import MultimodalCache
 from ..generation.prefix import MultimodalPrefixCache, PrefixUsage
 from ..generation.prefix.store import model_revision
@@ -177,6 +178,33 @@ class MultimodalHarness:
         with _evaluate(self.model):
             return fork_branches(self.model, prefix, suffixes, lengths, owners,
                                  chunk_size=self.chunk_size, max_tokens=max_tokens, tile_size=tile_size)
+
+    def advance(
+        self, branches: BranchBatch, tokens: Tensor, lengths=None, *, parents=None,
+        max_tokens: int = 4096, tile_size: int = 128,
+    ) -> BranchBatch:
+        """Extend selected rows in caller order and discard inactive siblings.
+
+        Each child receives only the fresh tokens in its own row. Repeating
+        a parent creates independent continuations. The prompt stays shared
+        across steps, including when a local layer evicts its whole prefix.
+        """
+        with _evaluate(self.model):
+            return advance_branches(self.model, branches, tokens, lengths, parents=parents,
+                                    chunk_size=self.chunk_size, max_tokens=max_tokens, tile_size=tile_size)
+
+    def generate_branches(
+        self, start: VisualPrefix | BranchBatch, max_new_tokens, *, owners=None, eos_token_id=None,
+        tile_size: int = 128, temperature: float = 0., top_k: int | None = None,
+        top_p: float = 1., generator: torch.Generator | None = None,
+    ) -> BranchGeneration:
+        """Sample text per request and remove finished rows before every decoder step."""
+        with _evaluate(self.model):
+            return generate_branches(
+                self.model, start, max_new_tokens, owners=owners, eos_token_id=eos_token_id,
+                chunk_size=self.chunk_size, tile_size=tile_size, temperature=temperature,
+                top_k=top_k, top_p=top_p, generator=generator,
+            )
 
     def _choices(self, answers: Tensor, lengths: Tensor | None, batch: int, device):
         if (answers.ndim != 3 or answers.size(0) != batch or not answers.numel()

@@ -17,7 +17,7 @@ import torch
 from torch import Tensor, nn
 
 from ....cache_utils import DecoderCache
-from ....generation.branches import BranchPrefill
+from ....generation.branches import BranchPrefill, branch_context
 from ....generation.multimodal import MultimodalCache
 from ....generation.prefix.store import model_revision
 from ....generation.sampling import sample_next
@@ -293,7 +293,7 @@ class LoopVLForConditionalGeneration(LoopVLModel):
         """
         return self._branches(tokens, cache, attention_mask, tile_size, retain=True)
 
-    def _branches(self, tokens, cache, attention_mask, tile_size, *, retain):
+    def _branches(self, tokens, cache, attention_mask, tile_size, *, retain, past=None):
         if self.training or tokens.ndim != 3 or not tokens.numel():
             raise ValueError("Expected eval mode and [batch, choices, time] tokens")
         batch, count, length = tokens.shape
@@ -301,13 +301,14 @@ class LoopVLForConditionalGeneration(LoopVLModel):
         self._check_cache(cache, batch)
         valid = (torch.ones_like(tokens, dtype=torch.bool) if attention_mask is None
                  else binary_mask(attention_mask, tokens.shape, tokens.device, "candidate mask"))
-        end = cache.next_position[:, None, None] + valid.long().cumsum(-1)
+        origin, histories = branch_context(cache, valid, past)
+        end = origin + valid.long().cumsum(-1)
         if (end > self.config.text_config.max_position_embeddings).any():
             raise ValueError("Candidate positions exceed the rotary limit")
         positions = (end - 1).masked_fill(~valid, 0).flatten(0, 1)
         embedded = self.embedding(tokens.flatten(0, 1))
         hidden, layers, _, _ = self.language_model.model.recurrence(
-            embedded, self._phases(positions, embedded.dtype), None, history=cache.kv.layers,
+            embedded, self._phases(positions, embedded.dtype), None, history=histories,
             branches=(cache.key_mask, valid, tile_size), use_cache=retain,
         )
         if retain:

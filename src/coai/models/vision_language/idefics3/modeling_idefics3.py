@@ -11,7 +11,7 @@ import torch
 from torch import Tensor, nn
 
 from ....checkpoint_utils import checkpoint_files, read_weights, save_weights
-from ....generation.branches import BranchPrefill
+from ....generation.branches import BranchPrefill, branch_context
 from ....generation.multimodal import MultimodalCache
 from ....generation.sampling import sample_next
 from ....modeling_utils import PreTrainedModel
@@ -20,6 +20,7 @@ from ...language.hrm_text.modeling_hrm_text import last_valid, shifted_loss
 from ...language.llama import LlamaModel
 from ..paligemma.modeling_paligemma import _valid_keys
 from .configuration_idefics3 import Idefics3Config
+from .prefix_idefics3 import cached_inputs, prefix_rows
 from .vision import Idefics3Connector, Idefics3VisionTransformer
 
 
@@ -222,6 +223,39 @@ class Idefics3ForConditionalGeneration(Idefics3PreTrainedModel):
         return shifted_loss(states, self.lm_head, labels, _valid_keys(input_ids, attention_mask),
                             vocab_chunk_size=vocab_chunk_size, token_chunk_size=token_chunk_size)
 
+    def plan_prefix(self, prompt: dict[str, Tensor], block_size: int):
+        """Choose complete text and image boundaries before prefix lookup."""
+        return prefix_rows(self.model, prompt, block_size)
+
+    def cached_suffix(self, row, matched, features, namespace):
+        """Resolve independent image projections for the unmatched blocks."""
+        return cached_inputs(self, row, matched, features, namespace)
+
+    @torch.no_grad()
+    def prefill_suffix(self, inputs, cache: MultimodalCache | None):
+        """Append a planned, unpadded suffix, possibly including new images."""
+        if cache is None or ("pixel_values" not in inputs and "image_hidden_states" not in inputs):
+            return self.model.inspect(**inputs, past_key_values=cache, use_cache=True)
+
+        # Only a validated prefix boundary permits appending image blocks.
+        # Ordinary cached decoding continues to accept text exclusively.
+        ids = inputs["input_ids"]
+        features = inputs.get("image_hidden_states")
+        if features is None:
+            features = self.get_image_features(inputs["pixel_values"], inputs.get("pixel_attention_mask"))
+        states = self.embedding(ids)
+        markers = ids == self.config.image_token_id
+        states = states.masked_scatter(markers[..., None], features.to(states.dtype))
+        keys, positions, cursor = cache.extend(torch.ones_like(ids, dtype=torch.bool))
+        output = self.model.text_model.inspect(
+            inputs_embeds=states, attention_mask=keys, position_ids=positions,
+            past_key_values=cache.kv, use_cache=True,
+        )
+        snapshot = MultimodalCache(output.past_key_values, keys, cursor)
+        return Idefics3ModelOutput(
+            output.last_hidden_state, snapshot, positions, features, output.hidden_states, output.attentions,
+        )
+
     @torch.no_grad()
     def prefill(self, input_ids, **inputs):
         result = self.model.inspect(input_ids, use_cache=True, **inputs)
@@ -244,7 +278,7 @@ class Idefics3ForConditionalGeneration(Idefics3PreTrainedModel):
         """Retain branch-local Llama projections for later text decoding."""
         return self._branches(tokens, cache, attention_mask, tile_size, retain=True)
 
-    def _branches(self, tokens, cache, attention_mask, tile_size, *, retain):
+    def _branches(self, tokens, cache, attention_mask, tile_size, *, retain, past=None):
         # Share the normalized attention denominator across prompt and
         # private partitions as in https://arxiv.org/abs/2402.05099.
         if self.training or not isinstance(cache, MultimodalCache):
@@ -260,11 +294,12 @@ class Idefics3ForConditionalGeneration(Idefics3PreTrainedModel):
         decoder = self.model.text_model
         batch, choices, _ = tokens.shape
         decoder._offset(batch, cache.kv)
-        positions = cache.next_position[:, None, None] + valid.long().cumsum(-1) - 1
+        origin, histories = branch_context(cache, valid, past)
+        positions = origin + valid.long().cumsum(-1) - 1
         states = self.embedding(tokens.flatten(0, 1))
         phases = decoder.rotary_emb(positions.masked_fill(~valid, 1).flatten(0, 1), states.dtype)
         layers, limits = [], []
-        for block, history in zip(decoder.layers, cache.kv.layers, strict=True):
+        for block, history in zip(decoder.layers, histories, strict=True):
             attention = block.self_attn
             q, k, v = attention.project(block.input_layernorm(states), phases)
             if retain:
@@ -272,7 +307,7 @@ class Idefics3ForConditionalGeneration(Idefics3PreTrainedModel):
                 limits.append(None if attention.window is None else attention.window - 1)
             context = shared_prefix_attention(
                 *(x.unflatten(0, (batch, choices)) for x in (q, k, v)),
-                history["key"], history["value"], suffix_mask=valid,
+                history["key"], history["value"], suffix_mask=valid, private=history.get("private"),
                 prefix_mask=cache.key_mask[:, cache.length - history["key"].size(2):],
                 scale=attention.scaling, window=attention.window, window_prefix=True,
                 tile_size=tile_size,

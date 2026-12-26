@@ -156,7 +156,7 @@ class HrmTextAttention(nn.Module):
             mixed = shared_prefix_attention(
                 *(t.unflatten(0, layout) for t in (query, key, value)),
                 history["key"], history["value"], prefix_mask=prior,
-                suffix_mask=suffix, tile_size=tile,
+                suffix_mask=suffix, tile_size=tile, private=history.get("private"),
             ).flatten(0, 1)
         else:
             if history is not None:

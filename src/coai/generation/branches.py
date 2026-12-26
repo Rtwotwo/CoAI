@@ -169,36 +169,71 @@ def _view(cache, owner):
                    key_mask=cache.key_mask[span], next_position=cache.next_position[span])
 
 
-def _pack(group, lengths, result):
-    """Drop padding and expired local tokens without pinning their storage.
+def branch_context(cache, valid, past):
+    """Attach read-only private histories to each logical invocation.
 
-    One concatenation per layer and projection amortizes allocation across
-    siblings. Splitting the compact tensor into views preserves exact lengths.
+    The prompt cache itself never acquires mutable per-branch information.
+    Full suffix lengths advance RoPE even when local KV rows have expired.
+    In recurrent stacks, layer offsets count visits, including tied blocks.
+    """
+    start = cache.next_position[:, None, None]
+    if past is None:
+        return start, cache.kv.layers
+    if valid.size(0) != 1 or valid.size(1) != len(past):
+        raise ValueError("Group private continuations by their original owner")
+    offsets = start.new_tensor([row.length for row in past])
+    history = tuple(
+        dict(layer, private=tuple(row.layers[i] for row in past))
+        for i, layer in enumerate(cache.kv.layers)
+    )
+    return start + offsets[None, :, None], history
+
+
+def _pack(group, lengths, result, past):
+    """Combine only live private projections into compact, independent rows.
+
+    One concatenation per layer and stream copies the new tokens alongside
+    the surviving tail of each earlier branch. No stopped rows, padding,
+    expired keys or earlier parent views remain in the new allocation.
     """
     sizes = tuple(lengths[i] for i in group.indices)
+    previous = (0,) * len(sizes) if past is None else tuple(d.length for d in past)
+    total = tuple(old + new for old, new in zip(previous, sizes, strict=True))
     packed = [[] for _ in sizes]
-    for layer, limit in zip(result.layers, result.limits, strict=True):
-        keep = sizes if limit is None else tuple(min(size, limit) for size in sizes)
+    for depth, (layer, limit) in enumerate(zip(result.layers, result.limits, strict=True)):
+        keep = total if limit is None else tuple(min(size, limit) for size in total)
         parts = {}
         for name, tensor in layer.items():
-            cuts = [tensor[j:j + 1, :, size - keep[j]:size] for j, size in enumerate(sizes)]
+            cuts = []
+            for j, size in enumerate(sizes):
+                earlier = keep[j] - size
+                if earlier > 0:
+                    old = past[j].layers[depth][name]
+                    cuts.append(old[:, :, -earlier:])
+                cuts.append(tensor[j:j + 1, :, max(0, -earlier):size])
             parts[name] = torch.cat(cuts, dim=2).split(keep, dim=2)
         for j, blocks in enumerate(packed):
             blocks.append({name: values[j] for name, values in parts.items()})
-    for index, layers in zip(group.indices, packed, strict=True):
-        yield index, _Delta(group.owner, lengths[index], tuple(layers), result.limits)
+    for index, length, layers in zip(group.indices, total, packed, strict=True):
+        yield index, _Delta(group.owner, length, tuple(layers), result.limits)
 
 
-@torch.no_grad()
-def fork_branches(model, prefix, tokens, lengths, owners, *, chunk_size, max_tokens, tile_size):
-    """Evaluate text suffixes against prepared prompts, once per schedule group."""
-    if not callable(getattr(model, "branch_prefill", None)):
-        raise ValueError("This family does not implement cacheable text branches")
-    if model_revision(model) != prefix.versions:
+def _indices(values, count):
+    if isinstance(values, Tensor):
+        if values.shape != (count,) or values.dtype not in (torch.long, torch.int32):
+            raise ValueError("Use one integer index per request")
+        values = values.tolist()
+    if (not isinstance(values, (tuple, list, range)) or len(values) != count
+            or any(type(x) is not int for x in values)):
+        raise ValueError("Use one integer index per request")
+    return tuple(values)
+
+
+def _extend(model, cache, versions, tokens, lengths, owners, previous, chunk_size, max_tokens, tile_size):
+    if model_revision(model) != versions:
         raise ValueError("Prefix is stale or belongs to a different model")
     if type(tile_size) is not int or tile_size < 1:
         raise ValueError("Expected positive tile_size")
-    cache = prefix.cache
     device = cache.key_mask.device
     if (tokens.ndim != 2 or not tokens.numel() or tokens.dtype not in (torch.long, torch.int32)
             or tokens.device != device):
@@ -208,19 +243,8 @@ def fork_branches(model, prefix, tokens, lengths, owners, *, chunk_size, max_tok
         if cache.kv.batch_size != 1:
             raise ValueError("Specify owners for multiple prepared prompts")
         owners = [0] * count
-    if lengths is None:
-        lengths = [width] * count
-
-    def indices(values):
-        if isinstance(values, Tensor):
-            if values.shape != (count,) or values.dtype not in (torch.long, torch.int32):
-                raise ValueError("Use one integer index per request")
-            values = values.tolist()
-        if len(values) != count or any(type(x) is not int for x in values):
-            raise ValueError("Use one integer index per request")
-        return values
-
-    lengths, owners = indices(lengths), indices(owners)
+    owners = _indices(owners, count)
+    lengths = _indices(lengths, count) if lengths is not None else (width,) * count
     if max(owners) >= cache.kv.batch_size or max(lengths) > width:
         raise ValueError("Owner or length exceeds the input shape")
     groups = plan_branches(owners, lengths, chunk_size=chunk_size, max_tokens=max_tokens)
@@ -237,12 +261,46 @@ def fork_branches(model, prefix, tokens, lengths, owners, *, chunk_size, max_tok
         ids = tokens[:, :group.width].index_select(0, rows)
         sizes = torch.tensor([lengths[i] for i in group.indices], device=device)
         valid = torch.arange(group.width, device=device) < sizes[:, None]
-        result = model.branch_prefill(ids.masked_fill(~valid, fill)[None], view,
-                                      attention_mask=valid[None], tile_size=tile_size)
+        ids = ids.masked_fill(~valid, fill)[None]
+        past = None if previous is None else tuple(previous[i] for i in group.indices)
+        if past is None:
+            result = model.branch_prefill(ids, view, attention_mask=valid[None], tile_size=tile_size)
+        else:
+            result = model._branches(ids, view, valid[None], tile_size, retain=True, past=past)
         if logits is None:
             logits = result.logits.new_empty((count, result.logits.size(-1)))
         logits.index_copy_(0, rows, result.logits[0])
-        for index, delta in _pack(group, lengths, result):
+        for index, delta in _pack(group, lengths, result, past):
             deltas[index] = delta
         del result
-    return BranchBatch(logits, groups, cache, prefix.versions, tuple(deltas))
+    return BranchBatch(logits, groups, cache, versions, tuple(deltas))
+
+
+@torch.no_grad()
+def fork_branches(model, prefix, tokens, lengths, owners, *, chunk_size, max_tokens, tile_size):
+    """Evaluate text suffixes against prepared prompts, once per schedule group."""
+    if not callable(getattr(model, "branch_prefill", None)):
+        raise ValueError("This family does not implement cacheable text branches")
+    return _extend(model, prefix.cache, prefix.versions, tokens, lengths, owners, None,
+                   chunk_size, max_tokens, tile_size)
+
+
+@torch.no_grad()
+def advance_branches(model, batch, tokens, lengths=None, *, parents=None, chunk_size=4,
+                     max_tokens=4096, tile_size=128):
+    """Append fresh text to selected branches without copying prompt KV.
+
+    Each row gives the new tokens for one child. The corresponding parent
+    indexes the current batch, not the initial prompt. Omitting parents
+    continues every row once. Reorder, repeat or drop indices to implement
+    beam expansion, pruning or compaction. Inputs are never modified.
+    """
+    if not isinstance(batch, BranchBatch) or tokens.ndim != 2 or not tokens.numel():
+        raise ValueError("Expected a branch batch and nonempty [children, time] token IDs")
+    count = len(batch._deltas)
+    parents = _indices(range(count) if parents is None else parents, len(tokens))
+    if min(parents) < 0 or max(parents) >= count:
+        raise ValueError("Parent index out of range")
+    previous = tuple(batch._deltas[i] for i in parents)
+    return _extend(model, batch.parent, batch._versions, tokens, lengths,
+                   tuple(row.owner for row in previous), previous, chunk_size, max_tokens, tile_size)

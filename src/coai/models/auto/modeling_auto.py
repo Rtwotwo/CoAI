@@ -12,6 +12,7 @@ from ..vision_language.loopvl import LoopVLConfig, LoopVLModel, LoopVLForConditi
 from ..language.hrm_text import HrmTextConfig, HrmTextModel, HrmTextForCausalLM
 from ..jepa.music_jepa import MusicJEPAConfig, MusicJEPAModel, MusicJEPAForPreTraining
 from ..vision_language.paligemma import PaliGemmaConfig, PaliGemmaModel, PaliGemmaForConditionalGeneration
+from ..vision_language.qwen2_5_vl import Qwen2_5_VLConfig, Qwen2_5_VLModel, Qwen2_5_VLForConditionalGeneration
 from ..vision_language.qwen3_vl import Qwen3VLConfig, Qwen3VLModel, Qwen3VLForConditionalGeneration
 from ..language.qwen3_5 import Qwen3_5TextConfig, Qwen3_5TextModel, Qwen3_5ForCausalLM
 from ..language.qwen3_5_moe import Qwen3_5MoeTextConfig, Qwen3_5MoeTextModel, Qwen3_5MoeForCausalLM
@@ -148,6 +149,7 @@ class AutoModel(_AutoFactory):
         Idefics3Config: Idefics3Model,
         LoopVLConfig: LoopVLModel, HrmTextConfig: HrmTextModel, MusicJEPAConfig: MusicJEPAModel,
         PaliGemmaConfig: PaliGemmaModel,
+        Qwen2_5_VLConfig: Qwen2_5_VLModel,
         Qwen3VLConfig: Qwen3VLModel,
         LeWMConfig: LeWMModel, LeWAMConfig: LeWAMModel,
         DiTConfig: DiTModel, IJepaConfig: IJepaModel,
@@ -178,6 +180,7 @@ class AutoModelForImageTextToText(_AutoFactory):
     """Generate text from interleaved media and language sequences."""
 
     _registry = {
+        Qwen2_5_VLConfig: Qwen2_5_VLForConditionalGeneration,
         Qwen3VLConfig: Qwen3VLForConditionalGeneration,
         MllamaConfig: MllamaForConditionalGeneration,
         Gemma3Config: Gemma3ForConditionalGeneration,

@@ -66,7 +66,38 @@ Only final hidden states reach the vocabulary projection during a fork.
 Fork only ordinary causal text. Changing a bidirectional instruction or
 adding new media requires a new prompt. The public fork returns final logits
 and compact deltas. Issuing all independent caches copies all requested
-prefix rows. Ongoing token-by-token generation uses ordinary model decoding.
+prefix rows. To keep the prompt shared for more than one step, run the
+[multi-step example](../examples/branch_decode.py).
+
+## Continue several requests
+
+```python
+children = harness.advance(result, torch.tensor([[6], [5], [4]]), parents=[2, 0, 2])
+answers = harness.generate_branches(children, [1, 4, 2], eos_token_id=[])
+assert answers.lengths.tolist() == [1, 4, 2]
+assert answers.projected_tokens == 4
+assert answers.steps[0].advanced == (1, 2)
+```
+
+Each parent indexes the **current** batch. Each owner indexes the original
+prompt. Reordering, repeating and dropping parents leaves the input batch
+unchanged. Pass only fresh text IDs, right padded with per-row lengths when
+needed. Logical positions advance by the full text length even when a local
+layer discards old keys. The [attention kernel](../src/coai/nn/attention/autoregressive/shared.py)
+combines the shared prompt, retained private history and causal new tokens
+in one normalization. Updating a branch copies its retained private history.
+The parent KV remains shared. Release old batches when they are no longer needed.
+
+[Generation](../src/coai/generation/branch_stream.py) accepts a prepared prefix
+with optional repeated owners, or a batch with one answer per branch.
+Set `eos_token_id=[]` to disable early stopping. Finished rows never enter the
+next decode. Outputs include the first EOS, use -100 after the last valid
+token and expose a boolean `valid` mask. Log probabilities use the full
+model distribution before temperature, top-k, nucleus or media filtering.
+For a resumable state including the last emitted token, call `advance`
+directly. The [regression tests](../tests/harness/test_branch_advance.py)
+compare generation with independent caches and cover zero budgets,
+sampling replay and changes to the underlying model.
 
 ## Mixed precision
 

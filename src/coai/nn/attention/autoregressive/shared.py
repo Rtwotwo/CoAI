@@ -9,17 +9,38 @@ This PyTorch implementation exposes the reduction, including empty tiles,
 for numerical comparison and gradient tests. No fused kernel is required.
 """
 
+from itertools import chain
 import math
 
 import torch
 from torch import Tensor
 
 
+def _private_tile(private, name, start, stop, batch, branches):
+    """Left-align query origins by gathering previous keys at negative offsets.
+
+    Every saved tensor has shape [1, kv_heads, retained, head_dim]. A
+    short request may have no entry in a tile. Only the current tile is
+    padded, so unrelated long histories do not inflate every allocation.
+    """
+    pieces = []
+    width = stop - start
+    for layer in private:
+        x = layer[name]
+        length = x.size(2)
+        piece = x[:, :, max(0, length + start):max(0, length + stop)]
+        if piece.size(2) < width:
+            piece = torch.nn.functional.pad(piece, (0, 0, width - piece.size(2), 0))
+        pieces.append(piece)
+    packed = torch.cat(pieces, 0) if len(pieces) > 1 else pieces[0]
+    return packed.unflatten(0, (batch, branches)).transpose(1, 2)
+
+
 def shared_prefix_attention(
     query: Tensor, key: Tensor, value: Tensor, prefix_key: Tensor, prefix_value: Tensor,
     *, prefix_mask: Tensor, suffix_mask: Tensor, tile_size: int = 128,
     scale: float | None = None, softcap: float | None = None, window: int | None = None,
-    window_prefix: bool = False,
+    window_prefix: bool = False, private: tuple[dict[str, Tensor], ...] | None = None,
 ) -> Tensor:
     """Attend to read-only shared history and a private causal suffix.
 
@@ -38,6 +59,11 @@ def shared_prefix_attention(
         window_prefix: Extend the window to physical prompt positions as in
             Gemma 3 local attention. PaliGemma 2 keeps the prefix global.
             https://arxiv.org/abs/2503.19786
+        private: Optional previous private K/V dictionaries in flattened
+            batch-major, branch-minor order. Each holds a contiguous valid
+            history, with local eviction already applied. Only the current
+            query chunk is projected. See the hierarchical KV reduction at
+            https://flashinfer.ai/2024/02/02/cascade-inference.html
 
     Returns:
         A tensor with the shape of query and dtype of value. Both masks are boolean
@@ -75,6 +101,22 @@ def shared_prefix_attention(
     if window is not None and (type(window) is not int or window < 1):
         raise ValueError("Shared attention window must be a positive integer")
 
+    longest = shortest = 0
+    if private is not None:
+        if len(private) != batch * branches:
+            raise ValueError("Expected one private history per branch")
+        lengths = []
+        for layer in private:
+            k, v = layer.get("key"), layer.get("value")
+            if (not isinstance(k, Tensor) or not isinstance(v, Tensor) or k.ndim != 4
+                    or k.shape != (1, kv, k.size(2), width) or k.shape != v.shape
+                    or k.device != query.device or v.device != query.device
+                    or k.dtype != key.dtype or v.dtype != value.dtype):
+                raise ValueError("Private cache projections must match their layer")
+            lengths.append(k.size(2))
+        longest, shortest = max(lengths), min(lengths)
+        retained = torch.tensor(lengths, device=query.device).reshape(batch, branches)
+
     def cap(scores):
         # Gemma 2 applies the nonlinearity to finite scores before masking.
         # https://arxiv.org/abs/2408.00118
@@ -100,23 +142,34 @@ def shared_prefix_attention(
             maximum = q.new_full((*q.shape[:-1], 1), floor)
             mass = torch.zeros_like(maximum)
             total = torch.zeros_like(q)
-            lower = 0 if window is None else max(0, begin + 1 - window)
-            for start in range(lower, end, tile_size):
-                stop = min(start + tile_size, end)
-                span = slice(start, stop)
+            # Previous private keys occupy negative columns, ending at
+            # -1 in every row. New causal keys start at zero. Split the two
+            # ranges so the current chunk never has to be copied into a
+            # padded history buffer before reduction.
+            lower = -longest if window is None else max(-longest, begin + 1 - window)
+            for start in chain(range(lower, 0, tile_size), range(max(0, lower), end, tile_size)):
+                stop = min(start + tile_size, 0 if start < 0 else end)
                 columns = torch.arange(start, stop, device=query.device)
+                if start < 0:
+                    keys = _private_tile(private, "key", start, stop, batch, branches)
+                    values = _private_tile(private, "value", start, stop, batch, branches)
+                    valid_keys = columns >= -retained[..., None]
+                else:
+                    keys = private_k[..., start:stop, :]
+                    values = private_v[..., start:stop, :]
+                    valid_keys = suffix_mask[..., start:stop]
                 visible = columns <= positions[:, None]
                 if window is not None:
                     visible &= columns >= positions[:, None] + 1 - window
-                allowed = visible & suffix_mask[:, None, :, None, None, span]
-                scores = cap(q @ private_k[..., span, :].to(dtype).transpose(-1, -2))
+                allowed = visible & valid_keys[:, None, :, None, None, :]
+                scores = cap(q @ keys.to(dtype).transpose(-1, -2))
                 scores = scores.unflatten(-2, (groups, rows))
                 scores = scores.masked_fill(~allowed, -torch.inf).flatten(3, 4)
                 updated = torch.maximum(maximum, scores.amax(-1, keepdim=True))
                 correction = (maximum - updated).exp()
                 weights = (scores - updated).exp()
                 mass = mass * correction + weights.sum(-1, keepdim=True)
-                total = total * correction + weights @ private_v[..., span, :].to(dtype)
+                total = total * correction + weights @ values.to(dtype)
                 maximum = updated
 
             # Fold the branch axis into the query dimension only for the
@@ -127,9 +180,14 @@ def shared_prefix_attention(
             total = total.flatten(2, 3)
             first = 0
             if window_prefix and window is not None:
-                first = max(0, history + begin + 1 - window)
+                # A prompt key is older by the number of *real* private
+                # tokens in this row, independent of the bucket width.
+                first = max(0, history + shortest + begin + 1 - window)
                 row = positions.repeat(branches * groups)
                 oldest = history + row[:, None] + 1 - window
+                if private is not None:
+                    elapsed = retained.repeat_interleave(groups * rows, dim=1)
+                    oldest = oldest + elapsed[:, None, :, None]
             for start in range(first, history, tile_size):
                 span = slice(start, start + tile_size)
                 keys = prefix_key[:, :, span].to(dtype)

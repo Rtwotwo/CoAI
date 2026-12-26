@@ -283,13 +283,14 @@ check the text parameter budget and load only the language weights on CPU or CUD
 | Field | Selected models | Tasks |
 | --- | --- | --- |
 | [🖼️ Computer vision](src/coai/models/computer_vision) | ResNet, ViT, MoonViT | Image classification and visual tokenization |
-| [📷 Vision and language](src/coai/models/vision_language) | [Qwen3-VL](docs/vision_language.md), [PaliGemma and PaliGemma 2](docs/paligemma.md), [Llama 3.2 Vision](docs/mllama.md), [LoopVL](docs/recurrent_depth.md), [Gemma 3](docs/gemma3.md), [Idefics3](docs/idefics3.md) | Causal, bidirectional and cross-attention, answer training and KV reuse |
+| [📷 Vision and language](src/coai/models/vision_language) | [Qwen2.5-VL](docs/qwen2_5_vl.md), [Qwen3-VL](docs/vision_language.md), [PaliGemma and PaliGemma 2](docs/paligemma.md), [Llama 3.2 Vision](docs/mllama.md), [LoopVL](docs/recurrent_depth.md), [Gemma 3](docs/gemma3.md), [Idefics3](docs/idefics3.md) | Causal, bidirectional and cross-attention, answer training and KV reuse |
 | [🌊 Sequence modeling](src/coai/models/sequence_modeling) | Encoder, Mamba-2, Jamba | Feature encoding, state-space recurrence and hybrid MoE |
 | [🎨 Diffusion and flow](src/coai/models/diffusion_models) | LLaDA, BD3-LM, DiT, JiT | Text infilling, image denoising and flow integration |
 
 ```sh
 coai-models --domain computer_vision --task image_classification
 coai-models --task image_text_to_text
+python examples/qwen2_5_vl.py
 python examples/qwen3_vl.py
 coai-bench multimodal --choices 4 --frames 4
 python examples/paligemma.py --text gemma2
@@ -309,10 +310,13 @@ for family in list_architectures(family="jepa", modality="video"):
 ### Reuse an image across questions
 
 [🌿 Resumable text branches](docs/branches.md) let several requests read
-one visual prompt. Run `coai-bench branches` to compare the KV retained
+one visual prompt. [🌱 Multi-step generation](examples/branch_decode.py) drops
+finished rows while retaining the shared prompt for the remaining requests.
+Run `coai-bench branches` to compare the KV retained
 by each strategy and the memory used while computing the answers.
 The [🖼️ Idefics3 example](examples/idefics3.py) trains one step, then
-selects a continuation without encoding its images again.
+selects a continuation without encoding its images again. The
+[🔁 cross-request cache](docs/idefics3_prefix.md) also checks pixel masks.
 
 [🎞️ Qwen3-VL media reuse](docs/qwen3_media_cache.md) retains both final
 and intermediate visual features when a timestamp changes. Inspect the

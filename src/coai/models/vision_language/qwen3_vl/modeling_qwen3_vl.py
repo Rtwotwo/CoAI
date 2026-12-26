@@ -18,7 +18,7 @@ from torch.utils.checkpoint import checkpoint
 
 from ....cache_utils import DecoderCache
 from ....checkpoint_utils import checkpoint_files, read_weights, save_weights
-from ....generation.branches import BranchPrefill
+from ....generation.branches import BranchPrefill, branch_context
 from ....generation.multimodal import MultimodalCache
 from ....generation.sampling import sample_next
 from ....losses import linear_cross_entropy
@@ -378,7 +378,7 @@ class Qwen3VLForConditionalGeneration(Qwen3VLPreTrainedModel):
         """
         return self._branches(tokens, cache, attention_mask, tile_size, retain=True)
 
-    def _branches(self, tokens, cache, attention_mask, tile_size, *, retain):
+    def _branches(self, tokens, cache, attention_mask, tile_size, *, retain, past=None):
         decoder = self.model.language_model
         if self.training:
             raise ValueError("Shared prefix scoring requires eval mode")
@@ -396,12 +396,13 @@ class Qwen3VLForConditionalGeneration(Qwen3VLPreTrainedModel):
 
         batch, choices, _ = tokens.shape
         steps = valid.long().cumsum(-1)
-        position = (cache.next_position[:, None, None] + steps - 1).masked_fill(~valid, 1)
+        origin, histories = branch_context(cache, valid, past)
+        position = (origin + steps - 1).masked_fill(~valid, 1)
         positions = position.flatten(0, 1).unsqueeze(0).expand(3, -1, -1)
         states = decoder.embed_tokens(tokens.flatten(0, 1))
         phases = interleaved_rope(positions, decoder.config, states.dtype)
         layers = []
-        for block, history in zip(decoder.layers, cache.kv.layers, strict=True):
+        for block, history in zip(decoder.layers, histories, strict=True):
             attention = block.self_attn
             projected = attention.project(block.input_layernorm(states), phases)
             if retain:
@@ -409,7 +410,7 @@ class Qwen3VLForConditionalGeneration(Qwen3VLPreTrainedModel):
             mixed = shared_prefix_attention(
                 *(x.unflatten(0, (batch, choices)) for x in projected),
                 history["key"], history["value"], prefix_mask=cache.key_mask,
-                suffix_mask=valid, tile_size=tile_size,
+                suffix_mask=valid, private=history.get("private"), tile_size=tile_size,
             )
             merged = mixed.flatten(0, 1).transpose(1, 2).flatten(2)
             states = states + attention.o_proj(merged)
