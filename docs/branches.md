@@ -68,6 +68,22 @@ adding new media requires a new prompt. The public fork returns final logits
 and compact deltas. Issuing all independent caches copies all requested
 prefix rows. Ongoing token-by-token generation uses ordinary model decoding.
 
+## Mixed precision
+
+Use one autocast policy for prompt preparation, forks, issuing a cache and
+subsequent decoding. Under autocast, rotary keys can remain in FP32 while
+values use FP16 or BF16. CoAI checks each cache stream against its own
+new projections. Tiled attention accumulates in FP32 for these dtypes and
+returns the value dtype. Changing the inference policy invalidates a branch.
+
+The [precision tests](../tests/harness/test_branch_precision.py) check
+both cache streams and later text logits. Floating-point reassociation
+makes the grouped and ordinary paths diverge slightly. In a separate
+RTX 3060 Laptop run with seed 638, 203 text tokens, five suffixes of up
+to 37 tokens and 31-wide tiles, LoopVL reached a maximum absolute error
+of 0.03125 on BF16 continued logits and 0.00342 in FP16. Use FP32 for
+strict numerical comparisons.
+
 ## Reproduce the measurements
 
 ```sh

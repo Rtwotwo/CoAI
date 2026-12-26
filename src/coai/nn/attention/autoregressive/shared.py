@@ -40,7 +40,7 @@ def shared_prefix_attention(
             https://arxiv.org/abs/2503.19786
 
     Returns:
-        A tensor with the shape and dtype of query. Both masks are boolean
+        A tensor with the shape of query and dtype of value. Both masks are boolean
         key masks. Rows without a single visible key return zeros.
 
     Each prompt and KV head is one independent matrix product. Folding
@@ -56,10 +56,13 @@ def shared_prefix_attention(
             or key.shape != value.shape or prefix_key.shape != (batch, kv, history, width)
             or prefix_key.shape != prefix_value.shape):
         raise ValueError("Inconsistent shared attention head geometry")
-    if not query.is_floating_point() or any(
-        x.device != query.device or x.dtype != query.dtype for x in (key, value, prefix_key, prefix_value)
-    ):
-        raise ValueError("Use a common floating dtype and device for all projections")
+    # RoPE can promote Q and K without changing V. Keep FP32 accumulation
+    # for these mixed projections and reject a changed cache precision.
+    mixed = query.dtype == torch.float32 and value.dtype in (torch.float16, torch.bfloat16)
+    if (not query.is_floating_point() or key.dtype != query.dtype or prefix_key.dtype != key.dtype
+            or prefix_value.dtype != value.dtype or (value.dtype != query.dtype and not mixed)
+            or any(x.device != query.device for x in (key, value, prefix_key, prefix_value))):
+        raise ValueError("Use matching floating projections and cache dtypes on one device")
     if (prefix_mask.shape != (batch, history) or suffix_mask.shape != (batch, branches, time)
             or any(x.dtype != torch.bool or x.device != query.device for x in (prefix_mask, suffix_mask))):
         raise ValueError("Boolean key masks must match the prefix and suffix layouts")
@@ -144,5 +147,5 @@ def shared_prefix_attention(
 
             # Every nonempty softmax has mass >= 1 after max subtraction.
             result = (total / mass.clamp_min(1.)).unflatten(2, (branches, groups, rows))
-            outputs.append(result.transpose(1, 2).flatten(2, 3).to(query.dtype))
+            outputs.append(result.transpose(1, 2).flatten(2, 3).to(value.dtype))
         return torch.cat(outputs, -2) if len(outputs) > 1 else outputs[0]

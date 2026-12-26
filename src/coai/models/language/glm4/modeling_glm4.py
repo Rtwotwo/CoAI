@@ -135,10 +135,13 @@ class Glm4Attention(nn.Module):
     ) -> tuple[Tensor, Tensor]:
         expected = offset if self.window is None else min(offset, self.window - 1)
         shape = (k.size(0), self.kv_heads, expected, self.head_dim)
-        for name in ("key", "value"):
+        # Under autocast, rotary phases or a learned QK norm may promote
+        # K to FP32 while V stays in the linear projection's reduced dtype.
+        # Validate each stream against its own projection across calls.
+        for name, current in (("key", k), ("value", v)):
             previous = prefix.get(name)
-            if (previous is None or previous.shape != shape or previous.dtype != k.dtype
-                    or previous.device != k.device):
+            if (previous is None or previous.shape != shape or previous.dtype != current.dtype
+                    or previous.device != current.device):
                 raise ValueError(f"Incompatible decoder prefix for {name}")
         return torch.cat((prefix["key"], k), dim=2), torch.cat((prefix["value"], v), dim=2)
 
