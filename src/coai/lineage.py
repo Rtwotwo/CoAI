@@ -78,6 +78,8 @@ _INDEX = (
     _model("chinese_llm", 2025, "GLM-4-0414", "glm4", "Glm4ForCausalLM",
            "https://huggingface.co/zai-org/GLM-4-9B-0414"),
     _model("chinese_llm", 2025, "Qwen3", "qwen3", "Qwen3ForCausalLM", _paper("2505.09388")),
+    _model("chinese_llm", 2025, "Qwen3 MoE", "qwen3_moe", "Qwen3MoeForCausalLM",
+           "https://huggingface.co/Qwen/Qwen3-30B-A3B/blob/main/config.json"),
     _model("chinese_llm", 2025, "Qwen3-VL", "qwen3_vl", "Qwen3VLForConditionalGeneration",
            _paper("2511.21631")),
     _model("chinese_llm", 2025, "Kimi K2", "kimi_k2", "KimiK2ForCausalLM", _paper("2507.20534")),

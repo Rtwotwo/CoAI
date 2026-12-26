@@ -159,6 +159,7 @@ from .language.qwen2 import (
 )
 from .language.qwen3_5 import Qwen3_5TextConfig, Qwen3_5TextModel, Qwen3_5ForCausalLM
 from .language.qwen3_5_moe import Qwen3_5MoeTextConfig, Qwen3_5MoeTextModel, Qwen3_5MoeForCausalLM
+from .language.qwen3_moe import Qwen3MoeConfig, Qwen3MoeModel, Qwen3MoeForCausalLM
 from .language.qwen3 import (
     Qwen3Config,
     Qwen3ForCausalLM,
@@ -342,6 +343,9 @@ __all__ = [
     "Qwen2ForTokenClassification",
     "Qwen2Model",
     "Qwen3Config",
+    "Qwen3MoeConfig",
+    "Qwen3MoeModel",
+    "Qwen3MoeForCausalLM",
     "Qwen3_5TextConfig",
     "Qwen3_5TextModel",
     "Qwen3_5ForCausalLM",

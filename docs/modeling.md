@@ -137,6 +137,7 @@ Autoregressive decoders, bidirectional text encoders and text-to-text models. Fi
 | [Qwen3](../src/coai/models/language/qwen3/modeling_qwen3.py) | `qwen3` | [`Qwen3Config`](../src/coai/models/language/qwen3/configuration_qwen3.py) | Per-head query and key normalization allow an independent attention head width. |
 | [Qwen3.5 Text](../src/coai/models/language/qwen3_5/modeling_qwen3_5.py) | `qwen3_5_text` | [`Qwen3_5TextConfig`](../src/coai/models/language/qwen3_5/configuration_qwen3_5.py) | Combine Gated DeltaNet with gated full attention and a dense SwiGLU block. |
 | [Qwen3.5 MoE Text](../src/coai/models/language/qwen3_5_moe/modeling_qwen3_5_moe.py) | `qwen3_5_moe_text` | [`Qwen3_5MoeTextConfig`](../src/coai/models/language/qwen3_5_moe/configuration_qwen3_5_moe.py) | Reuse the hybrid text stack with packed top-k experts and a gated shared expert. |
+| [Qwen3 MoE](../src/coai/models/language/qwen3_moe/modeling_qwen3_moe.py) | `qwen3_moe` | [`Qwen3MoeConfig`](../src/coai/models/language/qwen3_moe/configuration_qwen3_moe.py) | Rotary grouped-query attention with per-head QK normalization, optional dense layers and a sparse SwiGLU expert bank with joint load balancing. |
 | [T5](../src/coai/models/language/t5/modeling_t5.py) | `coai_t5` | [`T5Config`](../src/coai/models/language/t5/configuration_t5.py) | A shared embedding table and relative position biases support cached encoder-decoder generation. |
 
 ### Sequence modeling

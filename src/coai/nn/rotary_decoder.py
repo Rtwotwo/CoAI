@@ -128,7 +128,7 @@ class RotaryDecoderConfig(PretrainedConfig):
         if self.mlp_bias and self.model_type != "llama":
             raise ValueError("Only this implementation of Llama supports biased MLP projections")
         if self.attention_bias and self.model_type not in ("llama", "qwen3", "deepseek_v3", "glm4", "gemma", "gemma2",
-                                                          "qwen3_5_text", "qwen3_5_moe_text"):
+                                                          "qwen3_moe", "qwen3_5_text", "qwen3_5_moe_text"):
             raise ValueError("Unsupported configurable attention bias")
         if self.sparse:
             chunk = getattr(self, "router_token_chunk_size", None)

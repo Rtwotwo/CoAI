@@ -31,6 +31,7 @@ from ..language.mistral.configuration_mistral import MistralConfig
 from ..language.mixtral.configuration_mixtral import MixtralConfig
 from ..language.qwen2.configuration_qwen2 import Qwen2Config
 from ..language.qwen3.configuration_qwen3 import Qwen3Config
+from ..language.qwen3_moe.configuration_qwen3_moe import Qwen3MoeConfig
 from ..language.qwen3_5.configuration_qwen3_5 import Qwen3_5TextConfig
 from ..language.qwen3_5_moe.configuration_qwen3_5_moe import Qwen3_5MoeTextConfig
 from ..jepa.dreamer.configuration_dreamer import DreamerConfig
@@ -65,6 +66,7 @@ class AutoConfig:
         DeepseekV3Config,
         Qwen3_5TextConfig, Qwen3_5MoeTextConfig,
         LlamaConfig, MistralConfig, MixtralConfig, Qwen2Config, Qwen3Config,
+        Qwen3MoeConfig,
         DreamerConfig, JambaConfig, LLaDAConfig, Mamba2Config, VJEPAConfig,
         BertConfig, CoAIConfig, EncoderConfig, GPT2Config, MoonViTConfig, ResNetConfig, T5Config, ViTConfig,
     )}

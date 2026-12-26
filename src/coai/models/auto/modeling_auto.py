@@ -9,6 +9,7 @@ from ..vision_language.paligemma import PaliGemmaConfig, PaliGemmaModel, PaliGem
 from ..vision_language.qwen3_vl import Qwen3VLConfig, Qwen3VLModel, Qwen3VLForConditionalGeneration
 from ..language.qwen3_5 import Qwen3_5TextConfig, Qwen3_5TextModel, Qwen3_5ForCausalLM
 from ..language.qwen3_5_moe import Qwen3_5MoeTextConfig, Qwen3_5MoeTextModel, Qwen3_5MoeForCausalLM
+from ..language.qwen3_moe import Qwen3MoeConfig, Qwen3MoeModel, Qwen3MoeForCausalLM
 from ..jepa.lewm import LeWMConfig, LeWMModel
 from ..jepa.lewam import LeWAMConfig, LeWAMModel
 from ..language.glm4 import (
@@ -154,6 +155,7 @@ class AutoModel(_AutoFactory):
         LlamaConfig: LlamaModel, MistralConfig: MistralModel, MixtralConfig: MixtralModel,
         Qwen3_5TextConfig: Qwen3_5TextModel, Qwen3_5MoeTextConfig: Qwen3_5MoeTextModel,
         Qwen2Config: Qwen2Model, Qwen3Config: Qwen3Model,
+        Qwen3MoeConfig: Qwen3MoeModel,
         DreamerConfig: DreamerModel, JambaConfig: JambaModel, Mamba2Config: Mamba2Model,
         LLaDAConfig: LLaDAModel, VJEPAConfig: VJEPAModel,
         CoAIConfig: CoAIModel, EncoderConfig: Encoder, ViTConfig: ViTModel, ResNetConfig: ResNetModel,
@@ -237,6 +239,7 @@ class AutoModelForCausalLM(_AutoFactory):
         Qwen2Config: Qwen2ForCausalLM,
         Glm4Config: Glm4ForCausalLM, KimiK2Config: KimiK2ForCausalLM,
         Qwen3Config: Qwen3ForCausalLM,
+        Qwen3MoeConfig: Qwen3MoeForCausalLM,
         Qwen3_5TextConfig: Qwen3_5ForCausalLM, Qwen3_5MoeTextConfig: Qwen3_5MoeForCausalLM,
         Mamba2Config: Mamba2ForCausalLM, JambaConfig: JambaForCausalLM,
     }
