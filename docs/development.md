@@ -9,9 +9,19 @@ adds timed clips. The [training recipes](recipes.md) now measure released
 multimodal MoE sizes through 397B and train both prediction horizons.
 Use the [position study](patch_positions.md) to isolate changes to vision
 coordinates before comparing [sliding video windows](video_prefix.md).
-The next experiment is to profile frame hashing, edge restoration and
-snapshot copies separately on a long clip. Require equality of per-layer KV
-and answer logits before evaluating changes in latency.
+The [storage experiment](video_storage.md) measures frame hashing, prefix
+restoration and snapshot costs. With the same 15 requests, staging media
+and combining adjacent KV allocations reduced median trace time from
+452.80 to 247.98 ms on tiny SmolVLM and from 448.00 to 241.40 ms on tiny
+Idefics3. These RTX 3060 Laptop results cover random BF16 weights.
+All four cache layouts matched the direct logits and layer KV on this trace.
+
+[LLaVA-NeXT](llava_next.md) now covers AnyRes images, including changes to
+the canvas and crop between requests. [Visual recipes](visual_data.md)
+bind local image and frame contents to the resume checkpoint. Next, test
+reuse of projected detail tiles when one crop changes. Separate reusable
+CLIP features from position-dependent decoder KV and compare every layer
+to a fresh prefill before timing the edit.
 
 ## Recurrent depth and next checks
 

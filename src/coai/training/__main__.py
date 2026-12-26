@@ -10,7 +10,10 @@ from pathlib import Path
 import torch
 import torch.distributed as dist
 
-from . import RecipeTrainer, TrainingRecipe, get_scale, list_scales, read_jsonl, token_updates
+from . import (
+    RecipeTrainer, TrainingRecipe, get_scale, list_scales, read_jsonl, token_updates,
+    visual_data_id, visual_updates,
+)
 
 
 def _digest(path):
@@ -21,10 +24,67 @@ def _digest(path):
     return digest.hexdigest()
 
 
+def _coordinated(operation, *, device, stage):
+    """Keep successful readers out of backward when a peer cannot read its data.
+
+    The same input file can be mounted on every node while an image is
+    missing, corrupt or inaccessible on only one worker. Only exchange a
+    failure flag. File contents and local exception text stay on the rank
+    that owns the failed read.
+
+    https://docs.pytorch.org/docs/stable/distributed.html#torch.distributed.all_reduce
+    """
+    if not dist.is_initialized() or dist.get_world_size() == 1:
+        return operation()
+    failed = None
+    try:
+        result = operation()
+    except Exception as exc:
+        failed = exc
+    flag = torch.tensor([int(failed is not None)], device=device, dtype=torch.int32)
+    dist.all_reduce(flag, op=dist.ReduceOp.MAX)
+    if flag.item():
+        if failed is not None:
+            raise ValueError(f"{stage} failed on rank {dist.get_rank()}") from failed
+        raise ValueError(f"{stage} failed on a peer rank")
+    return result
+
+
+def _dataset_id(path, *, visual, device):
+    """Require identical SHA-256 content identifiers across data replicas."""
+    read = visual_data_id if visual else _digest
+    digest = _coordinated(lambda: read(path), device=device, stage="Dataset inspection")
+    if dist.is_initialized() and dist.get_world_size() > 1:
+        local = torch.tensor(list(bytes.fromhex(digest)), device=device, dtype=torch.uint8)
+        root = local.clone()
+        dist.broadcast(root, src=0)
+        differs = torch.tensor([int(not torch.equal(root, local))], device=device, dtype=torch.int32)
+        dist.all_reduce(differs, op=dist.ReduceOp.MAX)
+        if differs.item():
+            raise ValueError("Dataset contents differ between ranks")
+    return digest
+
+
+def _check_new_checkpoint(path):
+    """Refuse to overwrite an existing checkpoint on any participating host."""
+    if path.exists():
+        raise FileExistsError("Choose a new checkpoint path or use --resume")
+
+
+def _check_progress(trainer, *, device):
+    """Prevent stale replicas from entering different numbers of DDP steps."""
+    if trainer.world_size == 1:
+        return
+    cursor = torch.tensor([trainer.completed, trainer.seen_targets], device=device, dtype=torch.int64)
+    bounds = torch.stack([cursor, -cursor])
+    dist.all_reduce(bounds, op=dist.ReduceOp.MAX)
+    if not torch.equal(bounds[0], -bounds[1]):
+        raise ValueError("Checkpoint cursor differs between ranks")
+
+
 def _run(args, recipe):
     """Consume identical ordered data on every rank and keep update boundaries aligned."""
-    if get_scale(recipe.model).task != "causal_lm":
-        raise ValueError("Use RecipeTrainer.step with the family processor for image-text batches")
+    visual = get_scale(recipe.model).task == "image_text_to_text"
     device = torch.device(args.device)
     ranks = int(os.environ.get("WORLD_SIZE", "1"))
     if device.type == "cuda":
@@ -37,16 +97,24 @@ def _run(args, recipe):
     try:
         trainer = RecipeTrainer(recipe, device=device, model=args.initial_weights,
                                 max_parameters=args.max_parameters)
-        data_id = _digest(args.data)
+        sync_device = trainer.device if trainer.world_size > 1 and dist.get_backend() == "nccl" else "cpu"
+        data_id = _dataset_id(args.data, visual=visual, device=sync_device)
         if args.resume:
-            trainer.restore(args.checkpoint, data_id=data_id)
+            _coordinated(lambda: trainer.restore(args.checkpoint, data_id=data_id),
+                         device=sync_device, stage="Checkpoint restore")
+            _check_progress(trainer, device=sync_device)
             if args.stop_after is not None and args.stop_after <= trainer.completed:
                 raise ValueError("stop-after must follow the restored update")
-        elif args.checkpoint.exists():
-            raise FileExistsError("Choose a new checkpoint path or use --resume")
-        steps = token_updates(read_jsonl(args.data), recipe, start_step=trainer.completed,
-                              world_size=trainer.world_size, rank=trainer.rank)
-        for batches in steps:
+        else:
+            _coordinated(lambda: _check_new_checkpoint(args.checkpoint),
+                         device=sync_device, stage="Checkpoint creation")
+        cursor = dict(start_step=trainer.completed, world_size=trainer.world_size, rank=trainer.rank)
+        if visual:
+            steps = visual_updates(args.data, recipe, **cursor)
+        else:
+            steps = token_updates(read_jsonl(args.data), recipe, **cursor)
+        for index in range(trainer.completed, recipe.total_steps):
+            batches = _coordinated(lambda: next(steps), device=sync_device, stage=f"Reading update {index}")
             metrics = trainer.step(batches)
             if trainer.rank == 0:
                 print(json.dumps(asdict(metrics), allow_nan=False), flush=True)
@@ -73,7 +141,7 @@ def main(argv=None):
     inputs.add_argument("--recipe", type=Path)
     plan.add_argument("--world-size", type=int, default=1)
     plan.add_argument("--config-dir", type=Path, help="Check local config.json before constructing the graph")
-    run = sub.add_parser("run", help="Train on pretokenized JSON Lines")
+    run = sub.add_parser("run", help="Train on text or interleaved visual JSON Lines")
     run.add_argument("--recipe", type=Path, required=True)
     run.add_argument("--data", type=Path, required=True)
     run.add_argument("--checkpoint", type=Path, required=True)

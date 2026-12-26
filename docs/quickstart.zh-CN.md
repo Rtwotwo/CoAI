@@ -32,13 +32,23 @@ python examples/recipe_moe_video.py
 coai-train plan --recipe examples/recipes/qwen35_397b_plan.json --world-size 8
 ```
 
-已提供 28 个公开尺寸和 12 个小型配置。千亿参数档按实际模块统计参数，
+已提供 30 个公开尺寸和 13 个小型配置。千亿参数档按实际模块统计参数，
 多进程训练采用 DDP，每个进程保留完整副本。增加进程数不会降低单卡的模型存储需求。
 图文训练可直接向 `RecipeTrainer.step` 传入带答案标签的处理器输出。
-[LLaVA 1.5](llava.md) 提供 7B 和 13B，[SmolVLM2](smolvlm_video.md)
+[LLaVA 1.5](llava.md) 和 [LLaVA-NeXT](llava_next.md) 均提供 7B 和 13B，[SmolVLM2](smolvlm_video.md)
 提供 256M、500M 和 2.2B。Qwen3.5 MoE 提供 35B、122B 和 397B。
 模型名沿用发布方的命名，规划结果包含视觉塔、所有专家和已启用的多 Token 预测头。
 [视频训练示例](../examples/recipe_moe_video.py) 用小模型演示混合输入、文本监督与断点恢复。
+
+安装 `.[weights]` 后，选择一个尚不存在的 `visual` 目录，即可离线验证
+[多模态训练](visual_data.md)。第一步用单图监督两个答案词元，恢复后再读入
+一段三帧视频，累计监督五个词元。更改图片或视频内容后，恢复检查会报错。
+
+```sh
+python examples/recipe_visual_data.py --write-fixture visual
+coai-train run --recipe visual/recipe.json --data visual/train.jsonl --checkpoint visual/run.pt --stop-after 1
+coai-train run --recipe visual/recipe.json --data visual/train.jsonl --checkpoint visual/run.pt --resume --export visual/model
+```
 
 ## 跨领域模型系列
 
@@ -76,8 +86,10 @@ python examples/skydive.py
 coai-bench live --family internvl --family mistral3 --tokens 4 --repeats 1
 coai-bench precision-replay --family smolvlm --groups 1 --seeds 17
 coai-bench live --family llava --tokens 3 --repeats 1
+coai-bench live --family llava_next --tokens 3 --repeats 1
 coai-bench patch-positions --family smolvlm --groups 1 --seeds 17
 coai-bench video-prefix --family smolvlm --frames 6 --windows 3
+coai-bench video-prefix --family smolvlm --frames 6 --windows 3 --compare-storage
 ```
 
 [调度器](skydive.md)接受图像、文字和带时间戳的语音转写。模型每次只走一步，

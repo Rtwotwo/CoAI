@@ -90,8 +90,10 @@ with registry.install(plugin), registry.acquire("local") as adapter:
 
 ## Measure the same trace across model families
 
-[LLaVA 1.5](llava.md) also supports this trace with `--family llava`.
-The published eight-model benchmark below predates this integration.
+Use `--family llava` for [LLaVA 1.5](llava.md) or `--family llava_next`
+for [LLaVA-NeXT](llava_next.md). NeXT uses the original image dimensions
+to choose the number of visual tokens for each frame.
+The published eight-model benchmark below predates these integrations.
 
 ```sh
 coai-bench live --family internvl --family mistral3 --tokens 4 --repeats 1

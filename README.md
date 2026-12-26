@@ -96,8 +96,8 @@ The examples below run on CPU with synthetic inputs and require no weight downlo
 
 ### Choose a model size
 
-Use one training loop across [28 public model sizes](docs/recipes.md) and
-12 small fixtures. Inspect Llama 3.1 at 405B parameters on the meta device
+Use one training loop across [30 public model sizes](docs/recipes.md) and
+13 small fixtures. Inspect Llama 3.1 at 405B parameters on the meta device
 without allocating its weights. Run a two-update training example on CPU.
 
 ```sh
@@ -110,10 +110,18 @@ coai-train run --recipe examples/recipes/llama_debug.json --data examples/recipe
 
 [📐 Size catalog](src/coai/training/scales) · [🧠 Train and resume](docs/recipes.md) · [🖼️ Tune the visual connector](examples/recipe_smolvlm.py)
 
-Train [LLaVA 1.5](docs/llava.md), [SmolVLM2](docs/smolvlm_video.md) or
+Train [LLaVA 1.5](docs/llava.md), [LLaVA-NeXT](docs/llava_next.md),
+[SmolVLM2](docs/smolvlm_video.md) or
 [Qwen3.5 MoE](docs/recipes.md#train-two-text-horizons) on visual prompts
 with text-only answers. Check [patch positions](docs/patch_positions.md)
 and [sliding video windows](docs/video_prefix.md) against full recomputation.
+
+[🎞️ Train on local media](docs/visual_data.md) · [🔬 Compare KV storage layouts](docs/video_storage.md)
+
+One JSONL file can interleave images, frame sequences and token IDs. The
+recipe selects the processor, supervises answer tokens and verifies the
+dataset when resuming. Try the [two-step example](examples/recipe_visual_data.py)
+with the `weights` extra installed.
 
 ### Choose a loss under a memory budget
 
@@ -360,7 +368,7 @@ checks losses and all parameter gradients with and without activation checkpoint
 | --- | --- | --- |
 | [🎧 Audio and language](src/coai/models/audio_language) | [Moshi](docs/moshi.md), [Mimi adapter](docs/moshi_codec.md) | Overlapping speech streams, text and codec prediction, [interruption replay](docs/duplex.md) |
 | [🖼️ Computer vision](src/coai/models/computer_vision) | ResNet, ViT, MoonViT | Image classification and visual tokenization |
-| [📷 Vision and language](src/coai/models/vision_language) | [LLaVA 1.5](docs/llava.md), [SmolVLM2](docs/smolvlm_video.md), [SmolVLM](docs/smolvlm.md), [InternVL](docs/internvl.md), [Mistral3](docs/mistral3.md), [Qwen2.5-VL](docs/qwen2_5_vl.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 multimodal](docs/qwen3_5_vl.md), [Qwen3.5 MoE multimodal](docs/qwen3_5_moe_vl.md), [PaliGemma and PaliGemma 2](docs/paligemma.md), [Llama 3.2 Vision](docs/mllama.md), [LoopVL](docs/recurrent_depth.md), [Gemma 3](docs/gemma3.md), [Idefics3](docs/idefics3.md) | Causal, bidirectional and cross-attention, answer training and KV reuse |
+| [📷 Vision and language](src/coai/models/vision_language) | [LLaVA 1.5](docs/llava.md), [LLaVA-NeXT](docs/llava_next.md), [SmolVLM2](docs/smolvlm_video.md), [SmolVLM](docs/smolvlm.md), [InternVL](docs/internvl.md), [Mistral3](docs/mistral3.md), [Qwen2.5-VL](docs/qwen2_5_vl.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 multimodal](docs/qwen3_5_vl.md), [Qwen3.5 MoE multimodal](docs/qwen3_5_moe_vl.md), [PaliGemma and PaliGemma 2](docs/paligemma.md), [Llama 3.2 Vision](docs/mllama.md), [LoopVL](docs/recurrent_depth.md), [Gemma 3](docs/gemma3.md), [Idefics3](docs/idefics3.md) | Causal, bidirectional and cross-attention, answer training and KV reuse |
 | [🌊 Sequence modeling](src/coai/models/sequence_modeling) | Encoder, Mamba-2, Jamba | Feature encoding, state-space recurrence and hybrid MoE |
 | [🎨 Diffusion and flow](src/coai/models/diffusion_models) | LLaDA, BD3-LM, DiT, JiT | Text infilling, image denoising and flow integration |
 | [🎞️ Video generation](src/coai/models/video_generation) | [Wan2.1](docs/wan.md) | Causal video VAE, 3D attention and flow matching with precomputed text features |

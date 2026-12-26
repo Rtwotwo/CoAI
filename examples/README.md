@@ -16,6 +16,8 @@ multi-process requirements.
 | Update a visual connector with frozen language and vision towers | [🖼️ recipe_smolvlm.py](recipe_smolvlm.py) |
 | Accumulate image and video answers, train the draft head and restart | [🧠 recipe_moe_video.py](recipe_moe_video.py) |
 | Compare CLIP image prefixes and text-only decoding | [🖼️ llava.py](llava.py) |
+| Pack AnyRes detail tiles, train and edit a second image | [🔍 llava_next.py](llava_next.py) |
+| Train on a local still and resume on a timestamped clip | [🎞️ recipe_visual_data.py](recipe_visual_data.py) |
 | Sample timed frames for SmolVLM2 | [🎞️ smolvlm_video.py](smolvlm_video.py) |
 | Replay edited and sliding clips, auditing per-layer KV | [🎬 video_prefix.py](video_prefix.py) |
 | Compare visual position rules on fixed answer histories | [📐 patch_positions.py](patch_positions.py) |

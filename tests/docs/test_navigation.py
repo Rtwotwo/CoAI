@@ -57,6 +57,7 @@ def test_navigation_targets_exist():
                  "docs/precision_replay.md", "docs/precision_results.md",
                  "docs/recipes.md",
                  "docs/patch_positions.md", "docs/video_prefix.md", "docs/smolvlm_video.md", "docs/llava.md",
+                 "docs/visual_data.md", "docs/llava_next.md", "docs/video_storage.md",
                  "docs/vjepa2_ac_planning.md", "docs/privileged_distillation.md", "docs/idefics3.md",
                  "docs/branch_decode.md", "docs/branch_pages.md", "docs/qwen2_5_vl_weights.md",
                  "docs/loop_training.md", "docs/page_profile.md", "docs/huginn.md", "docs/ouro.md", "docs/moshi.md",

@@ -57,6 +57,7 @@ The counts below include all experts, even when only a few are selected per toke
 | [Kimi](../src/coai/models/language/kimi_k2) | `kimi-k2-base-1t` | 1,026,408,209,408 |
 | [SmolVLM](smolvlm.md) | `smolvlm-256m`, `smolvlm-500m` | 507,482,304 |
 | [LLaVA 1.5](llava.md) | `llava-1.5-7b`, `llava-1.5-13b` | 13,351,494,656 |
+| [LLaVA-NeXT](llava_next.md) | `llava-next-vicuna-7b`, `llava-next-vicuna-13b` | 13,351,499,776 |
 | [SmolVLM2](smolvlm_video.md) | `smolvlm2-256m`, `smolvlm2-500m`, `smolvlm2-2.2b` | 2,246,784,880 |
 | [Qwen3.5 multimodal MoE](qwen3_5_moe_vl.md) | `qwen3.5-35b-a3b`, `qwen3.5-122b-a10b`, `qwen3.5-397b-a17b` | 403,397,928,944 |
 
@@ -98,7 +99,7 @@ in file order. A resumed job skips consumed records. The Python API accepts
 a caller-supplied `data_id` for custom data streams. Custom shuffling or
 augmentation must restore its own state.
 
-Each [JSONL row](../examples/recipes/tokens.jsonl) contains `input_ids` and
+Each text-only [JSONL row](../examples/recipes/tokens.jsonl) contains `input_ids` and
 an optional `prompt_length`. With no prompt, all tokens after the first
 are supervised. With a prompt, the first predicted answer token is at
 `prompt_length`. Records stay separate. Oversize sequences and incomplete
@@ -153,9 +154,13 @@ The [projection example](../examples/recipe_smolvlm.py) accepts a local
 SmolVLM checkpoint with SafeTensors and a tokenizer. Install `tokenizers`
 and the `weights` extra for that path. It freezes both towers and updates
 the visual connector. Use `RecipeTrainer.step([processor_output])` for
-image-text batches from LLaVA, SmolVLM, InternVL, Mistral3 or Qwen3.5 MoE. Pass unshifted labels
-and use -100 for prompt and media slots. The CLI data reader accepts
-token-only datasets.
+image-text batches from LLaVA 1.5, LLaVA-NeXT, SmolVLM, InternVL, Mistral3
+or Qwen3.5 MoE. Pass unshifted labels and use -100 for prompt and media slots.
+
+For image-to-text recipes, `coai-train run` accepts [visual JSONL](visual_data.md)
+with `parts` and `answer` fields. The same checkpoint, accumulation, optimizer
+and export options apply. The [offline example](../examples/recipe_visual_data.py)
+writes a two-step dataset with a still image and a timestamped clip.
 
 For the [pinned 256M release](live.md), a single red-image fixture on
 an RTX 3060 Laptop GPU exercised six text targets and 7,077,888 trainable
