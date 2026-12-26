@@ -64,6 +64,10 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/qwen3-vl-sdpa-3060.json",
                      "docs/paligemma.md", "examples/paligemma.py", "docs/benchmarks/prefix-3060.json",
                      "docs/benchmarks/paligemma-tiles-3060.json",
+                     "docs/mllama.md", "examples/mllama.py", "docs/benchmarks/mllama-3060.json",
+                     "docs/benchmarks/mllama-tiles-3060.json",
+                     "docs/qwen3_moe.md", "examples/qwen3_moe.py",
+                     "docs/long_context.md", "examples/long_context.py", "docs/benchmarks/long-context-3060.json",
                      "examples/agent_grpo.py", "examples/speculative_decoding.py",
                      "docs/mla_cuda.md", "examples/mla_backward.py",
                      "docs/benchmarks/mla-cuda-v3-3060.json", "docs/benchmarks/mla-cuda-sdpa-3060.json",
@@ -127,7 +131,8 @@ sys.argv = ['coai-models', '--checkpoint-format', 'safetensors']
 if catalog.load()() != 0:
     raise RuntimeError('Catalog CLI failed')
 families = {item.model_type for item in list_architectures(checkpoint_format='safetensors')}
-if not {'coai_gpt2', 'deepseek_v3', 'glm4', 'kimi_k2', 'gemma', 'gemma2', 'llama', 'mistral', 'mixtral', 'qwen2', 'qwen3', 'qwen3_vl', 'paligemma'} <= families:
+if not {'coai_gpt2', 'deepseek_v3', 'glm4', 'kimi_k2', 'gemma', 'gemma2', 'llama', 'mistral',
+        'mixtral', 'qwen2', 'qwen3', 'qwen3_moe', 'qwen3_vl', 'paligemma', 'mllama'} <= families:
     raise RuntimeError('A required checkpoint family is missing')
 cfg = AutoConfig.for_model(
     'qwen3', vocab_size=32, hidden_size=16, intermediate_size=32, num_hidden_layers=1,
@@ -167,6 +172,13 @@ sys.argv = ['coai-bench', 'prefix', '--family', 'paligemma2', '--image-size', '1
             '--text-length', '8', '--attention-tile-size', '4', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Cross-request prefix benchmark failed')
+sys.argv = ['coai-bench', 'cross', '--tokens', '8', '--chunk-size', '4', '--warmup', '0', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Static image KV benchmark failed')
+sys.argv = ['coai-bench', 'long-context', '--family', 'qwen3_moe', '--lengths', '7', '8', '9',
+            '--chunk-size', '8', '--warmup', '0', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Long-context KV benchmark failed')
 sys.argv = ['coai-bench', 'sigreg', '--populations', '2', '--samples', '7', '--width', '5',
             '--projections', '11', '--tile', '4', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:

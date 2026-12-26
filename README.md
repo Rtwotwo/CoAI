@@ -240,7 +240,7 @@ python examples/world_action.py
 | Series | Local architectures | Core mechanisms |
 | --- | --- | --- |
 | [📝 GPT](docs/lineages.md#gpt-implementations-and-evaluation) | [GPT-1](src/coai/models/language/gpt1), [GPT-2](src/coai/models/language/gpt2), [GPT-3](src/coai/models/language/gpt3), [GPT-oss](src/coai/models/language/gpt_oss) | Post-norm, pre-norm, alternating local layers, routed experts and attention sinks |
-| [🇨🇳 Chinese LLMs](docs/lineages.md#chinese-language-model-families) | [Qwen2](src/coai/models/language/qwen2), [Qwen3](src/coai/models/language/qwen3), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 dense and MoE text](docs/hybrid_text.md), [DeepSeek-V3](src/coai/models/language/deepseek_v3), [GLM-4-0414](src/coai/models/language/glm4), [Kimi K2](src/coai/models/language/kimi_k2) | GQA, Gated DeltaNet, latent attention, partial RoPE and expert routing |
+| [🇨🇳 Chinese LLMs](docs/lineages.md#chinese-language-model-families) | [Qwen2](src/coai/models/language/qwen2), [Qwen3](src/coai/models/language/qwen3), [Qwen3 MoE](docs/qwen3_moe.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 dense and MoE text](docs/hybrid_text.md), [DeepSeek-V3](src/coai/models/language/deepseek_v3), [GLM-4-0414](src/coai/models/language/glm4), [Kimi K2](src/coai/models/language/kimi_k2) | GQA, Gated DeltaNet, latent attention, partial RoPE and expert routing |
 | [📚 More language models](src/coai/models/language) | BERT, ModernBERT, T5, Llama, Gemma, Gemma 2, Mistral, Mixtral, CoAI | Encoder, encoder-decoder, sliding windows and configurable decoder layers |
 
 `--family` lists models you can build locally. `--series` adds individual
@@ -265,7 +265,7 @@ check the text parameter budget and load only the language weights on CPU or CUD
 | Field | Selected models | Tasks |
 | --- | --- | --- |
 | [🖼️ Computer vision](src/coai/models/computer_vision) | ResNet, ViT, MoonViT | Image classification and visual tokenization |
-| [📷 Vision and language](src/coai/models/vision_language) | [Qwen3-VL](docs/vision_language.md), [PaliGemma and PaliGemma 2](docs/paligemma.md) | Causal and bidirectional prompts, answer training and cross-request KV reuse |
+| [📷 Vision and language](src/coai/models/vision_language) | [Qwen3-VL](docs/vision_language.md), [PaliGemma and PaliGemma 2](docs/paligemma.md), [Llama 3.2 Vision](docs/mllama.md) | Causal, bidirectional and cross-attention, answer training and KV reuse |
 | [🌊 Sequence modeling](src/coai/models/sequence_modeling) | Encoder, Mamba-2, Jamba | Feature encoding, state-space recurrence and hybrid MoE |
 | [🎨 Diffusion and flow](src/coai/models/diffusion_models) | LLaDA, BD3-LM, DiT, JiT | Text infilling, image denoising and flow integration |
 
@@ -276,6 +276,8 @@ python examples/qwen3_vl.py
 coai-bench multimodal --choices 4 --frames 4
 python examples/paligemma.py --text gemma2
 coai-bench prefix --family paligemma2 --text-length 256
+python examples/mllama.py
+coai-bench cross --tokens 128 --chunk-size 32
 coai-models --modality video --json
 ```
 
@@ -285,6 +287,22 @@ from coai import list_architectures
 for family in list_architectures(family="jepa", modality="video"):
     print(family.package, family.required, family.tasks)
 ```
+
+### Compare KV growth across decoders
+
+The [📊 long-context harness](docs/long_context.md) checks every next-token
+score against a full forward pass, compares the final cache tensors and times
+only passing lengths. Run [🧩 Qwen3 MoE](examples/qwen3_moe.py) to inspect
+expert assignments, then compare KV growth with dense and hybrid decoders.
+
+```sh
+python examples/long_context.py
+coai-bench long-context --family qwen3_moe --lengths 127 128 129 1024 --chunk-size 128
+```
+
+For mixed image sizes, [🖼️ Llama 3.2 Vision](docs/mllama.md) keeps image
+keys and values separate from text history. Its [🧮 batch planner](src/coai/harness/image_batching.py)
+groups prompts under a KV budget and restores candidate scores to input order.
 
 Each model has one source directory under `src/coai/models/<domain>/<family>/`.
 See the [🗂️ layout guide](docs/architecture.md), [🧰 checkpoint guide](docs/checkpoint_families.md)

@@ -23,7 +23,7 @@ coai-models --mechanism jepa
 | [🧩 JEPA](../src/coai/models/jepa/README.md) | I-JEPA、LeJEPA、V-JEPA、V-JEPA 2.1、P-JEPA、MJEPA、VL-JEPA、LeWM、LeWAM、H-JEPA | 导入 `coai.models.jepa`，用 `JEPAHarness` 训练 |
 | [🌍 JEPA 世界模型对照](../src/coai/models/jepa/dreamer) | DreamerV3 | 使用 RSSM 和想象轨迹，对比联合嵌入预测方法 |
 | [💬 GPT](lineages.md#gpt-implementations-and-evaluation) | GPT-1、GPT-2、GPT-3、GPT-oss | 用 `AutoModelForCausalLM` 创建本地模型 |
-| [🇨🇳 国产语言模型](lineages.md#chinese-language-model-families) | Qwen2、Qwen3、Qwen3-VL、Qwen3.5 稠密与 MoE 文本模型、DeepSeek-V3、GLM-4-0414、Kimi K2 | 运行七个小模型的训练、保存和重载示例 |
+| [🇨🇳 国产语言模型](lineages.md#chinese-language-model-families) | Qwen2、Qwen3、[Qwen3 MoE](qwen3_moe.md)、Qwen3-VL、Qwen3.5 稠密与 MoE 文本模型、DeepSeek-V3、GLM-4-0414、Kimi K2 | 训练、保存、重载小模型并检查专家路由 |
 
 `--family` 查询本地可构建的模型。`--series` 还会列出相关组件和托管接口。
 `--family jepa` 包含 Dreamer 对照组，`--mechanism jepa` 只返回使用 JEPA 机制的模型。
@@ -67,6 +67,28 @@ Qwen3-VL 可以命中相同的文本块和完整媒体段。PaliGemma 与 PaliGe
 更换问题时必须重新计算语言层 KV，可以用 `model.prepare_images` 保留视觉特征。
 `MultimodalPrefixCache` 要求显式指定会话命名空间和容量，按叶节点淘汰旧分支。
 `attention_tile_size` 控制 Gemma 2 软截断注意力每次处理的查询行数。
+
+### 分开管理图像和文本 KV
+
+[Llama 3.2 Vision](mllama.md) 的 `model.prepare_images` 一次计算各交叉注意力层的图像 KV。
+对同一批图片换问题时，使用 `processor.questions(memory, prompts)` 创建新文本上下文。
+更新模型参数后要重新计算图像 KV。默认小模型的视觉门控从零开始，训练示例会展示前两步的视觉梯度。
+
+```sh
+python examples/mllama.py
+coai-bench cross --tokens 128 --chunk-size 32
+python examples/qwen3_moe.py
+python examples/long_context.py
+coai-bench long-context --family qwen3_moe --lengths 127 128 129 1024 --chunk-size 128
+```
+
+混合长短请求时，`MllamaBatcher` 按图块数量和文本长度自动分批，最后按原顺序返回候选得分。
+`max_kv_bytes` 限制单批提示的 KV 张量字节数，显存峰值还受模型参数、激活和答案长度影响。
+如果填充掩码占用较大，可指定 `text_query_chunk_size=128` 并用 `coai-bench cross` 比较耗时与峰值。
+
+[长上下文评测](long_context.md) 对照完整前向、分块预填充与增量解码，逐段核对预测和缓存。
+可传入本地检查点及分词结果。长度为 L 的提示至少需要 L + 1 个 ID，最后一个用来验证续写。
+[四种模型的 GPU 记录](benchmarks/long-context-3060.json) 使用随机小模型，只用于验证数值和存储开销。
 
 ## Attention 独立算法系列
 
@@ -155,7 +177,7 @@ token，再追加 8 个 token。原生 CUDA 将前缀和追加过程的合计峰
 | [📚 语言](../src/coai/models/language) | BERT、T5、GPT 系列、Qwen2/3/3.5、DeepSeek-V3、GLM-4、Kimi K2 | 文本编码、自回归生成、稀疏专家 |
 | [🌊 序列建模](../src/coai/models/sequence_modeling) | Encoder、Mamba-2、Jamba | 连续特征编码、递推和混合序列建模 |
 | [🖼️ 计算机视觉](../src/coai/models/computer_vision) | ResNet、ViT、MoonViT | 图像分类、视频特征提取 |
-| [📷 视觉语言](../src/coai/models/vision_language) | Qwen3-VL、PaliGemma 1/2 | 图文和视频理解、文本生成、前缀共享 |
+| [📷 视觉语言](../src/coai/models/vision_language) | Qwen3-VL、PaliGemma 1/2、Llama 3.2 Vision | 图文和视频理解、文本生成、前缀共享 |
 | [🧩 JEPA 与世界模型](../src/coai/models/jepa) | I-JEPA、V-JEPA、MJEPA、VL-JEPA、LeWM、LeWAM、H-JEPA、Dreamer | 表征学习、潜状态推演、分层规划 |
 | [🎨 扩散与流匹配](../src/coai/models/diffusion_models) | LLaDA、BD3-LM、DiT、JiT | 文本补全、图像生成 |
 
@@ -251,7 +273,7 @@ coai-bench router --device cuda --tokens 512 --layers 40 --experts 256 --top-k 8
 前向和反向的中位耗时从 8.57 ms 降至 4.07 ms。该结果只涵盖辅助损失。
 [显存预算与实测记录](router_loss.md)也展示了更省显存的分块重算及其额外耗时。
 
-Qwen3.5 MoE 和 Mixtral 通过 `router_token_chunk_size` 开启分块重算。
+Qwen3 MoE、Qwen3.5 MoE 和 Mixtral 通过 `router_token_chunk_size` 开启分块重算。
 Qwen3.5 MoE 默认保留原检查点的路由概率接口。设置 `router_score_mode="logits"` 后，
 辅助损失直接使用门控层原始输出，仅执行一次 softmax，专家选择和推理 logits 保持一致。
 
@@ -321,7 +343,7 @@ python examples/evaluate_shards.py
 
 ## 查找模型和加载本地权重
 
-使用以下命令查看 43 个已注册家族，再筛选支持上游权重交换的模型。
+使用以下命令查看 45 个已注册家族，再筛选支持上游权重交换的模型。
 示例会用随机权重完成训练、分片保存、重新加载和增量解码。
 
 ```powershell
@@ -332,7 +354,7 @@ python examples/checkpoint_families.py --family deepseek_v3 --output runs/tiny
 python examples/checkpoint_families.py --inspect runs/tiny/deepseek_v3
 ```
 
-GPT-2、DeepSeek-V3、Gemma、Gemma 2、Llama、Mistral、Mixtral、Qwen2 和稠密 Qwen3 已用
+GPT-2、DeepSeek-V3、Gemma、Gemma 2、Llama、Mistral、Mixtral、Qwen2、Qwen3、Qwen3 MoE 和 Mllama 已用
 Transformers 4.57.3 生成的小模型做过双向权重对照。真实模型需要自行准备
 匹配的本地权重和分词器。默认参数规模很大，CPU 试跑请使用示例中的小配置。
 详见[🧰 权重兼容范围](checkpoint_families.md)。
@@ -361,7 +383,7 @@ python examples/model_lineages.py
 [对应示例](../examples/gpt2_family.py) 训练一步后，对照两条共享前缀的分支，
 再迁移骨干权重做问答。
 
-[家族源码导航](modeling.md) 列出了 43 个模型目录。修改带有
+[家族源码导航](modeling.md) 列出了 45 个模型目录。修改带有
 `BEGIN GENERATED` 标记的公共层时，请编辑生成源，再运行
 `python tools/expand_models.py` 和 `python tools/expand_models.py --check`。
 其中 12 个家族支持单独复制目录，使用 `coai-models --checkpoint-format native_safetensors`

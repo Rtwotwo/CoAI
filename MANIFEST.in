@@ -26,6 +26,9 @@ include docs/benchmarks/qwen3-vl-3060.json
 include docs/benchmarks/qwen3-vl-sdpa-3060.json
 include docs/benchmarks/prefix-3060.json
 include docs/benchmarks/paligemma-tiles-3060.json
+include docs/benchmarks/mllama-3060.json
+include docs/benchmarks/mllama-tiles-3060.json
+include docs/benchmarks/long-context-3060.json
 recursive-include tests *.py
 recursive-include examples *.py *.jsonl *.md
 recursive-include tools *.py *.mjs

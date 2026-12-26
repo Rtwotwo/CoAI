@@ -13,6 +13,11 @@ With CoAI installed or `src` on the Python import path, run
 cached decoding and greedy generation. The example uses synthetic token IDs
 and random weights. It needs only PyTorch.
 
+The same classes are available from `coai`. Use `AutoConfig.for_model("qwen3_moe")`
+with `AutoModel.from_config` or `AutoModelForCausalLM.from_config`. The
+[long-context harness](long_context.md) checks per-token likelihood and
+cache growth on this family and three other causal decoders.
+
 ```python
 import torch
 from coai.models.language.qwen3_moe import Qwen3MoeConfig, Qwen3MoeForCausalLM

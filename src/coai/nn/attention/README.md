@@ -52,6 +52,7 @@ with the corresponding vendor checkpoint, kernel suite or serving system.
 | Which keys are visible at each position? | [Causal, packed and prefix masks](causal) |
 | Which projections are shared across heads? | [MHA, GQA and MQA](heads.py) and [the projection layer](self_attention.py) |
 | How is a suffix appended or a prefix forked? | [Autoregressive appends](autoregressive) and [streaming windows](streaming.py) |
+| How can padded SDPA avoid constructing a square mask? | [Right-aligned causal tiles](autoregressive/tiled.py) and [Mllama measurements](../../../../docs/mllama.md) |
 | How does a layer reuse its own weights across depth? | [Fixed, gated and mixture loops](loop) |
 | Can the history fit into a fixed-size matrix? | [Linear attention](linear) |
 | Can the decoder compress each token's KV channels? | [MLA](latent.py), [native CUDA read](../../../../docs/mla_cuda.md), [DeepSeek-V3 and Kimi K2 cache comparison](../../../../docs/mla_cache.md) and [NoPE gated MLA](gated_mla.py) |

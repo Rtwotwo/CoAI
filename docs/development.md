@@ -47,6 +47,19 @@ temporary directory and run the [wheel smoke checks](release.md) when
 changing package contents. Keep algorithm work independent of versioning
 and publishing.
 
+## Multimodal and long-context progress
+
+[Qwen3 MoE](qwen3_moe.md) and [Llama 3.2 Vision](mllama.md) now expose Auto
+factories, offline reference comparisons and training examples. The
+[long-context harness](long_context.md) measures full, segmented and hybrid
+decoder state. The visual harness compares compact KV, query tiles and
+length-aware batching. The raw reports record the hardware and precision.
+
+Next, test repeated questions against mixed-resolution image banks across
+request boundaries. Measure how much memory can be shared across requests
+while preserving per-request text routing, invalidation after weight updates
+and isolation between users. Compare with the current per-batch planner.
+
 ## Useful follow-up contributions
 
 | User need | Experiment | Acceptance evidence |
