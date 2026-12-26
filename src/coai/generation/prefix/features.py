@@ -14,6 +14,7 @@ from typing import Callable, Sequence
 import torch
 from torch import Tensor
 
+from .budget import NamespaceBudget
 from .plan import block_identity
 from .profiling import phase
 
@@ -88,7 +89,8 @@ class ProjectionStore:
     a slice into an entire batch allocation may be retained by the LRU.
     """
 
-    def __init__(self, max_bytes: int):
+    def __init__(self, max_bytes: int, namespace_bytes: int | None = None, *, label="max_namespace_feature_bytes"):
+        self._budget = NamespaceBudget(max_bytes, namespace_bytes, label)
         self._limit = max_bytes
         self._entries: OrderedDict[tuple[str, bytes], Tensor] = OrderedDict()
         self._bytes = 0
@@ -98,7 +100,11 @@ class ProjectionStore:
         return FeatureCacheInfo(len(self._entries), self._bytes, self._limit, self._hits,
                                 self._coalesced, self._misses, self._evictions, self._bypasses)
 
+    def namespace_usage(self, namespace):
+        return self._budget.usage(namespace)
+
     def clear(self, namespace: str | None):
+        self._budget.clear(namespace)
         if namespace is None:
             self._entries.clear()
             self._bytes = 0
@@ -109,14 +115,24 @@ class ProjectionStore:
 
     def _insert(self, key, tensor):
         size = tensor.numel() * tensor.element_size()
-        if size > self._limit:
+        if size > self._budget.limit:
             self._bypasses += 1
             return
-        while self._bytes + size > self._limit:
-            _, oldest = self._entries.popitem(last=False)
-            self._bytes -= oldest.numel() * oldest.element_size()
+        while True:
+            victim = self._budget.local_victim(key[0], size)
+            if victim is None:
+                if self._bytes + size <= self._limit:
+                    break
+                victim = next(iter(self._entries))
+            oldest = self._entries.pop(victim)
+            released = oldest.numel() * oldest.element_size()
+            self._budget.discard_candidate(victim[0], victim)
+            self._budget.release(victim[0], released)
+            self._bytes -= released
             self._evictions += 1
         self._entries[key] = tensor.detach().clone(memory_format=torch.contiguous_format)
+        self._budget.charge(key[0], size)
+        self._budget.touch(key[0], key)
         self._bytes += size
 
     def project(
@@ -142,6 +158,7 @@ class ProjectionStore:
             if key in self._entries:
                 resolved[key] = self._entries[key]
                 self._entries.move_to_end(key)
+                self._budget.touch(namespace, key)
                 hits += 1
             elif key in missing:
                 coalesced += 1

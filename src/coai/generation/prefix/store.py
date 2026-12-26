@@ -19,6 +19,7 @@ from torch import Tensor
 
 from ...cache_utils import DecoderCache
 from ..multimodal import MultimodalCache
+from .budget import NamespaceBudget, NamespaceInfo
 from .features import FeatureCacheInfo, ProjectionStore, TileCacheInfo
 from .hybrid import CheckpointIndex, HybridCacheInfo, HybridPolicy, checkpoint_ends, split_prefill
 from .plan import PrefixRow
@@ -228,6 +229,12 @@ class MultimodalPrefixCache:
     Python metadata, temporary concatenations and issued snapshots are
     outside the budget. The store never persists input tensors.
 
+    An optional max_namespace_bytes limits each namespace's decoder
+    residency. max_namespace_feature_bytes and max_namespace_tile_bytes
+    apply independently to their respective stores. A ceiling can be zero
+    to serve requests without retaining their outputs in that store. The
+    global LRU still applies when the sum exceeds the physical budget.
+
     Set max_feature_bytes to enable a separate projected-media LRU on
     models that implement cached_suffix. On compatible models, max_tile_bytes
     adds a separate LRU of independent patch matrices before spatial fusion.
@@ -271,7 +278,8 @@ class MultimodalPrefixCache:
                  packed_kv: bool = True, hybrid_policy: HybridPolicy = "all",
                  max_prefill_tokens: int | None = None, coalesce_kv: bool = False,
                  media_staging_bytes: int = 0, max_tile_bytes: int = 0,
-                 video_granularity: str = "clip"):
+                 video_granularity: str = "clip", max_namespace_bytes: int | None = None,
+                 max_namespace_feature_bytes: int | None = None, max_namespace_tile_bytes: int | None = None):
         if video_granularity not in ("clip", "group"):
             raise ValueError("Expected video_granularity to be clip or group")
         self._video_groups = video_granularity == "group"
@@ -323,8 +331,10 @@ class MultimodalPrefixCache:
         self._max_prefill_tokens = max_prefill_tokens
         self._index = CheckpointIndex() if hybrid_policy != "all" else None
         self._promotions = self._replayed_tokens = self._decoder_calls = 0
-        self._features = ProjectionStore(max_feature_bytes)
-        self._tiles = ProjectionStore(max_tile_bytes) if max_tile_bytes else None
+        self._budget = NamespaceBudget(max_bytes, max_namespace_bytes, "max_namespace_bytes")
+        self._features = ProjectionStore(max_feature_bytes, max_namespace_feature_bytes)
+        tile_store = ProjectionStore(max_tile_bytes, max_namespace_tile_bytes, label="max_namespace_tile_bytes")
+        self._tiles = tile_store if max_tile_bytes else None
         self._model = model
         self._limit = max_bytes
         self._block_size = block_size
@@ -344,6 +354,14 @@ class MultimodalPrefixCache:
         with self._lock:
             return CacheInfo(len(self._nodes), self._bytes, self._limit, self._hits,
                              self._partial, self._misses, self._evictions, self._invalidations)
+
+    def namespace_info(self, namespace: str) -> NamespaceInfo:
+        """Inspect one namespace under the same lock as insertion and invalidation."""
+        if not isinstance(namespace, str) or not namespace.strip():
+            raise ValueError("Use an explicit nonempty namespace")
+        with self._lock:
+            tiles = self._tiles.namespace_usage(namespace) if self._tiles is not None else (0, 0)
+            return NamespaceInfo(*self._budget.usage(namespace), *self._features.namespace_usage(namespace), *tiles)
 
     def hybrid_info(self) -> HybridCacheInfo:
         """Inspect persistent cache component sizes outside the timed path."""
@@ -377,6 +395,7 @@ class MultimodalPrefixCache:
     def clear(self, *, namespace: str | None = None):
         """Discard one namespace or all resident blocks, keeping counters."""
         with self._lock:
+            self._budget.clear(namespace)
             self._features.clear(namespace)
             if self._tiles is not None:
                 self._tiles.clear(namespace)
@@ -397,15 +416,30 @@ class MultimodalPrefixCache:
                     self._leaves.pop(node, None)
                     self._bytes -= node.size
 
-    def _reserve(self, parent, size):
-        """Pin the current path and evict least-recently-used *leaves* only."""
-        if size + (parent.path_size if parent else 0) > self._limit:
+    def _touch_leaf(self, node):
+        self._leaves[node] = None
+        self._leaves.move_to_end(node)
+        self._budget.touch(node.key[0], node)
+
+    def _remove_leaf(self, node):
+        self._leaves.pop(node, None)
+        self._budget.discard_candidate(node.key[0], node)
+
+    def _reserve(self, namespace, parent, size):
+        """Protect the path and satisfy the namespace cap before the global cap."""
+        if size + (parent.path_size if parent else 0) > self._budget.limit:
             return False
         if parent is not None:
-            self._leaves.pop(parent, None)
+            self._remove_leaf(parent)
         trim = {}
-        while self._bytes + size > self._limit:
-            victim, _ = self._leaves.popitem(last=False)
+        while True:
+            victim = self._budget.local_victim(namespace, size)
+            if victim is None:
+                if self._bytes + size <= self._limit:
+                    break
+                victim = next(iter(self._leaves))
+            self._remove_leaf(victim)
+            self._budget.release(victim.key[0], victim.size)
             del self._nodes[victim.key]
             if self._index is not None:
                 self._index.discard(victim)
@@ -422,7 +456,7 @@ class MultimodalPrefixCache:
             if ancestor is not None:
                 ancestor.children -= 1
                 if not ancestor.children and ancestor is not parent:
-                    self._leaves[ancestor] = None
+                    self._touch_leaf(ancestor)
         if trim:
             try:
                 for span, (count, stop) in trim.items():
@@ -440,12 +474,12 @@ class MultimodalPrefixCache:
         if planes is None:
             raise ValueError("Coalesced KV requires homogeneous dense key and value tensors")
         start = parent.stop if parent else 0
-        remaining = self._limit - (parent.path_size if parent else 0)
+        remaining = self._budget.limit - (parent.path_size if parent else 0)
         for first, end, size in span_groups(missing, start, per_token, per_hidden, remaining):
             # Build the independent copies before disturbing LRU order. The
             # persistent payload is charged only when the nodes are installed.
             span = PackedSpan.capture(planes, hidden, start, missing[end - 1].stop, ends[first:end])
-            if not self._reserve(parent, size):
+            if not self._reserve(namespace, parent, size):
                 raise RuntimeError("KV group exceeds the precomputed prefix budget")
             for i in range(first, end):
                 block = missing[i]
@@ -456,9 +490,10 @@ class MultimodalPrefixCache:
                 if parent is not None:
                     parent.children += 1
                 self._nodes[key] = node
+                self._budget.charge(namespace, charge)
                 self._bytes += charge
                 parent, start = node, block.stop
-            self._leaves[parent] = None
+            self._touch_leaf(parent)
         return parent if parent is not None and parent.stop == missing[-1].stop else None
 
     @measured("insert")
@@ -494,7 +529,7 @@ class MultimodalPrefixCache:
         start = offset
         for item, end, cursor in zip(missing, ends, cursors, strict=True):
             size = (item.stop - start) * bytes_per_token + fixed_bytes + hidden_bytes
-            if not self._reserve(parent, size):
+            if not self._reserve(namespace, parent, size):
                 return None
             key = (namespace, parent, item.identity if edge is None else edge)
             try:
@@ -514,14 +549,15 @@ class MultimodalPrefixCache:
                              item.stop, size, size + (parent.path_size if parent else 0), packed=packed)
             except BaseException:
                 if parent is not None and not parent.children:
-                    self._leaves[parent] = None
+                    self._touch_leaf(parent)
                 raise
             if parent is not None:
                 parent.children += 1
             if edge is not None:
                 self._index.register(node, edge)
             self._nodes[key] = node
-            self._leaves[node] = None
+            self._touch_leaf(node)
+            self._budget.charge(namespace, size)
             self._bytes += size
             parent, start = node, item.stop
         return parent
@@ -537,7 +573,7 @@ class MultimodalPrefixCache:
             path.append(found)
             parent = found
         if parent is not None and not parent.children:
-            self._leaves.move_to_end(parent)
+            self._touch_leaf(parent)
         return path
 
     def _suffix(self, row, matched, namespace, previous):
@@ -555,7 +591,7 @@ class MultimodalPrefixCache:
     def _lookup_sparse(self, row, namespace):
         path, matched, common = self._index.lookup(namespace, row.blocks)
         if path and not path[-1].children:
-            self._leaves.move_to_end(path[-1])
+            self._touch_leaf(path[-1])
         return path, matched, common
 
     def _advance_hybrid(self, row, namespace, parent, previous, matched, common):

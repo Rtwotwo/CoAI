@@ -10,6 +10,42 @@ frame key and capture time. A tool proposal needs a later confirming capture
 and stays inert. This code operates on user-supplied tensors and transcript
 events. It performs no desktop control, audio recognition or API calls.
 
+## Bound the footprint of one session
+
+Use explicit namespaces even when two sessions see identical pixels.
+A namespace controls lookup. An optional ceiling also controls retention.
+For example, the following cache can hold at most 8 MiB of decoder state
+and 2 MiB of projections, with per-session ceilings of 4 MiB and 1 MiB.
+
+```python
+from coai import LlavaNextVideoConfig, LlavaNextVideoForConditionalGeneration
+from coai.generation import MultimodalPrefixCache
+
+video_model = LlavaNextVideoForConditionalGeneration(LlavaNextVideoConfig()).eval()
+shared = MultimodalPrefixCache(
+    video_model, video_granularity="group",
+    max_bytes=8 << 20, max_namespace_bytes=4 << 20,
+    max_feature_bytes=2 << 20, max_namespace_feature_bytes=1 << 20,
+)
+assert shared.namespace_info("stream-a").tensor_bytes == 0
+```
+
+The caller owns the mapping between a session and its namespace. Pass
+`prefix_cache=shared` and `namespace="stream-a"` to a local adapter.
+A new request first evicts eligible leaves in its own namespace if it
+would exceed its local limit. Any remaining pressure falls on the global
+LRU. The projection and optional tile stores follow the same policy.
+`max_namespace_tile_bytes` applies to a model with independent tile reuse.
+An explicit zero disables retention for that tier. Omit a ceiling to use
+only the global limit. These ceilings reserve no space, so an arbitrarily
+large set of sessions cannot all be guaranteed a hit.
+
+The per-session snapshot includes attention keys and values, boundary
+vectors, recurrent snapshots, projected media and tile matrices. It excludes
+issued histories, activations, Python metadata and temporary workspaces.
+Eviction never revokes a cache already handed to a decoder. Drop a session's
+entries with `shared.clear(namespace="stream-a")` when it ends.
+
 ## Try a local model
 
 ```python
