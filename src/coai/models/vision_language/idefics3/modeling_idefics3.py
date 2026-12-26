@@ -70,8 +70,11 @@ class Idefics3PreTrainedModel(PreTrainedModel):
         return model.eval()
 
     @classmethod
-    def from_pretrained(cls, directory, *, device="cpu"):
+    def from_pretrained(cls, directory, *, device="cpu", position_bucket_policy=None):
+        """Use the archive policy by default. An explicit policy creates a fresh model."""
         config = cls.config_class.from_pretrained(directory)
+        if position_bucket_policy is not None:
+            config = config.with_position_policy(position_bucket_policy)
         return cls.from_state_dict(config, read_weights(checkpoint_files(directory)), device=device)
 
     def save_safetensors(self, directory, *, max_shard_bytes=None):

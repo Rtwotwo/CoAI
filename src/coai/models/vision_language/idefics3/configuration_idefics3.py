@@ -9,6 +9,7 @@ import math
 
 from ....configuration_utils import PretrainedConfig
 from ...language.llama import LlamaConfig
+from .position_idefics3 import POSITION_BUCKET_POLICIES
 
 
 @dataclass(frozen=True)
@@ -27,8 +28,11 @@ class Idefics3VisionConfig(PretrainedConfig):
     attention_dropout: float = 0.
     layer_norm_eps: float = 1e-6
     initializer_range: float = 0.02
+    position_bucket_policy: str = "legacy"
 
     def __post_init__(self):
+        if self.position_bucket_policy not in POSITION_BUCKET_POLICIES:
+            raise ValueError(f"Choose position_bucket_policy from {POSITION_BUCKET_POLICIES}")
         sizes = (self.image_size, self.patch_size, self.num_channels, self.hidden_size,
                  self.intermediate_size, self.num_hidden_layers, self.num_attention_heads)
         if any(type(n) is not int or n <= 0 for n in sizes):
@@ -161,6 +165,10 @@ class Idefics3Config(PretrainedConfig):
             options.setdefault("pad_token_id", text.get("pad_token_id"))
             options = {f.name: options[f.name] for f in fields(cls) if f.name in options}
         return cls(**options)
+
+    def with_position_policy(self, policy: str):
+        """Return a new immutable pair of configs. Existing caches remain bound to their own model."""
+        return replace(self, vision_config=replace(self.vision_config, position_bucket_policy=policy))
 
     def to_transformers_dict(self):
         """Export the Transformers 4.57.3 nested Llama and vision schema."""

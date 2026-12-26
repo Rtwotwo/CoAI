@@ -14,6 +14,7 @@ from torch import Tensor, nn
 from torch.utils.checkpoint import checkpoint
 
 from .configuration_idefics3 import Idefics3Config, Idefics3VisionConfig
+from .position_idefics3 import patch_position_ids
 
 
 class Idefics3VisionOutput(NamedTuple):
@@ -29,27 +30,14 @@ class Idefics3VisionEmbeddings(nn.Module):
         super().__init__()
         patch = config.patch_size
         self.side = config.image_size // patch
+        self.config = config
         self.patch_embedding = nn.Conv2d(config.num_channels, config.hidden_size, patch, stride=patch)
         self.position_embedding = nn.Embedding(self.side ** 2, config.hidden_size)
 
     def forward(self, pixels, mask):
         patches = self.patch_embedding(pixels).flatten(2).transpose(1, 2)
-        heights, widths = mask[:, :, 0].sum(1), mask[:, 0].sum(1)
-        y = torch.arange(mask.size(1), device=mask.device)[None, :]
-        x = torch.arange(mask.size(2), device=mask.device)[None, :]
-        rectangle = (y < heights[:, None])[:, :, None] & (x < widths[:, None])[:, None, :]
-        if not (heights * widths).all() or not torch.equal(mask, rectangle):
-            raise ValueError("Each image needs a nonempty top-left rectangle of valid patches")
-        boundaries = torch.arange(1 / self.side, 1., 1 / self.side, device=mask.device)
-
-        def buckets(indices, lengths):
-            # The reference nudges exact interior boundaries toward the lower bucket.
-            coords = indices.to(pixels.dtype) / lengths[:, None] * (1 - 1e-6)
-            return torch.bucketize(coords, boundaries, right=True)
-
-        rows = buckets(y, heights)
-        cols = buckets(x, widths)
-        ids = (rows[:, :, None] * self.side + cols[:, None, :]).masked_fill(~mask, 0)
+        ids = patch_position_ids(mask, self.side, pixel_dtype=pixels.dtype,
+                                 policy=self.config.position_bucket_policy)
         return patches + self.position_embedding(ids.flatten(1))
 
 
