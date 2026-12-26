@@ -11,6 +11,7 @@ from ..vision_language.idefics3.configuration_idefics3 import Idefics3Config
 from ..vision_language.smolvlm.configuration_smolvlm import SmolVLMConfig
 from ..vision_language.internvl.configuration_internvl import InternVLConfig
 from ..vision_language.mistral3.configuration_mistral3 import Mistral3Config
+from ..vision_language.ministral3.configuration_ministral3 import Ministral3Config
 from ..vision_language.llava.configuration_llava import LlavaConfig
 from ..vision_language.llava_next.configuration_llava_next import LlavaNextConfig
 from ..vision_language.loopvl.configuration_loopvl import LoopVLConfig
@@ -78,7 +79,7 @@ class AutoConfig:
     _registry = {config.model_type: config for config in (
         MllamaConfig,
         Gemma3Config, Gemma3TextConfig, Idefics3Config,
-        SmolVLMConfig, InternVLConfig, Mistral3Config, LlavaConfig, LlavaNextConfig,
+        SmolVLMConfig, InternVLConfig, Mistral3Config, Ministral3Config, LlavaConfig, LlavaNextConfig,
         LoopVLConfig, HrmTextConfig, MusicJEPAConfig,
         OuroConfig, MoshiConfig,
         GlmLoopConfig, MiniMaxM2Config,
@@ -110,6 +111,12 @@ class AutoConfig:
 
     @classmethod
     def for_model(cls, model_type: str, **options):
+        # Mistral Small 3.1 and Ministral 3 share an upstream wrapper.
+        # The nested decoder selects the rotary and query scaling rules.
+        # https://huggingface.co/mistralai/Ministral-3-3B-Base-2512/blob/6f9c4b12a95b139af68670a6713616b757923735/config.json
+        text = options.get("text_config")
+        if model_type == "mistral3" and isinstance(text, dict) and text.get("model_type") == "ministral3":
+            return Ministral3Config.from_dict({"model_type": model_type, **options})
         if model_type == "gpt2":
             return GPT2Config.from_dict({"model_type": model_type, **options})
         if model_type not in cls._registry:

@@ -36,6 +36,7 @@ def _dataset(root, name):
 
 @pytest.mark.parametrize("name", [
     "llava-debug", "llava-next-debug", "internvl-debug", "mistral3-debug", "smolvlm-debug", "qwen3.5-moe-debug",
+    "ministral-3-debug",
 ])
 def test_visual_cli_restore_replay_and_export(tmp_path, name, capsys):
     recipe, data = _dataset(tmp_path, name)

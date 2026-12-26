@@ -8,6 +8,8 @@ from functools import partial
 
 from ...models.vision_language.llava import LlavaConfig
 from ...models.vision_language.llava_next import LlavaNextConfig
+from ...models.vision_language.ministral3 import Ministral3Config
+from ...models.vision_language.mistral3 import Mistral3Config
 from ...models.vision_language.qwen3_5_moe_vl import Qwen3_5MoeConfig
 from ...models.vision_language.smolvlm import SmolVLMConfig, smolvlm2_config
 
@@ -15,6 +17,10 @@ from ...models.vision_language.smolvlm import SmolVLMConfig, smolvlm2_config
 # Pin configuration metadata independently of generation and weight files.
 # A subsequent repository update must not change the meaning of a recipe.
 _REVISIONS = {
+    "mistralai/Mistral-Small-3.1-24B-Instruct-2503": "6422280d08bb8453a133c022ef110d6fdef41559",
+    "mistralai/Ministral-3-3B-Base-2512": "6f9c4b12a95b139af68670a6713616b757923735",
+    "mistralai/Ministral-3-8B-Base-2512": "d4883f9b36aa2e5d775730d3fdba3d30de51a8ef",
+    "mistralai/Ministral-3-14B-Base-2512": "5b0ceedbb42dff466ae60b258ba296f32da51384",
     "llava-hf/llava-v1.6-vicuna-7b-hf": "c916e6cdcd760b4cecd1dd4907f84ac649f93b23",
     "llava-hf/llava-v1.6-vicuna-13b-hf": "745cfbdb14dfeff9bcc6eb731937102e88ea3024",
     "llava-hf/llava-1.5-7b-hf": "b234b804b114d9e37bb655e11cbbb5f5e971b7a9",
@@ -35,6 +41,20 @@ def _profile(factory, size, repo):
 
 
 PROFILES = {
+    # The 3.2-2506 update uses the same native dimensions. Keep a single
+    # geometry for both revisions and validate the local config at load time.
+    # https://huggingface.co/mistralai/Mistral-Small-3.2-24B-Instruct-2506/blob/95a6d26c4bfb886c58daf9d3f7332c857cb27b43/config.json
+    "mistral-small-24b": (
+        Mistral3Config.released,
+        "https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/blob/"
+        + _REVISIONS["mistralai/Mistral-Small-3.1-24B-Instruct-2503"] + "/config.json",
+    ),
+    **{
+        f"ministral-3-{size}": _profile(
+            Ministral3Config.released, size, f"mistralai/Ministral-3-{size.upper()}-Base-2512",
+        )
+        for size in ("3b", "8b", "14b")
+    },
     **{
         f"llava-next-vicuna-{size}": _profile(
             LlavaNextConfig.released, size, f"llava-hf/llava-v1.6-vicuna-{size}-hf",

@@ -11,6 +11,7 @@ from ..vision_language.idefics3 import Idefics3Config, Idefics3Model, Idefics3Fo
 from ..vision_language.smolvlm import SmolVLMConfig, SmolVLMModel, SmolVLMForConditionalGeneration
 from ..vision_language.internvl import InternVLConfig, InternVLModel, InternVLForConditionalGeneration
 from ..vision_language.mistral3 import Mistral3Config, Mistral3Model, Mistral3ForImageTextToText
+from ..vision_language.ministral3 import Ministral3Config, Ministral3Model, Ministral3ForImageTextToText
 from ..vision_language.llava import LlavaConfig, LlavaModel, LlavaForConditionalGeneration
 from ..vision_language.llava_next import LlavaNextConfig, LlavaNextModel, LlavaNextForConditionalGeneration
 from ..vision_language.loopvl import LoopVLConfig, LoopVLModel, LoopVLForConditionalGeneration
@@ -163,6 +164,7 @@ class AutoModel(_AutoFactory):
         SmolVLMConfig: SmolVLMModel,
         InternVLConfig: InternVLModel,
         Mistral3Config: Mistral3Model,
+        Ministral3Config: Ministral3Model,
         LlavaConfig: LlavaModel,
         LlavaNextConfig: LlavaNextModel,
         LoopVLConfig: LoopVLModel, HrmTextConfig: HrmTextModel, MusicJEPAConfig: MusicJEPAModel,
@@ -221,6 +223,7 @@ class AutoModelForImageTextToText(_AutoFactory):
         SmolVLMConfig: SmolVLMForConditionalGeneration,
         InternVLConfig: InternVLForConditionalGeneration,
         Mistral3Config: Mistral3ForImageTextToText,
+        Ministral3Config: Ministral3ForImageTextToText,
         LlavaConfig: LlavaForConditionalGeneration,
         LlavaNextConfig: LlavaNextForConditionalGeneration,
         LoopVLConfig: LoopVLForConditionalGeneration,

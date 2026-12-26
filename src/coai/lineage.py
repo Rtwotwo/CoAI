@@ -62,6 +62,8 @@ _INDEX = (
     _model("generation", 2025, "SmolVLM", "smolvlm", "SmolVLMForConditionalGeneration", _paper("2504.05299")),
     _model("generation", 2025, "Mistral Small 3.1", "mistral3", "Mistral3ForImageTextToText",
            "https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503"),
+    _model("generation", 2025, "Ministral 3", "ministral3_vl", "Ministral3ForImageTextToText",
+           "https://mistral.ai/news/mistral-3"),
     _model("generation", 2025, "Ouro", "ouro", "OuroForCausalLM", _paper("2510.25741")),
     _model("generation", 2025, "Huginn-0125", "huginn_raven", "HuginnForCausalLM", _paper("2502.05171")),
     _model("generation", 2026, "HRM-Text", "hrm_text", "HrmTextForCausalLM",

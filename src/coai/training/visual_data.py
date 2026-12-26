@@ -24,6 +24,7 @@ from ..models.vision_language.llava import LlavaProcessor
 from ..models.vision_language.llava_next import LlavaNextProcessor
 from ..models.vision_language.llava_next.anyres import image_layout
 from ..models.vision_language.mistral3 import Mistral3Processor
+from ..models.vision_language.ministral3 import Ministral3Processor
 from ..models.vision_language.qwen3_5_moe_vl import Qwen3_5MoeProcessor, Video
 from ..models.vision_language.smolvlm import SmolVLMProcessor
 from .recipe import TrainingRecipe
@@ -33,6 +34,7 @@ from .scales import get_scale
 _PROCESSORS = {
     "internvl": InternVLProcessor, "llava": LlavaProcessor, "llava_next": LlavaNextProcessor,
     "mistral3": Mistral3Processor, "smolvlm": SmolVLMProcessor, "qwen3_5_moe": Qwen3_5MoeProcessor,
+    "ministral3_vl": Ministral3Processor,
 }
 _MAX_LINE = 4 << 20
 _MAX_FILE = 256 << 20
@@ -299,7 +301,7 @@ def _prepare(row: _Row, root: Path, processor, limit: int):
                 raise ValueError(f"Too many frames for sequence_length {limit}")
             pixels, count = _load(part, root, config, remaining)
             remaining -= count
-            if config.model_type in ("internvl", "mistral3"):
+            if config.model_type in ("internvl", "mistral3", "ministral3_vl"):
                 if part.timestamps is not None:
                     raise ValueError("Timestamp token lists are supported only by Qwen video")
                 for image, size in _still_frames(processor, pixels, part.video):

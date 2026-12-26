@@ -218,6 +218,7 @@ from .vision_language.smolvlm import SmolVLMConfig, SmolVLMModel, SmolVLMForCond
 from .vision_language.smolvlm import SmolVLMVideoClip, SmolVLMVideoProcessor, smolvlm2_config
 from .vision_language.internvl import InternVLConfig, InternVLModel, InternVLForConditionalGeneration, InternVLProcessor
 from .vision_language.mistral3 import Mistral3Config, Mistral3Model, Mistral3ForImageTextToText, Mistral3Processor
+from .vision_language.ministral3 import Ministral3Config, Ministral3Model, Ministral3ForImageTextToText, Ministral3Processor
 from .vision_language.llava import LlavaConfig, LlavaModel, LlavaForConditionalGeneration, LlavaProcessor
 from .vision_language.llava_next import LlavaNextConfig, LlavaNextModel, LlavaNextForConditionalGeneration, LlavaNextProcessor
 from .vision_language.idefics3 import (
@@ -294,6 +295,7 @@ __all__ = [
     "SmolVLMVideoClip", "SmolVLMVideoProcessor", "smolvlm2_config",
     "InternVLConfig", "InternVLModel", "InternVLForConditionalGeneration", "InternVLProcessor",
     "Mistral3Config", "Mistral3Model", "Mistral3ForImageTextToText", "Mistral3Processor",
+    "Ministral3Config", "Ministral3Model", "Ministral3ForImageTextToText", "Ministral3Processor",
     "LlavaConfig", "LlavaModel", "LlavaForConditionalGeneration", "LlavaProcessor",
     "LlavaNextConfig", "LlavaNextModel", "LlavaNextForConditionalGeneration", "LlavaNextProcessor",
     "Idefics3Config",

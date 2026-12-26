@@ -64,7 +64,13 @@ loss.backward()
 
 ## Checkpoints and scope
 
-`Mistral3Config.released()` describes the published 24B geometry. Use `with torch.device("meta")` to inspect it without allocating the weights. The decoder has 40 layers, 32 query heads, 8 KV heads and an explicit head width of 128. The 24-layer vision tower uses SiLU gating. Supported configurations use one vision feature layer, full causal attention and unscaled text RoPE. [Ministral 3](https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512/blob/811c44083b80c8026885759afdece4413740632f/config.json) uses a separate `ministral3` decoder and YaRN settings outside this scope.
+`Mistral3Config.released()` describes the published 24B geometry. Use `with torch.device("meta")` to inspect it without allocating the weights. The decoder has 40 layers, 32 query heads, 8 KV heads and an explicit head width of 128. The 24-layer vision tower uses SiLU gating. Supported configurations use one vision feature layer, full causal attention and unscaled text RoPE. [Ministral 3](ministral3.md) uses a separate decoder and YaRN settings. `AutoConfig` checks the nested text model type to select the correct family.
+
+Use `coai-train plan --model mistral-small-24b` to inspect the 24,011,361,280
+parameters including vision. The pinned [3.1](https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/blob/6422280d08bb8453a133c022ef110d6fdef41559/config.json)
+and [3.2](https://huggingface.co/mistralai/Mistral-Small-3.2-24B-Instruct-2506/blob/95a6d26c4bfb886c58daf9d3f7332c857cb27b43/config.json)
+configurations resolve to the same geometry. The recipe keeps one size for both.
+Choose the initial weights separately.
 
 Use `save_pretrained` and `from_pretrained` for local native checkpoints. Dense Transformers SafeTensors, including sharded archives, use `save_safetensors` and the same loader. Tokenizer files, quantized weights and Mistral's separate consolidated format are outside this interface.
 
