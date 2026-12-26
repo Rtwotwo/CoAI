@@ -5,6 +5,7 @@ from ..models.jepa.dreamer.trainer import DreamerTrainer, DreamerTrainingConfig
 from .dvpo import dvpo_advantages, dvpo_policy_loss, dvpo_value_loss
 from .grouped import TAPOConfig, tapo_loss
 from .distillation import multimodal_sdpo_loss, sample_multimodal_answers
+from .distillation import CRISPConfig, CRISPTrainer, crisp_loss
 from .distillation import SDPOConfig, SDPOFeedback, SDPOTrainer, sdpo_loss
 from .distillation import EOPDConfig, EOPDResult, EOPDTrajectory, EOPDTrainer, eopd_loss
 from .distillation import OPDConfig, OPDTrainer, OPSDTrainer, distillation_loss, linear_distillation_loss
@@ -30,6 +31,7 @@ from .agentic import AgentBatch, AgentGRPOTrainer, pack_traces
 __all__ = [
     "multimodal_sdpo_loss", "sample_multimodal_answers",
     "TAPOConfig", "tapo_loss",
+    "CRISPConfig", "CRISPTrainer", "crisp_loss",
     "SDPOConfig", "SDPOFeedback", "SDPOTrainer", "sdpo_loss",
     "EOPDConfig", "EOPDResult", "EOPDTrajectory", "EOPDTrainer", "eopd_loss",
     "AgentBatch", "AgentGRPOTrainer", "pack_traces",
