@@ -33,8 +33,17 @@ class GptOssConfig(PretrainedConfig):
     attention_dropout: float = 0.0
     initializer_range: float = 0.02
     packed_backend: str | None = None
+    bos_token_id: int | None = None
+    eos_token_id: int | None = None
+    pad_token_id: int | None = None
+    tie_word_embeddings: bool = False
 
     def __post_init__(self):
+        if self.tie_word_embeddings is not False:
+            raise ValueError("GPT-OSS uses an untied LM head")
+        for value in (self.bos_token_id, self.eos_token_id, self.pad_token_id):
+            if value is not None and (type(value) is not int or not 0 <= value < self.vocab_size):
+                raise ValueError("Special token ID outside the GPT-OSS vocabulary")
         sizes = (self.vocab_size, self.hidden_size, self.intermediate_size, self.num_hidden_layers,
                  self.num_attention_heads, self.num_key_value_heads, self.head_dim, self.num_local_experts,
                  self.num_experts_per_tok, self.sliding_window, self.max_position_embeddings,
@@ -71,4 +80,8 @@ class GptOssConfig(PretrainedConfig):
             201088, hidden_size=2880, intermediate_size=2880, num_hidden_layers=layers,
             num_attention_heads=64, num_key_value_heads=8, head_dim=64,
             num_local_experts=experts, num_experts_per_tok=4, rope_factor=32.0,
+            # EOS and padding follow the base config. BOS is a generation default.
+            # https://huggingface.co/openai/gpt-oss-120b/raw/main/config.json
+            # https://huggingface.co/openai/gpt-oss-20b/raw/main/generation_config.json
+            bos_token_id=199998, eos_token_id=200002, pad_token_id=199999,
         )

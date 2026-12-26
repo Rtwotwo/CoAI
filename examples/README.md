@@ -13,6 +13,8 @@ multi-process requirements.
 | Experiment | Script |
 | --- | --- |
 | Interrupt a caption and discard obsolete screen updates | [🎙️ skydive.py](skydive.py) |
+| Update a visual connector with frozen language and vision towers | [🖼️ recipe_smolvlm.py](recipe_smolvlm.py) |
+| Run offline text training and resume an update | [🧪 Training recipes](../docs/recipes.md) |
 | Compare cached BF16 decisions with selective FP32 replay | [🔬 precision_replay.py](precision_replay.py) |
 | Run SmolVLM with local visual prompts | [🖼️ smolvlm.py](smolvlm.py) |
 | Process image tiles with InternVL | [🧩 internvl.py](internvl.py) |

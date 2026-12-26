@@ -45,6 +45,21 @@ def test_release_and_legacy_config():
     assert digest == "c95ec29041444c351dbf76e5a9eda9d140ad92bf2950caec35193cc6b61b61c2"
 
 
+def test_500m_published_header_and_connector_shape():
+    # Pinned source, read only the little-endian header length and JSON metadata.
+    # https://huggingface.co/HuggingFaceTB/SmolVLM-500M-Instruct/blob/753c1752602b5e739af7a7fa6947a635051897a3/model.safetensors
+    # Hash the sorted name-to-shape mapping, excluding the __metadata__ entry.
+    with torch.device("meta"):
+        model = SmolVLMForConditionalGeneration(SmolVLMConfig.released("500m"))
+    shapes = {k: list(t.shape) for k, t in model.state_dict().items()}
+    assert len(shapes) == 489
+    assert shapes["model.connector.modality_projection.proj.weight"] == [960, 12288]
+    assert shapes["model.text_model.layers.31.self_attn.k_proj.weight"] == [320, 960]
+    assert hashlib.sha256(json.dumps(shapes, sort_keys=True).encode()).hexdigest() == (
+        "19be40ca6ea9abcd9930a515aa0242084ed4fce601190d1a5c980b232c964748"
+    )
+
+
 def test_connector_order_and_masked_keys():
     grid = torch.arange(8 * 8 * 2).view(8, 8, 2)
     packed = SmolVLMConnector.pixel_shuffle(grid.view(1, 64, 2), scale_factor=4)

@@ -74,5 +74,6 @@ include docs/benchmarks/loopvl-prefix-3060.json
 include docs/benchmarks/loopvl-precision-3060.json
 recursive-include tests *.py
 recursive-include examples *.py *.jsonl *.md
+recursive-include examples/recipes *.json
 recursive-include tools *.py *.mjs
 global-exclude *.py[cod]

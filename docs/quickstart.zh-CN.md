@@ -16,6 +16,24 @@ coai-models --modality video --json
 coai-models --mechanism jepa
 ```
 
+## 选择模型尺寸并开始训练
+
+同一家族共用模型代码。通过 [尺寸目录](../src/coai/training/scales) 选择配置，
+通过 [训练配方](recipes.md) 选择数据、损失、优化器和学习率计划。
+`plan` 只在 meta 设备上构建模型结构，`run` 才会为权重分配实际存储。
+
+```sh
+coai-train list --family llama
+coai-train plan --model llama-3.1-405b
+coai-train run --recipe examples/recipes/llama_debug.json --data examples/recipes/tokens.jsonl --checkpoint run.pt --stop-after 1
+coai-train run --recipe examples/recipes/llama_debug.json --data examples/recipes/tokens.jsonl --checkpoint run.pt --resume --export model
+python examples/recipe_smolvlm.py
+```
+
+已提供 20 个公开尺寸和 10 个小型配置。千亿参数档按实际模块统计参数，
+多进程训练采用 DDP，每个进程保留完整副本。增加进程数不会降低单卡的模型存储需求。
+图文训练可直接向 `RecipeTrainer.step` 传入带答案标签的处理器输出。
+
 ## 跨领域模型系列
 
 | 系列 | 可直接调用的模型 | 使用方法 |

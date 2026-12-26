@@ -1,0 +1,17 @@
+{
+  "model": "llama-debug",
+  "sequence_length": 32,
+  "micro_batch_size": 1,
+  "accumulation_steps": 2,
+  "total_steps": 2,
+  "warmup_steps": 1,
+  "learning_rate": 0.0003,
+  "weight_decay": 0.1,
+  "max_grad_norm": 1,
+  "precision": "fp32",
+  "loss": "tiled",
+  "vocab_chunk_size": 64,
+  "token_chunk_size": 16,
+  "activation_checkpointing": true,
+  "seed": 17
+}

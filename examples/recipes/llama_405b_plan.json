@@ -1,0 +1,17 @@
+{
+  "model": "llama-3.1-405b",
+  "sequence_length": 8192,
+  "micro_batch_size": 1,
+  "accumulation_steps": 16,
+  "total_steps": 1000,
+  "warmup_steps": 50,
+  "learning_rate": 0.00003,
+  "weight_decay": 0.1,
+  "max_grad_norm": 1,
+  "precision": "bf16",
+  "activation_checkpointing": true,
+  "loss": "tiled",
+  "token_chunk_size": 128,
+  "vocab_chunk_size": 4096,
+  "seed": 17
+}

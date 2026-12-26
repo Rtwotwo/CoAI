@@ -70,6 +70,9 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/live.md", "docs/skydive.md", "examples/skydive.py", "tools/verify_smolvlm.py",
                      "docs/benchmarks/live-3060.json", "docs/benchmarks/smolvlm-256m-live.json",
                      "docs/precision_replay.md", "docs/precision_results.md", "examples/precision_replay.py",
+                     "docs/recipes.md", "examples/recipe_smolvlm.py", "examples/recipes/tokens.jsonl",
+                     "examples/recipes/llama_debug.json", "examples/recipes/qwen3_moe_debug.json",
+                     "examples/recipes/llama_405b_plan.json",
                      "docs/benchmarks/precision-replay-3060.json",
                      "docs/wan.md", "docs/wan_vae.md", "docs/wan_transformer.md", "examples/wan.py",
                      "docs/smolvlm.md", "docs/internvl.md", "docs/mistral3.md",
@@ -209,6 +212,9 @@ decoder = AutoModelForCausalLM.from_config(cfg).eval()
 initial, prefix = decoder.decode(tokens[:, :2])
 suffix, _ = decoder.decode(tokens[:, 2:], prefix)
 torch.testing.assert_close(decoder(tokens), torch.cat((initial, suffix), dim=1))
+train, = [item for item in dist.entry_points if item.name == 'coai-train']
+if train.load()(['plan', '--model', 'llama-debug']) != 0:
+    raise RuntimeError('Installed training planner failed')
 benchmark, = [item for item in dist.entry_points if item.name == 'coai-bench']
 sys.argv = ['coai-bench', '--length', '8', '--width', '8', '--warmup', '0', '--repeats', '2']
 if benchmark.load()() != 0:

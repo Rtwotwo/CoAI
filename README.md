@@ -21,6 +21,7 @@
   <a href="#installation">📦 Install</a> &nbsp;·&nbsp;
   <a href="#quickstart">⚡ Quickstart</a> &nbsp;·&nbsp;
   <a href="docs/live.md">🎙️ Live decoding</a> &nbsp;·&nbsp;
+  <a href="docs/recipes.md">🏋️ Training recipes</a> &nbsp;·&nbsp;
   <a href="docs/wan.md">🎞️ Video generation</a> &nbsp;·&nbsp;
   <a href="#choose-a-loss-under-a-memory-budget">📏 Loss benchmark</a> &nbsp;·&nbsp;
   <a href="#model-families">🗂️ Model families</a> &nbsp;·&nbsp;
@@ -92,6 +93,20 @@ your Python session. Reinstall if dependencies or command-line entry points chan
 The examples below run on CPU with synthetic inputs and require no weight downloads.
 
 ## Quickstart
+
+### Choose a model size
+
+Use one training loop across [20 public model sizes](docs/recipes.md) and
+10 small fixtures. Inspect Llama 3.1 at 405B parameters on the meta device
+without allocating its weights. Run a two-update training example on CPU.
+
+```sh
+coai-train list --family llama
+coai-train plan --model llama-3.1-405b
+coai-train run --recipe examples/recipes/llama_debug.json --data examples/recipes/tokens.jsonl --checkpoint llama-debug.pt
+```
+
+[📐 Size catalog](src/coai/training/scales) · [🧠 Train and resume](docs/recipes.md) · [🖼️ Tune the visual connector](examples/recipe_smolvlm.py)
 
 ### Choose a loss under a memory budget
 

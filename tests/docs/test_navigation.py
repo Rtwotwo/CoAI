@@ -55,6 +55,7 @@ def test_navigation_targets_exist():
                  "docs/mistral3.md", "docs/minimax_m2.md", "docs/glm_loop.md", "docs/interpretability.md",
                  "docs/wan.md", "docs/wan_vae.md", "docs/wan_transformer.md",
                  "docs/precision_replay.md", "docs/precision_results.md",
+                 "docs/recipes.md",
                  "docs/vjepa2_ac_planning.md", "docs/privileged_distillation.md", "docs/idefics3.md",
                  "docs/branch_decode.md", "docs/branch_pages.md", "docs/qwen2_5_vl_weights.md",
                  "docs/loop_training.md", "docs/page_profile.md", "docs/huginn.md", "docs/ouro.md", "docs/moshi.md",

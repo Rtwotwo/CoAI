@@ -1,6 +1,7 @@
 """SmolVLM configurations for native and Transformers checkpoints.
 
 https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct/blob/main/config.json
+https://huggingface.co/HuggingFaceTB/SmolVLM-500M-Instruct/blob/main/config.json
 https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/smolvlm/configuration_smolvlm.py
 """
 
@@ -56,24 +57,28 @@ class SmolVLMConfig(Idefics3Config):
         object.__setattr__(self, "text_config", checked.text_config)
 
     @classmethod
-    def released(cls):
-        """HuggingFaceTB/SmolVLM-256M-Instruct with 64 visual tokens per view."""
+    def released(cls, size: str = "256m"):
+        """Build either public small SigLIP tower with its matching text decoder."""
+        if size not in ("256m", "500m"):
+            raise ValueError("Choose 256m or 500m")
+        small = size == "256m"
         return cls(
             vision_config=SmolVLMVisionConfig(
                 image_size=512, patch_size=16, hidden_size=768, intermediate_size=3072,
                 num_attention_heads=12, num_hidden_layers=12,
             ),
             text_config=SmolVLMTextConfig(
-                vocab_size=49280, hidden_size=576, intermediate_size=1536, num_hidden_layers=30,
-                num_attention_heads=9, num_key_value_heads=3, max_position_embeddings=8192,
-                initializer_range=1 / 24, pad_token_id=2,
+                vocab_size=49280, hidden_size=576 if small else 960, intermediate_size=1536 if small else 2560,
+                num_hidden_layers=30 if small else 32, num_attention_heads=9 if small else 15,
+                num_key_value_heads=3 if small else 5, max_position_embeddings=8192,
+                initializer_range=1 / 24 if small else 0.02, pad_token_id=2,
             ),
             scale_factor=4, image_token_id=49190, pad_token_id=2,
         )
 
     @classmethod
     def from_dict(cls, values):
-        """Accept the original Idefics3 tag only for the published 256M geometry."""
+        """Accept the original Idefics3 tag only for the two verified geometries."""
         options = dict(values)
         if options.get("quantization_config") or options.get("auto_map"):
             raise ValueError("Expected dense SmolVLM weights without custom modeling code")
@@ -96,8 +101,8 @@ class SmolVLMConfig(Idefics3Config):
         options["text_config"] = {"pad_token_id": None, **text}
         options.setdefault("pad_token_id", text.get("pad_token_id"))
         config = cls(**{f.name: options[f.name] for f in fields(cls) if f.name in options})
-        if legacy and config != cls.released():
-            raise ValueError("Only the original SmolVLM-256M-Instruct release uses the legacy tag here")
+        if legacy and config not in (cls.released("256m"), cls.released("500m")):
+            raise ValueError("Only the original SmolVLM-256M-Instruct and 500M releases use the legacy tag here")
         return config
 
     def to_transformers_dict(self):

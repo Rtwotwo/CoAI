@@ -107,12 +107,20 @@ images in cache statistics. Use a separate namespace for each sharing domain.
 `SmolVLMConfig.released()` constructs the 256M geometry. The native family tag
 is `smolvlm`. The original checkpoint declares `idefics3`. To load that local
 directory explicitly, call `SmolVLMForConditionalGeneration.from_pretrained(path)`.
-The family accepts that legacy tag only for the matching 256M configuration.
+The family accepts that legacy tag for matching 256M and 500M geometries.
+Use `SmolVLMConfig.released("500m")` for the
+[500M release](https://huggingface.co/HuggingFaceTB/SmolVLM-500M-Instruct/blob/main/config.json).
+It retains the same image grid and uses a 32-layer text decoder with
+15 query heads and 5 KV heads. See [connector training](recipes.md) for
+a one-step projection update. The 500M checks cover geometry only.
 Use `save_pretrained` for native weights or `save_safetensors` for Transformers
 interchange. Loading accepts dense floating-point weights.
 
 The [native tests](../tests/models/test_smolvlm.py) check the names and shapes
-of all 471 tensors against a digest of the [published header](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct/blob/main/model.safetensors).
+of all 471 tensors against a digest of the [256M header](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct/blob/main/model.safetensors)
+and all 489 tensors against the [pinned 500M header](https://huggingface.co/HuggingFaceTB/SmolVLM-500M-Instruct/blob/753c1752602b5e739af7a7fa6947a635051897a3/model.safetensors).
+These checks cover tensor layout. The [live replay](live.md) separately
+checks the 256M model with full weights.
 The [offline reference tests](../tests/reference/test_smolvlm_parity.py) compare
 the released layout on the meta device and tiny CPU computations against
 [Transformers 4.57.3](https://github.com/huggingface/transformers/tree/v4.57.3/src/transformers/models/smolvlm).

@@ -1,5 +1,9 @@
 # Training and composition
 
+The [size and training guide](recipes.md) brings these components together.
+Use it to inspect public model dimensions, train on JSONL, continue a run
+or supervise the text output of a visual model.
+
 ## Expert routing
 
 The decoder can mix dense early FFNs with later expert blocks. Use

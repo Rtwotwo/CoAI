@@ -39,6 +39,7 @@ pythonpath = ["src"]
 [project.scripts]
 coai-attention = "coai.nn.attention.__main__:main"
 coai-bench = "coai.harness.bench:main"
+coai-train = "coai.training.__main__:main"
 coai-eval = "coai.harness.__main__:main"
 coai-models = "coai.models.__main__:main"
 
