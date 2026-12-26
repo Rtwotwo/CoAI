@@ -182,6 +182,10 @@ from .vision_language.gemma3_vl import (
     Gemma3Processor, Gemma3ImageFeatures, PanAndScan,
 )
 from .language.hrm_text import HrmTextConfig, HrmTextModel, HrmTextForCausalLM
+from .vision_language.idefics3 import (
+    Idefics3Processor,
+    Idefics3Config, Idefics3TextConfig, Idefics3VisionConfig, Idefics3Model, Idefics3ForConditionalGeneration,
+)
 from .vision_language.loopvl import (
     LoopVLConfig, LoopVLVisionConfig, LoopVLProcessor, LoopVLImageFeatures, LoopVLModel,
     LoopVLForConditionalGeneration,
@@ -236,6 +240,12 @@ __all__ = [
     "HrmTextConfig",
     "HrmTextModel",
     "HrmTextForCausalLM",
+    "Idefics3Processor",
+    "Idefics3Config",
+    "Idefics3TextConfig",
+    "Idefics3VisionConfig",
+    "Idefics3Model",
+    "Idefics3ForConditionalGeneration",
     "LoopVLConfig",
     "LoopVLVisionConfig",
     "LoopVLProcessor",

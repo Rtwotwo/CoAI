@@ -7,6 +7,7 @@ from ...modeling_utils import PreTrainedModel
 from ..vision_language.mllama import MllamaConfig, MllamaModel, MllamaForConditionalGeneration
 from ..language.gemma3 import Gemma3TextConfig, Gemma3TextModel, Gemma3ForCausalLM
 from ..vision_language.gemma3_vl import Gemma3Config, Gemma3Model, Gemma3ForConditionalGeneration
+from ..vision_language.idefics3 import Idefics3Config, Idefics3Model, Idefics3ForConditionalGeneration
 from ..vision_language.loopvl import LoopVLConfig, LoopVLModel, LoopVLForConditionalGeneration
 from ..language.hrm_text import HrmTextConfig, HrmTextModel, HrmTextForCausalLM
 from ..jepa.music_jepa import MusicJEPAConfig, MusicJEPAModel, MusicJEPAForPreTraining
@@ -144,6 +145,7 @@ class AutoModel(_AutoFactory):
         Glm4Config: Glm4Model, KimiK2Config: KimiK2Model,
         MllamaConfig: MllamaModel,
         Gemma3Config: Gemma3Model, Gemma3TextConfig: Gemma3TextModel,
+        Idefics3Config: Idefics3Model,
         LoopVLConfig: LoopVLModel, HrmTextConfig: HrmTextModel, MusicJEPAConfig: MusicJEPAModel,
         PaliGemmaConfig: PaliGemmaModel,
         Qwen3VLConfig: Qwen3VLModel,
@@ -179,6 +181,7 @@ class AutoModelForImageTextToText(_AutoFactory):
         Qwen3VLConfig: Qwen3VLForConditionalGeneration,
         MllamaConfig: MllamaForConditionalGeneration,
         Gemma3Config: Gemma3ForConditionalGeneration,
+        Idefics3Config: Idefics3ForConditionalGeneration,
         LoopVLConfig: LoopVLForConditionalGeneration,
         PaliGemmaConfig: PaliGemmaForConditionalGeneration,
     }

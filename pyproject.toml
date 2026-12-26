@@ -20,6 +20,7 @@ requires-python = ">=3.10"
 dependencies = ["torch>=2.2"]
 
 [project.optional-dependencies]
+vision = ["Pillow>=9.1", "numpy>=1.23"]
 weights = ["safetensors>=0.4.3", "numpy>=1.23"]
 reference = ["transformers==4.57.3", "safetensors>=0.4.3", "pytest>=7"]
 test = ["pytest>=7"]

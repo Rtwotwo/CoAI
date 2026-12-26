@@ -7,6 +7,7 @@ from ...configuration_utils import PretrainedConfig
 from ..vision_language.mllama.configuration_mllama import MllamaConfig
 from ..language.gemma3.configuration_gemma3 import Gemma3TextConfig
 from ..vision_language.gemma3_vl.configuration_gemma3_vl import Gemma3Config
+from ..vision_language.idefics3.configuration_idefics3 import Idefics3Config
 from ..vision_language.loopvl.configuration_loopvl import LoopVLConfig
 from ..language.hrm_text.configuration_hrm_text import HrmTextConfig
 from ..jepa.music_jepa.configuration_music_jepa import MusicJEPAConfig
@@ -62,7 +63,7 @@ class AutoConfig:
 
     _registry = {config.model_type: config for config in (
         MllamaConfig,
-        Gemma3Config, Gemma3TextConfig,
+        Gemma3Config, Gemma3TextConfig, Idefics3Config,
         LoopVLConfig, HrmTextConfig, MusicJEPAConfig,
         PaliGemmaConfig,
         LeWMConfig, LeWAMConfig, Glm4Config, KimiK2Config, Qwen3VLConfig,
