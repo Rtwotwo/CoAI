@@ -48,6 +48,7 @@ def _api(year, name, model):
 _INDEX = (
     _part("generation", 2022, "ReAct tool loop", "harness.agent:generate_agent", _paper("2210.03629")),
     _part("generation", 2022, "Speculative decoding", "generation:speculative_generate", _paper("2211.17192")),
+    _model("generation", 2023, "LLaVA 1.5", "llava", "LlavaForConditionalGeneration", _paper("2310.03744")),
     _model("generation", 2024, "Moshi", "moshi", "MoshiForConditionalGeneration", _paper("2410.00037")),
     _part("generation", 2024, "Top-k sparse autoencoder", "nn.interpretability:TopKSparseAutoencoder",
           "https://github.com/openai/sparse_autoencoder"),

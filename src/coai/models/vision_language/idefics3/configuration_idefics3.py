@@ -37,14 +37,20 @@ class Idefics3VisionConfig(PretrainedConfig):
                  self.intermediate_size, self.num_hidden_layers, self.num_attention_heads)
         if any(type(n) is not int or n <= 0 for n in sizes):
             raise ValueError("Vision dimensions must be positive integers")
-        if self.image_size % self.patch_size or self.hidden_size % self.num_attention_heads:
-            raise ValueError("Vision patches and attention heads must divide evenly")
+        # Valid strided convolution drops an incomplete bottom or right patch.
+        # https://huggingface.co/HuggingFaceTB/SmolVLM2-2.2B-Instruct/blob/main/config.json
+        if self.image_size < self.patch_size or self.hidden_size % self.num_attention_heads:
+            raise ValueError("Expected at least one complete patch and evenly divided attention heads")
         if self.hidden_act not in ("gelu_pytorch_tanh", "gelu", "relu", "silu"):
             raise ValueError("Unsupported vision activation")
         if not 0 <= self.attention_dropout < 1 or not all(
             0 < n < math.inf for n in (self.layer_norm_eps, self.initializer_range)
         ):
             raise ValueError("Invalid dropout, layer norm epsilon or initialization scale")
+
+    def patch_grid(self, height: int, width: int) -> tuple[int, int]:
+        """Return the valid Conv2d grid, dropping partial windows on either axis."""
+        return height // self.patch_size, width // self.patch_size
 
 
 @dataclass(frozen=True)
@@ -112,8 +118,15 @@ class Idefics3Config(PretrainedConfig):
 
     @property
     def image_seq_len(self):
-        vision = self.vision_config
-        return (vision.image_size // vision.patch_size // self.scale_factor) ** 2
+        side = self.vision_config.image_size
+        return self.image_tokens_for_size(side, side)
+
+    def image_tokens_for_size(self, height: int, width: int) -> int:
+        """Count merged tokens from the square grid of complete convolution windows."""
+        rows, columns = self.vision_config.patch_grid(height, width)
+        if rows < 1 or rows != columns or rows % self.scale_factor:
+            raise ValueError("Expected a square patch grid divisible by the spatial merge stride")
+        return (rows // self.scale_factor) ** 2
 
     @classmethod
     def released(cls):

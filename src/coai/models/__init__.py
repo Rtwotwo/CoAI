@@ -215,8 +215,10 @@ from .language.minimax_m2 import MiniMaxM2Config, MiniMaxM2Model, MiniMaxM2ForCa
 from .audio_language.moshi import MoshiConfig, MoshiModel, MoshiForConditionalGeneration
 from .language.huginn import HuginnConfig, HuginnModel, HuginnForCausalLM
 from .vision_language.smolvlm import SmolVLMConfig, SmolVLMModel, SmolVLMForConditionalGeneration, SmolVLMProcessor
+from .vision_language.smolvlm import SmolVLMVideoClip, SmolVLMVideoProcessor, smolvlm2_config
 from .vision_language.internvl import InternVLConfig, InternVLModel, InternVLForConditionalGeneration, InternVLProcessor
 from .vision_language.mistral3 import Mistral3Config, Mistral3Model, Mistral3ForImageTextToText, Mistral3Processor
+from .vision_language.llava import LlavaConfig, LlavaModel, LlavaForConditionalGeneration, LlavaProcessor
 from .vision_language.idefics3 import (
     Idefics3Processor,
     Idefics3Config, Idefics3TextConfig, Idefics3VisionConfig, Idefics3Model, Idefics3ForConditionalGeneration,
@@ -288,8 +290,10 @@ __all__ = [
     "HuginnForCausalLM",
     "Idefics3Processor",
     "SmolVLMConfig", "SmolVLMModel", "SmolVLMForConditionalGeneration", "SmolVLMProcessor",
+    "SmolVLMVideoClip", "SmolVLMVideoProcessor", "smolvlm2_config",
     "InternVLConfig", "InternVLModel", "InternVLForConditionalGeneration", "InternVLProcessor",
     "Mistral3Config", "Mistral3Model", "Mistral3ForImageTextToText", "Mistral3Processor",
+    "LlavaConfig", "LlavaModel", "LlavaForConditionalGeneration", "LlavaProcessor",
     "Idefics3Config",
     "Idefics3TextConfig",
     "Idefics3VisionConfig",

@@ -22,6 +22,23 @@ class SmolVLMProcessor(Idefics3Processor):
     already normalized. Provide a tokenizer for strings and image tags.
     """
 
+    @staticmethod
+    def _resize_rgb(stack, size):
+        """Antialias and round to byte precision between fast tensor resizes."""
+        if stack.shape[-2:] == size:
+            return stack
+        source = stack if stack.device.type == "cpu" else stack.float()
+        result = F.interpolate(source, size, mode="bicubic", align_corners=False, antialias=True)
+        return result if result.dtype == torch.uint8 else result.round_().clamp_(0, 255).byte()
+
+    def _resize_longest_edge(self, stack):
+        height, width = stack.shape[-2:]
+        edge = self.longest_edge
+        ratio = width / height
+        short = int(edge / ratio) if ratio >= 1 else int(edge * ratio)
+        short = max(1, short + short % 2)
+        return self._resize_rgb(stack, (short, edge) if ratio >= 1 else (edge, short))
+
     def _frames(self, stack):
         if (not isinstance(stack, Tensor) or stack.ndim != 4 or not stack.numel()
                 or stack.size(1) != self.config.vision_config.num_channels):
@@ -31,20 +48,12 @@ class SmolVLMProcessor(Idefics3Processor):
         if stack.size(1) != 3:
             raise ValueError("Raw video frames must be uint8 RGB")
 
-        # The tensor video processor substitutes bicubic for Lanczos and
-        # rounds back to byte pixels between its two antialiased resizes.
-        height, width = stack.shape[-2:]
-        edge = self.longest_edge
-        ratio = width / height
-        short = int(edge / ratio) if ratio >= 1 else int(edge * ratio)
-        short = max(1, short + short % 2)
-        size = (short, edge) if ratio >= 1 else (edge, short)
-        frames = stack if stack.device.type == "cpu" else stack.float()
-        for target in (size, (self.side, self.side)):
-            if frames.shape[-2:] != target:
-                frames = F.interpolate(frames, target, mode="bicubic", align_corners=False, antialias=True)
-                if frames.is_floating_point():
-                    frames.round_().clamp_(0, 255)
+        # Keep the released canvas size, including the unused 384/14 border.
+        # Chunk before the four-canvas resize to bound temporary memory.
+        frames = torch.cat([
+            self._resize_rgb(self._resize_longest_edge(chunk), (self.side, self.side))
+            for chunk in stack.split(4)
+        ])
         return (frames.float() / 255. - 0.5) / 0.5
 
     def video(self, frames: Tensor, *, timestamps) -> list:

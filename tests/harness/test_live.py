@@ -10,7 +10,7 @@ from coai import AutoConfig, AutoModelForImageTextToText, SmolVLMProcessor
 from coai.harness import LocalStreamAdapter, SkydiveHarness, benchmark_live
 
 
-@pytest.mark.parametrize("family", ["smolvlm", "internvl", "mistral3", "idefics3",
+@pytest.mark.parametrize("family", ["smolvlm", "internvl", "mistral3", "llava", "idefics3",
                                     "gemma3", "loopvl", "paligemma", "mllama"])
 def test_latest_frame_replay(family):
     report = benchmark_live(family, new_tokens=3, repeats=1)

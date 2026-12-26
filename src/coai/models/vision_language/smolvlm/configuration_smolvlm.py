@@ -2,6 +2,7 @@
 
 https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct/blob/main/config.json
 https://huggingface.co/HuggingFaceTB/SmolVLM-500M-Instruct/blob/main/config.json
+https://huggingface.co/HuggingFaceTB/SmolVLM2-2.2B-Instruct/blob/main/config.json
 https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/smolvlm/configuration_smolvlm.py
 """
 
@@ -95,6 +96,21 @@ class SmolVLMConfig(Idefics3Config):
             options["model_type"] = cls.model_type
         if vision.get("model_type", "smolvlm_vision") not in ("smolvlm_vision", "smolvlm", "idefics3"):
             raise ValueError("Expected a SmolVLM vision tower")
+        # The three video releases serialize only differences from the HF
+        # tower defaults, plus a wrapper pad ID outside the text vocabulary.
+        # Recover omitted fields without replacing explicit checkpoint values.
+        if (not legacy and options.get("pad_token_id") == 128002 and text.get("pad_token_id") == 2
+                and text.get("vocab_size") == 49280 and options.get("image_token_id") == 49190):
+            from .configuration_smolvlm2 import smolvlm2_config
+
+            sizes = {(576, 512, 16): "256m", (960, 512, 16): "500m", (2048, 384, 14): "2.2b"}
+            size = sizes.get((text.get("hidden_size"), vision.get("image_size"), vision.get("patch_size")))
+            if size is not None:
+                base = smolvlm2_config(size)
+                options["pad_token_id"] = base.pad_token_id
+                options.setdefault("scale_factor", base.scale_factor)
+                vision = {**base.vision_config.to_dict(), **vision}
+                text = {**base.text_config.to_dict(), **text}
         options["vision_config"] = {
             f.name: vision[f.name] for f in fields(SmolVLMVisionConfig) if f.name in vision
         }

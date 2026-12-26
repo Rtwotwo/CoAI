@@ -21,7 +21,7 @@ import torch
 from ..generation import MultimodalPrefixCache
 from ..models import (
     AutoConfig, AutoModelForImageTextToText, Gemma3Processor, Idefics3Processor,
-    InternVLProcessor, LoopVLProcessor, Mistral3Processor, MllamaProcessor,
+    InternVLProcessor, LlavaProcessor, LoopVLProcessor, Mistral3Processor, MllamaProcessor,
     PaliGemmaProcessor, SmolVLMProcessor,
 )
 from .skydive import SkydiveHarness
@@ -30,6 +30,7 @@ from .stream_adapters import LocalStreamAdapter
 
 _PROCESSORS = {
     "smolvlm": SmolVLMProcessor, "internvl": InternVLProcessor, "mistral3": Mistral3Processor,
+    "llava": LlavaProcessor,
     "idefics3": Idefics3Processor, "gemma3": Gemma3Processor, "paligemma": PaliGemmaProcessor,
     "mllama": MllamaProcessor, "loopvl": LoopVLProcessor,
 }

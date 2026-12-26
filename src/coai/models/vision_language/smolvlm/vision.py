@@ -40,11 +40,10 @@ class SmolVLMVisionTransformer(Idefics3VisionTransformer):
                 pixel_values, mask, output_hidden_states=output_hidden_states, output_attentions=output_attentions,
             )
 
-        patch = self.config.patch_size
         if (pixel_values.ndim != 4 or pixel_values.size(1) != self.config.num_channels
                 or not pixel_values.is_floating_point() or mask.dtype != torch.bool or not mask.numel()
                 or mask.device != pixel_values.device or mask.shape != (
-                    len(pixel_values), pixel_values.size(2) // patch, pixel_values.size(3) // patch,
+                    len(pixel_values), *self.config.patch_grid(*pixel_values.shape[-2:]),
                 )):
             raise ValueError("Expected normalized images and a matching boolean patch mask")
 

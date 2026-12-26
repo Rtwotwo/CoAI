@@ -88,7 +88,10 @@ with registry.install(plugin), registry.acquire("local") as adapter:
         assert session.metrics.tokens == 3
 ```
 
-## Measure the same trace on eight models
+## Measure the same trace across model families
+
+[LLaVA 1.5](llava.md) also supports this trace with `--family llava`.
+The published eight-model benchmark below predates this integration.
 
 ```sh
 coai-bench live --family internvl --family mistral3 --tokens 4 --repeats 1

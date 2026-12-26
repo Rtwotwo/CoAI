@@ -149,14 +149,17 @@ class Idefics3Processor:
                     continue
                 views = self.views(part)
                 items.append(views)
+                # Keep the full canvas and pixel mask. Only complete patches
+                # count towards the connector's image-token block.
+                image_tokens = self.config.image_tokens_for_size(*views.pixels.shape[-2:])
                 if self.tokenizer is not None or views.rows:
-                    expansion = self._encode(views.template(self.config.image_seq_len))
-                    if (expansion.count(marker) != self.config.image_seq_len * len(views.pixels)
+                    expansion = self._encode(views.template(image_tokens))
+                    if (expansion.count(marker) != image_tokens * len(views.pixels)
                             or any(type(x) is not int or not 0 <= x < self.config.vocab_size for x in expansion)):
                         raise ValueError("Invalid image expansion from tokenizer")
                     ids.extend(expansion)
                 else:
-                    ids.extend([marker] * self.config.image_seq_len)
+                    ids.extend([marker] * image_tokens)
             answer = self._text(answers[i]) if answers is not None else []
             if not ids or (answers is not None and not answer):
                 raise ValueError("Prompts and supervised answers must be nonempty")

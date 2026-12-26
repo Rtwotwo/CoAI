@@ -12,9 +12,12 @@ from ..idefics3.processing_idefics3 import Idefics3Views as SmolVLMViews
 from .configuration_smolvlm import SmolVLMConfig, SmolVLMTextConfig, SmolVLMVisionConfig
 from .modeling_smolvlm import SmolVLMForConditionalGeneration, SmolVLMModel, SmolVLMModelOutput
 from .processing_smolvlm import SmolVLMProcessor
+from .configuration_smolvlm2 import smolvlm2_config
+from .video_smolvlm import SmolVLMVideoClip, SmolVLMVideoProcessor
 from .vision import SmolVLMConnector, SmolVLMVisionOutput, SmolVLMVisionTransformer
 
 __all__ = [
+    "SmolVLMVideoClip", "SmolVLMVideoProcessor", "smolvlm2_config",
     "SmolVLMConfig", "SmolVLMTextConfig", "SmolVLMVisionConfig", "SmolVLMModel",
     "SmolVLMForConditionalGeneration", "SmolVLMModelOutput", "SmolVLMProcessor", "SmolVLMViews",
     "SmolVLMConnector", "SmolVLMVisionTransformer", "SmolVLMVisionOutput",

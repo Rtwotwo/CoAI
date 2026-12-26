@@ -55,19 +55,17 @@ def _image_slots(model, pixels, mask, counts):
         return 0, [()] * len(counts)
 
     vision = model.config.vision_config
-    stride = vision.patch_size * model.config.scale_factor
     if (not isinstance(pixels, Tensor) or pixels.ndim != 5 or not pixels.numel()
             or not pixels.is_floating_point() or pixels.device != model.embedding.weight.device
-            or len(pixels) != len(counts) or pixels.size(2) != vision.num_channels
-            or pixels.size(-2) != pixels.size(-1) or pixels.size(-1) % stride):
-        raise ValueError("Expected square pixel_values [batch, images, channels, side, side] aligned to the stride")
+            or len(pixels) != len(counts) or pixels.size(2) != vision.num_channels):
+        raise ValueError("Expected pixel_values [batch, images, channels, height, width]")
+    width = model.config.image_tokens_for_size(*pixels.shape[-2:])
     if mask is not None and (
         not isinstance(mask, Tensor) or mask.shape != pixels.shape[:2] + pixels.shape[3:]
         or mask.device != pixels.device or not ((mask == 0) | (mask == 1)).all()
     ):
         raise ValueError("Expected a binary pixel_attention_mask [batch, images, height, width]")
 
-    width = (pixels.size(-1) // stride) ** 2
     dtype = model.vision_model.embeddings.patch_embedding.weight.dtype
     real = pixels.to(dtype).ne(0).any(dim=(2, 3, 4)).cpu()
     if not torch.equal(real.sum(1) * width, counts):

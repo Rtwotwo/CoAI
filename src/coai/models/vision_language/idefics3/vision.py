@@ -29,12 +29,14 @@ class Idefics3VisionEmbeddings(nn.Module):
     def __init__(self, config):
         super().__init__()
         patch = config.patch_size
-        self.side = config.image_size // patch
+        self.side, _ = config.patch_grid(config.image_size, config.image_size)
         self.config = config
         self.patch_embedding = nn.Conv2d(config.num_channels, config.hidden_size, patch, stride=patch)
         self.position_embedding = nn.Embedding(self.side ** 2, config.hidden_size)
 
     def forward(self, pixels, mask):
+        # No padding. A 384px canvas with stride 14 produces 27 positions
+        # per axis, exactly matching the mask's non-overlapping unfold.
         patches = self.patch_embedding(pixels).flatten(2).transpose(1, 2)
         ids = patch_position_ids(mask, self.side, pixel_dtype=pixels.dtype,
                                  policy=self.config.position_bucket_policy)
@@ -147,7 +149,7 @@ class Idefics3VisionTransformer(nn.Module):
         if (pixel_values.ndim != 4 or pixel_values.size(1) != self.config.num_channels
                 or min(pixel_values.shape[2:]) < patch or not pixel_values.is_floating_point()):
             raise ValueError("Expected normalized images [images, channels, height, width]")
-        shape = (len(pixel_values), pixel_values.size(2) // patch, pixel_values.size(3) // patch)
+        shape = (len(pixel_values), *self.config.patch_grid(*pixel_values.shape[-2:]))
         mask = patch_attention_mask
         if mask is None:
             mask = torch.ones(shape, dtype=torch.bool, device=pixel_values.device)

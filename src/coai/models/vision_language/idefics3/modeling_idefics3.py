@@ -104,9 +104,7 @@ class Idefics3Model(Idefics3PreTrainedModel):
                 or pixels.size(2) != vision.num_channels or not pixels.numel()):
             raise ValueError("Expected normalized pixels [batch, images, channels, height, width]")
         batch, count, _, height, width = pixels.shape
-        if height != width or height % (patch * self.config.scale_factor):
-            raise ValueError("Pad images to a common square divisible by the spatial merge stride")
-        tokens = (height // patch // self.config.scale_factor) ** 2
+        tokens = self.config.image_tokens_for_size(height, width)
         pixels = pixels.to(self.vision_model.embeddings.patch_embedding.weight.dtype)
         real = pixels.ne(0).any(dim=(2, 3, 4))
         if marker_counts is not None and (
