@@ -17,7 +17,7 @@ import torch.distributed as dist
 import torch.multiprocessing as mp
 
 from coai import (
-    AutoModelForImageTextToText, InternVLProcessor, LlavaNextProcessor, LlavaProcessor,
+    AutoModelForImageTextToText, InternVLProcessor, LlavaNextProcessor, LlavaNextVideoProcessor, LlavaProcessor,
     Ministral3Processor, Mistral3Processor, Qwen3_5MoeProcessor, SmolVLMProcessor,
 )
 from coai.models.vision_language.qwen3_5_moe_vl import Video
@@ -36,6 +36,7 @@ def _recipe(name="llava-debug", **options):
 @pytest.mark.parametrize("name,processor,path,count,tensors", [
     ("llava-debug", LlavaProcessor, "model.multi_modal_projector", 2112, 4),
     ("llava-next-debug", LlavaNextProcessor, "model.multi_modal_projector", 2112, 4),
+    ("llava-next-video-debug", LlavaNextVideoProcessor, "model.multi_modal_projector", 2112, 4),
     ("smolvlm-debug", SmolVLMProcessor, "model.connector", 8192, 1),
     ("internvl-debug", InternVLProcessor, "model.multi_modal_projector", 12672, 6),
     ("mistral3-debug", Mistral3Processor, "model.multi_modal_projector", 10272, 4),

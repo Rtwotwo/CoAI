@@ -8,6 +8,7 @@ The feature alignment stage in [Visual Instruction Tuning](https://arxiv.org/htm
 | --- | --- | ---: |
 | [LLaVA](https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/llava/modeling_llava.py) | `model.multi_modal_projector` | 2,112 |
 | [LLaVA-NeXT](https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/llava_next/modeling_llava_next.py) | `model.multi_modal_projector` | 2,112 |
+| [LLaVA-NeXT-Video](https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/llava_next_video/modeling_llava_next_video.py) | `model.multi_modal_projector` | 2,112 |
 | [SmolVLM and SmolVLM2](https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/smolvlm/modeling_smolvlm.py) | `model.connector` | 8,192 |
 | [InternVL](https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/internvl/modeling_internvl.py) | `model.multi_modal_projector` | 12,672 |
 | [Mistral3](https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/mistral3/modeling_mistral3.py) | `model.multi_modal_projector` | 10,272 |
@@ -42,6 +43,15 @@ for color, size, answer in [("red", (24, 16), 7), ("blue", (16, 24), 8)]:
     rows.append({"parts": [[1], {"image": f"{color}.png"}, [6]], "answer": [answer, 2]})
 (root / "train.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
 ```
+
+For a mixture of video and still images, select the
+[video recipe](../examples/recipes/llava_next_video_connector.json).
+CLIP pooling precedes the shared projector for video frames. The same
+four trainable tensors also receive gradients from AnyRes tiles.
+For the [7B geometry](llava_next_video.md), connector training updates
+20,979,712 of 7,063,431,168 parameters. The FP32 plan counts 28,505,481,216
+bytes per replica with AdamW, excluding activations and temporary buffers.
+The example uses tiny weights. No full 7B update is implied.
 
 The [two-step recipe](../examples/recipes/llava_next_connector.json) uses tiny random weights. Inspect the plan, stop at the first update, then restore and export the complete model.
 

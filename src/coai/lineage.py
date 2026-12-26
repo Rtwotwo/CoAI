@@ -51,6 +51,8 @@ _INDEX = (
     _model("generation", 2023, "LLaVA 1.5", "llava", "LlavaForConditionalGeneration", _paper("2310.03744")),
     _model("generation", 2024, "LLaVA-NeXT", "llava_next", "LlavaNextForConditionalGeneration",
            "https://llava-vl.github.io/blog/2024-01-30-llava-next/"),
+    _model("generation", 2024, "LLaVA-NeXT-Video", "llava_next_video", "LlavaNextVideoForConditionalGeneration",
+           "https://llava-vl.github.io/blog/2024-04-30-llava-next-video/"),
     _model("generation", 2024, "Moshi", "moshi", "MoshiForConditionalGeneration", _paper("2410.00037")),
     _part("generation", 2024, "Top-k sparse autoencoder", "nn.interpretability:TopKSparseAutoencoder",
           "https://github.com/openai/sparse_autoencoder"),

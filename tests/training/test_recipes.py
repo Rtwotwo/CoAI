@@ -8,7 +8,7 @@ import torch
 import torch.nn.functional as F
 
 from coai import (
-    AutoModelForCausalLM, InternVLProcessor, LlavaNextProcessor, LlavaProcessor, Mistral3Processor,
+    AutoModelForCausalLM, InternVLProcessor, LlavaNextProcessor, LlavaNextVideoProcessor, LlavaProcessor, Mistral3Processor,
     Ministral3Processor, SmolVLMProcessor,
 )
 from coai.training import (
@@ -70,6 +70,7 @@ def test_accumulated_gradient_matches_dense_unequal_labels(name):
     ("mistral3-debug", Mistral3Processor), ("llava-debug", LlavaProcessor),
     ("ministral-3-debug", Ministral3Processor),
     ("llava-next-debug", LlavaNextProcessor),
+    ("llava-next-video-debug", LlavaNextVideoProcessor),
 ])
 def test_processor_supervision_and_visual_gradients(name, processor):
     runner = RecipeTrainer(TrainingRecipe(name))

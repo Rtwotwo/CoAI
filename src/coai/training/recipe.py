@@ -23,10 +23,12 @@ from .scales import ModelScale, get_scale
 # Select actual submodules. The LLaVA-NeXT newline is a separate parameter,
 # and the Qwen3.5 merger lives inside the otherwise frozen visual encoder.
 # https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/llava_next/modeling_llava_next.py
+# https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/llava_next_video/modeling_llava_next_video.py
 # https://github.com/huggingface/transformers/blob/v5.5.4/src/transformers/models/qwen3_5_moe/modeling_qwen3_5_moe.py
 _CONNECTORS = {
     "llava": "model.multi_modal_projector",
     "llava_next": "model.multi_modal_projector",
+    "llava_next_video": "model.multi_modal_projector",
     "internvl": "model.multi_modal_projector",
     "mistral3": "model.multi_modal_projector",
     "ministral3_vl": "model.multi_modal_projector",
@@ -146,7 +148,8 @@ class TrainingRecipe:
         ):
             raise ValueError("MTP requires a Qwen3.5 MoE draft head and tiled loss")
         text = getattr(config, "text_config", config)
-        if not 2 <= self.sequence_length <= text.max_position_embeddings:
+        capacity = getattr(config, "recipe_context_length", text.max_position_embeddings)
+        if not 2 <= self.sequence_length <= capacity:
             raise ValueError("Sequence length is outside the configured context window")
 
     def save(self, path: str | Path):

@@ -3,6 +3,7 @@
 https://huggingface.co/docs/safetensors/en/api/torch
 https://pillow.readthedocs.io/en/stable/reference/Image.html#PIL.Image.open
 https://huggingface.co/llava-hf/llava-1.5-7b-hf/blob/main/preprocessor_config.json
+https://huggingface.co/llava-hf/LLaVA-NeXT-Video-7B-hf/blob/f417d9edeb69a9eaa88283780332d00ce3c66593/config.json
 https://huggingface.co/HuggingFaceTB/SmolVLM2-2.2B-Instruct/blob/main/preprocessor_config.json
 https://huggingface.co/Qwen/Qwen3.5-35B-A3B/blob/main/preprocessor_config.json
 https://huggingface.co/Qwen/Qwen3.5-35B-A3B/blob/main/video_preprocessor_config.json
@@ -22,6 +23,7 @@ from torch import Tensor
 from ..models.vision_language.internvl import InternVLProcessor
 from ..models.vision_language.llava import LlavaProcessor
 from ..models.vision_language.llava_next import LlavaNextProcessor
+from ..models.vision_language.llava_next_video import LlavaNextVideoProcessor
 from ..models.vision_language.llava_next.anyres import image_layout
 from ..models.vision_language.mistral3 import Mistral3Processor
 from ..models.vision_language.ministral3 import Ministral3Processor
@@ -33,6 +35,7 @@ from .scales import get_scale
 
 _PROCESSORS = {
     "internvl": InternVLProcessor, "llava": LlavaProcessor, "llava_next": LlavaNextProcessor,
+    "llava_next_video": LlavaNextVideoProcessor,
     "mistral3": Mistral3Processor, "smolvlm": SmolVLMProcessor, "qwen3_5_moe": Qwen3_5MoeProcessor,
     "ministral3_vl": Ministral3Processor,
 }
@@ -258,7 +261,16 @@ def _visual_part(part: _Media, pixels: Tensor, config) -> tuple[Tensor | Video, 
         if pixels.dtype == torch.uint8 and not part.video:
             pixels = pixels.unsqueeze(0)
         return pixels, time * config.image_seq_len
-    if config.model_type == "llava_next":
+    if config.model_type == "llava_next_video" and part.video:
+        # A TCHW stack is one pooled clip, even when it contains a single
+        # frame. Bound the intermediate short-side resize before allocating
+        # a batched float buffer for extreme aspect ratios or long videos.
+        height, width = pixels.shape[-2:]
+        side = config.vision_config.image_size
+        if time * side * side * max(height, width) > _MAX_ROW_PIXELS * min(height, width):
+            raise ValueError("Video frame resize exceeds the row pixel limit")
+        return pixels, time * config.video_tokens_per_frame
+    if config.model_type in ("llava_next", "llava_next_video"):
         # Count the global CLIP view and row separators as well as the
         # unpadded detail map. Tiles depend on the original aspect ratio.
         layout = image_layout(config, *pixels.shape[-2:])

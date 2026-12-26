@@ -14,6 +14,7 @@ from ..vision_language.mistral3 import Mistral3Config, Mistral3Model, Mistral3Fo
 from ..vision_language.ministral3 import Ministral3Config, Ministral3Model, Ministral3ForImageTextToText
 from ..vision_language.llava import LlavaConfig, LlavaModel, LlavaForConditionalGeneration
 from ..vision_language.llava_next import LlavaNextConfig, LlavaNextModel, LlavaNextForConditionalGeneration
+from ..vision_language.llava_next_video import LlavaNextVideoConfig, LlavaNextVideoModel, LlavaNextVideoForConditionalGeneration
 from ..vision_language.loopvl import LoopVLConfig, LoopVLModel, LoopVLForConditionalGeneration
 from ..language.hrm_text import HrmTextConfig, HrmTextModel, HrmTextForCausalLM
 from ..language.ouro import OuroConfig, OuroModel, OuroForCausalLM
@@ -167,6 +168,7 @@ class AutoModel(_AutoFactory):
         Ministral3Config: Ministral3Model,
         LlavaConfig: LlavaModel,
         LlavaNextConfig: LlavaNextModel,
+        LlavaNextVideoConfig: LlavaNextVideoModel,
         LoopVLConfig: LoopVLModel, HrmTextConfig: HrmTextModel, MusicJEPAConfig: MusicJEPAModel,
         OuroConfig: OuroModel,
         GlmLoopConfig: GlmLoopModel, MiniMaxM2Config: MiniMaxM2Model,
@@ -226,6 +228,7 @@ class AutoModelForImageTextToText(_AutoFactory):
         Ministral3Config: Ministral3ForImageTextToText,
         LlavaConfig: LlavaForConditionalGeneration,
         LlavaNextConfig: LlavaNextForConditionalGeneration,
+        LlavaNextVideoConfig: LlavaNextVideoForConditionalGeneration,
         LoopVLConfig: LoopVLForConditionalGeneration,
         PaliGemmaConfig: PaliGemmaForConditionalGeneration,
     }

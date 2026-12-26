@@ -93,6 +93,7 @@ def _fixtures():
         "ministral-3-debug": ("ministral3_vl", {}),
         "llava-debug": ("llava", {}),
         "llava-next-debug": ("llava_next", {}),
+        "llava-next-video-debug": ("llava_next_video", {}),
         "qwen3.5-moe-debug": ("qwen3_5_moe", {"mtp_num_hidden_layers": 1}),
     }
     return {name: (partial(AutoConfig.for_model, family, **options), None)
@@ -113,7 +114,7 @@ def _catalog():
                 raise RuntimeError(f"Duplicate recipe identifier {name}")
             family = factory().model_type
             multimodal = family in {
-                "smolvlm", "internvl", "mistral3", "ministral3_vl", "llava", "llava_next", "qwen3_5_moe",
+                "smolvlm", "internvl", "mistral3", "ministral3_vl", "llava", "llava_next", "llava_next_video", "qwen3_5_moe",
             }
             task = "image_text_to_text" if multimodal else "causal_lm"
             result[name] = ModelScale(name, family, task, source, factory)

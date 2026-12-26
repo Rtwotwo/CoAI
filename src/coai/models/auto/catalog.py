@@ -62,6 +62,7 @@ _TAGS = {
     "ministral3_vl": ("image text", "attention rotary yarn pixtral patch_merger variable_resolution vision_language"),
     "llava": ("image text", "attention rotary clip mlp_projector vision_language"),
     "llava_next": ("image text", "attention rotary clip anyres mlp_projector vision_language"),
+    "llava_next_video": ("image video text", "attention rotary clip anyres spatial_pooling mlp_projector vision_language"),
     "loopvl": ("image text", "attention loop recurrent_depth rotary prefix_lm penguin vision_language"),
     "hrm_text": ("text", "attention loop recurrent_depth rotary gated_attention prefix_lm"),
     "ouro": ("text", "attention loop recurrent_depth rotary early_exit"),

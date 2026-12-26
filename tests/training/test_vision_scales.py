@@ -13,6 +13,7 @@ from coai.training import RecipeTrainer, TrainingRecipe, get_scale
     ("llava-1.5-7b", 7_063_427_072),
     ("llava-1.5-13b", 13_351_494_656),
     ("llava-next-vicuna-7b", 7_063_431_168),
+    ("llava-next-video-7b", 7_063_431_168),
     ("llava-next-vicuna-13b", 13_351_499_776),
     ("ministral-3-3b", 3_849_090_048),
     ("ministral-3-8b", 8_918_026_240),

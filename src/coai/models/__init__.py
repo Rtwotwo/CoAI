@@ -221,6 +221,7 @@ from .vision_language.mistral3 import Mistral3Config, Mistral3Model, Mistral3For
 from .vision_language.ministral3 import Ministral3Config, Ministral3Model, Ministral3ForImageTextToText, Ministral3Processor
 from .vision_language.llava import LlavaConfig, LlavaModel, LlavaForConditionalGeneration, LlavaProcessor
 from .vision_language.llava_next import LlavaNextConfig, LlavaNextModel, LlavaNextForConditionalGeneration, LlavaNextProcessor
+from .vision_language.llava_next_video import LlavaNextVideoConfig, LlavaNextVideoModel, LlavaNextVideoForConditionalGeneration, LlavaNextVideoProcessor
 from .vision_language.idefics3 import (
     Idefics3Processor,
     Idefics3Config, Idefics3TextConfig, Idefics3VisionConfig, Idefics3Model, Idefics3ForConditionalGeneration,
@@ -298,6 +299,7 @@ __all__ = [
     "Ministral3Config", "Ministral3Model", "Ministral3ForImageTextToText", "Ministral3Processor",
     "LlavaConfig", "LlavaModel", "LlavaForConditionalGeneration", "LlavaProcessor",
     "LlavaNextConfig", "LlavaNextModel", "LlavaNextForConditionalGeneration", "LlavaNextProcessor",
+    "LlavaNextVideoConfig", "LlavaNextVideoModel", "LlavaNextVideoForConditionalGeneration", "LlavaNextVideoProcessor",
     "Idefics3Config",
     "Idefics3TextConfig",
     "Idefics3VisionConfig",

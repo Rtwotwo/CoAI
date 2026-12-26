@@ -32,10 +32,11 @@ python examples/recipe_moe_video.py
 coai-train plan --recipe examples/recipes/qwen35_397b_plan.json --world-size 8
 ```
 
-已提供 34 个公开尺寸和 14 个小型配置。千亿参数档按实际模块统计参数，
+已提供 35 个公开尺寸和 15 个小型配置。千亿参数档按实际模块统计参数，
 多进程训练采用 DDP，每个进程保留完整副本。增加进程数不会降低单卡的模型存储需求。
 图文训练可直接向 `RecipeTrainer.step` 传入带答案标签的处理器输出。
-[LLaVA 1.5](llava.md) 和 [LLaVA-NeXT](llava_next.md) 均提供 7B 和 13B，[SmolVLM2](smolvlm_video.md)
+[LLaVA 1.5](llava.md) 和 [LLaVA-NeXT](llava_next.md) 均提供 7B 和 13B。
+[LLaVA-NeXT-Video](llava_next_video.md) 支持 7B 规格和图文、视频混合训练。[SmolVLM2](smolvlm_video.md)
 提供 256M、500M 和 2.2B。Qwen3.5 MoE 提供 35B、122B 和 397B。
 模型名沿用发布方的命名，规划结果包含视觉塔、所有专家和已启用的多 Token 预测头。
 [视频训练示例](../examples/recipe_moe_video.py) 用小模型演示混合输入、文本监督与断点恢复。

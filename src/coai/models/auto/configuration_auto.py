@@ -14,6 +14,7 @@ from ..vision_language.mistral3.configuration_mistral3 import Mistral3Config
 from ..vision_language.ministral3.configuration_ministral3 import Ministral3Config
 from ..vision_language.llava.configuration_llava import LlavaConfig
 from ..vision_language.llava_next.configuration_llava_next import LlavaNextConfig
+from ..vision_language.llava_next_video.configuration_llava_next_video import LlavaNextVideoConfig
 from ..vision_language.loopvl.configuration_loopvl import LoopVLConfig
 from ..language.hrm_text.configuration_hrm_text import HrmTextConfig
 from ..language.ouro.configuration_ouro import OuroConfig
@@ -80,6 +81,7 @@ class AutoConfig:
         MllamaConfig,
         Gemma3Config, Gemma3TextConfig, Idefics3Config,
         SmolVLMConfig, InternVLConfig, Mistral3Config, Ministral3Config, LlavaConfig, LlavaNextConfig,
+        LlavaNextVideoConfig,
         LoopVLConfig, HrmTextConfig, MusicJEPAConfig,
         OuroConfig, MoshiConfig,
         GlmLoopConfig, MiniMaxM2Config,

@@ -17,6 +17,7 @@ import pytest
 import torch
 
 from coai.models.vision_language.llava import LlavaProcessor
+from coai.models.vision_language.llava_next_video import LlavaNextVideoProcessor
 from coai.models.vision_language.qwen3_5_moe_vl import Qwen3_5MoeProcessor, Video
 from coai.models.vision_language.smolvlm import SmolVLMProcessor
 from coai.training import RecipeTrainer, TrainingRecipe, get_scale
@@ -40,6 +41,7 @@ def _recipe(model="llava-debug", **options):
 
 @pytest.mark.parametrize("model,processor", [
     ("llava-debug", LlavaProcessor),
+    ("llava-next-video-debug", LlavaNextVideoProcessor),
     ("smolvlm-debug", SmolVLMProcessor),
     ("qwen3.5-moe-debug", Qwen3_5MoeProcessor),
 ])

@@ -8,6 +8,7 @@ from functools import partial
 
 from ...models.vision_language.llava import LlavaConfig
 from ...models.vision_language.llava_next import LlavaNextConfig
+from ...models.vision_language.llava_next_video import LlavaNextVideoConfig
 from ...models.vision_language.ministral3 import Ministral3Config
 from ...models.vision_language.mistral3 import Mistral3Config
 from ...models.vision_language.qwen3_5_moe_vl import Qwen3_5MoeConfig
@@ -22,6 +23,7 @@ _REVISIONS = {
     "mistralai/Ministral-3-8B-Base-2512": "d4883f9b36aa2e5d775730d3fdba3d30de51a8ef",
     "mistralai/Ministral-3-14B-Base-2512": "5b0ceedbb42dff466ae60b258ba296f32da51384",
     "llava-hf/llava-v1.6-vicuna-7b-hf": "c916e6cdcd760b4cecd1dd4907f84ac649f93b23",
+    "llava-hf/LLaVA-NeXT-Video-7B-hf": "f417d9edeb69a9eaa88283780332d00ce3c66593",
     "llava-hf/llava-v1.6-vicuna-13b-hf": "745cfbdb14dfeff9bcc6eb731937102e88ea3024",
     "llava-hf/llava-1.5-7b-hf": "b234b804b114d9e37bb655e11cbbb5f5e971b7a9",
     "llava-hf/llava-1.5-13b-hf": "5dda2880bda009266dda7c4baff660b95ca64540",
@@ -41,6 +43,9 @@ def _profile(factory, size, repo):
 
 
 PROFILES = {
+    "llava-next-video-7b": _profile(
+        LlavaNextVideoConfig.released, "7b", "llava-hf/LLaVA-NeXT-Video-7B-hf",
+    ),
     # The 3.2-2506 update uses the same native dimensions. Keep a single
     # geometry for both revisions and validate the local config at load time.
     # https://huggingface.co/mistralai/Mistral-Small-3.2-24B-Instruct-2506/blob/95a6d26c4bfb886c58daf9d3f7332c857cb27b43/config.json
