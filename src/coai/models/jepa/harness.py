@@ -17,6 +17,7 @@ from . import IJepaForPreTraining, VJEPAForPreTraining, LeWMModel, LeWAMModel
 from .hjepa import HJEPAModel
 from .lejepa import LeJEPAForPreTraining
 from .mjepa import MJEPAForPreTraining
+from .music_jepa import MusicJEPAForPreTraining
 from .pjepa import PJEPAForPreTraining
 from .vljepa import VLJEPAForPreTraining
 from .vjepa21 import VJEPA21ForPreTraining
@@ -61,7 +62,7 @@ class JEPAHarness:
 
     def __init__(self, model, optimizer, settings: JEPASettings):
         teacher_models = (IJepaForPreTraining, VJEPAForPreTraining, VJEPA21ForPreTraining,
-                          MJEPAForPreTraining, PJEPAForPreTraining)
+                          MJEPAForPreTraining, MusicJEPAForPreTraining, PJEPAForPreTraining)
         self.has_teacher = isinstance(model, teacher_models)
         self.world_action = isinstance(model, (LeWMModel, LeWAMModel))
         if not (self.has_teacher or self.world_action or isinstance(
@@ -110,6 +111,23 @@ class JEPAHarness:
         with a sequence of independent microbatches.
         """
         model = self.model
+        if isinstance(model, MusicJEPAForPreTraining):
+            # Training objective and temporal masks follow Algorithm 1.
+            # https://arxiv.org/abs/2607.22000
+            options = {} if mask_options is None else mask_options
+            if (not isinstance(options, dict) or options.keys() - {"random_mask"}
+                    or type(options.get("random_mask", False)) is not bool):
+                raise ValueError("Music-JEPA accepts only a boolean random_mask option")
+            required = {"spectrogram", "piano_roll", "pedal"}
+            if any(not isinstance(x, dict) or not required <= x.keys()
+                   or x.keys() - required - {"time_mask"} for x in batches):
+                raise ValueError("Use named Music-JEPA features and an optional time_mask")
+            for batch, count in zip(batches, counts, strict=True):
+                result = model(**batch, generator=self.generator, **options)
+                # Sound and action have different patch counts. Only the
+                # sound pairs contribute to the generic cosine diagnostic.
+                yield result.loss, result.predictions, result.targets, count / sum(counts)
+            return
         if mask_options is not None and not hasattr(model, "multiblock"):
             raise ValueError("This family has no block mask sampler")
         if self.world_action:

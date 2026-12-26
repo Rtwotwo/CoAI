@@ -175,6 +175,12 @@ from .language.gpt1 import GPT1Config, GPT1Model, GPT1ForCausalLM, GPT1DoubleHea
 from .diffusion_models.bd3lm import BD3LMConfig, BD3LMModel, BD3LMForMaskedLM
 from .language.modernbert import ModernBertConfig, ModernBertModel, ModernBertForMaskedLM
 from .jepa.mjepa import MJEPAConfig, MJEPAModel, MJEPAForPreTraining
+from .jepa.music_jepa import MusicJEPAConfig, MusicJEPAModel, MusicJEPAForPreTraining
+from .language.hrm_text import HrmTextConfig, HrmTextModel, HrmTextForCausalLM
+from .vision_language.loopvl import (
+    LoopVLConfig, LoopVLVisionConfig, LoopVLProcessor, LoopVLImageFeatures, LoopVLModel,
+    LoopVLForConditionalGeneration,
+)
 from .jepa.pjepa import PJEPAConfig, PJEPAModel, PJEPAForPreTraining
 from .diffusion_models.jit import JiTConfig, JiTModel, JiTForImageGeneration
 from .language.gpt3 import GPT3Config, GPT3Model, GPT3ForCausalLM
@@ -211,6 +217,18 @@ __all__ = [
     "ModernBertModel",
     "ModernBertForMaskedLM",
     "MJEPAConfig",
+    "HrmTextConfig",
+    "HrmTextModel",
+    "HrmTextForCausalLM",
+    "LoopVLConfig",
+    "LoopVLVisionConfig",
+    "LoopVLProcessor",
+    "LoopVLImageFeatures",
+    "LoopVLModel",
+    "LoopVLForConditionalGeneration",
+    "MusicJEPAConfig",
+    "MusicJEPAModel",
+    "MusicJEPAForPreTraining",
     "PJEPAConfig",
     "MJEPAModel",
     "PJEPAModel",

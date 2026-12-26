@@ -5,6 +5,9 @@ from pathlib import Path
 
 from ...configuration_utils import PretrainedConfig
 from ..vision_language.mllama.configuration_mllama import MllamaConfig
+from ..vision_language.loopvl.configuration_loopvl import LoopVLConfig
+from ..language.hrm_text.configuration_hrm_text import HrmTextConfig
+from ..jepa.music_jepa.configuration_music_jepa import MusicJEPAConfig
 from ..vision_language.paligemma.configuration_paligemma import PaliGemmaConfig
 from ..vision_language.qwen3_vl.configuration_qwen3_vl import Qwen3VLConfig
 from ..jepa.lewm.configuration_lewm import LeWMConfig
@@ -56,6 +59,7 @@ class AutoConfig:
 
     _registry = {config.model_type: config for config in (
         MllamaConfig,
+        LoopVLConfig, HrmTextConfig, MusicJEPAConfig,
         PaliGemmaConfig,
         LeWMConfig, LeWAMConfig, Glm4Config, KimiK2Config, Qwen3VLConfig,
         GemmaConfig, Gemma2Config,

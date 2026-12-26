@@ -14,6 +14,7 @@ This directory owns the implementations, [probes](./probes.py), [weight conversi
 | Dense prediction | [V-JEPA 2.1](./vjepa21) | `VJEPA21ForPreTraining` |
 | Procedures | [P-JEPA](./pjepa) | `PJEPAForPreTraining` |
 | Audio and video | [MJEPA](./mjepa) | `MJEPAForPreTraining` |
+| Piano sound and control | [Music-JEPA](./music_jepa) | `MusicJEPAForPreTraining` |
 | Vision and language | [VL-JEPA](./vljepa) | `VLJEPAForPreTraining` |
 | Dynamics | [LeWM](./lewm) | `LeWMModel` |
 | Dynamics and action flow | [LeWAM](./lewam) | `LeWAMModel` |
