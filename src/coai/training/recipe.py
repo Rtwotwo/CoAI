@@ -18,14 +18,71 @@ from ..models.auto.modeling_auto import AutoModelForCausalLM, AutoModelForImageT
 from .scales import ModelScale, get_scale
 
 
+# Projection-only feature alignment follows stage 1 of Visual Instruction Tuning.
+# https://arxiv.org/html/2304.08485v2
+# Select actual submodules. The LLaVA-NeXT newline is a separate parameter,
+# and the Qwen3.5 merger lives inside the otherwise frozen visual encoder.
+# https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/llava_next/modeling_llava_next.py
+# https://github.com/huggingface/transformers/blob/v5.5.4/src/transformers/models/qwen3_5_moe/modeling_qwen3_5_moe.py
+_CONNECTORS = {
+    "llava": "model.multi_modal_projector",
+    "llava_next": "model.multi_modal_projector",
+    "internvl": "model.multi_modal_projector",
+    "mistral3": "model.multi_modal_projector",
+    "ministral3_vl": "model.multi_modal_projector",
+    "smolvlm": "model.connector",
+    "qwen3_5_moe": "model.visual.merger",
+}
+
+
+@dataclass(frozen=True)
+class _ParameterCounts:
+    total: int
+    tensors: int
+    trainable: int
+    trainable_tensors: int
+
+
+def _configure_parameters(model, scope: str, *, meta: bool = False) -> _ParameterCounts:
+    """Restrict the existing trainable set by parameter identity on meta or a live model."""
+    allowed = None
+    if scope == "connector":
+        path = _CONNECTORS[model.config.model_type]
+        try:
+            allowed = set(model.get_submodule(path).parameters())
+        except AttributeError as exc:
+            raise ValueError(f"Missing visual connector {path}") from exc
+        if not any(p.requires_grad for p in allowed):
+            raise ValueError(f"No trainable parameters in visual connector {path}")
+
+    # parameters() counts shared embeddings and repeated layers only once.
+    total = tensors = trainable = trainable_tensors = 0
+    for p in model.parameters():
+        if meta and not p.is_meta:
+            raise RuntimeError("A model parameter bypassed the meta device")
+        total += p.numel()
+        tensors += 1
+        if allowed is not None and p not in allowed:
+            p.requires_grad_(False)
+            p.grad = None
+        if p.requires_grad:
+            trainable += p.numel()
+            trainable_tensors += 1
+    if not trainable:
+        raise ValueError("At least one trainable parameter is required")
+    return _ParameterCounts(total, tensors, trainable, trainable_tensors)
+
+
 @dataclass(frozen=True)
 class TrainingRecipe:
     """Combine an exact architecture with an update schedule and loss policy.
 
     The global batch size is micro_batch_size * accumulation_steps * world_size.
     Sequence length includes the first token. Labels have the same shape as
-    input IDs and the objective shifts them exactly once. Right padding never
+    input IDs and the objective shifts them exactly once. Padding never
     contributes to the loss. A zero prompt loss is implemented by -100 labels.
+    trainable_scope selects all currently trainable parameters or only those
+    in the visual connector. Both policies respect explicit manual freezes.
     """
 
     model: str
@@ -47,6 +104,7 @@ class TrainingRecipe:
     activation_checkpointing: bool = False
     seed: int = 17
     mtp_weight: float = 0.0
+    trainable_scope: str = "all"
 
     def __post_init__(self):
         for name in ("sequence_length", "micro_batch_size", "accumulation_steps", "total_steps",
@@ -73,7 +131,14 @@ class TrainingRecipe:
             raise ValueError("Choose dense or tiled cross entropy")
         if not isinstance(self.model, str):
             raise ValueError("Expected a registered size name")
-        config = get_scale(self.model).config()
+        profile = get_scale(self.model)
+        if type(self.trainable_scope) is not str or self.trainable_scope not in ("all", "connector"):
+            raise ValueError("Choose trainable_scope 'all' or 'connector'")
+        if self.trainable_scope == "connector" and (
+            profile.task != "image_text_to_text" or profile.model_type not in _CONNECTORS
+        ):
+            raise ValueError(f"Connector training requires a supported visual model, got {self.model}")
+        config = profile.config()
         if self.router_aux_weight and config.model_type not in ("qwen3_moe", "qwen3_5_moe"):
             raise ValueError("The softmax balancing objective requires a supported MoE router")
         if self.mtp_weight and (
@@ -100,17 +165,28 @@ class TrainingRecipe:
         """Resolve the actual native model on meta, without a CPU or GPU allocation of weights."""
         if type(world_size) is not int or world_size < 1:
             raise ValueError("world_size must be positive")
-        profile = get_scale(self.model)
-        count, tensors, checkpointable = _measure(self.model)
+        counts, checkpointable = _measure(self.model, self.trainable_scope)
         if self.activation_checkpointing and not checkpointable:
             raise ValueError(f"{self.model} has no native gradient checkpointing switch")
+        return self._plan(world_size, counts)
+
+    def _plan(self, world_size: int, counts: _ParameterCounts) -> "TrainingPlan":
+        """Use the same byte accounting for factory defaults and manually frozen models."""
+        profile = get_scale(self.model)
         batch = self.micro_batch_size * self.accumulation_steps * world_size
         # The runner keeps FP32 master parameters and uses autocast for BF16.
         # Count one gradient plus two Adam moments or one Lion momentum tensor.
-        states = count * (8 if self.optimizer == "adamw" else 4)
-        return TrainingPlan(self.model, profile.model_type, profile.task, profile.source, count, tensors,
-                            world_size, batch, batch * (self.sequence_length - 1),
-                            count * 4, states, count * 8 + states)
+        weights = counts.total * 4
+        gradients = counts.trainable * 4
+        states = counts.trainable * (8 if self.optimizer == "adamw" else 4)
+        return TrainingPlan(
+            model=self.model, model_type=profile.model_type, task=profile.task, source=profile.source,
+            parameters=counts.total, parameter_tensors=counts.tensors, trainable_scope=self.trainable_scope,
+            trainable_parameters=counts.trainable, trainable_parameter_tensors=counts.trainable_tensors,
+            world_size=world_size, global_batch_size=batch, max_targets_per_update=batch * (self.sequence_length - 1),
+            weight_bytes_per_rank=weights, gradient_bytes_per_rank=gradients, optimizer_bytes_per_rank=states,
+            parameter_gradient_optimizer_bytes_per_rank=weights + gradients + states,
+        )
 
 
 @dataclass(frozen=True)
@@ -123,10 +199,14 @@ class TrainingPlan:
     source: str | None
     parameters: int
     parameter_tensors: int
+    trainable_scope: str
+    trainable_parameters: int
+    trainable_parameter_tensors: int
     world_size: int
     global_batch_size: int
     max_targets_per_update: int
     weight_bytes_per_rank: int
+    gradient_bytes_per_rank: int
     optimizer_bytes_per_rank: int
     parameter_gradient_optimizer_bytes_per_rank: int
 
@@ -138,16 +218,9 @@ def build_model(profile: ModelScale):
 
 
 @lru_cache(maxsize=128)
-def _measure(name: str) -> tuple[int, int, bool]:
-    # Cache only integers. Retaining a meta module can pin tens of thousands
-    # of Python objects for a large expert model. PyTorch deduplicates tied
-    # Parameter objects in parameters(), including shared loop visits.
+def _measure(name: str, scope: str) -> tuple[_ParameterCounts, bool]:
+    # Cache only counts and capabilities. Never retain a large meta graph.
     with torch.device("meta"):
         model = build_model(get_scale(name))
-    total = tensors = 0
-    for parameter in model.parameters():
-        if not parameter.is_meta:
-            raise RuntimeError("A model parameter bypassed the meta device")
-        total += parameter.numel()
-        tensors += 1
-    return total, tensors, callable(getattr(model, "gradient_checkpointing_enable", None))
+    counts = _configure_parameters(model, scope, meta=True)
+    return counts, callable(getattr(model, "gradient_checkpointing_enable", None))

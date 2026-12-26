@@ -21,7 +21,7 @@ import torch.nn.functional as F
 
 from ..losses import linear_cross_entropy, router_load_balancing_loss
 from ..optim import build_optimizer, warmup_cosine
-from .recipe import TrainingRecipe, build_model
+from .recipe import TrainingRecipe, _configure_parameters, build_model
 from .scales import get_scale
 
 
@@ -46,6 +46,16 @@ class _Objective(nn.Module):
         self.recipe = recipe
 
     def forward(self, input_ids, labels, attention_mask, *, draft_scale=0.0, **inputs):
+        total = self._loss(input_ids, labels, attention_mask, draft_scale=draft_scale, **inputs)
+        if self.recipe.trainable_scope == "connector" and not total.requires_grad:
+            # A text-only microbatch on one rank has no connector graph.
+            # Keep its zero contribution inside DDP.forward so all ranks
+            # participate in the same reduction, including unused parameters.
+            first = next(p for p in self.model.parameters() if p.requires_grad)
+            total = total + first.reshape(-1)[0] * 0
+        return total
+
+    def _loss(self, input_ids, labels, attention_mask, *, draft_scale, **inputs):
         recipe = self.recipe
         config = self.model.config
         if recipe.mtp_weight:
@@ -143,12 +153,15 @@ class RecipeTrainer:
                 model = build_model(profile)
         elif model.config.to_dict() != profile.config().to_dict():
             raise ValueError("Supplied model configuration differs from recipe")
-        if sum(p.numel() for p in model.parameters()) != self.plan.parameters:
+        # Freeze before DDP and optimizer group construction. Keep the
+        # decoder differentiable with respect to the projected visual inputs.
+        # https://docs.pytorch.org/docs/stable/notes/autograd.html#setting-requires-grad
+        counts = _configure_parameters(model, recipe.trainable_scope)
+        if counts.total != self.plan.parameters:
             raise ValueError("Supplied parameters differ from planned model")
+        self.plan = recipe._plan(self.world_size, counts)
         self.model = model.to(device=self.device, dtype=torch.float32).train()
-        self._trainable = tuple(key for key, p in self.model.named_parameters() if p.requires_grad)
-        if not self._trainable:
-            raise ValueError("At least one trainable parameter is required")
+        self._trainable = self._trainable_names()
         if recipe.activation_checkpointing:
             self.model.gradient_checkpointing_enable()
         self.objective = _Objective(self.model, recipe)
@@ -167,6 +180,9 @@ class RecipeTrainer:
         self.cuda_rng = None
         if self.device.type == "cuda":
             self.cuda_rng = torch.Generator(device=self.device).manual_seed(recipe.seed + self.rank).get_state()
+
+    def _trainable_names(self):
+        return tuple(name for name, p in self.model.named_parameters() if p.requires_grad)
 
     def _prepare(self, batch):
         if not isinstance(batch, Mapping) or not {"input_ids", "labels"} <= batch.keys():
@@ -198,6 +214,20 @@ class RecipeTrainer:
             for symbol in (*media, getattr(self.model.config, "image_token_id", None)):
                 if symbol is not None:
                     labels.masked_fill_(ids == symbol, -100)
+        visual_target = False
+        if self.recipe.trainable_scope == "connector":
+            # At least one supervised token in the global update must
+            # attend to the output of a live connector in its own row.
+            visual = torch.zeros_like(mask)
+            for key, field in (("pixel_values", "image_token_id"), ("pixel_values_videos", "video_token_id")):
+                symbol = getattr(self.model.config, field, None)
+                if symbol is None:
+                    continue
+                slots = (ids == symbol) & mask
+                if slots.any() and (key not in batch or not batch[key].numel()):
+                    raise ValueError(f"Connector training requires {key} for visual tokens")
+                visual |= slots
+            visual_target = bool(((visual.cumsum(1) > 0) & labels.ne(-100)).any())
         draft_count = 0
         if self.recipe.mtp_weight:
             # The family masks visual and padded teachers. A supervised t+2
@@ -205,7 +235,7 @@ class RecipeTrainer:
             # teacher may itself be a prompt token with no loss.
             valid, text, targets = self.model._targets(ids, labels, mask)
             draft_count = int((valid[:, :-2] & text[:, 1:-1] & targets[:, 2:].ne(-100)).sum())
-        return dict(batch, labels=labels, attention_mask=mask), int(labels.ne(-100).sum()), draft_count
+        return dict(batch, labels=labels, attention_mask=mask), int(labels.ne(-100).sum()), draft_count, visual_target
 
     def _global_sum(self, scalar):
         if self.world_size > 1:
@@ -218,6 +248,8 @@ class RecipeTrainer:
             raise RuntimeError("Training schedule exhausted")
         failure = None
         try:
+            if self._trainable_names() != self._trainable:
+                raise ValueError("Trainable parameters changed after optimizer construction")
             if len(batches) != self.recipe.accumulation_steps:
                 raise ValueError("Expected exactly accumulation_steps microbatches")
             prepared = [self._prepare(batch) for batch in batches]
@@ -225,7 +257,8 @@ class RecipeTrainer:
             failure = exc
             prepared = []
         totals = self._global_sum(torch.tensor(
-            [sum(n for _, n, _ in prepared), int(failure is not None), sum(d for _, _, d in prepared)],
+            [sum(row[1] for row in prepared), int(failure is not None), sum(row[2] for row in prepared),
+             int(any(row[3] for row in prepared))],
             device=self.device, dtype=torch.long,
         ))
         if totals[1].item():
@@ -233,6 +266,8 @@ class RecipeTrainer:
         targets = int(totals[0])
         if not targets:
             raise ValueError("No supervised next tokens across the whole update")
+        if self.recipe.trainable_scope == "connector" and not totals[3].item():
+            raise ValueError("Connector training needs a supervised token after visual input in the same row")
         # Backward divides by global main targets below. Convert draft sums
         # to the same denominator before the DDP average across all ranks.
         drafts = int(totals[2])
@@ -245,7 +280,7 @@ class RecipeTrainer:
             torch.set_rng_state(self.cpu_rng)
             if self.cuda_rng is not None:
                 torch.cuda.set_rng_state(self.cuda_rng, self.device)
-            for i, (batch, _, _) in enumerate(prepared):
+            for i, (batch, _, _, _) in enumerate(prepared):
                 # For sparse experts, a parameter may only be used by an
                 # earlier microbatch. Synchronize each backward in that case.
                 defer_sync = self.world_size > 1 and i + 1 < len(prepared) and self.plan.model_type in {"llama", "qwen3"}
@@ -260,7 +295,8 @@ class RecipeTrainer:
         mean = self._global_sum(loss_sum) / targets
         if not torch.isfinite(mean):
             raise FloatingPointError("Non-finite training objective")
-        norm = nn.utils.clip_grad_norm_(self.model.parameters(), self.recipe.max_grad_norm, error_if_nonfinite=True)
+        active = (p for p in self.model.parameters() if p.requires_grad)
+        norm = nn.utils.clip_grad_norm_(active, self.recipe.max_grad_norm, error_if_nonfinite=True)
         current_lr = self.optimizer.param_groups[0]["lr"]
         self.optimizer.step()
         self.schedule.step()
@@ -285,6 +321,8 @@ class RecipeTrainer:
             target = Path(path)
             temp = None
             try:
+                if self._trainable_names() != self._trainable:
+                    raise ValueError("Trainable parameters changed after optimizer construction")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with NamedTemporaryFile(dir=target.parent, delete=False) as stream:
                     temp = Path(stream.name)
@@ -311,17 +349,19 @@ class RecipeTrainer:
     def restore(self, path: str | Path, *, data_id: str = ""):
         """Restore model, optimizer, schedule, rank-local RNG and dataset cursor."""
         saved = torch.load(path, map_location="cpu", weights_only=True)
-        # Older format-1 checkpoints predate the draft objective and the
-        # visual precision switch. Both defaults preserve their old meaning.
+        # Older format-1 checkpoints used the caller's requires_grad flags.
+        # Keep their exact name list authoritative even for manual freezes.
         previous = dict(saved.get("recipe", {}))
         previous.setdefault("mtp_weight", 0.0)
+        previous.setdefault("trainable_scope", "all")
         geometry = saved.get("config", {})
         if self.plan.model_type == "smolvlm" and isinstance(geometry.get("vision_config"), dict):
             geometry["vision_config"].setdefault("position_bucket_policy", "legacy")
         if (saved.get("format") != 1 or previous != asdict(self.recipe)
                 or geometry != self.model.config.to_dict()
                 or saved["device_type"] != self.device.type or saved["data_id"] != data_id
-                or saved["trainable"] != self._trainable or len(saved["generators"]) != self.world_size):
+                or saved.get("trainable") != self._trainable or self._trainable_names() != self._trainable
+                or len(saved["generators"]) != self.world_size):
             raise ValueError("Checkpoint recipe, model, device type, world size or dataset mismatch")
         if not 0 <= saved["completed"] <= self.recipe.total_steps or saved["seen_targets"] < 0:
             raise ValueError("Invalid checkpoint cursor")
