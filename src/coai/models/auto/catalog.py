@@ -13,6 +13,7 @@ from . import (
     AutoModel,
     AutoModelForCausalLM,
     AutoModelForImageGeneration,
+    AutoModelForVideoGeneration,
     AutoModelForImageTextToText,
     AutoModelForAudioTextToAudio,
     AutoModelForImageClassification,
@@ -40,6 +41,7 @@ TASKS = {
     "sequence_classification": AutoModelForSequenceClassification,
     "token_classification": AutoModelForTokenClassification,
     "image_generation": AutoModelForImageGeneration,
+    "video_generation": AutoModelForVideoGeneration,
     "image_text_to_text": AutoModelForImageTextToText,
     "audio_text_to_audio": AutoModelForAudioTextToAudio,
     "image_classification": AutoModelForImageClassification,
@@ -54,6 +56,9 @@ _TAGS = {
     "gemma3": ("image text", "attention gqa rotary siglip sliding_window bidirectional vision_language pan_and_scan"),
     "gemma3_text": ("text", "attention gqa qk_norm sliding_window rotary"),
     "idefics3": ("image text", "attention rotary pixel_shuffle siglip vision_language"),
+    "smolvlm": ("image video text", "attention gqa rotary pixel_shuffle siglip vision_language"),
+    "internvl": ("image text", "attention rotary pixel_shuffle dynamic_tiling internvision vision_language"),
+    "mistral3": ("image text", "attention rotary pixtral patch_merger variable_resolution vision_language"),
     "loopvl": ("image text", "attention loop recurrent_depth rotary prefix_lm penguin vision_language"),
     "hrm_text": ("text", "attention loop recurrent_depth rotary gated_attention prefix_lm"),
     "ouro": ("text", "attention loop recurrent_depth rotary early_exit"),
@@ -96,6 +101,7 @@ _TAGS = {
     "coai": ("text", "attention sparse mla moe ssd recurrence"),
     "coai_bert": ("text", "attention bidirectional encoder"),
     "coai_dit": ("image", "diffusion flow dit conditioning"),
+    "wan": ("video text latent", "attention rotary diffusion flow dit conditioning causal_vae video_generation"),
     "coai_ijepa": ("image", "encoder patches ema masked_prediction jepa"),
     "coai_dreamer": ("image vector action", "rssm latent imagination recurrence"),
     "coai_encoder": ("features", "attention encoder soft_moe"),
@@ -119,7 +125,7 @@ FAMILIES = {
     "jepa": frozenset(key for key, (_, tags) in _TAGS.items() if "jepa" in tags.split())
             | {"coai_dreamer"},
     "gpt": frozenset(key for key, (_, tags) in _TAGS.items() if "gpt" in tags.split()),
-    "chinese_llm": frozenset({"deepseek_v3", "qwen2", "qwen3", "qwen3_moe", "glm4", "kimi_k2",
+    "chinese_llm": frozenset({"deepseek_v3", "qwen2", "qwen3", "qwen3_moe", "glm4", "kimi_k2", "internvl",
                               "qwen3_5_text", "qwen3_5_moe_text", "qwen2_5_vl", "qwen3_vl", "qwen3_5", "qwen3_5_moe"}),
 }
 

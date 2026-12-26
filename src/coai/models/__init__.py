@@ -18,6 +18,7 @@ from .auto import (
     AutoModel,
     AutoModelForCausalLM,
     AutoModelForImageGeneration,
+    AutoModelForVideoGeneration,
     AutoModelForImageTextToText,
     AutoModelForAudioTextToAudio,
     AutoModelForImageClassification,
@@ -123,6 +124,7 @@ from .language.deepseek_v3 import (
     DeepseekV3Model,
 )
 from .diffusion_models.dit import DiTConfig, DiTForImageGeneration, DiTModel
+from .video_generation.wan import WanConfig, WanModel, WanForVideoGeneration, WanTransformerConfig, WanVAEConfig
 from .jepa.ijepa import IJepaConfig, IJepaForPreTraining, IJepaModel
 from .jepa.dreamer import DreamerConfig, DreamerModel
 from .sequence_modeling.encoder import Encoder, EncoderBlock, EncoderConfig, Seq2SeqTransformer
@@ -210,6 +212,9 @@ from .language.hrm_text import HrmTextConfig, HrmTextModel, HrmTextForCausalLM
 from .language.ouro import OuroConfig, OuroModel, OuroForCausalLM
 from .audio_language.moshi import MoshiConfig, MoshiModel, MoshiForConditionalGeneration
 from .language.huginn import HuginnConfig, HuginnModel, HuginnForCausalLM
+from .vision_language.smolvlm import SmolVLMConfig, SmolVLMModel, SmolVLMForConditionalGeneration, SmolVLMProcessor
+from .vision_language.internvl import InternVLConfig, InternVLModel, InternVLForConditionalGeneration, InternVLProcessor
+from .vision_language.mistral3 import Mistral3Config, Mistral3Model, Mistral3ForImageTextToText, Mistral3Processor
 from .vision_language.idefics3 import (
     Idefics3Processor,
     Idefics3Config, Idefics3TextConfig, Idefics3VisionConfig, Idefics3Model, Idefics3ForConditionalGeneration,
@@ -278,6 +283,9 @@ __all__ = [
     "HuginnModel",
     "HuginnForCausalLM",
     "Idefics3Processor",
+    "SmolVLMConfig", "SmolVLMModel", "SmolVLMForConditionalGeneration", "SmolVLMProcessor",
+    "InternVLConfig", "InternVLModel", "InternVLForConditionalGeneration", "InternVLProcessor",
+    "Mistral3Config", "Mistral3Model", "Mistral3ForImageTextToText", "Mistral3Processor",
     "Idefics3Config",
     "Idefics3TextConfig",
     "Idefics3VisionConfig",
@@ -306,6 +314,8 @@ __all__ = [
     "AutoModel",
     "AutoModelForCausalLM",
     "AutoModelForImageGeneration",
+    "AutoModelForVideoGeneration", "WanConfig", "WanModel", "WanForVideoGeneration",
+    "WanTransformerConfig", "WanVAEConfig",
     "AutoModelForImageTextToText",
     "AutoModelForAudioTextToAudio",
     "MllamaConfig",

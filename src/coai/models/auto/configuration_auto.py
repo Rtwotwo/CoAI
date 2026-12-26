@@ -8,6 +8,9 @@ from ..vision_language.mllama.configuration_mllama import MllamaConfig
 from ..language.gemma3.configuration_gemma3 import Gemma3TextConfig
 from ..vision_language.gemma3_vl.configuration_gemma3_vl import Gemma3Config
 from ..vision_language.idefics3.configuration_idefics3 import Idefics3Config
+from ..vision_language.smolvlm.configuration_smolvlm import SmolVLMConfig
+from ..vision_language.internvl.configuration_internvl import InternVLConfig
+from ..vision_language.mistral3.configuration_mistral3 import Mistral3Config
 from ..vision_language.loopvl.configuration_loopvl import LoopVLConfig
 from ..language.hrm_text.configuration_hrm_text import HrmTextConfig
 from ..language.ouro.configuration_ouro import OuroConfig
@@ -53,6 +56,7 @@ from ..diffusion_models.llada.configuration_llada import LLaDAConfig
 from ..sequence_modeling.mamba2.configuration_mamba2 import Mamba2Config
 from ..jepa.vjepa.configuration_vjepa import VJEPAConfig
 from ..diffusion_models.dit.configuration_dit import DiTConfig
+from ..video_generation.wan.configuration_wan import WanConfig
 from ..jepa.ijepa.configuration_ijepa import IJepaConfig
 from ..language.bert.configuration_bert import BertConfig
 from ..language.gpt2.configuration_gpt2 import GPT2Config
@@ -70,6 +74,7 @@ class AutoConfig:
     _registry = {config.model_type: config for config in (
         MllamaConfig,
         Gemma3Config, Gemma3TextConfig, Idefics3Config,
+        SmolVLMConfig, InternVLConfig, Mistral3Config,
         LoopVLConfig, HrmTextConfig, MusicJEPAConfig,
         OuroConfig, MoshiConfig,
         HuginnConfig,
@@ -78,6 +83,7 @@ class AutoConfig:
         Qwen3_5MoeConfig,
         GemmaConfig, Gemma2Config,
         DiTConfig, IJepaConfig,
+        WanConfig,
         BD3LMConfig, ModernBertConfig, MJEPAConfig, PJEPAConfig, JiTConfig,
         GPT1Config, GPT3Config, GptOssConfig,
         VJEPA2ACConfig, HJEPAConfig, LeJEPAConfig, VJEPA21Config, VLJEPAConfig,

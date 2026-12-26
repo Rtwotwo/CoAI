@@ -8,6 +8,9 @@ from ..vision_language.mllama import MllamaConfig, MllamaModel, MllamaForConditi
 from ..language.gemma3 import Gemma3TextConfig, Gemma3TextModel, Gemma3ForCausalLM
 from ..vision_language.gemma3_vl import Gemma3Config, Gemma3Model, Gemma3ForConditionalGeneration
 from ..vision_language.idefics3 import Idefics3Config, Idefics3Model, Idefics3ForConditionalGeneration
+from ..vision_language.smolvlm import SmolVLMConfig, SmolVLMModel, SmolVLMForConditionalGeneration
+from ..vision_language.internvl import InternVLConfig, InternVLModel, InternVLForConditionalGeneration
+from ..vision_language.mistral3 import Mistral3Config, Mistral3Model, Mistral3ForImageTextToText
 from ..vision_language.loopvl import LoopVLConfig, LoopVLModel, LoopVLForConditionalGeneration
 from ..language.hrm_text import HrmTextConfig, HrmTextModel, HrmTextForCausalLM
 from ..language.ouro import OuroConfig, OuroModel, OuroForCausalLM
@@ -90,6 +93,7 @@ from ..jepa.lejepa import LeJEPAConfig, LeJEPAModel, LeJEPAForPreTraining
 from ..jepa.vjepa21 import VJEPA21Config, VJEPA21Model, VJEPA21ForPreTraining
 from ..jepa.vljepa import VLJEPAConfig, VLJEPAModel, VLJEPAForPreTraining
 from ..diffusion_models.dit import DiTConfig, DiTForImageGeneration, DiTModel
+from ..video_generation.wan import WanConfig, WanModel, WanForVideoGeneration
 from ..jepa.ijepa import IJepaConfig, IJepaForPreTraining, IJepaModel
 from ..diffusion_models.bd3lm import BD3LMConfig, BD3LMModel, BD3LMForMaskedLM
 from ..language.modernbert import ModernBertConfig, ModernBertModel, ModernBertForMaskedLM
@@ -152,6 +156,9 @@ class AutoModel(_AutoFactory):
         MllamaConfig: MllamaModel,
         Gemma3Config: Gemma3Model, Gemma3TextConfig: Gemma3TextModel,
         Idefics3Config: Idefics3Model,
+        SmolVLMConfig: SmolVLMModel,
+        InternVLConfig: InternVLModel,
+        Mistral3Config: Mistral3Model,
         LoopVLConfig: LoopVLModel, HrmTextConfig: HrmTextModel, MusicJEPAConfig: MusicJEPAModel,
         OuroConfig: OuroModel,
         MoshiConfig: MoshiModel,
@@ -163,6 +170,7 @@ class AutoModel(_AutoFactory):
         Qwen3_5MoeConfig: Qwen3_5MoeModel,
         LeWMConfig: LeWMModel, LeWAMConfig: LeWAMModel,
         DiTConfig: DiTModel, IJepaConfig: IJepaModel,
+        WanConfig: WanModel,
         BD3LMConfig: BD3LMModel, ModernBertConfig: ModernBertModel,
         MJEPAConfig: MJEPAModel, PJEPAConfig: PJEPAModel, JiTConfig: JiTModel,
         GPT1Config: GPT1Model,
@@ -203,6 +211,9 @@ class AutoModelForImageTextToText(_AutoFactory):
         MllamaConfig: MllamaForConditionalGeneration,
         Gemma3Config: Gemma3ForConditionalGeneration,
         Idefics3Config: Idefics3ForConditionalGeneration,
+        SmolVLMConfig: SmolVLMForConditionalGeneration,
+        InternVLConfig: InternVLForConditionalGeneration,
+        Mistral3Config: Mistral3ForImageTextToText,
         LoopVLConfig: LoopVLForConditionalGeneration,
         PaliGemmaConfig: PaliGemmaForConditionalGeneration,
     }
@@ -353,6 +364,12 @@ class AutoModelForImageGeneration(_AutoFactory):
     """Select a model with a training objective and reverse image sampler."""
 
     _registry = {DiTConfig: DiTForImageGeneration, JiTConfig: JiTForImageGeneration}
+
+
+class AutoModelForVideoGeneration(_AutoFactory):
+    """Select a video denoiser with a causal codec, loss and RGB sampler."""
+
+    _registry = {WanConfig: WanForVideoGeneration}
 
 
 class AutoModelForImageClassification(_AutoFactory):

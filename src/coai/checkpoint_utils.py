@@ -52,7 +52,7 @@ def read_shard_index(path: Path) -> dict[str, str]:
     return weights
 
 
-def checkpoint_files(directory: str | Path) -> tuple[Path, ...]:
+def checkpoint_files(directory: str | Path, *, diffusers: bool = False) -> tuple[Path, ...]:
     """Resolve one unambiguous local checkpoint and validate all shard paths.
 
     A native archive, a single SafeTensors file and an index are mutually
@@ -60,6 +60,9 @@ def checkpoint_files(directory: str | Path) -> tuple[Path, ...]:
     """
     root = Path(directory).resolve()
     choices = ("model.pt", "model.safetensors", "model.safetensors.index.json")
+    if diffusers:
+        # Use the same strict index and shard path checks for Diffusers components.
+        choices = ("diffusion_pytorch_model.safetensors", "diffusion_pytorch_model.safetensors.index.json")
     found = [root / name for name in choices if (root / name).is_file()]
     if not found:
         raise FileNotFoundError(f"No supported local tensor checkpoint at {root}")

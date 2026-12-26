@@ -164,6 +164,14 @@ Feature encoders, structured state spaces and hybrid attention stacks. Filter wi
 | [Jamba](../src/coai/models/sequence_modeling/jamba/modeling_jamba.py) | `coai_jamba` | [`JambaConfig`](../src/coai/models/sequence_modeling/jamba/configuration_jamba.py) | Interleave attention and state space layers with dense or sparsely routed feed-forward blocks. |
 | [Mamba-2](../src/coai/models/sequence_modeling/mamba2/modeling_mamba2.py) | `coai_mamba2` | [`Mamba2Config`](../src/coai/models/sequence_modeling/mamba2/configuration_mamba2.py) | Compare chunked state space duality with recurrent updates and isolate packed document boundaries. |
 
+### Video generation
+
+Text-conditioned spatiotemporal diffusion, latent flow objectives and causal video codecs. Filter with `coai-models --domain video_generation`.
+
+| Implementation | Model type | Configuration | Core methods |
+| --- | --- | --- |
+| [Wan2.1](../src/coai/models/video_generation/wan/modeling_wan.py) | `wan` | [`WanConfig`](../src/coai/models/video_generation/wan/configuration_wan.py) | Text-conditioned 3D diffusion Transformer, causal RGB video VAE and shifted flow sampling. |
+
 ### Vision-language models
 
 Generate text from interleaved images, video and language with request-local KV state. Filter with `coai-models --domain vision_language`.
@@ -172,13 +180,16 @@ Generate text from interleaved images, video and language with request-local KV 
 | --- | --- | --- |
 | [Gemma 3 vision and language](../src/coai/models/vision_language/gemma3_vl/modeling_gemma3_vl.py) | `gemma3` | [`Gemma3Config`](../src/coai/models/vision_language/gemma3_vl/configuration_gemma3_vl.py) | Pooled SigLIP image tokens, bidirectional image blocks and alternating local and global text attention. |
 | [Idefics3](../src/coai/models/vision_language/idefics3/modeling_idefics3.py) | `idefics3` | [`Idefics3Config`](../src/coai/models/vision_language/idefics3/configuration_idefics3.py) | Interleave spatially merged SigLIP patch features with text in a causal Llama decoder. |
+| [InternVL](../src/coai/models/vision_language/internvl/modeling_internvl.py) | `internvl` | [`InternVLConfig`](../src/coai/models/vision_language/internvl/configuration_internvl.py) | Encode dynamic image tiles and thumbnails with InternVision, then use pixel unshuffle and an MLP to insert visual features into a Llama or Qwen2 decoder. |
 | [LoopVL](../src/coai/models/vision_language/loopvl/modeling_loopvl.py) | `loopvl` | [`LoopVLConfig`](../src/coai/models/vision_language/loopvl/configuration_loopvl.py) | Penguin visual encoding, query-conditioned visual anchors and nested HRM-Text loops with text-only generation. |
+| [Mistral3](../src/coai/models/vision_language/mistral3/modeling_mistral3.py) | `mistral3` | [`Mistral3Config`](../src/coai/models/vision_language/mistral3/configuration_mistral3.py) | Pixtral encodes variable-size images with 2D rotary positions and isolated attention. Mistral Small 3.1 merges adjacent patches and interleaves the projected cells, row delimiters and text in a causal Mistral decoder. |
 | [Llama 3.2 Vision](../src/coai/models/vision_language/mllama/modeling_mllama.py) | `mllama` | [`MllamaConfig`](../src/coai/models/vision_language/mllama/configuration_mllama.py) | Fuse tiled vision features with causal language states using gated cross-attention. Source https://huggingface.co/meta-llama/Llama-3.2-11B-Vision-Instruct |
 | [PaliGemma and PaliGemma 2](../src/coai/models/vision_language/paligemma/modeling_paligemma.py) | `paligemma` | [`PaliGemmaConfig`](../src/coai/models/vision_language/paligemma/configuration_paligemma.py) | Use SigLIP image tokens and a bidirectional Gemma or Gemma 2 prompt to generate causal text answers. |
 | [Qwen2.5-VL](../src/coai/models/vision_language/qwen2_5_vl/modeling_qwen2_5_vl.py) | `qwen2_5_vl` | [`Qwen2_5_VLConfig`](../src/coai/models/vision_language/qwen2_5_vl/configuration_qwen2_5_vl.py) | Generate text from images and video with windowed vision attention and time-aware multimodal rotary positions. |
 | [Qwen3.5 MoE multimodal generation.](../src/coai/models/vision_language/qwen3_5_moe_vl/modeling_qwen3_5_moe_vl.py) | `qwen3_5_moe` | [`Qwen3_5MoeConfig`](../src/coai/models/vision_language/qwen3_5_moe_vl/configuration_qwen3_5_moe_vl.py) | https://huggingface.co/Qwen/Qwen3.5-35B-A3B |
 | [Qwen3.5 multimodal generation.](../src/coai/models/vision_language/qwen3_5_vl/modeling_qwen3_5_vl.py) | `qwen3_5` | [`Qwen3_5Config`](../src/coai/models/vision_language/qwen3_5_vl/configuration_qwen3_5_vl.py) | A vision encoder, hybrid text decoder and optional dense draft module. See https://huggingface.co/Qwen/Qwen3.5-0.8B for the released architecture. |
 | [Qwen3-VL](../src/coai/models/vision_language/qwen3_vl/modeling_qwen3_vl.py) | `qwen3_vl` | [`Qwen3VLConfig`](../src/coai/models/vision_language/qwen3_vl/configuration_qwen3_vl.py) | Fuse dynamic-resolution image and video features with a causal text decoder using interleaved MRoPE and DeepStack. |
+| [SmolVLM](../src/coai/models/vision_language/smolvlm/modeling_smolvlm.py) | `smolvlm` | [`SmolVLMConfig`](../src/coai/models/vision_language/smolvlm/configuration_smolvlm.py) | Encode images and sampled video frames with a masked SigLIP tower, merge local patches by pixel shuffle and interleave the projected views with text in a causal Llama decoder. |
 
 <!-- END MODEL INDEX -->
 

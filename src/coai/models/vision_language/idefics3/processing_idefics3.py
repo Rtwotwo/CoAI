@@ -65,7 +65,10 @@ class Idefics3Processor:
     def _encode(self, text):
         if self.tokenizer is None:
             raise ValueError("Text strings and tiled images require a tokenizer")
-        return list(self.tokenizer.encode(text, add_special_tokens=False))
+        # The standalone tokenizers binding returns Encoding. Transformers
+        # tokenizers and local test doubles return the ID sequence directly.
+        encoded = self.tokenizer.encode(text, add_special_tokens=False)
+        return list(getattr(encoded, "ids", encoded))
 
     def _rgb(self, image: Tensor) -> Idefics3Views:
         """Apply the two Lanczos resizes before splitting into square views."""

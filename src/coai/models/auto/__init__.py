@@ -3,6 +3,7 @@
 from .configuration_auto import AutoConfig
 from .modeling_auto import (
     AutoModelForImageGeneration,
+    AutoModelForVideoGeneration,
     AutoModelForImageTextToText,
     AutoModelForAudioTextToAudio,
     AutoModelForQuestionAnswering, AutoModelForMultipleChoice,
@@ -14,6 +15,7 @@ from .modeling_auto import (
 
 __all__ = [
     "AutoModelForImageGeneration",
+    "AutoModelForVideoGeneration",
     "AutoModelForImageTextToText",
     "AutoModelForAudioTextToAudio",
     "AutoModelForQuestionAnswering",
