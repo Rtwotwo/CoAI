@@ -40,6 +40,7 @@ def install_model_aliases() -> None:
         "gemma3_vl": ("processing_gemma3_vl",),
         "moshi": ("codec",),
         "wan": ("transformer", "vae"),
+        "glm_loop": ("attention_glm_loop",),
         "loopvl": ("processing_loopvl", "vision", "prefix"),
         "paligemma": ("processing_paligemma",),
         "qwen2_5_vl": ("position", "processing_qwen2_5_vl", "vision", "prefix_qwen2_5_vl"),

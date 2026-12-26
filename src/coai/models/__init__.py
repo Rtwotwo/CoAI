@@ -210,6 +210,8 @@ from .vision_language.gemma3_vl import (
 )
 from .language.hrm_text import HrmTextConfig, HrmTextModel, HrmTextForCausalLM
 from .language.ouro import OuroConfig, OuroModel, OuroForCausalLM
+from .language.glm_loop import GlmLoopConfig, GlmLoopModel, GlmLoopForCausalLM
+from .language.minimax_m2 import MiniMaxM2Config, MiniMaxM2Model, MiniMaxM2ForCausalLM
 from .audio_language.moshi import MoshiConfig, MoshiModel, MoshiForConditionalGeneration
 from .language.huginn import HuginnConfig, HuginnModel, HuginnForCausalLM
 from .vision_language.smolvlm import SmolVLMConfig, SmolVLMModel, SmolVLMForConditionalGeneration, SmolVLMProcessor
@@ -274,6 +276,8 @@ __all__ = [
     "HrmTextModel",
     "HrmTextForCausalLM",
     "OuroConfig",
+    "GlmLoopConfig", "GlmLoopModel", "GlmLoopForCausalLM",
+    "MiniMaxM2Config", "MiniMaxM2Model", "MiniMaxM2ForCausalLM",
     "OuroModel",
     "OuroForCausalLM",
     "MoshiConfig",

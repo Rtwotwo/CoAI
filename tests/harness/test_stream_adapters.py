@@ -28,7 +28,7 @@ def request(text="input", image=None):
     return Snapshot(1, 1, (Message("text", text),), frame)
 
 
-@pytest.mark.parametrize("key", ["coai_gpt_oss", "glm4", "deepseek_v3"])
+@pytest.mark.parametrize("key", ["coai_gpt_oss", "glm4", "deepseek_v3", "coai_glm_loop", "minimax_m2"])
 def test_text_cached_against_full_recomputation(key):
     torch.manual_seed(411)
     model = text_model(key)

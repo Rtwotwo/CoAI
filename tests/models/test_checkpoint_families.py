@@ -172,6 +172,7 @@ def test_family_packages_and_dispatch():
         "qwen2_5_vl", "qwen3_vl", "qwen3_5", "qwen3_5_moe", "paligemma", "mllama", "idefics3",
         "hrm_text", "loopvl", "gemma3_text", "gemma3",
         "smolvlm", "internvl", "mistral3",
+        "coai_glm_loop", "minimax_m2",
         "ouro",
         "huginn_raven",
     }

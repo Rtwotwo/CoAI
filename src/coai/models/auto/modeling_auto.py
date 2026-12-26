@@ -14,6 +14,8 @@ from ..vision_language.mistral3 import Mistral3Config, Mistral3Model, Mistral3Fo
 from ..vision_language.loopvl import LoopVLConfig, LoopVLModel, LoopVLForConditionalGeneration
 from ..language.hrm_text import HrmTextConfig, HrmTextModel, HrmTextForCausalLM
 from ..language.ouro import OuroConfig, OuroModel, OuroForCausalLM
+from ..language.glm_loop import GlmLoopConfig, GlmLoopModel, GlmLoopForCausalLM
+from ..language.minimax_m2 import MiniMaxM2Config, MiniMaxM2Model, MiniMaxM2ForCausalLM
 from ..audio_language.moshi import MoshiConfig, MoshiModel, MoshiForConditionalGeneration
 from ..language.huginn import HuginnConfig, HuginnModel, HuginnForCausalLM
 from ..jepa.music_jepa import MusicJEPAConfig, MusicJEPAModel, MusicJEPAForPreTraining
@@ -161,6 +163,7 @@ class AutoModel(_AutoFactory):
         Mistral3Config: Mistral3Model,
         LoopVLConfig: LoopVLModel, HrmTextConfig: HrmTextModel, MusicJEPAConfig: MusicJEPAModel,
         OuroConfig: OuroModel,
+        GlmLoopConfig: GlmLoopModel, MiniMaxM2Config: MiniMaxM2Model,
         MoshiConfig: MoshiModel,
         HuginnConfig: HuginnModel,
         PaliGemmaConfig: PaliGemmaModel,
@@ -289,6 +292,7 @@ class AutoModelForCausalLM(_AutoFactory):
         Gemma3TextConfig: Gemma3ForCausalLM,
         HrmTextConfig: HrmTextForCausalLM,
         OuroConfig: OuroForCausalLM,
+        GlmLoopConfig: GlmLoopForCausalLM, MiniMaxM2Config: MiniMaxM2ForCausalLM,
         HuginnConfig: HuginnForCausalLM,
         Qwen3_5TextConfig: Qwen3_5ForCausalLM, Qwen3_5MoeTextConfig: Qwen3_5MoeForCausalLM,
         Mamba2Config: Mamba2ForCausalLM, JambaConfig: JambaForCausalLM,

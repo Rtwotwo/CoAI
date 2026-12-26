@@ -14,6 +14,8 @@ from ..vision_language.mistral3.configuration_mistral3 import Mistral3Config
 from ..vision_language.loopvl.configuration_loopvl import LoopVLConfig
 from ..language.hrm_text.configuration_hrm_text import HrmTextConfig
 from ..language.ouro.configuration_ouro import OuroConfig
+from ..language.glm_loop.configuration_glm_loop import GlmLoopConfig
+from ..language.minimax_m2.configuration_minimax_m2 import MiniMaxM2Config
 from ..audio_language.moshi.configuration_moshi import MoshiConfig
 from ..language.huginn.configuration_huginn import HuginnConfig
 from ..jepa.music_jepa.configuration_music_jepa import MusicJEPAConfig
@@ -77,6 +79,7 @@ class AutoConfig:
         SmolVLMConfig, InternVLConfig, Mistral3Config,
         LoopVLConfig, HrmTextConfig, MusicJEPAConfig,
         OuroConfig, MoshiConfig,
+        GlmLoopConfig, MiniMaxM2Config,
         HuginnConfig,
         PaliGemmaConfig,
         LeWMConfig, LeWAMConfig, Glm4Config, KimiK2Config, Qwen2_5_VLConfig, Qwen3VLConfig, Qwen3_5Config,
