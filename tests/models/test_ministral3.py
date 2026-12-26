@@ -12,6 +12,7 @@ import math
 import pytest
 import torch
 
+from coai import AutoConfig, AutoModelForImageTextToText, Mistral3Config
 from coai.generation import MultimodalPrefixCache
 from coai.harness.multimodal import MultimodalHarness
 from coai.models.vision_language.ministral3 import (
@@ -162,10 +163,23 @@ def test_released_safetensors_names_and_tying(tmp_path, tied):
     metadata = cfg.to_transformers_dict()
     metadata.pop("tie_word_embeddings")
     (tmp_path / "config.json").write_text(json.dumps(metadata))
-    restored = type(model).from_pretrained(tmp_path)
+    assert type(AutoConfig.from_pretrained(tmp_path)) is Ministral3Config
+    restored = AutoModelForImageTextToText.from_pretrained(tmp_path)
+    assert type(restored) is type(model)
     assert (restored.embedding.weight is restored.lm_head.weight) == tied
     prompt = Ministral3Processor(cfg)([[[1], torch.randn(3, 16, 24), [30]]])
     torch.testing.assert_close(model(**prompt), restored(**prompt))
+
+
+def test_auto_dispatch_checks_the_decoder_inside_the_shared_wrapper():
+    standard = Mistral3Config().to_transformers_dict()
+    scaled = Ministral3Config().to_transformers_dict()
+    assert standard["model_type"] == scaled["model_type"] == "mistral3"
+    assert type(AutoConfig.for_model(**standard)) is Mistral3Config
+    assert type(AutoConfig.for_model(**scaled)) is Ministral3Config
+    # Never silently run the upstream FP8 recipe with a dense state loader.
+    with pytest.raises(ValueError):
+        AutoConfig.for_model(**scaled, quantization_config={"quant_method": "fp8"})
 
 
 @pytest.mark.parametrize("feature_bytes", [0, 100000])

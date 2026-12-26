@@ -32,13 +32,29 @@ python examples/recipe_moe_video.py
 coai-train plan --recipe examples/recipes/qwen35_397b_plan.json --world-size 8
 ```
 
-已提供 30 个公开尺寸和 13 个小型配置。千亿参数档按实际模块统计参数，
+已提供 34 个公开尺寸和 14 个小型配置。千亿参数档按实际模块统计参数，
 多进程训练采用 DDP，每个进程保留完整副本。增加进程数不会降低单卡的模型存储需求。
 图文训练可直接向 `RecipeTrainer.step` 传入带答案标签的处理器输出。
 [LLaVA 1.5](llava.md) 和 [LLaVA-NeXT](llava_next.md) 均提供 7B 和 13B，[SmolVLM2](smolvlm_video.md)
 提供 256M、500M 和 2.2B。Qwen3.5 MoE 提供 35B、122B 和 397B。
 模型名沿用发布方的命名，规划结果包含视觉塔、所有专家和已启用的多 Token 预测头。
 [视频训练示例](../examples/recipe_moe_video.py) 用小模型演示混合输入、文本监督与断点恢复。
+
+[Ministral 3](ministral3.md) 提供 3B、8B、14B 三种基座配置。
+[Mistral Small 3.1 和 3.2](mistral3.md) 共用 24B 结构。
+只训练视觉连接层时，在配方中设置 `"trainable_scope": "connector"`。
+[训练计划](connector_training.md) 会分别统计全部权重、可训练参数、梯度和优化器状态。
+
+```sh
+coai-train plan --model ministral-3-14b
+coai-train plan --recipe examples/recipes/llava_next_connector.json
+coai-bench anyres
+coai-bench vision-context --family ministral3_vl --boundaries 127 128 129
+```
+
+[局部改图实验](anyres.md) 统计实际送入 CLIP 的图块数。
+[长上下文实验](visual_context.md) 把第二张图片放在指定的词元位置，
+分别检查图像追加、替换、增量解码和逐层 KV。
 
 安装 `.[weights]` 后，选择一个尚不存在的 `visual` 目录，即可离线验证
 [多模态训练](visual_data.md)。第一步用单图监督两个答案词元，恢复后再读入

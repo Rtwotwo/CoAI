@@ -32,9 +32,8 @@ def verify_manifest_resume(model, name, tokenizer):
     def encode(text):
         return tokenizer.encode(text, add_special_tokens=False).ids
 
-    model.requires_grad_(False)
-    model.model.connector.requires_grad_(True)
-    recipe = TrainingRecipe(name, sequence_length=256, total_steps=2, warmup_steps=0,
+    recipe = TrainingRecipe(name, trainable_scope="connector",
+                            sequence_length=256, total_steps=2, warmup_steps=0,
                             weight_decay=0.0, learning_rate=1e-6)
     trainer = RecipeTrainer(recipe, model=model, max_parameters=510_000_000)
     connector = model.model.connector
@@ -129,10 +128,9 @@ def main():
         rows = [[[1], torch.rand(3, 16, 16), [4]]]
         answer = [5, 2]
 
-    model.requires_grad_(False)
-    model.model.connector.requires_grad_(True)
     batch = processor(rows, answers=[answer])
-    recipe = TrainingRecipe(name, sequence_length=128, total_steps=1, warmup_steps=0,
+    recipe = TrainingRecipe(name, trainable_scope="connector",
+                            sequence_length=128, total_steps=1, warmup_steps=0,
                             weight_decay=0.0, learning_rate=1e-6)
     trainer = RecipeTrainer(recipe, device=args.device, model=model, max_parameters=510_000_000)
     projection = next(model.model.connector.parameters())

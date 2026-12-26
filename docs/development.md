@@ -18,10 +18,21 @@ All four cache layouts matched the direct logits and layer KV on this trace.
 
 [LLaVA-NeXT](llava_next.md) now covers AnyRes images, including changes to
 the canvas and crop between requests. [Visual recipes](visual_data.md)
-bind local image and frame contents to the resume checkpoint. Next, test
-reuse of projected detail tiles when one crop changes. Separate reusable
-CLIP features from position-dependent decoder KV and compare every layer
-to a fresh prefill before timing the edit.
+bind local image and frame contents to the resume checkpoint. The
+[edit replay](anyres.md) reduced the encoded view count from 23 to 11
+under the same projection budget. The [connector recipe](connector_training.md)
+supports all seven visual training families. The [position replay](visual_context.md)
+places an image across actual Ministral query scaling boundaries and checks
+every KV layer, including the four-token continuation.
+
+The [live edit replay](live.md#interrupt-an-image-edit) checks late
+prefill and decoding completions. A superseded image can donate three
+unchanged CLIP views while its private KV and stale output are dropped.
+The [long run](visual_context.md#fill-the-configured-context) filled
+262,144 physical slots on a tiny random Ministral decoder. Next, test
+time-coded video requests with repeated frames at different timestamps.
+Preserve the decoder's temporal coordinates and compare each answer
+against an independent full forward pass.
 
 ## Recurrent depth and next checks
 

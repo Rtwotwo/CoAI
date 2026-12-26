@@ -26,6 +26,7 @@ multi-process requirements.
 | Run SmolVLM with local visual prompts | [🖼️ smolvlm.py](smolvlm.py) |
 | Process image tiles with InternVL | [🧩 internvl.py](internvl.py) |
 | Inspect Pixtral vision and a Mistral text decoder | [📷 mistral3.py](mistral3.py) |
+| Train and branch a YaRN image-text decoder | [🌄 ministral3.py](ministral3.py) |
 | Train and sample a small Wan2.1 video model | [🎞️ wan.py](wan.py) |
 | Trace sparse attention across GLM loop visits | [🔁 glm_loop.py](glm_loop.py) |
 | Exercise expert routing in MiniMax-M2 | [🧠 minimax_m2.py](minimax_m2.py) |

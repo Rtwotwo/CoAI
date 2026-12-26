@@ -58,6 +58,8 @@ The counts below include all experts, even when only a few are selected per toke
 | [SmolVLM](smolvlm.md) | `smolvlm-256m`, `smolvlm-500m` | 507,482,304 |
 | [LLaVA 1.5](llava.md) | `llava-1.5-7b`, `llava-1.5-13b` | 13,351,494,656 |
 | [LLaVA-NeXT](llava_next.md) | `llava-next-vicuna-7b`, `llava-next-vicuna-13b` | 13,351,499,776 |
+| [Ministral 3](ministral3.md) | `ministral-3-3b`, `ministral-3-8b`, `ministral-3-14b` | 13,945,031,680 |
+| [Mistral Small 3.1 and 3.2](mistral3.md) | `mistral-small-24b` | 24,011,361,280 |
 | [SmolVLM2](smolvlm_video.md) | `smolvlm2-256m`, `smolvlm2-500m`, `smolvlm2-2.2b` | 2,246,784,880 |
 | [Qwen3.5 multimodal MoE](qwen3_5_moe_vl.md) | `qwen3.5-35b-a3b`, `qwen3.5-122b-a10b`, `qwen3.5-397b-a17b` | 403,397,928,944 |
 
@@ -66,6 +68,12 @@ floating-point language model without auxiliary MTP weights or quantized
 storage. The MiniMax-M2 profile uses the checkpoint's 64-channel rotary
 prefix and generation IDs. The 256M and 500M SmolVLM models each encode
 64 visual tokens per view, with different language widths and depths.
+
+For [connector training](connector_training.md), set `trainable_scope` to
+`"connector"`. All weights stay resident. Gradients and optimizer state
+are budgeted only for trainable parameters. The three Ministral 3 Base
+profiles have 16,778,240, 25,166,848 and 35,652,608 trainable parameters
+in their respective visual projectors.
 
 **Capacity matters.** Replicated DDP places a full copy on each rank.
 The planner counts FP32 weights, gradients and two optimizer moments for
@@ -154,7 +162,7 @@ The [projection example](../examples/recipe_smolvlm.py) accepts a local
 SmolVLM checkpoint with SafeTensors and a tokenizer. Install `tokenizers`
 and the `weights` extra for that path. It freezes both towers and updates
 the visual connector. Use `RecipeTrainer.step([processor_output])` for
-image-text batches from LLaVA 1.5, LLaVA-NeXT, SmolVLM, InternVL, Mistral3
+image-text batches from LLaVA 1.5, LLaVA-NeXT, SmolVLM, InternVL, Mistral3, Ministral 3
 or Qwen3.5 MoE. Pass unshifted labels and use -100 for prompt and media slots.
 
 For image-to-text recipes, `coai-train run` accepts [visual JSONL](visual_data.md)
