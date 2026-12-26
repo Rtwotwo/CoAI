@@ -1,0 +1,151 @@
+{
+  "commit": "7169e8cf6e409c2d11a0304a8a8e7cdb319dcf00",
+  "checkpoint": "Qwen/Qwen3.5-0.8B",
+  "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+  "device": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "torch": "2.5.1+cu121",
+  "repeats": 5,
+  "prompt_tokens": 41,
+  "as_stored": {
+    "direct_ms": 294.71,
+    "results": [
+      {
+        "block": 4,
+        "cold_ms": 1596.5,
+        "warm_ms": 23.77,
+        "stored_bytes": 137283584,
+        "recomputed": [
+          0,
+          4,
+          38
+        ],
+        "max_abs": 0.48681640625,
+        "top1": [
+          2438,
+          5844,
+          6105
+        ],
+        "reference": [
+          2438,
+          5844,
+          6105
+        ]
+      },
+      {
+        "block": 16,
+        "cold_ms": 812.07,
+        "warm_ms": 24.85,
+        "stored_bytes": 78663680,
+        "recomputed": [
+          0,
+          4,
+          38
+        ],
+        "max_abs": 0.5625,
+        "top1": [
+          2438,
+          5844,
+          6105
+        ],
+        "reference": [
+          2438,
+          5844,
+          6105
+        ]
+      },
+      {
+        "block": 64,
+        "cold_ms": 753.98,
+        "warm_ms": 23.55,
+        "stored_bytes": 59123712,
+        "recomputed": [
+          0,
+          20,
+          38
+        ],
+        "max_abs": 0.45709228515625,
+        "top1": [
+          2438,
+          5844,
+          6105
+        ],
+        "reference": [
+          2438,
+          5844,
+          6105
+        ]
+      }
+    ]
+  },
+  "float32": {
+    "direct_ms": 414.61,
+    "results": [
+      {
+        "block": 4,
+        "cold_ms": 2422.65,
+        "warm_ms": 48.61,
+        "stored_bytes": 142446592,
+        "recomputed": [
+          0,
+          4,
+          38
+        ],
+        "max_abs": 0.00005570054054260254,
+        "top1": [
+          2438,
+          5844,
+          6105
+        ],
+        "reference": [
+          2438,
+          5844,
+          6105
+        ]
+      },
+      {
+        "block": 16,
+        "cold_ms": 1396.38,
+        "warm_ms": 47.38,
+        "stored_bytes": 81829888,
+        "recomputed": [
+          0,
+          4,
+          38
+        ],
+        "max_abs": 0.000055789947509765625,
+        "top1": [
+          2438,
+          5844,
+          6105
+        ],
+        "reference": [
+          2438,
+          5844,
+          6105
+        ]
+      },
+      {
+        "block": 64,
+        "cold_ms": 1168.54,
+        "warm_ms": 23.12,
+        "stored_bytes": 61624320,
+        "recomputed": [
+          0,
+          20,
+          38
+        ],
+        "max_abs": 0.00003910064697265625,
+        "top1": [
+          2438,
+          5844,
+          6105
+        ],
+        "reference": [
+          2438,
+          5844,
+          6105
+        ]
+      }
+    ]
+  }
+}
