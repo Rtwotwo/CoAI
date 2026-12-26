@@ -12,6 +12,7 @@ from ..vision_language.smolvlm import SmolVLMConfig, SmolVLMModel, SmolVLMForCon
 from ..vision_language.internvl import InternVLConfig, InternVLModel, InternVLForConditionalGeneration
 from ..vision_language.mistral3 import Mistral3Config, Mistral3Model, Mistral3ForImageTextToText
 from ..vision_language.llava import LlavaConfig, LlavaModel, LlavaForConditionalGeneration
+from ..vision_language.llava_next import LlavaNextConfig, LlavaNextModel, LlavaNextForConditionalGeneration
 from ..vision_language.loopvl import LoopVLConfig, LoopVLModel, LoopVLForConditionalGeneration
 from ..language.hrm_text import HrmTextConfig, HrmTextModel, HrmTextForCausalLM
 from ..language.ouro import OuroConfig, OuroModel, OuroForCausalLM
@@ -163,6 +164,7 @@ class AutoModel(_AutoFactory):
         InternVLConfig: InternVLModel,
         Mistral3Config: Mistral3Model,
         LlavaConfig: LlavaModel,
+        LlavaNextConfig: LlavaNextModel,
         LoopVLConfig: LoopVLModel, HrmTextConfig: HrmTextModel, MusicJEPAConfig: MusicJEPAModel,
         OuroConfig: OuroModel,
         GlmLoopConfig: GlmLoopModel, MiniMaxM2Config: MiniMaxM2Model,
@@ -220,6 +222,7 @@ class AutoModelForImageTextToText(_AutoFactory):
         InternVLConfig: InternVLForConditionalGeneration,
         Mistral3Config: Mistral3ForImageTextToText,
         LlavaConfig: LlavaForConditionalGeneration,
+        LlavaNextConfig: LlavaNextForConditionalGeneration,
         LoopVLConfig: LoopVLForConditionalGeneration,
         PaliGemmaConfig: PaliGemmaForConditionalGeneration,
     }

@@ -12,6 +12,7 @@ from ..vision_language.smolvlm.configuration_smolvlm import SmolVLMConfig
 from ..vision_language.internvl.configuration_internvl import InternVLConfig
 from ..vision_language.mistral3.configuration_mistral3 import Mistral3Config
 from ..vision_language.llava.configuration_llava import LlavaConfig
+from ..vision_language.llava_next.configuration_llava_next import LlavaNextConfig
 from ..vision_language.loopvl.configuration_loopvl import LoopVLConfig
 from ..language.hrm_text.configuration_hrm_text import HrmTextConfig
 from ..language.ouro.configuration_ouro import OuroConfig
@@ -77,7 +78,7 @@ class AutoConfig:
     _registry = {config.model_type: config for config in (
         MllamaConfig,
         Gemma3Config, Gemma3TextConfig, Idefics3Config,
-        SmolVLMConfig, InternVLConfig, Mistral3Config, LlavaConfig,
+        SmolVLMConfig, InternVLConfig, Mistral3Config, LlavaConfig, LlavaNextConfig,
         LoopVLConfig, HrmTextConfig, MusicJEPAConfig,
         OuroConfig, MoshiConfig,
         GlmLoopConfig, MiniMaxM2Config,

@@ -12,6 +12,8 @@ from coai.training import RecipeTrainer, TrainingRecipe, get_scale
 @pytest.mark.parametrize("name,total", [
     ("llava-1.5-7b", 7_063_427_072),
     ("llava-1.5-13b", 13_351_494_656),
+    ("llava-next-vicuna-7b", 7_063_431_168),
+    ("llava-next-vicuna-13b", 13_351_499_776),
     ("smolvlm2-256m", 256_484_928),
     ("smolvlm2-500m", 507_482_304),
     ("smolvlm2-2.2b", 2_246_784_880),

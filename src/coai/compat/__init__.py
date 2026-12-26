@@ -36,6 +36,7 @@ def install_model_aliases() -> None:
         "internvl": ("processing_internvl", "vision", "prefix_internvl"),
         "mistral3": ("processing_mistral3", "vision", "prefix_mistral3"),
         "llava": ("processing_llava", "vision", "prefix_llava"),
+        "llava_next": ("processing_llava_next", "prefix_llava_next", "anyres"),
         "qwen3_5": ("checkpoint_qwen3_5",),
         "mllama": ("processing_mllama", "memory", "vision"),
         "gemma3_vl": ("processing_gemma3_vl",),

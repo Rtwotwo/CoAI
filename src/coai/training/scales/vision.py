@@ -7,6 +7,7 @@ own all architectural constants and remain usable independently of training.
 from functools import partial
 
 from ...models.vision_language.llava import LlavaConfig
+from ...models.vision_language.llava_next import LlavaNextConfig
 from ...models.vision_language.qwen3_5_moe_vl import Qwen3_5MoeConfig
 from ...models.vision_language.smolvlm import SmolVLMConfig, smolvlm2_config
 
@@ -14,6 +15,8 @@ from ...models.vision_language.smolvlm import SmolVLMConfig, smolvlm2_config
 # Pin configuration metadata independently of generation and weight files.
 # A subsequent repository update must not change the meaning of a recipe.
 _REVISIONS = {
+    "llava-hf/llava-v1.6-vicuna-7b-hf": "c916e6cdcd760b4cecd1dd4907f84ac649f93b23",
+    "llava-hf/llava-v1.6-vicuna-13b-hf": "745cfbdb14dfeff9bcc6eb731937102e88ea3024",
     "llava-hf/llava-1.5-7b-hf": "b234b804b114d9e37bb655e11cbbb5f5e971b7a9",
     "llava-hf/llava-1.5-13b-hf": "5dda2880bda009266dda7c4baff660b95ca64540",
     "HuggingFaceTB/SmolVLM2-256M-Video-Instruct": "9cda5c165b28c68a52e9bb542d2b89f0f6963709",
@@ -32,6 +35,12 @@ def _profile(factory, size, repo):
 
 
 PROFILES = {
+    **{
+        f"llava-next-vicuna-{size}": _profile(
+            LlavaNextConfig.released, size, f"llava-hf/llava-v1.6-vicuna-{size}-hf",
+        )
+        for size in ("7b", "13b")
+    },
     **{
         f"llava-1.5-{size}": _profile(LlavaConfig.released, size, f"llava-hf/llava-1.5-{size}-hf")
         for size in ("7b", "13b")

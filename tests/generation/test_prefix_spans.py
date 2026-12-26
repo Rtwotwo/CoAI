@@ -159,6 +159,29 @@ def test_padded_media_and_revision_changes(device):
     assert store.info().invalidations == 1
 
 
+@pytest.mark.parametrize("device", DEVICES)
+def test_anyres_span_reuse_after_a_partial_image_edit(device):
+    """Keep the first image's causal KV and re-encode only the edited image."""
+    from coai import LlavaNextProcessor
+
+    config = AutoConfig.for_model("llava_next")
+    model = AutoModelForImageTextToText.from_config(config).eval().to(device)
+    processor = LlavaNextProcessor(config)
+    options = dict(block_size=4, max_bytes=2 << 20, max_feature_bytes=1 << 18)
+    baseline = MultimodalPrefixCache(model, **options)
+    store = MultimodalPrefixCache(model, coalesce_kv=True, **options)
+    wide = torch.randn(3, 11, 28)
+    tall = torch.randn(3, 35, 30)
+    for second, hits in ((tall, 0), (-tall, 1), (tall, 2)):
+        prompt = processor([[[1], wide, [6], second, [7]], [[1, 3, 7]]])
+        prompt = {key: value.to(device) for key, value in prompt.items()}
+        result = store.prefill(prompt, namespace="test")
+        _equal(result, baseline.prefill(prompt, namespace="test"))
+        assert result.usage.matched_images == (hits, 0)
+        torch.testing.assert_close(result.logits, model.prefill(**prompt)[0], atol=2e-5, rtol=2e-5)
+        _owned(store)
+
+
 def test_recover_after_failed_compaction(monkeypatch):
     model = _model()
     store = MultimodalPrefixCache(model, block_size=2, max_bytes=4 * 1280, coalesce_kv=True)
