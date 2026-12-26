@@ -56,12 +56,26 @@ class LlavaNextModel(LlavaModel):
         self._check_pixels(pixels[0])
         return tuple(group[:count] for group, count in zip(pixels, counts))
 
+    def project_tiles(self, pixels: Tensor) -> Tensor:
+        """Project independent overview and detail views before spatial merging.
+
+        CLIP positions and attention reset inside every view. The text
+        projector operates on individual patches. No feature can depend
+        on a tile's neighbours, its canvas location or the original image
+        aspect ratio until merge_features arranges this output.
+        """
+        return super().get_image_features(pixels)
+
+    def merge_tiles(self, projected: Tensor, layouts):
+        """Apply the current image geometry even if all input tiles were reused."""
+        blocks = projected.split([layout.tiles for layout in layouts], dim=0)
+        return [merge_features(tiles, layout, self.image_newline)
+                for tiles, layout in zip(blocks, layouts, strict=True)]
+
     def _encode(self, pixels, layouts):
         groups = self.tile_groups(pixels, layouts)
         flat = pixels if pixels.ndim == 4 else torch.cat(groups, dim=0)
-        projected = super().get_image_features(flat)
-        blocks = projected.split([layout.tiles for layout in layouts], dim=0)
-        return [merge_features(tiles, layout, self.image_newline) for tiles, layout in zip(blocks, layouts)]
+        return self.merge_tiles(self.project_tiles(flat), layouts)
 
     def get_image_features(self, pixel_values, image_sizes):
         """Return one [packed tokens, text width] matrix per image in occurrence order."""
@@ -143,3 +157,11 @@ class LlavaNextForConditionalGeneration(LlavaForConditionalGeneration):
 
     def cached_suffix(self, row, matched, features, namespace):
         return prefix_llava_next.cached_suffix(self.model, row, matched, features, namespace)
+
+    def plan_tiled_prefix(self, prompt, block_size):
+        """Fingerprint each real input view when independent tile caching is enabled."""
+        return prefix_llava_next.plan_prefix(self.model, prompt, block_size, index_tiles=True)
+
+    def cached_tile_suffix(self, row, matched, features, tiles, namespace):
+        """Resolve independent projections before the decoder sees the suffix."""
+        return prefix_llava_next.cached_tile_suffix(self.model, row, matched, features, tiles, namespace)

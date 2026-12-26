@@ -10,7 +10,31 @@ import torch
 
 from ....generation.prefix.features import ProjectedInput
 from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity, prompt_metadata
-from .anyres import batch_layouts, validate_spans
+from ....generation.prefix.profiling import measured, phase
+from .anyres import batch_layouts, image_layout, validate_spans
+
+
+@dataclass(frozen=True)
+class _IndexedImage(ProjectedInput):
+    """Short-lived views and their identities for independent CLIP inputs."""
+
+    tile_keys: tuple[bytes, ...]
+
+
+@measured("tile_index")
+def _index_image(tiles, layout):
+    """Transfer a live tile group once, preserving the original image key.
+
+    Both keys include dtype, shape and the exact bytes of processed pixels.
+    The additional tile keys deliberately exclude position, canvas and
+    source size. Those fields only affect the downstream merge operation.
+    Each group excludes the unused tail of a padded batch. Host staging
+    holds a single contiguous image group, including its overview.
+    """
+    host = tiles.detach().contiguous().cpu()
+    key = block_identity([], kind="image", grid=layout.size + layout.canvas, pixels=host)
+    keys = tuple(block_identity([], kind="clip_tile", pixels=tile) for tile in host)
+    return _IndexedImage(tiles, layout.size, key, keys)
 
 
 @dataclass(frozen=True)
@@ -35,7 +59,7 @@ class _Row(PrefixRow):
         return inputs
 
 
-def plan_prefix(model, prompt, block_size):
+def plan_prefix(model, prompt, block_size, *, index_tiles=False):
     """Validate the entire prompt before looking up even a complete cache hit."""
     allowed = {"input_ids", "attention_mask", "pixel_values", "image_sizes"}
     if "input_ids" not in prompt or prompt.keys() - allowed:
@@ -61,9 +85,13 @@ def plan_prefix(model, prompt, block_size):
                 stop = start + layout.tokens
                 # Different aspect ratios can produce identical tiles and token
                 # counts but place their retained patches at different coordinates.
-                key = block_identity([], kind="image", grid=layout.size + layout.canvas, pixels=tiles)
-                images.append(ProjectedInput(tiles, layout.size, key))
-                blocks.append(PrefixBlock(stop, key, "image", pixels=tiles))
+                if index_tiles:
+                    image = _index_image(tiles, layout)
+                else:
+                    key = block_identity([], kind="image", grid=layout.size + layout.canvas, pixels=tiles)
+                    image = ProjectedInput(tiles, layout.size, key)
+                images.append(image)
+                blocks.append(PrefixBlock(stop, image.identity, "image", pixels=tiles))
                 slot += 1
             else:
                 stop = start + 1
@@ -85,4 +113,42 @@ def cached_suffix(model, row, matched, features, namespace):
             return model.get_image_features(pixels, sizes)
 
         inputs["image_hidden_states"] = features.project(namespace, images, encode)
+    return inputs
+
+
+def cached_tile_suffix(model, row, matched, features, tiles, namespace):
+    """Reuse projections under image edits without reusing stale decoder state.
+
+    The parent trie has already removed the fully matched causal prefix.
+    An optional whole-image hit bypasses the finer index. Otherwise gather
+    the unique tile misses from all suffix images together, in one CLIP
+    batch. Restore tile order before applying each image's *current* crop.
+    The same tensor can serve multiple tile locations, including the
+    overview, because positional encoding is local to one CLIP view.
+    """
+    inputs, images = row.remaining(matched)
+    if not images:
+        return inputs
+
+    def encode_tiles(missing):
+        pixels = torch.stack([item.pixels for item in missing])
+        return model.project_tiles(pixels).unbind(dim=0)
+
+    def assemble(missing_images):
+        layouts = [image_layout(model.config, *image.grid) for image in missing_images]
+        requests = [
+            ProjectedInput(tile, (), key)
+            for image in missing_images
+            for tile, key in zip(image.pixels.unbind(0), image.tile_keys, strict=True)
+        ]
+        flat = tiles.project(namespace, requests, encode_tiles)
+        projected = flat.view(len(requests), -1, flat.size(-1))
+        with phase("tile_merge"):
+            return model.merge_tiles(projected, layouts)
+
+    if features.info().max_bytes:
+        merged = features.project(namespace, images, assemble, phase_name="tile_lookup")
+    else:
+        merged = torch.cat(assemble(images))
+    inputs["image_hidden_states"] = merged
     return inputs

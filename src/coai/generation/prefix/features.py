@@ -51,6 +51,33 @@ class FeatureCacheInfo:
     bypasses: int
 
 
+@dataclass(frozen=True)
+class TileCacheInfo:
+    """Projected tile counts, separate from whole-image hits and decoder KV.
+
+    A tile is one complete encoder input, including the overview. Each
+    entry owns a projected patch matrix before any spatial rearrangement,
+    unpadding or newline insertion. Counters survive explicit invalidation.
+    """
+
+    tiles: int = 0
+    tensor_bytes: int = 0
+    max_bytes: int = 0
+    hits: int = 0
+    coalesced: int = 0
+    misses: int = 0
+    evictions: int = 0
+    bypasses: int = 0
+
+    @classmethod
+    def from_store(cls, store):
+        if store is None:
+            return cls()
+        info = store.info()
+        return cls(info.images, info.tensor_bytes, info.max_bytes, info.hits,
+                   info.coalesced, info.misses, info.evictions, info.bypasses)
+
+
 class ProjectionStore:
     """A private LRU owned and synchronized by one MultimodalPrefixCache.
 
@@ -97,6 +124,7 @@ class ProjectionStore:
         namespace: str,
         images: Sequence[ProjectedInput],
         encode: Callable[[list[ProjectedInput]], Sequence[Tensor]],
+        *, phase_name: str = "vision",
     ) -> Tensor:
         """Project each missing image once and gather in request order.
 
@@ -120,7 +148,7 @@ class ProjectionStore:
             else:
                 missing[key] = item
         if missing:
-            with phase("vision"):
+            with phase(phase_name):
                 outputs = tuple(encode(list(missing.values())))
             if len(outputs) != len(missing) or any(
                 not isinstance(x, Tensor) or x.ndim != 2 or not x.numel() or not x.is_floating_point()

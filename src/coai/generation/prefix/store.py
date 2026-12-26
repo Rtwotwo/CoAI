@@ -19,7 +19,7 @@ from torch import Tensor
 
 from ...cache_utils import DecoderCache
 from ..multimodal import MultimodalCache
-from .features import FeatureCacheInfo, ProjectionStore
+from .features import FeatureCacheInfo, ProjectionStore, TileCacheInfo
 from .hybrid import CheckpointIndex, HybridCacheInfo, HybridPolicy, checkpoint_ends, split_prefill
 from .plan import PrefixRow
 from .profiling import measured, phase
@@ -96,6 +96,9 @@ class PrefixUsage:
     projected_hits: int = 0
     projected_misses: int = 0
     coalesced_images: int = 0
+    tile_hits: int = 0
+    tile_misses: int = 0
+    coalesced_tiles: int = 0
 
     @property
     def computed_tokens(self) -> int:
@@ -224,8 +227,11 @@ class MultimodalPrefixCache:
     outside the budget. The store never persists input tensors.
 
     Set max_feature_bytes to enable a separate projected-media LRU on
-    models that implement cached_suffix. The sum of the two budgets bounds
-    persistent tensor bytes. A complete KV hit skips the vision LRU entirely.
+    models that implement cached_suffix. On compatible models, max_tile_bytes
+    adds a separate LRU of independent patch matrices before spatial fusion.
+    Either level can be enabled alone. An image hit skips the tile LRU and
+    a complete KV hit skips both. Sum the three budgets for an upper bound
+    on persistent tensor payload. The input tiles themselves are never kept.
     With packed_kv=True, each homogeneous edge uses one K/V allocation.
     Mixed shapes and dtypes always retain independent storage. Select
     packed_kv=False to compare with per-layer copies.
@@ -256,7 +262,7 @@ class MultimodalPrefixCache:
     def __init__(self, model, *, max_bytes: int, block_size: int = 64, max_feature_bytes: int = 0,
                  packed_kv: bool = True, hybrid_policy: HybridPolicy = "all",
                  max_prefill_tokens: int | None = None, coalesce_kv: bool = False,
-                 media_staging_bytes: int = 0):
+                 media_staging_bytes: int = 0, max_tile_bytes: int = 0):
         if type(packed_kv) is not bool:
             raise ValueError("packed_kv must be a boolean")
         self._packed = packed_kv
@@ -273,6 +279,13 @@ class MultimodalPrefixCache:
         if media_staging_bytes and not callable(getattr(model, "plan_staged_prefix", None)):
             raise ValueError("This model does not support staged media fingerprints")
         self._staging_bytes = media_staging_bytes
+        if type(max_tile_bytes) is not int or max_tile_bytes < 0:
+            raise ValueError("max_tile_bytes must be a nonnegative integer")
+        if max_tile_bytes and not all(callable(getattr(model, name, None))
+                                      for name in ("plan_tiled_prefix", "cached_tile_suffix")):
+            raise TypeError("This model does not support independent tile projections")
+        if max_tile_bytes and media_staging_bytes:
+            raise ValueError("Choose a tile planner or a staged frame planner")
         if type(max_bytes) is not int or max_bytes <= 0 or type(block_size) is not int or block_size <= 0:
             raise ValueError("max_bytes and block_size must be positive integers")
         if not all(callable(getattr(model, name, None)) for name in ("plan_prefix", "prefill_suffix")):
@@ -294,6 +307,7 @@ class MultimodalPrefixCache:
         self._index = CheckpointIndex() if hybrid_policy != "all" else None
         self._promotions = self._replayed_tokens = self._decoder_calls = 0
         self._features = ProjectionStore(max_feature_bytes)
+        self._tiles = ProjectionStore(max_tile_bytes) if max_tile_bytes else None
         self._model = model
         self._limit = max_bytes
         self._block_size = block_size
@@ -338,10 +352,17 @@ class MultimodalPrefixCache:
         with self._lock:
             return self._features.info()
 
+    def tile_info(self) -> TileCacheInfo:
+        """Report current tile matrix bytes and cumulative tile reuse."""
+        with self._lock:
+            return TileCacheInfo.from_store(self._tiles)
+
     def clear(self, *, namespace: str | None = None):
         """Discard one namespace or all resident blocks, keeping counters."""
         with self._lock:
             self._features.clear(namespace)
+            if self._tiles is not None:
+                self._tiles.clear(namespace)
             if namespace is None:
                 if self._index is not None:
                     # Drop snapshot references explicitly. The logical routes
@@ -504,7 +525,9 @@ class MultimodalPrefixCache:
 
     def _suffix(self, row, matched, namespace, previous):
         with phase("projection_lookup"):
-            if self._features.info().max_bytes:
+            if self._tiles is not None:
+                inputs = self.model.cached_tile_suffix(row, matched, self._features, self._tiles, namespace)
+            elif self._features.info().max_bytes:
                 inputs = self.model.cached_suffix(row, matched, self._features, namespace)
             else:
                 inputs = row.suffix(matched)
@@ -582,11 +605,14 @@ class MultimodalPrefixCache:
                 self._invalidations += 1
             self._revision = version
             with phase("plan"):
-                if self._staging_bytes:
+                if self._tiles is not None:
+                    rows, valid = self.model.plan_tiled_prefix(prompt, self._block_size)
+                elif self._staging_bytes:
                     rows, valid = self.model.plan_staged_prefix(prompt, self._block_size, self._staging_bytes)
                 else:
                     rows, valid = self.model.plan_prefix(prompt, self._block_size)
             before = self._features.info()
+            tiles_before = self._tiles.info() if self._tiles is not None else None
             vectors, snapshots, matches = [], [], []
             for row in rows:
                 hidden, cache, count = self._request(row, namespace)
@@ -594,12 +620,16 @@ class MultimodalPrefixCache:
                 snapshots.append(cache)
                 matches.append(row.blocks[:count])
             after = self._features.info()
+            tiles_after = self._tiles.info() if self._tiles is not None else None
             usage = PrefixUsage(
                 tuple(row.ids.numel() for row in rows),
                 tuple(path[-1].stop if path else 0 for path in matches),
                 tuple(sum(b.media_count for b in path if b.kind == "image") for path in matches),
                 tuple(sum(b.kind == "video" for b in path) for path in matches),
                 after.hits - before.hits, after.misses - before.misses, after.coalesced - before.coalesced,
+                tiles_after.hits - tiles_before.hits if tiles_after else 0,
+                tiles_after.misses - tiles_before.misses if tiles_after else 0,
+                tiles_after.coalesced - tiles_before.coalesced if tiles_after else 0,
             )
             with phase("head"):
                 logits = self.model.lm_head(torch.stack(vectors))
