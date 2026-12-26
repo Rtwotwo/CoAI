@@ -3,6 +3,7 @@
 from .attention import BlockLayout, grouped_causal_attention, paged_causal_attention
 from .delta import cuda_delta_scan
 from .layer_norm import CUDALayerNorm, enable_cuda_layer_norm, layer_norm
+from .linear_ce import linear_cross_entropy as cuda_linear_cross_entropy
 from .mla import cuda_mla_read
 from .mxfp4 import MXFP4Linear, PackedExperts, mxfp4_linear, mxfp4_mm, pack_mxfp4, unpack_mxfp4
 from .normalization import residual_rms_norm
@@ -13,7 +14,7 @@ __all__ = [
     "CUDALayerNorm", "enable_cuda_layer_norm", "layer_norm",
     "MXFP4Linear", "PackedExperts", "mxfp4_linear", "mxfp4_mm",
     "pack_mxfp4", "unpack_mxfp4",
-    "cuda_delta_scan", "cuda_mla_read", "characteristic_sums",
+    "cuda_linear_cross_entropy", "cuda_delta_scan", "cuda_mla_read", "characteristic_sums",
     "BlockLayout", "grouped_causal_attention", "paged_causal_attention",
     "fused_add_rms_norm", "gated_activation", "residual_rms_norm", "rotary_pairs", "token_cross_entropy",
 ]

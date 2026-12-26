@@ -212,6 +212,7 @@ def linear_cross_entropy(
     ignore_index: int = -100,
     excluded_index: int | None = None,
     reduction: Literal["none", "sum", "mean"] = "mean",
+    backend: Literal["torch", "cuda"] = "torch",
 ) -> Tensor:
     """Evaluate aligned targets without materializing all vocabulary logits.
 
@@ -231,6 +232,9 @@ def linear_cross_entropy(
             IDs keep their original numbering. This differs from ignore_index,
             which removes examples. See https://arxiv.org/abs/2503.09573.
         reduction: Unreduced values, their sum, or the mean over active rows.
+        backend: "torch" supports the full loss. "cuda" uses GEMM and
+            native reduction kernels for the bias-free, plain objective.
+            See https://arxiv.org/abs/2411.09009 for score recomputation.
 
     Returns:
         A float32 loss (float64 for double inputs). All-ignored batches
@@ -238,6 +242,17 @@ def linear_cross_entropy(
         gradients and accumulates low-precision parameter gradients in FP32.
     """
     _validate_options(token_chunk_size, vocab_chunk_size, label_smoothing, z_loss, softcap)
+    if backend not in ("torch", "cuda"):
+        raise ValueError("Expected torch or cuda loss backend")
+    if backend == "cuda":
+        if bias is not None or label_smoothing or z_loss or softcap is not None or excluded_index is not None:
+            raise ValueError("CUDA linear cross entropy requires a plain bias-free projection")
+        from ..kernels import cuda_linear_cross_entropy
+
+        return cuda_linear_cross_entropy(
+            hidden, weight, targets, token_chunk_size=token_chunk_size, vocab_chunk_size=vocab_chunk_size,
+            ignore_index=ignore_index, reduction=reduction,
+        )
     if reduction not in ("none", "sum", "mean") or type(ignore_index) is not int:
         raise ValueError("Invalid reduction or ignore index")
     if hidden.ndim < 2 or weight.ndim != 2 or not weight.numel() or weight.size(1) != hidden.size(-1):
@@ -284,13 +299,16 @@ class LinearCrossEntropyLoss(nn.Module):
     """Reusable loss policy. The projection remains owned by the calling model."""
 
     def __init__(self, token_chunk_size=256, vocab_chunk_size=4096, *, label_smoothing=0.,
-                 z_loss=0., ignore_index=-100):
+                 z_loss=0., ignore_index=-100, backend="torch"):
         super().__init__()
         _validate_options(token_chunk_size, vocab_chunk_size, label_smoothing, z_loss, None)
         self.token_chunk_size = token_chunk_size
         self.vocab_chunk_size = vocab_chunk_size
         self.label_smoothing = label_smoothing
         self.z_loss = z_loss
+        if backend not in ("torch", "cuda"):
+            raise ValueError("Expected torch or cuda loss backend")
+        self.backend = backend
         self.ignore_index = ignore_index
 
     def forward(self, hidden: Tensor, head: nn.Linear, targets: Tensor, *, softcap=None,
@@ -303,6 +321,7 @@ class LinearCrossEntropyLoss(nn.Module):
             hidden, head.weight, targets, head.bias, token_chunk_size=self.token_chunk_size,
             vocab_chunk_size=self.vocab_chunk_size, label_smoothing=self.label_smoothing,
             z_loss=self.z_loss, softcap=softcap, ignore_index=self.ignore_index, reduction=reduction,
+            backend=self.backend,
         )
 
     def causal(self, hidden: Tensor, head: nn.Linear, labels: Tensor) -> Tensor:
