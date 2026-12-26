@@ -155,6 +155,7 @@ Generate text from interleaved images, video and language with request-local KV 
 
 | Implementation | Model type | Configuration | Core methods |
 | --- | --- | --- |
+| [Llama 3.2 Vision](../src/coai/models/vision_language/mllama/modeling_mllama.py) | `mllama` | [`MllamaConfig`](../src/coai/models/vision_language/mllama/configuration_mllama.py) | Fuse tiled vision features with causal language states using gated cross-attention. Source https://huggingface.co/meta-llama/Llama-3.2-11B-Vision-Instruct |
 | [PaliGemma and PaliGemma 2](../src/coai/models/vision_language/paligemma/modeling_paligemma.py) | `paligemma` | [`PaliGemmaConfig`](../src/coai/models/vision_language/paligemma/configuration_paligemma.py) | Use SigLIP image tokens and a bidirectional Gemma or Gemma 2 prompt to generate causal text answers. |
 | [Qwen3-VL](../src/coai/models/vision_language/qwen3_vl/modeling_qwen3_vl.py) | `qwen3_vl` | [`Qwen3VLConfig`](../src/coai/models/vision_language/qwen3_vl/configuration_qwen3_vl.py) | Fuse dynamic-resolution image and video features with a causal text decoder using interleaved MRoPE and DeepStack. |
 

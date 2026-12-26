@@ -32,10 +32,11 @@ class PrefixStatistics:
     layer_kv_bytes: tuple[int, ...]
     metadata_bytes: int
     logits_bytes: int
+    cross_layer_kv_bytes: tuple[int, ...] = ()
 
     @property
     def kv_bytes(self) -> int:
-        return sum(self.layer_kv_bytes)
+        return sum(self.layer_kv_bytes) + sum(self.cross_layer_kv_bytes)
 
 
 @dataclass(frozen=True)
@@ -149,10 +150,13 @@ class MultimodalHarness:
         if hasattr(cfg, "video_token_id"):
             media |= ids == cfg.video_token_id
         layers = tuple(sum(x.numel() * x.element_size() for x in layer.values()) for layer in cache.kv.layers)
+        memory = getattr(cache, "memory", None)
+        cross = memory.layer_kv_bytes if memory is not None else ()
+        visual = memory.visual_tokens if memory is not None else (media & cache.key_mask).sum(1)
         stats = PrefixStatistics(
             cache.length, tuple(cache.key_mask.sum(1).tolist()),
-            tuple((media & cache.key_mask).sum(1).tolist()), tuple(cache.next_position.tolist()),
-            layers, cache.nbytes - sum(layers), logits.numel() * logits.element_size(),
+            tuple(visual.tolist()), tuple(cache.next_position.tolist()),
+            layers, cache.nbytes - sum(layers) - sum(cross), logits.numel() * logits.element_size(), cross,
         )
         return VisualPrefix(logits, cache, stats, _versions(self.model), reuse)
 
@@ -240,6 +244,11 @@ class MultimodalHarness:
                 batch = dict(prompt)
                 batch["input_ids"] = torch.cat((ids, tokens), 1)
                 batch["attention_mask"] = torch.cat((mask, active), 1)
+                if "cross_attention_mask" in prompt:
+                    # Answers inherit the final valid prompt's image group.
+                    routes = prompt["cross_attention_mask"]
+                    tail = routes[rows, last][:, None] & active[:, :, None, None]
+                    batch["cross_attention_mask"] = torch.cat((routes, tail), dim=1)
                 if getattr(self.model, "bidirectional_prompt", False):
                     # Never let a teacher-forced answer join a bidirectional prompt.
                     segment = prompt.get("token_type_ids", torch.zeros_like(ids))

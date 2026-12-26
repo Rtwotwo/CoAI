@@ -4,6 +4,7 @@ from pathlib import Path
 
 from ...configuration_utils import PretrainedConfig
 from ...modeling_utils import PreTrainedModel
+from ..vision_language.mllama import MllamaConfig, MllamaModel, MllamaForConditionalGeneration
 from ..vision_language.paligemma import PaliGemmaConfig, PaliGemmaModel, PaliGemmaForConditionalGeneration
 from ..vision_language.qwen3_vl import Qwen3VLConfig, Qwen3VLModel, Qwen3VLForConditionalGeneration
 from ..language.qwen3_5 import Qwen3_5TextConfig, Qwen3_5TextModel, Qwen3_5ForCausalLM
@@ -134,6 +135,7 @@ class AutoModel(_AutoFactory):
 
     _registry = {
         Glm4Config: Glm4Model, KimiK2Config: KimiK2Model,
+        MllamaConfig: MllamaModel,
         PaliGemmaConfig: PaliGemmaModel,
         Qwen3VLConfig: Qwen3VLModel,
         LeWMConfig: LeWMModel, LeWAMConfig: LeWAMModel,
@@ -165,6 +167,7 @@ class AutoModelForImageTextToText(_AutoFactory):
 
     _registry = {
         Qwen3VLConfig: Qwen3VLForConditionalGeneration,
+        MllamaConfig: MllamaForConditionalGeneration,
         PaliGemmaConfig: PaliGemmaForConditionalGeneration,
     }
 

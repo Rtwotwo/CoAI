@@ -30,6 +30,15 @@ from .auto import (
     AutoModelForWorldModeling,
 )
 from .auto.catalog import Architecture, list_architectures, list_domains
+from .vision_language.mllama import (
+    MllamaConfig,
+    MllamaTextConfig,
+    MllamaVisionConfig,
+    MllamaModel,
+    MllamaForConditionalGeneration,
+    MllamaProcessor,
+    MllamaVisionMemory,
+)
 from .vision_language.paligemma import (
     PaliGemmaConfig,
     PaliGemmaTextConfig,
@@ -216,6 +225,13 @@ __all__ = [
     "AutoModelForCausalLM",
     "AutoModelForImageGeneration",
     "AutoModelForImageTextToText",
+    "MllamaConfig",
+    "MllamaTextConfig",
+    "MllamaVisionConfig",
+    "MllamaModel",
+    "MllamaForConditionalGeneration",
+    "MllamaProcessor",
+    "MllamaVisionMemory",
     "PaliGemmaConfig",
     "PaliGemmaTextConfig",
     "PaliGemmaVisionConfig",
