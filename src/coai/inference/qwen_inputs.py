@@ -4,6 +4,7 @@ Qwen2.5-VL attaches a time interval to each clip. Qwen3-VL instead puts
 timestamp tokens before individual temporal groups in the text stream.
 https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/qwen2_5_vl/processing_qwen2_5_vl.py
 https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/qwen3_vl/processing_qwen3_vl.py
+https://github.com/huggingface/transformers/blob/v5.5.4/src/transformers/models/qwen3_vl/processing_qwen3_vl.py
 https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/qwen2_vl/image_processing_qwen2_vl.py
 """
 
@@ -16,12 +17,16 @@ from torch import Tensor
 from ..models.vision_language.qwen2_5_vl import Qwen2_5_VLProcessor, Video as Qwen25Video
 from ..models.vision_language.qwen2_5_vl.position import parse_media as parse_qwen25
 from ..models.vision_language.qwen3_vl import Qwen3VLProcessor, Video as Qwen3Video
+from ..models.vision_language.qwen3_5_moe_vl import Qwen3_5MoeProcessor
+from ..models.vision_language.qwen3_5_vl import Qwen3_5Processor
 from ..models.vision_language.qwen3_vl.position import parse_media as parse_qwen3, read_grid
 
 
 _PROCESSORS = {
     "qwen2_5_vl": (Qwen2_5_VLProcessor, Qwen25Video),
     "qwen3_vl": (Qwen3VLProcessor, Qwen3Video),
+    "qwen3_5": (Qwen3_5Processor, Qwen3Video),
+    "qwen3_5_moe": (Qwen3_5MoeProcessor, Qwen3Video),
 }
 _STREAMS = (("image_grid_thw", "pixel_values"), ("video_grid_thw", "pixel_values_videos"))
 
@@ -87,7 +92,7 @@ def encode_qwen_rows(config, rows: Sequence) -> tuple[dict[str, Tensor], ...]:
         if not visible:
             raise ValueError("Empty prompt row")
 
-    # Both processors allocate IDs, masks and metadata and cat each patch
+    # Native processors allocate IDs, masks and metadata and cat each patch
     # stream even for a single item, so no caller storage survives encoding.
     return tuple(processor([row], device="cpu") for row in rows)
 

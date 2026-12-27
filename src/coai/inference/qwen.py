@@ -1,6 +1,6 @@
-"""Retain Qwen2.5-VL and Qwen3-VL video prompts across text-only branches.
+"""Retain Qwen2.5-VL, Qwen3-VL and hybrid Qwen3.5 video prompts.
 
-The two native processors use different clocks. Qwen2.5-VL applies an
+The native processors use different clocks. Qwen2.5-VL applies an
 elapsed-time stride to one grid. Qwen3-VL wraps each temporal group and
 represents its timestamp using ordinary tokens. Cache movement must keep
 the logical cursor, independently of the number of visible keys.
@@ -9,6 +9,8 @@ https://arxiv.org/abs/2502.13923
 https://arxiv.org/abs/2511.21631
 https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/qwen2_5_vl/modeling_qwen2_5_vl.py
 https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/qwen3_vl/modeling_qwen3_vl.py
+https://github.com/huggingface/transformers/blob/v5.5.4/src/transformers/models/qwen3_5/modeling_qwen3_5.py
+https://github.com/huggingface/transformers/blob/v5.5.4/src/transformers/models/qwen3_5_moe/modeling_qwen3_5_moe.py
 """
 
 from dataclasses import dataclass
@@ -19,6 +21,63 @@ from ..generation.prefix import MultimodalPrefixCache
 from ..models.vision_language.qwen2_5_vl.position import positions_and_cursor
 from .qwen_inputs import collate_qwen_rows, encode_qwen_rows
 from .ragged import PreparedBatch, RetainedBatch, _RetainedBatcher
+
+
+_FAMILIES = ("qwen2_5_vl", "qwen3_vl", "qwen3_5", "qwen3_5_moe")
+
+
+@dataclass(frozen=True)
+class QwenVLCacheGeometry:
+    """Byte charges for one physical slot and one independent decoder row.
+
+    Estimate storage from configuration alone, including large model
+    presets. All active attention slots have native precision. Delta
+    matrices are FP32 regardless of weight dtype. CoAI retains only
+    kernel_size - 1 convolution inputs per channel.
+    """
+
+    attention_layers: int
+    recurrent_layers: int
+    bytes_per_token: int
+    memory_bytes_per_row: int
+    conv_bytes_per_row: int
+
+    @property
+    def bytes_per_row(self) -> int:
+        """Fixed state excluding K/V, masks, cursors and prefix summaries."""
+        return self.memory_bytes_per_row + self.conv_bytes_per_row
+
+    def payload_bytes(self, rows: int, slots: int) -> int:
+        """Count slots across all rows, including padding and reserved positions."""
+        if type(rows) is not int or type(slots) is not int or rows <= 0 or slots < rows:
+            raise ValueError("Supply positive rows and at least one physical slot per row")
+        return rows * self.bytes_per_row + slots * self.bytes_per_token
+
+    @classmethod
+    def from_config(cls, config, dtype: torch.dtype = torch.float32):
+        """Size native decoder snapshots without allocating a model or running vision."""
+        if getattr(config, "model_type", None) not in _FAMILIES:
+            raise TypeError("Expected a supported multimodal Qwen configuration")
+        if dtype not in (torch.float16, torch.bfloat16, torch.float32, torch.float64):
+            raise ValueError("Expected a floating native model dtype")
+        text = config.text_config
+        width = dtype.itemsize
+        kinds = getattr(text, "layer_types", None) or ()
+        if "sliding_attention" in kinds:
+            raise ValueError("The retained batch requires full-history attention")
+        recurrent = kinds.count("linear_attention")
+        attention = text.num_hidden_layers - recurrent
+        kv = 2 * width * text.num_key_value_heads * text.head_dim * attention
+        if not recurrent:
+            return cls(attention, 0, kv, 0, 0)
+
+        # Value heads can outnumber key heads. Convolution sees the two
+        # original key-width projections before expansion to value heads.
+        keys = text.linear_num_key_heads * text.linear_key_head_dim
+        values = text.linear_num_value_heads * text.linear_value_head_dim
+        matrix = recurrent * values * text.linear_key_head_dim * torch.float32.itemsize
+        conv = recurrent * (2 * keys + values) * (text.linear_conv_kernel_dim - 1) * width
+        return cls(attention, recurrent, kv, matrix, conv)
 
 
 @dataclass(frozen=True, eq=False)
@@ -51,7 +110,11 @@ class QwenVLBatch(RetainedBatch):
 
 
 class QwenVLBatcher(_RetainedBatcher[QwenVLPrepared, QwenVLBatch]):
-    """Serve native full-history Qwen2.5-VL and Qwen3-VL requests.
+    """Serve Qwen2.5-VL, Qwen3-VL and dense or MoE Qwen3.5 requests.
+
+    Qwen3.5 stores native-precision attention and convolution history
+    alongside FP32 delta matrices. Each branch owns its state. Use
+    geometry to inspect the separate byte charges before prefill.
 
     Pass the processor's interleaved text ID lists, normalized CPU images
     and family-specific Video objects. Left padding is the native default.
@@ -76,13 +139,26 @@ class QwenVLBatcher(_RetainedBatcher[QwenVLPrepared, QwenVLBatch]):
     def __init__(self, model, *, max_kv_bytes: int, max_batch_size: int = 8,
                  prefix_cache: MultimodalPrefixCache | None = None):
         family = getattr(getattr(model, "config", None), "model_type", None)
-        if family not in ("qwen2_5_vl", "qwen3_vl"):
-            raise TypeError("Expected a Qwen2.5-VL or Qwen3-VL model")
+        if family not in _FAMILIES:
+            raise TypeError("Expected Qwen2.5-VL, Qwen3-VL or a Qwen3.5 conditional model")
         if not callable(getattr(model, "prefill_suffix", None)):
             raise TypeError("Use a conditional generation model with a language head")
         super().__init__(model, max_kv_bytes=max_kv_bytes, max_batch_size=max_batch_size,
                          prefix_cache=prefix_cache)
         self._absolute_time = family == "qwen2_5_vl"
+
+    @property
+    def geometry(self) -> QwenVLCacheGeometry:
+        """Follow native dtype changes between independent, newly prepared batches."""
+        return QwenVLCacheGeometry.from_config(self.model.config, self.model.embedding.weight.dtype)
+
+    @property
+    def bytes_per_token(self) -> int:
+        return self.geometry.bytes_per_token
+
+    @property
+    def bytes_per_row(self) -> int:
+        return self.geometry.bytes_per_row
 
     def _encode(self, rows):
         return encode_qwen_rows(self.model.config, rows)
