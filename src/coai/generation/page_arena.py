@@ -16,6 +16,7 @@ from torch import Tensor
 
 from ..kernels.paged_step import PagedStep
 from .decode_slots import _checked_planes
+from .paged_suffix import run_layers
 from .prefill_inputs import kv_bytes_per_token
 
 
@@ -190,32 +191,8 @@ class PageArena:
         table = self._table(slots)
         cursor = torch.cat([s.cursor for s in slots])[:, None]
         states = decoder.embed_tokens(tokens)
-        llama4 = model.config.model_type == "llama4"
-        if hasattr(model, "_branch_phases"):
-            positions = cursor.unsqueeze(0).expand(3, -1, -1)
-            phases = model._branch_phases(positions, decoder.config, states.dtype)
-        else:
-            phases = decoder.rotary_emb(cursor, states.dtype)
-        physical = table.positions() if llama4 else None
-        for i, block in enumerate(decoder.layers):
-            attn = block.self_attn
-            normalized = block.input_layernorm(states)
-            if llama4:
-                projected = attn.project_step(normalized, phases, physical)
-                q, k, v = (x.transpose(1, 2) for x in projected)
-                context = table.attend(i, q, k, v, scale=attn.head_dim ** -0.5, chunk=attn.chunk)
-            else:
-                q, k, v = attn.project(normalized, phases)
-                context = table.attend(i, q, k, v, scale=attn.scaling, window=attn.window)
-            states = states + attn.o_proj(context.transpose(1, 2).flatten(2))
-            normalized = block.post_attention_layernorm(states)
-            if llama4:
-                update = block.feed_forward(normalized)
-                if block.is_moe_layer:
-                    update = update[0]
-            else:
-                update = block.mlp(normalized)
-            states = states + update
+        physical = table.positions() if model.config.model_type == "llama4" else None
+        states, _ = run_layers(model, decoder, states, cursor, physical, table)
         logits = model.lm_head(decoder.norm(states))
         next_slots = tuple(replace(s, length=s.length + 1, cursor=s.cursor + 1) for s in slots)
         return logits, next_slots

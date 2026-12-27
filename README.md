@@ -144,6 +144,7 @@ coai-bench continuous --family llama4 --repeats 1
 coai-bench paged-continuous --family llama4 --repeats 1
 coai-bench shared-pages --family llama4 --repeats 1
 coai-bench shared-prefill --family llama4 --repeats 1
+coai-bench paged-suffix --family llama4 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -173,6 +174,11 @@ an installed wheel before allocating a large model.
 the same image and question while keeping generated tokens private.
 Inspect [📊 the paired GPU traces](docs/benchmarks/shared-pages-3060.json)
 for active KV, first-step time and token agreement at a fixed pool size.
+
+[📖 Direct prefix reads](docs/paged_suffix.md) let ten image-to-text
+families edit questions or add images without copying the matched KV
+into a contiguous cache. Run the [🧪 example](examples/paged_suffix.py)
+or inspect the [📊 paired GPU traces](docs/benchmarks/paged-suffix-3060.json).
 
 [🖼️ Batched shared prefill](docs/shared_prefill.md) encodes unrelated
 images together while duplicates borrow full pages. The

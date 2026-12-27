@@ -7,8 +7,8 @@ https://github.com/vllm-project/vllm/blob/v0.11.0/vllm/v1/core/block_pool.py
 
 This engine is single-owner, greedy and stream-ordered. It indexes only
 prompt KV. An exact hit borrows full pages and copies at most one partial
-page into a private writer. A partial hit restores only a legal model
-boundary before evaluating the suffix. Never cut a vision block in half.
+page into a private writer. A partial hit resumes at a complete native
+block, either from a contiguous restore or directly from the page table.
 """
 
 from collections import OrderedDict
@@ -23,6 +23,7 @@ from ..cache_utils import DecoderCache
 from ..kernels.paged_step import PagedStep
 from .multimodal import MultimodalCache
 from .page_arena import PageArena, PagedSlot
+from .paged_suffix import SuffixKV, extend_prompt
 from .prefix.plan import block_identity
 from .prefix.store import _layer_views
 from .prefill_inputs import collate_prompts
@@ -40,6 +41,7 @@ class PageLayout:
     stops: tuple[int, ...]
     length: int
     full: int
+    media_end: int = 0
 
 
 def _layout(row, namespace, size):
@@ -75,7 +77,8 @@ def _layout(row, namespace, size):
         stops.append(stop)
     if not n or begin != n or index != len(row.blocks):
         raise ValueError("Native prefix blocks must cover the entire prompt")
-    return PageLayout(tuple(keys), tuple(stops), n, n // size)
+    media_end = max((b.stop for b in row.blocks if b.kind != "text"), default=0)
+    return PageLayout(tuple(keys), tuple(stops), n, n // size, media_end)
 
 
 @dataclass(frozen=True)
@@ -87,7 +90,9 @@ class SharedPageInfo:
     copied_columns includes written prompt KV and partial-page copies.
     cold_forwards counts calls, including cold_batches multirow calls.
     batched_rows excludes exact aliases. padding_columns counts physical
-    forward work discarded during page capture.
+    forward work discarded during page capture. direct_hits is a subset
+    of partial_hits. direct_columns counts suffix tokens processed using
+    paged prefix reads, including newly encoded visual positions.
     """
 
     page_size: int
@@ -105,6 +110,8 @@ class SharedPageInfo:
     cold_batches: int = 0
     batched_rows: int = 0
     padding_columns: int = 0
+    direct_hits: int = 0
+    direct_columns: int = 0
 
 
 @dataclass
@@ -124,8 +131,11 @@ class SharedPageArena(PageArena):
     subtract from admission capacity. Idle pages can always be evicted.
     """
 
-    def __init__(self, model, budget, page_size, *, backend, resident_bytes, previous=None):
+    def __init__(self, model, budget, page_size, *, backend, resident_bytes, previous=None,
+                 direct_suffix=False):
         super().__init__(model, budget, page_size, backend=backend, previous=previous)
+        self._direct = direct_suffix
+        self._direct_hits = self._direct_columns = 0
         self._max_idle = resident_bytes // self.page_bytes
         self._idle = OrderedDict()
         self._readers: dict[int, int] = {}
@@ -146,6 +156,7 @@ class SharedPageArena(PageArena):
             self.page_size, self.num_pages, logical, active, logical - active, len(self._idle),
             self._hits, self._partial, self._cold, self._copied, self._restored, self._evictions,
             self._batches, self._batched_rows, self._padding,
+            self._direct_hits, self._direct_columns,
         )
 
     def plan(self, model, prompt, namespace):
@@ -273,7 +284,38 @@ class SharedPageArena(PageArena):
         return MultimodalCache(kv, torch.ones(1, length, dtype=torch.bool, device=device),
                                torch.tensor([cursor], dtype=torch.long, device=device))
 
+    def _direct_forward(self, model, prompt, layout, stop, cursor):
+        """Read from live or idle pages before any eviction or reservation.
+
+        The scheduler owns this stream and holds its exclusive lock from
+        lookup through capture. No page may be recycled between these two
+        steps. A failed extension leaves the entire source read-only.
+        """
+        count = (stop + self.page_size - 1) // self.page_size
+        pages = tuple(next(iter(self._index[key].pages)) for key in layout.keys[:count])
+        device = self._storage.device
+        if stop >= layout.media_end:
+            # The validated plan has no remaining media. Staging just
+            # the text avoids a second transfer of the entire image.
+            inputs = {"input_ids": prompt["input_ids"][:, stop:].to(device=device)}
+        else:
+            packed = collate_prompts(model.config, (prompt,), device=device)
+            rows, _ = model.plan_prefix(packed, self.page_size)
+            row, = rows
+            matched = next(i + 1 for i, block in enumerate(row.blocks) if block.stop == stop)
+            inputs = row.suffix(matched)
+        output = extend_prompt(
+            model, self._decoder, inputs, self._storage, self.page_size, pages,
+            stop, cursor, layout, self.backend,
+        )
+        self._partial += 1
+        self._direct_hits += 1
+        self._direct_columns += layout.length - stop
+        return output
+
     def _forward(self, model, prompt, layout, stop, cursor):
+        if stop and self._direct:
+            return self._direct_forward(model, prompt, layout, stop, cursor)
         inputs = collate_prompts(model.config, (prompt,), device=self._storage.device)
         if stop:
             rows, _ = model.plan_prefix(inputs, self.page_size)
@@ -353,7 +395,13 @@ class SharedPageArena(PageArena):
             if missing:
                 if planes is None:
                     raise RuntimeError("A full page vanished during an exact hit")
-                self._copy_prompt(planes, assigned, layout.length, missing)
+                if isinstance(planes, SuffixKV):
+                    from ..kernels.paged_scatter import scatter_prompt_pages
+
+                    tail, lengths, dest = planes.writable(assigned, missing, layout.length, size)
+                    scatter_prompt_pages(self._storage, tail, size, lengths, dest, backend=self.backend)
+                else:
+                    self._copy_prompt(planes, assigned, layout.length, missing)
                 self._copied += sum(min(size, layout.length - i * size) for i in missing)
 
             cursor = torch.tensor([cursors[layout.length]], device=self._storage.device, dtype=torch.long)

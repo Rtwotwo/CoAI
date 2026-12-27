@@ -91,6 +91,8 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/shared_pages.md", "examples/shared_pages.py",
                      "docs/shared_prefill.md", "examples/shared_prefill.py",
                      "docs/benchmarks/shared-prefill-3060.json",
+                     "docs/paged_suffix.md", "examples/paged_suffix.py",
+                     "docs/benchmarks/paged-suffix-3060.json",
                      "docs/benchmarks/shared-pages-3060.json",
                      "docs/benchmarks/paged-continuous-3060.json", "tools/verify_catalog.py",
                      "docs/prefix_streams.md", "examples/prefix_streams.py", "docs/expert_decode.md",
@@ -220,6 +222,8 @@ if sorted(sources) != sorted(path.name for path in cuda_root.glob('*.cu')):
     raise RuntimeError('Packaged and registered CUDA sources disagree')
 if 'paged_scatter.cu' not in _source_files('86'):
     raise RuntimeError('Missing native paged scatter in the generic NVRTC module')
+if 'paged_extend.cu' not in _source_files('86'):
+    raise RuntimeError('Missing paged suffix attention in the generic NVRTC module')
 for path in (target / 'coai').rglob('*.py'):
     if path.name == '__main__.py':
         continue
@@ -286,6 +290,9 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'shared-prefill', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed shared prefill benchmark failed')
+sys.argv = ['coai-bench', 'paged-suffix', '--family', 'llama4', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed paged suffix benchmark failed')
 sys.argv = ['coai-bench', 'prefix-streams', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed prefix scoring benchmark failed')

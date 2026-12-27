@@ -62,6 +62,7 @@ coai-bench continuous --family llama4 --repeats 1
 coai-bench paged-continuous --family llama4 --repeats 1
 coai-bench shared-pages --family llama4 --repeats 1
 coai-bench shared-prefill --family llama4 --repeats 1
+coai-bench paged-suffix --family llama4 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -92,6 +93,11 @@ KV 预算不含模型权重、图像、激活和临时工作区。可直接运�
 多张不同图片同时到达时，可在共享页基础上设置 `batch_shared_prefill=True`。
 [🖼️ 批量预填充示例](../examples/shared_prefill.py) 对照逐条和批量输出。
 [📋 使用说明](shared_prefill.md) 列出预算、精度限制和 CUDA 写入条件。
+
+修改问题或追加图片时，可在共享页模式下传入 `direct_suffix=True`。
+模型直接读取已匹配的 KV 页，仅计算未命中的部分。默认仍使用连续缓存恢复。
+[🧪 运行示例](../examples/paged_suffix.py) 会比较两条路径的输出与分数。
+[📋 使用说明](paged_suffix.md) 列出适用家族、显存统计口径和回退方法。
 分页模式会预先分配完整页池。限制预算时，请同时考虑预填充和视觉编码器的临时显存。
 安装后可在源码目录运行 `python -I tools/verify_catalog.py --max-parameters 0`，
 用 meta 设备检查各模型结构。

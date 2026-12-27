@@ -56,7 +56,7 @@ def _source_files(architecture: str) -> tuple[str, ...]:
     return (
         "primitives.cu", "training.cu", "attention.cu", "optimizer.cu", "delta.cu", "mxfp4.cu",
         "layer_norm.cu", "sigreg.cu", "mla.cu", "shared_decode.cu", "paged_step.cu",
-        "linear_ce.cu", "routed_swiglu.cu", "paged_scatter.cu",
+        "linear_ce.cu", "routed_swiglu.cu", "paged_scatter.cu", "paged_extend.cu",
     )
 
 

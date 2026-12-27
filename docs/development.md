@@ -78,10 +78,15 @@ prompts under the physical column budget. The native scatter writes all
 layers in one launch. The paired harness verifies cancellation, prefix
 dependencies and output agreement across ten image families.
 
-Next, compare direct suffix reads against the current contiguous prefix
-restore on edited questions and multi-image prompts. Keep exact hits and
-the full-forward numerical oracle as controls. Track temporary allocation
-separately from fixed page capacity.
+[Direct suffix attention](paged_suffix.md) reads shared pages during
+question edits and image additions across ten decoder families. Tests
+compare physical KV, rotary cursors, greedy tokens and scores against full
+prefill and exercise failures before page publication. The paired benchmark
+separates first-step allocation from the fixed pool.
+
+Next, group independent partial hits by compatible suffix geometry. Check
+each row against the direct single-request path and a full model forward.
+Measure padded work and end-to-end latency on checkpoint-backed requests.
 
 ## Recurrent depth and next checks
 

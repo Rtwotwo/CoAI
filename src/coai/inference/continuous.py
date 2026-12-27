@@ -214,7 +214,7 @@ class ContinuousBatcher:
     def __init__(self, model, limits: ContinuousLimits, *,
                  decode_backend: Literal["packed", "paged", "paged_cuda"] = "packed",
                  page_size: int = 16, share_prefix_pages: bool = False,
-                 batch_shared_prefill: bool = False):
+                 batch_shared_prefill: bool = False, direct_suffix: bool = False):
         """Select dense replay, PyTorch page reads or explicit native CUDA.
 
         The paged paths allocate all complete pages of the active KV budget
@@ -227,6 +227,8 @@ class ContinuousBatcher:
         Set batch_shared_prefill to merge independent cold requests under
         the same physical prefill limit. Dependents retain serial order.
         Leaving it disabled preserves the original singleton arithmetic.
+        direct_suffix reads a matched prefix in place during an edited
+        prompt's prefill. Both policies require share_prefix_pages.
         """
         if not isinstance(limits, ContinuousLimits):
             raise TypeError("Expected ContinuousLimits")
@@ -238,6 +240,9 @@ class ContinuousBatcher:
             raise ValueError("share_prefix_pages requires a paged backend and a boolean flag")
         if type(batch_shared_prefill) is not bool or batch_shared_prefill and not share_prefix_pages:
             raise ValueError("batch_shared_prefill requires share_prefix_pages and a boolean flag")
+        if type(direct_suffix) is not bool or direct_suffix and not share_prefix_pages:
+            raise ValueError("direct_suffix requires share_prefix_pages and a boolean flag")
+        self._direct_suffix = direct_suffix
         self._batch_shared = batch_shared_prefill
         self._shared = share_prefix_pages
         self._backend = decode_backend
@@ -342,6 +347,7 @@ class ContinuousBatcher:
                     self.model, cfg.max_kv_bytes, self._page_size,
                     backend="cuda" if self._backend == "paged_cuda" else "torch",
                     resident_bytes=cfg.resident_bytes, previous=self._arena,
+                    direct_suffix=self._direct_suffix,
                 )
             elif self._backend != "packed":
                 self._arena = PageArena(

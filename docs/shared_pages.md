@@ -54,8 +54,9 @@ edited suffix and a late arrival.
    if it is busy or take ownership if it is idle. Generated columns never
    enter the index.
 3. An exact hit also reuses the first greedy token and log probability. A
-   partial hit restores a contiguous prefix at a complete native boundary
-   and runs the suffix through the original model. A changed block can
+   partial hit normally restores a contiguous prefix at a native boundary.
+   Enable [direct suffix attention](paged_suffix.md) to read matched pages
+   in place during the remaining forward pass. A changed block can
    invalidate a preceding partial page. Independent cold rows prefill
    one at a time by default. Enable [batched shared prefill](shared_prefill.md)
    to combine independent misses within the same physical token budget.
