@@ -53,12 +53,12 @@ def _assert_teacher_forced(model, prompt, events, device):
 
 
 @torch.no_grad()
-def _check_active_decode(config, device):
+def _check_active_decode(config, device, backend):
     torch.random.default_generator.manual_seed(224)
     model = AutoModelForImageTextToText.from_config(config).eval().to(device)
     limits = ContinuousLimits(max_active=4, max_kv_bytes=4 << 20, resident_bytes=1 << 20,
                               max_prefill_tokens=512, max_decode_tokens=512)
-    engine = ContinuousBatcher(model, limits)
+    engine = ContinuousBatcher(model, limits, decode_backend=backend, page_size=3)
     rows = _rows(config.model_type)
     prompts = dict(zip(rows, encode_prompts(config, list(rows.values())), strict=True))
     traces = {}
@@ -99,18 +99,23 @@ def _check_active_decode(config, device):
         _assert_teacher_forced(model, prompts[name], trace, device)
 
 
-@pytest.mark.parametrize("device", DEVICES)
+PATHS = [(device, "packed") for device in DEVICES] + [("cpu", "paged")]
+if torch.cuda.is_available() and not torch.version.hip:
+    PATHS.append(("cuda", "paged_cuda"))
+
+
+@pytest.mark.parametrize("device,backend", PATHS)
 @pytest.mark.parametrize("family", PREFILL_FAMILIES)
-def test_mixed_length_active_decode_and_prompt_replay(family, device):
+def test_mixed_length_active_decode_and_prompt_replay(family, device, backend):
     """Compare image and text requests across changes in left padding."""
-    _check_active_decode(AutoConfig.for_model(family), device)
+    _check_active_decode(AutoConfig.for_model(family), device, backend)
 
 
-@pytest.mark.parametrize("device", DEVICES)
-def test_llama4_nope_temperature_boundary(device):
+@pytest.mark.parametrize("device,backend", PATHS)
+def test_llama4_nope_temperature_boundary(device, backend):
     """Cross the first NoPE scale change on the three-token text row."""
     # Keep all rows within one attention chunk to isolate temperature errors.
     config = AutoConfig.for_model("llama4", text_config=dict(
         pad_token_id=0, attention_chunk_size=64, floor_scale=5, attn_scale=16.0,
     ))
-    _check_active_decode(config, device)
+    _check_active_decode(config, device, backend)

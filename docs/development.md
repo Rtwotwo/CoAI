@@ -62,9 +62,15 @@ with bounded KV slots, arrival between steps and cancellation. The GPU
 trace includes isolated replay, fresh continuous batches and resident
 prefixes. Total time fell while first-token latency and token gaps rose.
 
-Next, measure the cost of rebuilding dense decode history. Compare direct
-page reads with packed slots, checking per-row positions and logits under
-reordering, cancellation and slot reuse.
+[Direct page reads](paged_continuous.md) cover the same ten families.
+The CUDA kernel stages each new column during attention. The tests poison
+recycled pages, compare layer KV and inject failures after writes. Run
+`python -I tools/verify_catalog.py` with an installed wheel to check
+configuration round trips, task imports and backbone parameter shapes.
+
+Next, measure prompt admission with long shared image prefixes. Investigate
+borrowing immutable prompt pages directly from the prefix cache while
+preserving namespace isolation, rollback and bounded eviction.
 
 ## Recurrent depth and next checks
 

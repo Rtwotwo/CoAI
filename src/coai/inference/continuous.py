@@ -22,6 +22,7 @@ import torch
 from torch import Tensor
 
 from ..generation.decode_slots import DecodeSlot, append_slots, pack_slots
+from ..generation.page_arena import PageArena, PagedSlot
 from ..generation.prefill_inputs import collate_prompts, encode_prompts, kv_bytes_per_token
 from ..generation.prefix import MultimodalPrefixCache
 from ..generation.prefix.batch import needs_row_forward, visible_row
@@ -35,7 +36,8 @@ class ContinuousLimits:
     max_kv_bytes includes the entire resident reservation plus the full
     capacity of each active slot. Prompt canvases, transient decode batches,
     per-layer workspace, metadata and weights require separate headroom.
-    max_decode_tokens bounds one rectangle including the appended column.
+    max_decode_tokens bounds one group including the appended column.
+    Packed groups count padding. Paged groups count actual positions.
     max_waiting_bytes counts queued CPU tensors after native processing.
     """
 
@@ -143,7 +145,7 @@ class _Waiting:
 @dataclass(frozen=True)
 class _Active:
     request: _Request
-    slot: DecodeSlot
+    slot: DecodeSlot | PagedSlot
     token: int
     count: int
     matched: int
@@ -206,9 +208,24 @@ class ContinuousBatcher:
     live until eviction, clear_namespace or reset.
     """
 
-    def __init__(self, model, limits: ContinuousLimits):
+    def __init__(self, model, limits: ContinuousLimits, *,
+                 decode_backend: Literal["packed", "paged", "paged_cuda"] = "packed",
+                 page_size: int = 16):
+        """Select dense replay, PyTorch page reads or explicit native CUDA.
+
+        The paged paths allocate all complete pages of the active KV budget
+        up front. Each active row holds its rounded maximum horizon. The
+        existing packed path allocates only live reservations on demand.
+        """
         if not isinstance(limits, ContinuousLimits):
             raise TypeError("Expected ContinuousLimits")
+        if decode_backend not in ("packed", "paged", "paged_cuda"):
+            raise ValueError("Select packed, paged or paged_cuda")
+        if type(page_size) is not int or not 0 < page_size < 2**30:
+            raise ValueError("Invalid page_size")
+        self._backend = decode_backend
+        self._page_size = page_size
+        self._arena = None
         if not all(callable(getattr(model, method, None)) for method in ("prefill", "decode", "plan_prefix")):
             raise TypeError("Use a supported image-to-text model")
         self.model = model
@@ -224,6 +241,19 @@ class ContinuousBatcher:
             yield
         finally:
             self._lock.release()
+
+    @property
+    def pool_bytes(self) -> int:
+        """Bytes held by the fixed active KV pool, including its free pages."""
+        with self._exclusive():
+            return self._arena.nbytes if self._arena is not None else 0
+
+    def _columns(self, capacity):
+        return self._arena.columns(capacity) if self._arena is not None else capacity
+
+    def _retire_pages(self):
+        if self._arena is not None:
+            self._arena.reconcile(row.slot for row in self._active.values())
 
     @property
     def idle(self):
@@ -275,6 +305,11 @@ class ContinuousBatcher:
             store = MultimodalPrefixCache(
                 self.model, max_bytes=cfg.resident_bytes, block_size=cfg.block_size, coalesce_kv=True,
             ) if cfg.resident_bytes else None
+            if self._backend != "packed":
+                self._arena = PageArena(
+                    self.model, cfg.max_kv_bytes - cfg.resident_bytes, self._page_size,
+                    backend="cuda" if self._backend == "paged_cuda" else "torch", previous=self._arena,
+                )
             self._device = self.model.embedding.weight.device
             self._stream = torch.cuda.current_stream(self._device) if self._device.type == "cuda" else None
             self._unit, self._revision, self._store = unit, revision, store
@@ -313,7 +348,7 @@ class ContinuousBatcher:
                 raise ValueError("Prompt exceeds max_prefill_tokens")
             if max_new_tokens > 1 and req.capacity > cfg.max_decode_tokens:
                 raise ValueError("Decode history would exceed max_decode_tokens")
-            if req.capacity * self._unit + cfg.resident_bytes > cfg.max_kv_bytes:
+            if self._columns(req.capacity) * self._unit + cfg.resident_bytes > cfg.max_kv_bytes:
                 raise ValueError("Request cannot fit the active KV budget")
             nbytes = sum(t.numel() * t.element_size() for t in prompt.values())
             if self._queued_bytes + nbytes > cfg.max_waiting_bytes:
@@ -329,6 +364,8 @@ class ContinuousBatcher:
             self._queued_bytes -= waiting.nbytes
         elif self._active.pop(name, None) is None:
             return False
+        else:
+            self._retire_pages()
         self._cancelled += 1
         return True
 
@@ -366,7 +403,7 @@ class ContinuousBatcher:
             if len(group) >= seats or group and req.namespace != group[0].request.namespace:
                 break
             width = max(width, req.length)
-            columns += req.capacity
+            columns += self._columns(req.capacity)
             padded = (len(group) + 1) * width
             if padded > cfg.max_prefill_tokens or max(columns, padded) * self._unit > free:
                 break
@@ -383,7 +420,7 @@ class ContinuousBatcher:
         """
         cfg = self.model.config
         text = cfg.text_config
-        tune = cfg.model_type == "llama4" and text.attn_temperature_tuning
+        tune = self._arena is None and cfg.model_type == "llama4" and text.attn_temperature_tuning
         single = needs_row_forward(self.model)
         buckets = {}
         for row in self._active.values():
@@ -392,12 +429,16 @@ class ContinuousBatcher:
             buckets.setdefault(key, []).append(row)
         for entries in buckets.values():
             group = []
+            positions = 0
             for row in sorted(entries, key=lambda item: item.slot.length):
-                cost = (len(group) + 1) * (row.slot.length + 1)
+                width = row.slot.length + 1
+                cost = positions + width if self._arena is not None else (len(group) + 1) * width
                 if group and (single or cost > self.limits.max_decode_tokens):
                     yield group
                     group = []
+                    positions = 0
                 group.append(row)
+                positions += width
             if group:
                 yield group
 
@@ -424,16 +465,21 @@ class ContinuousBatcher:
         for group in self._decode_groups():
             groups.append(tuple(a.request.name for a in group))
             slots = tuple(a.slot for a in group)
-            snapshot = pack_slots(slots)
-            slots_read += len(group) * (snapshot.length + 1)
             tokens = torch.tensor([[a.token] for a in group], device=self._device, dtype=torch.long)
-            logits, updated = self.model.decode(tokens, snapshot)
+            if self._arena is not None:
+                slots_read += sum(s.length + 1 for s in slots)
+                logits, new_slots = self._arena.decode(self.model, tokens, slots)
+            else:
+                snapshot = pack_slots(slots)
+                slots_read += len(group) * (snapshot.length + 1)
+                logits, updated = self.model.decode(tokens, snapshot)
+                new_slots = append_slots(slots, updated)
+                del snapshot, updated
             choices = self._greedy(logits[:, -1])
-            new_slots = append_slots(slots, updated)
             for row, slot, (word, score) in zip(group, new_slots, choices, strict=True):
                 event = _Emission(row.request, row.count, word, score, row.matched, row.delivered)
                 pending[row.request.name] = event, slot
-            del tokens, logits, updated, snapshot, slots, new_slots
+            del tokens, logits, slots, new_slots
         # Keep externally visible order independent of the grouping policy.
         events = []
         survivors = {}
@@ -443,6 +489,7 @@ class ContinuousBatcher:
             if event.reason is None:
                 survivors[name] = replace(row, slot=slot, token=event.token, count=row.count + 1)
         self._active = survivors
+        self._retire_pages()
         return events, tuple(groups), slots_read
 
     def _prefill(self, group):
@@ -468,8 +515,9 @@ class ContinuousBatcher:
             events.append(event)
             if event.reason is None:
                 view = visible_row(cache, i, req.length)
-                slot = DecodeSlot.capture(view, capacity=req.capacity)
-                if slot.kv_bytes != self._unit * req.capacity:
+                allocator = self._arena if self._arena is not None else DecodeSlot
+                slot = allocator.capture(view, capacity=req.capacity)
+                if slot.kv_bytes != self._unit * self._columns(req.capacity):
                     raise RuntimeError("Reserved KV differs from the admitted cost")
                 new[req.name] = _Active(req, slot, token, 1, matched[i], 0.)
         for entry in group:
@@ -511,6 +559,9 @@ class ContinuousBatcher:
                 try:
                     initial, count, strategy = self._prefill(group)
                 except Exception as exc:
+                    # Discard provisional page leases from any already
+                    # captured rows of a failed prefill group.
+                    self._retire_pages()
                     committed = self._deliver(events, groups, positions, (), 0, None, started, decoded)
                     raise AdmissionError(admitted, committed) from exc
                 events.extend(initial)

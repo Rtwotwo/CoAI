@@ -87,6 +87,8 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/prefill.md", "examples/prefill.py", "docs/benchmarks/prefill-3060.json",
                      "docs/benchmarks/prefill-bounded-3060.json",
                      "docs/continuous.md", "examples/continuous.py", "docs/benchmarks/continuous-3060.json",
+                     "docs/paged_continuous.md", "examples/paged_continuous.py",
+                     "docs/benchmarks/paged-continuous-3060.json", "tools/verify_catalog.py",
                      "docs/prefix_streams.md", "examples/prefix_streams.py", "docs/expert_decode.md",
                      "examples/prefix_workers.py",
                      "docs/benchmarks/prefix-streams-3060.json", "docs/benchmarks/llama4-prefix-limits-3060.json",
@@ -261,6 +263,9 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'continuous', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed continuous generation benchmark failed')
+sys.argv = ['coai-bench', 'paged-continuous', '--family', 'llama4', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed page replay benchmark failed')
 sys.argv = ['coai-bench', 'prefix-streams', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed prefix scoring benchmark failed')

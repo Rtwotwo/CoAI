@@ -75,6 +75,9 @@ resource quotas remain the application's responsibility.
 
 ## Memory and execution
 
+This section describes the default packed backend. For direct CUDA
+reads and page-rounded admission, see [paged decoding](paged_continuous.md).
+
 The ten full-history decoders below use a common processor and cache
 contract. Each active request reserves one private slab of shape
 `[P + T - 1, 2 * layers, kv_heads, head_dim]`. P counts expanded prompt

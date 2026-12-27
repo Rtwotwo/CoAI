@@ -141,6 +141,7 @@ coai-bench session-pressure --family llava_next_video
 coai-bench image-edits --repeats 1
 coai-bench prefill --family llama4 --repeats 1
 coai-bench continuous --family llama4 --repeats 1
+coai-bench paged-continuous --family llama4 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -159,6 +160,12 @@ waiting time and compare padded, cold and cached execution.
 requests between tokens, releases cancelled slots and replays prompts
 within a namespace. Compare total time, first-token latency and token
 gaps on [📊 ten measured GPU traces](docs/benchmarks/continuous-3060.json).
+
+[🧩 Paged CUDA decoding](docs/paged_continuous.md) reads different image
+and text histories in one step without rebuilding a dense cache. Inspect
+[📈 per-request samples](docs/benchmarks/paged-continuous-3060.json)
+or run the [🔎 offline catalog check](tools/verify_catalog.py) against
+an installed wheel before allocating a large model.
 
 [🔀 Read-only KV scoring](docs/prefix_streams.md) compares forked, serial
 and multi-stream answers. [⚙️ Expert decoding](docs/expert_decode.md)

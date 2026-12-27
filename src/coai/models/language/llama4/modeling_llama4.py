@@ -173,14 +173,15 @@ class Llama4TextAttention(nn.Module):
         self.v_proj = nn.Linear(config.dim, kv_size, bias=config.attention_bias)
         self.o_proj = nn.Linear(q_size, config.dim, bias=config.attention_bias)
 
-    def forward(
-        self, states: Tensor, rotary: tuple[Tensor, Tensor], *, offset: int,
-        prefix: dict[str, Tensor] | None, attention_mask: Tensor | None,
-        use_cache: bool, output_attentions: bool,
-    ) -> AttentionResult:
+    def project_step(self, states: Tensor, rotary: tuple[Tensor, Tensor], physical: Tensor):
+        """Project Q/K/V using an independent physical slot per batch row.
+
+        The NoPE temperature uses physical columns while RoPE consumes
+        the logical phases. Dense calls broadcast one physical row.
+        https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/llama4/modeling_llama4.py
+        """
         cfg = self.config
-        phases, positions = rotary
-        slots = torch.arange(offset + states.size(1), device=states.device)
+        phases, _ = rotary
         q = self.q_proj(states).unflatten(-1, (-1, self.head_dim))
         k = self.k_proj(states).unflatten(-1, (-1, self.head_dim))
         v = self.v_proj(states).unflatten(-1, (-1, self.head_dim))
@@ -189,9 +190,20 @@ class Llama4TextAttention(nn.Module):
             if cfg.use_qk_norm:
                 q, k = _unit_rms(q, cfg.rms_norm_eps), _unit_rms(k, cfg.rms_norm_eps)
         elif cfg.attn_temperature_tuning:
-            periods = ((slots[offset:].float() + 1) / cfg.floor_scale).floor()
+            periods = ((physical.float() + 1) / cfg.floor_scale).floor()
             scale = 1 + cfg.attn_scale * torch.log1p(periods)
-            q = (q * scale[None, :, None, None]).to(q.dtype)
+            q = (q * scale[..., None, None]).to(q.dtype)
+        return q, k, v
+
+    def forward(
+        self, states: Tensor, rotary: tuple[Tensor, Tensor], *, offset: int,
+        prefix: dict[str, Tensor] | None, attention_mask: Tensor | None,
+        use_cache: bool, output_attentions: bool,
+    ) -> AttentionResult:
+        cfg = self.config
+        _, positions = rotary
+        slots = torch.arange(offset + states.size(1), device=states.device)
+        q, k, v = self.project_step(states, rotary, slots[None, offset:])
 
         # Chunk visibility never evicts slots from a CoAI prefix snapshot.
         cache = LayerCache(prefix or {}, offset) if use_cache or prefix is not None else None

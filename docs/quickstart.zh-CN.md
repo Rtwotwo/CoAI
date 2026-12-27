@@ -59,6 +59,7 @@ coai-bench live --family llama4 --local-edits --repeats 1
 coai-bench image-edits --repeats 1
 coai-bench prefill --family llama4 --repeats 1
 coai-bench continuous --family llama4 --repeats 1
+coai-bench paged-continuous --family llama4 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -78,6 +79,12 @@ KV 预算不含模型权重、图像、激活和临时工作区。可直接运�
 [中断与复用示例](../examples/continuous.py) 可以查看请求 ID 和逐个 token 的输出。
 十个家族的 [GPU 实测数据](benchmarks/continuous-3060.json) 同时记录总耗时、
 首词延迟和后续输出间隔。选择并发量时要兼顾三项指标。
+
+[🧩 分页解码](paged_continuous.md) 提供 PyTorch 对照与原生 CUDA 实现。
+运行 [图文请求示例](../examples/paged_continuous.py) 可以核对两条路径的输出。
+分页模式会预先分配完整页池。限制预算时，请同时考虑预填充和视觉编码器的临时显存。
+安装后可在源码目录运行 `python -I tools/verify_catalog.py --max-parameters 0`，
+用 meta 设备检查各模型结构。
 
 [跨流前缀复用](prefix_streams.md) 支持在写入流上调用 `handoff()`，在每条读取流上调用 `acquire()`。
 同一图文提示的多个候选答案可通过 `MultimodalHarness.score_borrowed()` 直接读取已有 KV。
