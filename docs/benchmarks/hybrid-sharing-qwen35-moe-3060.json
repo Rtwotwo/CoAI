@@ -1,0 +1,5961 @@
+{
+  "schema": "coai.hybrid_sharing.v1",
+  "synthetic": true,
+  "family": "qwen3_5_moe",
+  "torch": "2.5.1+cu121",
+  "device": "cuda",
+  "threads": 1,
+  "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "dtype": "torch.float32",
+  "geometry": {
+    "attention_layers": 1,
+    "recurrent_layers": 3,
+    "bytes_per_token": 256,
+    "memory_bytes_per_row": 4608,
+    "conv_bytes_per_row": 2880
+  },
+  "active_bytes": 848064,
+  "atol": 3e-05,
+  "rtol": 3e-05,
+  "seed": 711,
+  "length": 1024,
+  "answers": 4,
+  "repeats": 4,
+  "limits": {
+    "roomy": 3643648,
+    "tight": 567744
+  },
+  "eviction": "lru",
+  "max_feature_bytes": 16384,
+  "max_prefill_tokens": 256,
+  "block_size": 16,
+  "video_granularity": "group",
+  "turns": [
+    {
+      "namespace": "a",
+      "variant": "original",
+      "lengths": [
+        1062,
+        3
+      ]
+    },
+    {
+      "namespace": "a",
+      "variant": "answer_1",
+      "lengths": [
+        1062,
+        3
+      ]
+    },
+    {
+      "namespace": "a",
+      "variant": "answer_2",
+      "lengths": [
+        1062,
+        3
+      ]
+    },
+    {
+      "namespace": "a",
+      "variant": "answer_3",
+      "lengths": [
+        1062,
+        3
+      ]
+    },
+    {
+      "namespace": "a",
+      "variant": "original",
+      "lengths": [
+        1062,
+        3
+      ]
+    },
+    {
+      "namespace": "a",
+      "variant": "answer_1",
+      "lengths": [
+        1062,
+        3
+      ]
+    },
+    {
+      "namespace": "a",
+      "variant": "answer_2",
+      "lengths": [
+        1062,
+        3
+      ]
+    },
+    {
+      "namespace": "a",
+      "variant": "answer_3",
+      "lengths": [
+        1062,
+        3
+      ]
+    },
+    {
+      "namespace": "a",
+      "variant": "retime",
+      "lengths": [
+        1063,
+        3
+      ]
+    },
+    {
+      "namespace": "a",
+      "variant": "frame",
+      "lengths": [
+        1062,
+        3
+      ]
+    },
+    {
+      "namespace": "b",
+      "variant": "original",
+      "lengths": [
+        1062,
+        3
+      ]
+    },
+    {
+      "namespace": "a",
+      "variant": "original",
+      "lengths": [
+        1062,
+        3
+      ]
+    }
+  ],
+  "schedule": [
+    [
+      "roomy_terminal_private",
+      "roomy_terminal_shared",
+      "roomy_adaptive_private",
+      "roomy_adaptive_shared",
+      "tight_terminal_private",
+      "tight_terminal_shared",
+      "tight_adaptive_private",
+      "tight_adaptive_shared"
+    ],
+    [
+      "tight_adaptive_shared",
+      "tight_adaptive_private",
+      "tight_terminal_shared",
+      "tight_terminal_private",
+      "roomy_adaptive_shared",
+      "roomy_adaptive_private",
+      "roomy_terminal_shared",
+      "roomy_terminal_private"
+    ],
+    [
+      "roomy_terminal_private",
+      "roomy_terminal_shared",
+      "roomy_adaptive_private",
+      "roomy_adaptive_shared",
+      "tight_terminal_private",
+      "tight_terminal_shared",
+      "tight_adaptive_private",
+      "tight_adaptive_shared"
+    ],
+    [
+      "tight_adaptive_shared",
+      "tight_adaptive_private",
+      "tight_terminal_shared",
+      "tight_terminal_private",
+      "roomy_adaptive_shared",
+      "roomy_adaptive_private",
+      "roomy_terminal_shared",
+      "roomy_terminal_private"
+    ]
+  ],
+  "cases": {
+    "roomy_terminal_private": {
+      "checkpoint": "terminal",
+      "eviction": "lru",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1065,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 272640,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 0,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 288128,
+          "logical_bytes": 288128,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            3,
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 0,
+          "checkpoints": 3,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 544512,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 567744,
+          "logical_bytes": 567744,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.4901161193847656e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 3.5390257835388184e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 0,
+          "checkpoints": 4,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 816384,
+          "recurrent_bytes": 29952,
+          "hidden_bytes": 1024,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 847360,
+          "logical_bytes": 847360,
+          "errors": {
+            "kv": 1.1205673217773438e-05,
+            "logits": 2.2165477275848389e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3544998839497566e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 1088256,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 1126976,
+          "logical_bytes": 1126976,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.5273690223693848e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 1088256,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 1126976,
+          "logical_bytes": 1126976,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 1088256,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 1126976,
+          "logical_bytes": 1126976,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.4901161193847656e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 3.5390257835388184e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 1088256,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 1126976,
+          "logical_bytes": 1126976,
+          "errors": {
+            "kv": 1.1205673217773438e-05,
+            "logits": 2.2165477275848389e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3544998839497566e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 1088256,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 1126976,
+          "logical_bytes": 1126976,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.5273690223693848e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1063,
+          "replayed": 1042,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 1360384,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 1406848,
+          "logical_bytes": 1406848,
+          "errors": {
+            "kv": 1.1205673217773438e-05,
+            "logits": 2.0116567611694336e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.9802322387695312e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            39
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1043,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 0,
+          "checkpoints": 7,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 1632256,
+          "recurrent_bytes": 52416,
+          "hidden_bytes": 1792,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 1686464,
+          "logical_bytes": 1686464,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1065,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 0,
+          "checkpoints": 9,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 1904896,
+          "recurrent_bytes": 67392,
+          "hidden_bytes": 2304,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 0,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 1974592,
+          "logical_bytes": 1974592,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            3,
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 9,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 1904896,
+          "recurrent_bytes": 67392,
+          "hidden_bytes": 2304,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 1974592,
+          "logical_bytes": 1974592,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 7441,
+        "replayed": 5265,
+        "promotions": 0,
+        "evictions": 0,
+        "decoder_calls": 37,
+        "vision_patches": 216,
+        "projected_hits": 19,
+        "projected_misses": 9,
+        "written_recurrent_bytes": 67392,
+        "restored_recurrent_bytes": 112320,
+        "relaxed_rows": 0,
+        "unretained_rows": 0,
+        "max_replayed": 1060,
+        "peak_resident_bytes": 1974592,
+        "peak_recurrent_bytes": 67392,
+        "wave_bytes": 1126976,
+        "wave_attention_bytes": 1088256,
+        "wave_shared_bytes": 0,
+        "wave_checkpoints": 5,
+        "repeat_hits": 4,
+        "repeat_computed": 0,
+        "peak_shared_bytes": 0,
+        "allocated_page_bytes": 0,
+        "reused_page_bytes": 0,
+        "compared_pages": 0,
+        "mismatched_pages": 0
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "pause": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          },
+          "fork": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          },
+          "resume": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 2.812594175338745e-07,
+            "conv": 2.086162567138672e-07,
+            "memory": 2.2817403078079224e-08
+          },
+          "parent": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          }
+        },
+        "parent_bytes": 560256,
+        "child_attention_bytes": 545536,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 4771904,
+        "visible": [
+          3,
+          1064,
+          1064
+        ],
+        "positions": [
+          3,
+          1052,
+          1052
+        ],
+        "resumed_positions": [
+          5,
+          1054,
+          1054
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            197.340999962762,
+            246.88180000521243,
+            169.5269999327138,
+            168.47449995111674,
+            6.970799993723631,
+            6.951799965463579,
+            7.1607999270781875,
+            7.505499990656972,
+            171.8247999669984,
+            213.2273999741301,
+            215.33509995788336,
+            6.845999974757433
+          ],
+          "total_ms": 1418.0464996024966,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            240.32700003590435,
+            188.30899999011308,
+            192.36119999550283,
+            190.13819994870573,
+            8.086199988611042,
+            8.404300082474947,
+            7.408300065435469,
+            7.501999964006245,
+            192.09239992778748,
+            198.17039999179542,
+            232.37370001152158,
+            7.9969000071287155
+          ],
+          "total_ms": 1473.169600008987,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            229.1632000124082,
+            189.51179995201528,
+            191.38570001814514,
+            193.92740004695952,
+            8.491299930028617,
+            7.183900102972984,
+            7.204800029285252,
+            8.770499960519373,
+            189.6939999423921,
+            194.9398999568075,
+            234.54159998800606,
+            8.309399941936135
+          ],
+          "total_ms": 1463.1234998814762,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            192.83810001797974,
+            154.06610001809895,
+            150.93380003236234,
+            154.6185000333935,
+            6.36779994238168,
+            6.2284000450745225,
+            6.321900058537722,
+            6.08800002373755,
+            156.8326000124216,
+            161.6859999485314,
+            196.51879998855293,
+            6.399999954737723
+          ],
+          "total_ms": 1198.9000000758097,
+          "max_extra_peak_bytes": 3155456
+        }
+      ],
+      "median_ms": 1440.5849997419864
+    },
+    "roomy_terminal_shared": {
+      "checkpoint": "terminal",
+      "eviction": "lru",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1065,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 272640,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 0,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 272640,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 73,
+          "page_references": 73,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 288128,
+          "logical_bytes": 288128,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            3,
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 0,
+          "checkpoints": 3,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 273152,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 512,
+          "reused_page_bytes": 271360,
+          "compared_pages": 71,
+          "mismatched_pages": 0,
+          "attention_pages": 74,
+          "page_references": 145,
+          "shared_attention_bytes": 271360,
+          "resident_bytes": 296384,
+          "logical_bytes": 567744,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.4901161193847656e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 3.5390257835388184e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 0,
+          "checkpoints": 4,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 282880,
+          "recurrent_bytes": 29952,
+          "hidden_bytes": 1024,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 9728,
+          "reused_page_bytes": 262144,
+          "compared_pages": 71,
+          "mismatched_pages": 7,
+          "attention_pages": 82,
+          "page_references": 217,
+          "shared_attention_bytes": 533504,
+          "resident_bytes": 313856,
+          "logical_bytes": 847360,
+          "errors": {
+            "kv": 1.1205673217773438e-05,
+            "logits": 2.2165477275848389e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3544998839497566e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 283392,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 512,
+          "reused_page_bytes": 271360,
+          "compared_pages": 78,
+          "mismatched_pages": 7,
+          "attention_pages": 83,
+          "page_references": 289,
+          "shared_attention_bytes": 804864,
+          "resident_bytes": 322112,
+          "logical_bytes": 1126976,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.5273690223693848e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 283392,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 83,
+          "page_references": 289,
+          "shared_attention_bytes": 804864,
+          "resident_bytes": 322112,
+          "logical_bytes": 1126976,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 283392,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 83,
+          "page_references": 289,
+          "shared_attention_bytes": 804864,
+          "resident_bytes": 322112,
+          "logical_bytes": 1126976,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.4901161193847656e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 3.5390257835388184e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 283392,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 83,
+          "page_references": 289,
+          "shared_attention_bytes": 804864,
+          "resident_bytes": 322112,
+          "logical_bytes": 1126976,
+          "errors": {
+            "kv": 1.1205673217773438e-05,
+            "logits": 2.2165477275848389e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3544998839497566e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 283392,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 83,
+          "page_references": 289,
+          "shared_attention_bytes": 804864,
+          "resident_bytes": 322112,
+          "logical_bytes": 1126976,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.5273690223693848e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1063,
+          "replayed": 1042,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 288768,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 5376,
+          "reused_page_bytes": 266752,
+          "compared_pages": 70,
+          "mismatched_pages": 3,
+          "attention_pages": 88,
+          "page_references": 361,
+          "shared_attention_bytes": 1071616,
+          "resident_bytes": 335232,
+          "logical_bytes": 1406848,
+          "errors": {
+            "kv": 1.1205673217773438e-05,
+            "logits": 2.0116567611694336e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.9802322387695312e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            39
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1043,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 0,
+          "checkpoints": 7,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 297728,
+          "recurrent_bytes": 52416,
+          "hidden_bytes": 1792,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 8960,
+          "reused_page_bytes": 262912,
+          "compared_pages": 72,
+          "mismatched_pages": 6,
+          "attention_pages": 94,
+          "page_references": 433,
+          "shared_attention_bytes": 1334528,
+          "resident_bytes": 351936,
+          "logical_bytes": 1686464,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1065,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 0,
+          "checkpoints": 9,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 570368,
+          "recurrent_bytes": 67392,
+          "hidden_bytes": 2304,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 0,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 272640,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 167,
+          "page_references": 506,
+          "shared_attention_bytes": 1334528,
+          "resident_bytes": 640064,
+          "logical_bytes": 1974592,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            3,
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 9,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 570368,
+          "recurrent_bytes": 67392,
+          "hidden_bytes": 2304,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 167,
+          "page_references": 506,
+          "shared_attention_bytes": 1334528,
+          "resident_bytes": 640064,
+          "logical_bytes": 1974592,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 7441,
+        "replayed": 5265,
+        "promotions": 0,
+        "evictions": 0,
+        "decoder_calls": 37,
+        "vision_patches": 216,
+        "projected_hits": 19,
+        "projected_misses": 9,
+        "written_recurrent_bytes": 67392,
+        "restored_recurrent_bytes": 112320,
+        "relaxed_rows": 0,
+        "unretained_rows": 0,
+        "max_replayed": 1060,
+        "peak_resident_bytes": 640064,
+        "peak_recurrent_bytes": 67392,
+        "wave_bytes": 322112,
+        "wave_attention_bytes": 283392,
+        "wave_shared_bytes": 804864,
+        "wave_checkpoints": 5,
+        "repeat_hits": 4,
+        "repeat_computed": 0,
+        "peak_shared_bytes": 1334528,
+        "allocated_page_bytes": 570368,
+        "reused_page_bytes": 1334528,
+        "compared_pages": 362,
+        "mismatched_pages": 23
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "pause": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          },
+          "fork": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          },
+          "resume": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 2.812594175338745e-07,
+            "conv": 2.086162567138672e-07,
+            "memory": 2.2817403078079224e-08
+          },
+          "parent": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          }
+        },
+        "parent_bytes": 560256,
+        "child_attention_bytes": 545536,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 4771904,
+        "visible": [
+          3,
+          1064,
+          1064
+        ],
+        "positions": [
+          3,
+          1052,
+          1052
+        ],
+        "resumed_positions": [
+          5,
+          1054,
+          1054
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            225.0686000334099,
+            213.13950000330806,
+            198.65229993592948,
+            193.98620002903044,
+            7.126100012101233,
+            7.04649998806417,
+            7.303400081582367,
+            6.80049997754395,
+            194.59520000964403,
+            210.1103999884799,
+            216.4812000701204,
+            7.110000005923212
+          ],
+          "total_ms": 1487.4199001351371,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            256.42039999365807,
+            232.7262000180781,
+            230.42769997846335,
+            230.38259998429567,
+            8.560399990528822,
+            8.180799894034863,
+            8.385400054976344,
+            7.90430000051856,
+            229.46250007953495,
+            231.27800005022436,
+            264.2848000396043,
+            8.627200033515692
+          ],
+          "total_ms": 1716.640300117433,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            235.47590000089258,
+            216.8824999826029,
+            226.8291999353096,
+            221.27990005537868,
+            8.404099964536726,
+            8.234200067818165,
+            8.104200009256601,
+            7.947699981741607,
+            224.32060004211962,
+            224.8000999679789,
+            237.60969995055348,
+            7.904700003564358
+          ],
+          "total_ms": 1627.7927999617532,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            191.94120005704463,
+            179.1672999970615,
+            174.7229000320658,
+            186.96449999697506,
+            6.261900067329407,
+            6.278500077314675,
+            6.557699991390109,
+            6.274300045333803,
+            168.82390005048364,
+            179.60020003374666,
+            190.23419998120517,
+            6.521599949337542
+          ],
+          "total_ms": 1303.348200279288,
+          "max_extra_peak_bytes": 3155456
+        }
+      ],
+      "median_ms": 1557.6063500484452
+    },
+    "roomy_adaptive_private": {
+      "checkpoint": "adaptive",
+      "eviction": "lru",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1065,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 272640,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 0,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 288128,
+          "logical_bytes": 288128,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            3,
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 1,
+          "decoder_calls": 6,
+          "evictions": 0,
+          "checkpoints": 4,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 544512,
+          "recurrent_bytes": 29952,
+          "hidden_bytes": 1024,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 575488,
+          "logical_bytes": 575488,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7136335372924805e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 3.166496753692627e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            36,
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1060,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 2,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 1,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 545024,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 583744,
+          "logical_bytes": 583744,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 2.7474015951156616e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1060,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 2,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 1,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 545536,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 592000,
+          "logical_bytes": 592000,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.6391277313232422e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 545536,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 592000,
+          "logical_bytes": 592000,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 545536,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 592000,
+          "logical_bytes": 592000,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7136335372924805e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 3.166496753692627e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 545536,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 592000,
+          "logical_bytes": 592000,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 2.7474015951156616e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 545536,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 592000,
+          "logical_bytes": 592000,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.6391277313232422e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1063,
+          "replayed": 1042,
+          "promotions": 1,
+          "decoder_calls": 6,
+          "evictions": 0,
+          "checkpoints": 8,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 817664,
+          "recurrent_bytes": 59904,
+          "hidden_bytes": 2048,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 879616,
+          "logical_bytes": 879616,
+          "errors": {
+            "kv": 1.1444091796875e-05,
+            "logits": 2.086162567138672e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 3.166496753692627e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            18,
+            21
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1042,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 20,
+          "replayed": 1,
+          "promotions": 1,
+          "decoder_calls": 2,
+          "evictions": 0,
+          "checkpoints": 10,
+          "projected_hits": 1,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 822784,
+          "recurrent_bytes": 74880,
+          "hidden_bytes": 2560,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 900224,
+          "logical_bytes": 900224,
+          "errors": {
+            "kv": 1.1444091796875e-05,
+            "logits": 2.2351741790771484e-07,
+            "conv": 3.129243850708008e-07,
+            "memory": 2.60770320892334e-08
+          },
+          "call_lengths": [
+            1,
+            19
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1065,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 0,
+          "checkpoints": 12,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 1095424,
+          "recurrent_bytes": 89856,
+          "hidden_bytes": 3072,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 0,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 1188352,
+          "logical_bytes": 1188352,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            3,
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 12,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 1095424,
+          "recurrent_bytes": 89856,
+          "hidden_bytes": 3072,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 1188352,
+          "logical_bytes": 1188352,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 4279,
+        "replayed": 2103,
+        "promotions": 3,
+        "evictions": 0,
+        "decoder_calls": 28,
+        "vision_patches": 216,
+        "projected_hits": 9,
+        "projected_misses": 9,
+        "written_recurrent_bytes": 89856,
+        "restored_recurrent_bytes": 134784,
+        "relaxed_rows": 0,
+        "unretained_rows": 0,
+        "max_replayed": 1060,
+        "peak_resident_bytes": 1188352,
+        "peak_recurrent_bytes": 89856,
+        "wave_bytes": 592000,
+        "wave_attention_bytes": 545536,
+        "wave_shared_bytes": 0,
+        "wave_checkpoints": 6,
+        "repeat_hits": 4,
+        "repeat_computed": 0,
+        "peak_shared_bytes": 0,
+        "allocated_page_bytes": 0,
+        "reused_page_bytes": 0,
+        "compared_pages": 0,
+        "mismatched_pages": 0
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "pause": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          },
+          "fork": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          },
+          "resume": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 2.812594175338745e-07,
+            "conv": 2.086162567138672e-07,
+            "memory": 2.2817403078079224e-08
+          },
+          "parent": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          }
+        },
+        "parent_bytes": 560256,
+        "child_attention_bytes": 545536,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 4771904,
+        "visible": [
+          3,
+          1064,
+          1064
+        ],
+        "positions": [
+          3,
+          1052,
+          1052
+        ],
+        "resumed_positions": [
+          5,
+          1054,
+          1054
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            197.69079994875938,
+            201.71539997681975,
+            32.810900011099875,
+            31.85259993188083,
+            7.509400020353496,
+            6.915300036780536,
+            6.6411999287083745,
+            7.256899960339069,
+            199.32300003711134,
+            64.2562999855727,
+            205.34870005212724,
+            7.2564000729471445
+          ],
+          "total_ms": 968.5768999624997,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            249.9260000186041,
+            234.14419998880476,
+            38.97330001927912,
+            38.81830000318587,
+            8.492999942973256,
+            8.01829993724823,
+            7.853799965232611,
+            7.999700028449297,
+            242.73100006394088,
+            76.21970004402101,
+            245.4711999744177,
+            7.839699974283576
+          ],
+          "total_ms": 1166.4881999604404,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            231.89709999132901,
+            207.10380002856255,
+            33.27600006014109,
+            35.41500004939735,
+            7.08329991903156,
+            6.942500011064112,
+            6.769000086933374,
+            7.574399933218956,
+            218.26480003073812,
+            70.65620005596429,
+            218.74279994517565,
+            7.682100054807961
+          ],
+          "total_ms": 1051.407000166364,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            180.15250004827976,
+            183.73449996579438,
+            36.25090001150966,
+            33.94610004033893,
+            6.7903000162914395,
+            7.320999982766807,
+            7.055399939417839,
+            6.784200086258352,
+            192.34890001825988,
+            56.313399923965335,
+            196.777299977839,
+            6.970000104047358
+          ],
+          "total_ms": 914.4445001147687,
+          "max_extra_peak_bytes": 3155456
+        }
+      ],
+      "median_ms": 1009.9919500644319
+    },
+    "roomy_adaptive_shared": {
+      "checkpoint": "adaptive",
+      "eviction": "lru",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1065,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 272640,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 0,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 272640,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 73,
+          "page_references": 73,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 288128,
+          "logical_bytes": 288128,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            3,
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 1,
+          "decoder_calls": 6,
+          "evictions": 0,
+          "checkpoints": 4,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 281600,
+          "recurrent_bytes": 29952,
+          "hidden_bytes": 1024,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 8960,
+          "reused_page_bytes": 262912,
+          "compared_pages": 71,
+          "mismatched_pages": 5,
+          "attention_pages": 79,
+          "page_references": 145,
+          "shared_attention_bytes": 262912,
+          "resident_bytes": 312576,
+          "logical_bytes": 575488,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7136335372924805e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 3.166496753692627e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            36,
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1060,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 2,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 1,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 282112,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 512,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 80,
+          "page_references": 146,
+          "shared_attention_bytes": 262912,
+          "resident_bytes": 320832,
+          "logical_bytes": 583744,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 2.7474015951156616e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1060,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 2,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 1,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 282624,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 512,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 81,
+          "page_references": 147,
+          "shared_attention_bytes": 262912,
+          "resident_bytes": 329088,
+          "logical_bytes": 592000,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.6391277313232422e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 282624,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 81,
+          "page_references": 147,
+          "shared_attention_bytes": 262912,
+          "resident_bytes": 329088,
+          "logical_bytes": 592000,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 282624,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 81,
+          "page_references": 147,
+          "shared_attention_bytes": 262912,
+          "resident_bytes": 329088,
+          "logical_bytes": 592000,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7136335372924805e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 3.166496753692627e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 282624,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 81,
+          "page_references": 147,
+          "shared_attention_bytes": 262912,
+          "resident_bytes": 329088,
+          "logical_bytes": 592000,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 2.7474015951156616e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 282624,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 81,
+          "page_references": 147,
+          "shared_attention_bytes": 262912,
+          "resident_bytes": 329088,
+          "logical_bytes": 592000,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.6391277313232422e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1063,
+          "replayed": 1042,
+          "promotions": 1,
+          "decoder_calls": 6,
+          "evictions": 0,
+          "checkpoints": 8,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 292608,
+          "recurrent_bytes": 59904,
+          "hidden_bytes": 2048,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 9984,
+          "reused_page_bytes": 262144,
+          "compared_pages": 69,
+          "mismatched_pages": 5,
+          "attention_pages": 89,
+          "page_references": 219,
+          "shared_attention_bytes": 525056,
+          "resident_bytes": 354560,
+          "logical_bytes": 879616,
+          "errors": {
+            "kv": 1.1444091796875e-05,
+            "logits": 2.086162567138672e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 3.166496753692627e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            18,
+            21
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1042,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 20,
+          "replayed": 1,
+          "promotions": 1,
+          "decoder_calls": 2,
+          "evictions": 0,
+          "checkpoints": 10,
+          "projected_hits": 1,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 297728,
+          "recurrent_bytes": 74880,
+          "hidden_bytes": 2560,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 5120,
+          "reused_page_bytes": 0,
+          "compared_pages": 1,
+          "mismatched_pages": 1,
+          "attention_pages": 94,
+          "page_references": 224,
+          "shared_attention_bytes": 525056,
+          "resident_bytes": 375168,
+          "logical_bytes": 900224,
+          "errors": {
+            "kv": 1.1444091796875e-05,
+            "logits": 2.2351741790771484e-07,
+            "conv": 3.129243850708008e-07,
+            "memory": 2.60770320892334e-08
+          },
+          "call_lengths": [
+            1,
+            19
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1065,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 0,
+          "checkpoints": 12,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 570368,
+          "recurrent_bytes": 89856,
+          "hidden_bytes": 3072,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 0,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 272640,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 167,
+          "page_references": 297,
+          "shared_attention_bytes": 525056,
+          "resident_bytes": 663296,
+          "logical_bytes": 1188352,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            3,
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 12,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 570368,
+          "recurrent_bytes": 89856,
+          "hidden_bytes": 3072,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 167,
+          "page_references": 297,
+          "shared_attention_bytes": 525056,
+          "resident_bytes": 663296,
+          "logical_bytes": 1188352,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 4279,
+        "replayed": 2103,
+        "promotions": 3,
+        "evictions": 0,
+        "decoder_calls": 28,
+        "vision_patches": 216,
+        "projected_hits": 9,
+        "projected_misses": 9,
+        "written_recurrent_bytes": 89856,
+        "restored_recurrent_bytes": 134784,
+        "relaxed_rows": 0,
+        "unretained_rows": 0,
+        "max_replayed": 1060,
+        "peak_resident_bytes": 663296,
+        "peak_recurrent_bytes": 89856,
+        "wave_bytes": 329088,
+        "wave_attention_bytes": 282624,
+        "wave_shared_bytes": 262912,
+        "wave_checkpoints": 6,
+        "repeat_hits": 4,
+        "repeat_computed": 0,
+        "peak_shared_bytes": 525056,
+        "allocated_page_bytes": 570368,
+        "reused_page_bytes": 525056,
+        "compared_pages": 141,
+        "mismatched_pages": 11
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "pause": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          },
+          "fork": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          },
+          "resume": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 2.812594175338745e-07,
+            "conv": 2.086162567138672e-07,
+            "memory": 2.2817403078079224e-08
+          },
+          "parent": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          }
+        },
+        "parent_bytes": 560256,
+        "child_attention_bytes": 545536,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 4771904,
+        "visible": [
+          3,
+          1064,
+          1064
+        ],
+        "positions": [
+          3,
+          1052,
+          1052
+        ],
+        "resumed_positions": [
+          5,
+          1054,
+          1054
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            220.6280999816954,
+            229.65589992236346,
+            34.47830001823604,
+            33.71730004437268,
+            7.169300108216703,
+            6.927300011739135,
+            7.435899926349521,
+            7.5012999586761,
+            222.53020002972335,
+            67.199100041762,
+            209.7786000231281,
+            6.996499956585467
+          ],
+          "total_ms": 1054.017800022848,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            261.02900004480034,
+            258.0934000434354,
+            38.783099967986345,
+            39.28799997083843,
+            8.210200001485646,
+            8.405499975197017,
+            8.807500009424984,
+            8.264599950052798,
+            268.47440004348755,
+            76.37050002813339,
+            250.22209994494915,
+            7.983999908901751
+          ],
+          "total_ms": 1233.9322998886928,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            224.4897000491619,
+            234.5193000510335,
+            33.53789995890111,
+            34.247100003995,
+            8.164300001226366,
+            7.06430000718683,
+            7.3856000090017915,
+            7.34869996085763,
+            248.28810000326484,
+            73.18120007403195,
+            230.29869992751628,
+            8.536200039088726
+          ],
+          "total_ms": 1117.061100085266,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            200.619800016284,
+            200.5633000517264,
+            29.81279999949038,
+            29.596099979244173,
+            6.47020002361387,
+            6.9914000341668725,
+            6.931699928827584,
+            6.375600001774728,
+            211.88299998175353,
+            58.824699954129755,
+            199.9350000405684,
+            7.234100019559264
+          ],
+          "total_ms": 965.237700031139,
+          "max_extra_peak_bytes": 3155456
+        }
+      ],
+      "median_ms": 1085.539450054057
+    },
+    "tight_terminal_private": {
+      "checkpoint": "terminal",
+      "eviction": "lru",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1065,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 272640,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 0,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 288128,
+          "logical_bytes": 288128,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            3,
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 0,
+          "checkpoints": 3,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 544512,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 567744,
+          "logical_bytes": 567744,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.4901161193847656e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 3.5390257835388184e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 1,
+          "checkpoints": 3,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 544512,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 567744,
+          "logical_bytes": 567744,
+          "errors": {
+            "kv": 1.1205673217773438e-05,
+            "logits": 2.2165477275848389e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3544998839497566e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 1,
+          "checkpoints": 3,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 544512,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 567744,
+          "logical_bytes": 567744,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.5273690223693848e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 1,
+          "checkpoints": 3,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 544512,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 567744,
+          "logical_bytes": 567744,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 1,
+          "checkpoints": 3,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 544512,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 567744,
+          "logical_bytes": 567744,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.4901161193847656e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 3.5390257835388184e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 1,
+          "checkpoints": 3,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 544512,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 567744,
+          "logical_bytes": 567744,
+          "errors": {
+            "kv": 1.1205673217773438e-05,
+            "logits": 2.2165477275848389e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3544998839497566e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 1,
+          "checkpoints": 3,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 544512,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 567744,
+          "logical_bytes": 567744,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.5273690223693848e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1063,
+          "replayed": 1042,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 2,
+          "checkpoints": 2,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 272896,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 288384,
+          "logical_bytes": 288384,
+          "errors": {
+            "kv": 1.1205673217773438e-05,
+            "logits": 2.0116567611694336e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.9802322387695312e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            39
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1042,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 1,
+          "checkpoints": 2,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 272640,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 288128,
+          "logical_bytes": 288128,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1065,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 1,
+          "checkpoints": 3,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 544512,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 0,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 567744,
+          "logical_bytes": 567744,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            3,
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1065,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 2,
+          "checkpoints": 3,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 544512,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 0,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 567744,
+          "logical_bytes": 567744,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            3,
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 12754,
+        "replayed": 9504,
+        "promotions": 0,
+        "evictions": 12,
+        "decoder_calls": 63,
+        "vision_patches": 216,
+        "projected_hits": 39,
+        "projected_misses": 9,
+        "written_recurrent_bytes": 112320,
+        "restored_recurrent_bytes": 67392,
+        "relaxed_rows": 0,
+        "unretained_rows": 0,
+        "max_replayed": 1060,
+        "peak_resident_bytes": 567744,
+        "peak_recurrent_bytes": 22464,
+        "wave_bytes": 567744,
+        "wave_attention_bytes": 544512,
+        "wave_shared_bytes": 0,
+        "wave_checkpoints": 3,
+        "repeat_hits": 0,
+        "repeat_computed": 4248,
+        "peak_shared_bytes": 0,
+        "allocated_page_bytes": 0,
+        "reused_page_bytes": 0,
+        "compared_pages": 0,
+        "mismatched_pages": 0
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "pause": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          },
+          "fork": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          },
+          "resume": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 2.812594175338745e-07,
+            "conv": 2.086162567138672e-07,
+            "memory": 2.2817403078079224e-08
+          },
+          "parent": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          }
+        },
+        "parent_bytes": 560256,
+        "child_attention_bytes": 545536,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 1696000,
+        "visible": [
+          3,
+          1064,
+          1064
+        ],
+        "positions": [
+          3,
+          1052,
+          1052
+        ],
+        "resumed_positions": [
+          5,
+          1054,
+          1054
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            211.99769992381334,
+            179.50339999515563,
+            171.05220002122223,
+            185.94510003458709,
+            177.28119995445013,
+            176.7633999697864,
+            177.84950009081513,
+            172.81820008065552,
+            173.83550002705306,
+            172.29870008304715,
+            206.30760001949966,
+            199.79689992032945
+          ],
+          "total_ms": 2205.449400120415,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            241.04260001331568,
+            203.91070004552603,
+            203.4657000331208,
+            198.89140001032501,
+            199.89729998633265,
+            207.61289994698018,
+            198.7877000356093,
+            208.99229997303337,
+            200.95779991243035,
+            208.03419989533722,
+            244.8057000292465,
+            259.34590003453195
+          ],
+          "total_ms": 2575.744199915789,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            235.11260002851486,
+            179.53419999685138,
+            188.12050006818026,
+            179.2370000621304,
+            196.69450004585087,
+            196.55930006410927,
+            188.50000004749745,
+            190.718499943614,
+            192.52859998960048,
+            189.67690004501492,
+            217.24529995117337,
+            214.7212999407202
+          ],
+          "total_ms": 2368.6487001832575,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            186.22510007116944,
+            155.28129995800555,
+            153.69820001069456,
+            156.04689996689558,
+            153.4825999988243,
+            158.6616999702528,
+            155.47160001005977,
+            155.73060000315309,
+            158.9161999290809,
+            161.45199991296977,
+            189.36919991392642,
+            186.276699998416
+          ],
+          "total_ms": 1970.6120997434482,
+          "max_extra_peak_bytes": 3155456
+        }
+      ],
+      "median_ms": 2287.049050151836
+    },
+    "tight_terminal_shared": {
+      "checkpoint": "terminal",
+      "eviction": "lru",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1065,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 272640,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 0,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 272640,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 73,
+          "page_references": 73,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 288128,
+          "logical_bytes": 288128,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            3,
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 0,
+          "checkpoints": 3,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 273152,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 512,
+          "reused_page_bytes": 271360,
+          "compared_pages": 71,
+          "mismatched_pages": 0,
+          "attention_pages": 74,
+          "page_references": 145,
+          "shared_attention_bytes": 271360,
+          "resident_bytes": 296384,
+          "logical_bytes": 567744,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.4901161193847656e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 3.5390257835388184e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 0,
+          "checkpoints": 4,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 282880,
+          "recurrent_bytes": 29952,
+          "hidden_bytes": 1024,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 9728,
+          "reused_page_bytes": 262144,
+          "compared_pages": 71,
+          "mismatched_pages": 7,
+          "attention_pages": 82,
+          "page_references": 217,
+          "shared_attention_bytes": 533504,
+          "resident_bytes": 313856,
+          "logical_bytes": 847360,
+          "errors": {
+            "kv": 1.1205673217773438e-05,
+            "logits": 2.2165477275848389e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3544998839497566e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 283392,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 512,
+          "reused_page_bytes": 271360,
+          "compared_pages": 78,
+          "mismatched_pages": 7,
+          "attention_pages": 83,
+          "page_references": 289,
+          "shared_attention_bytes": 804864,
+          "resident_bytes": 322112,
+          "logical_bytes": 1126976,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.5273690223693848e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 283392,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 83,
+          "page_references": 289,
+          "shared_attention_bytes": 804864,
+          "resident_bytes": 322112,
+          "logical_bytes": 1126976,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 283392,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 83,
+          "page_references": 289,
+          "shared_attention_bytes": 804864,
+          "resident_bytes": 322112,
+          "logical_bytes": 1126976,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.4901161193847656e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 3.5390257835388184e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 283392,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 83,
+          "page_references": 289,
+          "shared_attention_bytes": 804864,
+          "resident_bytes": 322112,
+          "logical_bytes": 1126976,
+          "errors": {
+            "kv": 1.1205673217773438e-05,
+            "logits": 2.2165477275848389e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3544998839497566e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 283392,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 83,
+          "page_references": 289,
+          "shared_attention_bytes": 804864,
+          "resident_bytes": 322112,
+          "logical_bytes": 1126976,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.5273690223693848e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1063,
+          "replayed": 1042,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 288768,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 5376,
+          "reused_page_bytes": 266752,
+          "compared_pages": 70,
+          "mismatched_pages": 3,
+          "attention_pages": 88,
+          "page_references": 361,
+          "shared_attention_bytes": 1071616,
+          "resident_bytes": 335232,
+          "logical_bytes": 1406848,
+          "errors": {
+            "kv": 1.1205673217773438e-05,
+            "logits": 2.0116567611694336e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.9802322387695312e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            39
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1043,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 0,
+          "checkpoints": 7,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 297728,
+          "recurrent_bytes": 52416,
+          "hidden_bytes": 1792,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 8960,
+          "reused_page_bytes": 262912,
+          "compared_pages": 72,
+          "mismatched_pages": 6,
+          "attention_pages": 94,
+          "page_references": 433,
+          "shared_attention_bytes": 1334528,
+          "resident_bytes": 351936,
+          "logical_bytes": 1686464,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1065,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 6,
+          "checkpoints": 3,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 544512,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 0,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 272640,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 145,
+          "page_references": 145,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 567744,
+          "logical_bytes": 567744,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            3,
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1065,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 2,
+          "checkpoints": 3,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 544512,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 0,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 272640,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 145,
+          "page_references": 145,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 567744,
+          "logical_bytes": 567744,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            3,
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 8506,
+        "replayed": 5265,
+        "promotions": 0,
+        "evictions": 8,
+        "decoder_calls": 43,
+        "vision_patches": 216,
+        "projected_hits": 23,
+        "projected_misses": 9,
+        "written_recurrent_bytes": 82368,
+        "restored_recurrent_bytes": 97344,
+        "relaxed_rows": 0,
+        "unretained_rows": 0,
+        "max_replayed": 1060,
+        "peak_resident_bytes": 567744,
+        "peak_recurrent_bytes": 52416,
+        "wave_bytes": 322112,
+        "wave_attention_bytes": 283392,
+        "wave_shared_bytes": 804864,
+        "wave_checkpoints": 5,
+        "repeat_hits": 4,
+        "repeat_computed": 0,
+        "peak_shared_bytes": 1334528,
+        "allocated_page_bytes": 843008,
+        "reused_page_bytes": 1334528,
+        "compared_pages": 362,
+        "mismatched_pages": 23
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "pause": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          },
+          "fork": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          },
+          "resume": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 2.812594175338745e-07,
+            "conv": 2.086162567138672e-07,
+            "memory": 2.2817403078079224e-08
+          },
+          "parent": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          }
+        },
+        "parent_bytes": 560256,
+        "child_attention_bytes": 545536,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 1696000,
+        "visible": [
+          3,
+          1064,
+          1064
+        ],
+        "positions": [
+          3,
+          1052,
+          1052
+        ],
+        "resumed_positions": [
+          5,
+          1054,
+          1054
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            216.88500000163913,
+            194.96250001247972,
+            197.62330001685768,
+            202.10629992652684,
+            7.17369990888983,
+            7.243099971674383,
+            7.504400098696351,
+            7.880000048317015,
+            198.12280009500682,
+            200.24349994491786,
+            224.35969999060035,
+            219.4018999580294
+          ],
+          "total_ms": 1683.5061999736354,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            249.58179995883256,
+            224.47479993570596,
+            222.0036000944674,
+            220.39099992252886,
+            8.291299920529127,
+            9.395800065249205,
+            7.807199959643185,
+            8.140599937178195,
+            223.2924000127241,
+            236.383399926126,
+            246.79080001078546,
+            236.66880000382662
+          ],
+          "total_ms": 1893.2214997475967,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            220.4378000460565,
+            205.3024999331683,
+            202.08049996290356,
+            198.1124000158161,
+            6.970699992962182,
+            6.875199964269996,
+            7.312500034458935,
+            6.991300033405423,
+            199.96989995706826,
+            201.68729999568313,
+            214.06960010062903,
+            211.78440004587173
+          ],
+          "total_ms": 1681.5941000822932,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            205.6409000651911,
+            186.50439998600632,
+            183.54450003243983,
+            192.19640002120286,
+            7.286000065505505,
+            7.750699995085597,
+            7.184999994933605,
+            6.99330004863441,
+            203.67820002138615,
+            196.67460001073778,
+            199.22139996197075,
+            192.2946999548003
+          ],
+          "total_ms": 1588.9701001578942,
+          "max_extra_peak_bytes": 3155456
+        }
+      ],
+      "median_ms": 1682.5501500279643
+    },
+    "tight_adaptive_private": {
+      "checkpoint": "adaptive",
+      "eviction": "lru",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1065,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 272640,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 0,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 288128,
+          "logical_bytes": 288128,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            3,
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 1,
+          "decoder_calls": 6,
+          "evictions": 1,
+          "checkpoints": 3,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 272640,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 295872,
+          "logical_bytes": 295872,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7136335372924805e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 3.166496753692627e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            36,
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1060,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 2,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 1,
+          "evictions": 0,
+          "checkpoints": 4,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 273152,
+          "recurrent_bytes": 29952,
+          "hidden_bytes": 1024,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 304128,
+          "logical_bytes": 304128,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 2.7474015951156616e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1060,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 2,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 1,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 273664,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 312384,
+          "logical_bytes": 312384,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.6391277313232422e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1060,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 2,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 1,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 274176,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 320640,
+          "logical_bytes": 320640,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 2.086162567138672e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.2118911147117615e-08
+          },
+          "call_lengths": [
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 274176,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 320640,
+          "logical_bytes": 320640,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7136335372924805e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 3.166496753692627e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 274176,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 320640,
+          "logical_bytes": 320640,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 2.7474015951156616e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 274176,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 320640,
+          "logical_bytes": 320640,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.6391277313232422e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1063,
+          "replayed": 1042,
+          "promotions": 1,
+          "decoder_calls": 6,
+          "evictions": 5,
+          "checkpoints": 3,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 543488,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 566720,
+          "logical_bytes": 566720,
+          "errors": {
+            "kv": 1.1444091796875e-05,
+            "logits": 2.086162567138672e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 3.166496753692627e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            18,
+            21
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1042,
+            0
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 23,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 1,
+          "checkpoints": 4,
+          "projected_hits": 1,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 278016,
+          "recurrent_bytes": 29952,
+          "hidden_bytes": 1024,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 308992,
+          "logical_bytes": 308992,
+          "errors": {
+            "kv": 1.1444091796875e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0174851417541504e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [
+            3,
+            20
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1065,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 3,
+          "checkpoints": 3,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 539392,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 0,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 562624,
+          "logical_bytes": 562624,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            3,
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            1042,
+            0
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 23,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 2,
+          "checkpoints": 3,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 272640,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 0,
+          "page_references": 0,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 295872,
+          "logical_bytes": 295872,
+          "errors": {
+            "kv": 1.1444091796875e-05,
+            "logits": 1.862645149230957e-07,
+            "conv": 3.0174851417541504e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [
+            3,
+            20
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 4307,
+        "replayed": 2102,
+        "promotions": 2,
+        "evictions": 12,
+        "decoder_calls": 31,
+        "vision_patches": 216,
+        "projected_hits": 11,
+        "projected_misses": 9,
+        "written_recurrent_bytes": 112320,
+        "restored_recurrent_bytes": 119808,
+        "relaxed_rows": 0,
+        "unretained_rows": 0,
+        "max_replayed": 1060,
+        "peak_resident_bytes": 566720,
+        "peak_recurrent_bytes": 44928,
+        "wave_bytes": 312384,
+        "wave_attention_bytes": 273664,
+        "wave_shared_bytes": 0,
+        "wave_checkpoints": 5,
+        "repeat_hits": 3,
+        "repeat_computed": 2,
+        "peak_shared_bytes": 0,
+        "allocated_page_bytes": 0,
+        "reused_page_bytes": 0,
+        "compared_pages": 0,
+        "mismatched_pages": 0
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "pause": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          },
+          "fork": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          },
+          "resume": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 2.812594175338745e-07,
+            "conv": 2.086162567138672e-07,
+            "memory": 2.2817403078079224e-08
+          },
+          "parent": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          }
+        },
+        "parent_bytes": 560256,
+        "child_attention_bytes": 545536,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 1696000,
+        "visible": [
+          3,
+          1064,
+          1064
+        ],
+        "positions": [
+          3,
+          1052,
+          1052
+        ],
+        "resumed_positions": [
+          5,
+          1054,
+          1054
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            221.92229994107038,
+            214.7483000298962,
+            33.911800011992455,
+            36.65090003050864,
+            38.43910002615303,
+            7.443999988026917,
+            7.786700036376715,
+            7.231800002045929,
+            217.34730002935976,
+            76.4748000074178,
+            231.7683999426663,
+            71.0371999302879
+          ],
+          "total_ms": 1164.762599975802,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            232.90259996429086,
+            220.35740001592785,
+            38.87480008415878,
+            37.76209999341518,
+            36.74550005234778,
+            7.4748999904841185,
+            8.696199976839125,
+            7.80649995431304,
+            223.17360003944486,
+            79.25940002314746,
+            231.39480000827461,
+            70.73510007467121
+          ],
+          "total_ms": 1195.1829001773149,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            207.00239995494485,
+            207.93559995945543,
+            33.12739997636527,
+            37.28589997626841,
+            33.58030004892498,
+            7.325600017793477,
+            6.760900025255978,
+            6.578999920748174,
+            206.01460000034422,
+            68.19390004966408,
+            209.10810003988445,
+            66.00540003273636
+          ],
+          "total_ms": 1088.9191000023857,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            194.29989997297525,
+            188.13489994499832,
+            31.4250000519678,
+            30.768300057388842,
+            31.303999945521355,
+            7.432600017637014,
+            6.631100084632635,
+            6.675199954770505,
+            193.3697999920696,
+            66.2093999562785,
+            199.35049989726394,
+            60.53970009088516
+          ],
+          "total_ms": 1016.1403999663889,
+          "max_extra_peak_bytes": 3155456
+        }
+      ],
+      "median_ms": 1126.8408499890938
+    },
+    "tight_adaptive_shared": {
+      "checkpoint": "adaptive",
+      "eviction": "lru",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1065,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 272640,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 0,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 272640,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 73,
+          "page_references": 73,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 288128,
+          "logical_bytes": 288128,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            3,
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1062,
+          "replayed": 1060,
+          "promotions": 1,
+          "decoder_calls": 6,
+          "evictions": 0,
+          "checkpoints": 4,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 281600,
+          "recurrent_bytes": 29952,
+          "hidden_bytes": 1024,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 8960,
+          "reused_page_bytes": 262912,
+          "compared_pages": 71,
+          "mismatched_pages": 5,
+          "attention_pages": 79,
+          "page_references": 145,
+          "shared_attention_bytes": 262912,
+          "resident_bytes": 312576,
+          "logical_bytes": 575488,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7136335372924805e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 3.166496753692627e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            36,
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1060,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 2,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 1,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 282112,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 512,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 80,
+          "page_references": 146,
+          "shared_attention_bytes": 262912,
+          "resident_bytes": 320832,
+          "logical_bytes": 583744,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 2.7474015951156616e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1060,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 2,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 1,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 282624,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 7488,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 512,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 81,
+          "page_references": 147,
+          "shared_attention_bytes": 262912,
+          "resident_bytes": 329088,
+          "logical_bytes": 592000,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.6391277313232422e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 282624,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 81,
+          "page_references": 147,
+          "shared_attention_bytes": 262912,
+          "resident_bytes": 329088,
+          "logical_bytes": 592000,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 282624,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 81,
+          "page_references": 147,
+          "shared_attention_bytes": 262912,
+          "resident_bytes": 329088,
+          "logical_bytes": 592000,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7136335372924805e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 3.166496753692627e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 282624,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 81,
+          "page_references": 147,
+          "shared_attention_bytes": 262912,
+          "resident_bytes": 329088,
+          "logical_bytes": 592000,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 2.7474015951156616e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1062,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 282624,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "written_recurrent_bytes": 0,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 0,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 81,
+          "page_references": 147,
+          "shared_attention_bytes": 262912,
+          "resident_bytes": 329088,
+          "logical_bytes": 592000,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.6391277313232422e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1063,
+          "replayed": 1042,
+          "promotions": 1,
+          "decoder_calls": 6,
+          "evictions": 0,
+          "checkpoints": 8,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 292608,
+          "recurrent_bytes": 59904,
+          "hidden_bytes": 2048,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 9984,
+          "reused_page_bytes": 262144,
+          "compared_pages": 69,
+          "mismatched_pages": 5,
+          "attention_pages": 89,
+          "page_references": 219,
+          "shared_attention_bytes": 525056,
+          "resident_bytes": 354560,
+          "logical_bytes": 879616,
+          "errors": {
+            "kv": 1.1444091796875e-05,
+            "logits": 2.086162567138672e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 3.166496753692627e-08
+          },
+          "call_lengths": [
+            256,
+            256,
+            256,
+            256,
+            18,
+            21
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            1042,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 20,
+          "replayed": 1,
+          "promotions": 1,
+          "decoder_calls": 2,
+          "evictions": 0,
+          "checkpoints": 10,
+          "projected_hits": 1,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 297728,
+          "recurrent_bytes": 74880,
+          "hidden_bytes": 2560,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 14976,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 5120,
+          "reused_page_bytes": 0,
+          "compared_pages": 1,
+          "mismatched_pages": 1,
+          "attention_pages": 94,
+          "page_references": 224,
+          "shared_attention_bytes": 525056,
+          "resident_bytes": 375168,
+          "logical_bytes": 900224,
+          "errors": {
+            "kv": 1.1444091796875e-05,
+            "logits": 2.2351741790771484e-07,
+            "conv": 3.129243850708008e-07,
+            "memory": 2.60770320892334e-08
+          },
+          "call_lengths": [
+            1,
+            19
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 1065,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 9,
+          "checkpoints": 3,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 538880,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 0,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 272640,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 140,
+          "page_references": 140,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 562112,
+          "logical_bytes": 562112,
+          "errors": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "call_lengths": [
+            3,
+            256,
+            256,
+            256,
+            256,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            1042,
+            0
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 23,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 2,
+          "checkpoints": 3,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 272640,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "written_recurrent_bytes": 14976,
+          "restored_recurrent_bytes": 7488,
+          "relaxed_rows": 0,
+          "unretained_rows": 0,
+          "allocated_page_bytes": 5888,
+          "reused_page_bytes": 0,
+          "compared_pages": 0,
+          "mismatched_pages": 0,
+          "attention_pages": 73,
+          "page_references": 73,
+          "shared_attention_bytes": 0,
+          "resident_bytes": 295872,
+          "logical_bytes": 295872,
+          "errors": {
+            "kv": 1.1444091796875e-05,
+            "logits": 1.862645149230957e-07,
+            "conv": 3.0174851417541504e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [
+            3,
+            20
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 4302,
+        "replayed": 2103,
+        "promotions": 3,
+        "evictions": 11,
+        "decoder_calls": 30,
+        "vision_patches": 216,
+        "projected_hits": 11,
+        "projected_misses": 9,
+        "written_recurrent_bytes": 104832,
+        "restored_recurrent_bytes": 127296,
+        "relaxed_rows": 0,
+        "unretained_rows": 0,
+        "max_replayed": 1060,
+        "peak_resident_bytes": 562112,
+        "peak_recurrent_bytes": 74880,
+        "wave_bytes": 329088,
+        "wave_attention_bytes": 282624,
+        "wave_shared_bytes": 262912,
+        "wave_checkpoints": 6,
+        "repeat_hits": 4,
+        "repeat_computed": 0,
+        "peak_shared_bytes": 525056,
+        "allocated_page_bytes": 576256,
+        "reused_page_bytes": 525056,
+        "compared_pages": 141,
+        "mismatched_pages": 11
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 1.7881393432617188e-07,
+            "conv": 3.0919909477233887e-07,
+            "memory": 2.3748725652694702e-08
+          },
+          "pause": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          },
+          "fork": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          },
+          "resume": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 2.812594175338745e-07,
+            "conv": 2.086162567138672e-07,
+            "memory": 2.2817403078079224e-08
+          },
+          "parent": {
+            "kv": 1.1265277862548828e-05,
+            "logits": 7.040798664093018e-07,
+            "conv": 2.980232238769531e-07,
+            "memory": 2.1420419216156006e-08
+          }
+        },
+        "parent_bytes": 560256,
+        "child_attention_bytes": 545536,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 1696000,
+        "visible": [
+          3,
+          1064,
+          1064
+        ],
+        "positions": [
+          3,
+          1052,
+          1052
+        ],
+        "resumed_positions": [
+          5,
+          1054,
+          1054
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            223.51410007104278,
+            224.33790005743504,
+            34.67670001555234,
+            34.917799988761544,
+            7.374300039373338,
+            7.163999951444566,
+            7.394399959594011,
+            7.964399992488325,
+            233.97930001374334,
+            67.91029998566955,
+            233.3435999462381,
+            74.90070001222193
+          ],
+          "total_ms": 1157.4775000335649,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            228.89419994316995,
+            248.44080000184476,
+            36.75279999151826,
+            37.56620001513511,
+            8.62879992928356,
+            7.800500025041401,
+            7.974600070156157,
+            7.686199969612062,
+            253.1520000193268,
+            74.07099998090416,
+            238.72050002682954,
+            74.35449992772192
+          ],
+          "total_ms": 1224.0420999005437,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            231.93440004251897,
+            232.09820000920445,
+            33.11389998998493,
+            33.56100001838058,
+            7.934599998407066,
+            6.854799925349653,
+            7.339200004935265,
+            7.161700050346553,
+            226.30969993770123,
+            68.83470003958791,
+            201.36210008058697,
+            65.90150005649775
+          ],
+          "total_ms": 1122.4058001535013,
+          "max_extra_peak_bytes": 3155456
+        },
+        {
+          "turn_ms": [
+            203.75600003171712,
+            224.10850005690008,
+            33.16719993017614,
+            31.191400019451976,
+            7.010200060904026,
+            6.610999931581318,
+            6.732399924658239,
+            7.2113999631255865,
+            219.15030002128333,
+            67.02700001187623,
+            215.7614000607282,
+            59.0436999918893
+          ],
+          "total_ms": 1080.7705000042915,
+          "max_extra_peak_bytes": 3155456
+        }
+      ],
+      "median_ms": 1139.941650093533
+    }
+  }
+}

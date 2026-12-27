@@ -256,6 +256,11 @@ compare checkpoint placements, replayed tokens and synchronized times.
 [🧮 Try a fixed cache budget](examples/bounded_replay.py) and check whether
 a short text request still leaves room for the video answer.
 
+[🎞️ Share attention pages across video answers](docs/hybrid_sharing.md)
+and [📐 compare private and shared KV](examples/hybrid_sharing.py).
+Run `coai-bench hybrid-sharing` to distinguish the memory saved at
+equal work from the speed gained or lost under eviction pressure.
+
 [🖼️ Share image projections](docs/vision_suffix.md) across questions even
 when their language prefixes differ. Compare [🧪 two waves of edits](examples/vision_suffix.py)
 and [📊 released SmolVLM results](docs/benchmarks/smolvlm-vision-3060.json)

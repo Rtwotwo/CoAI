@@ -50,6 +50,7 @@ coai-bench qwen-batches --family qwen3_vl --repeats 1
 coai-bench prefix-pressure --family llava_next_video --budget-percent 150 --repeats 1
 coai-bench hybrid-pressure --family qwen3_5 --length 16 --repeats 1
 coai-bench hybrid-pressure --edit-burst --max-replay-tokens 16 --checkpoint-policies bounded budgeted
+coai-bench hybrid-sharing --length 64 --answers 4 --repeats 1
 coai-bench split-decode --device cpu --lengths 128 512
 ```
 

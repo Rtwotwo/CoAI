@@ -180,11 +180,17 @@ A second, short request can evict the first endpoint even though both
 would fit. The budgeted planner now reserves a terminal for each row
 across all buckets before distributing spare recurrent snapshots.
 
-Next, separate attention columns from recurrent checkpoints when
-multiple answers diverge between two saved boundaries. Compare the
-cost of duplicated attention segments with sharing an immutable prefix.
-Check exact logits on unedited hits, numerical agreement after edits,
-stream handoff, eviction and lifetime after the parent is cleared.
+[Hybrid page sharing](hybrid_sharing.md) now separates attention blocks
+from recurrent checkpoints. The paired replay compares four alternative
+video answers with and without storage pressure. Smaller resident payloads
+helped retained terminal histories under pressure. Adaptive placement
+with private edges had the shortest trace time on both tested families.
+
+Next, compare visual memory reuse in [Mllama](mllama.md) when several
+answers depend on different image groups. Preserve each answer's
+visibility mask, including rows with no image. Check whether sharing
+cross-attention projections across requests changes the cost of a
+long text suffix, and verify the result against independent forwards.
 
 ## Recurrent depth and next checks
 

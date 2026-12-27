@@ -10,6 +10,9 @@ This example uses the tiny default models and needs no downloaded weights.
 [Read the planner](../src/coai/generation/prefix/checkpoint_plan.py) ·
 [See the four original policies](hybrid_pressure.md)
 
+[Share attention storage](hybrid_sharing.md) when several different
+recurrent endpoints retain identical KV blocks.
+
 ```bash
 python examples/bounded_replay.py
 python examples/bounded_replay.py --family qwen3_5_moe

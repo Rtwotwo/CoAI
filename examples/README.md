@@ -24,6 +24,7 @@ multi-process requirements.
 | Branch an answer after its shared prefix is evicted and compare four policies | [🌿 prefix_pressure.py](prefix_pressure.py) · [🧮 Measurements](../docs/prefix_pressure.md) |
 | Size dense and MoE Qwen3.5 caches, change timestamps and branch after eviction | [🧠 hybrid_pressure.py](hybrid_pressure.py) · [🎞️ Measurements](../docs/hybrid_pressure.md) |
 | Keep video and text endpoints across a burst of edits | [⏱️ bounded_replay.py](bounded_replay.py) · [📊 Replay and copy costs](../docs/bounded_replay.md) |
+| Share attention storage across video answers and decode after clearing it | [🎞️ hybrid_sharing.py](hybrid_sharing.py) · [📊 Footprint and latency](../docs/hybrid_sharing.md) |
 | Mix stills and pooled clips in a single text decoder | [📽️ llava_next_video.py](llava_next_video.py) |
 | Does an interrupted video stream evict another session's prefix? | [🧭 session_pressure.py](session_pressure.py) |
 | Can an edited image reuse projections after a change in padding? | [🖼️ image_edits.py](image_edits.py) |

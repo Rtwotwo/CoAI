@@ -196,6 +196,11 @@ LLaVA、LLaVA-NeXT 和视频版可选择 `attention_backend="sdpa"`。对完全�
 `bounded` 限制仍驻留的公共块需要回放的 token 数量。
 `budgeted` 会先计算同批各行的末尾状态需要多少空间，再分配额外检查点。
 
+[🎞️ 多条视频回答共享 KV](hybrid_sharing.md) 支持 Qwen3.5 稠密和 MoE 模型。
+使用 `share_hybrid_kv=True` 启用逐字节匹配，默认关闭。
+运行 `python examples/hybrid_sharing.py` 查看分支缓存和清空后的续写，
+或用 `coai-bench hybrid-sharing` 对照两种预算下的内存、重复命中和预填充时间。
+
 分页模式会预先分配完整页池。限制预算时，请同时考虑预填充和视觉编码器的临时显存。
 安装后可在源码目录运行 `python -I tools/verify_catalog.py --max-parameters 0`，
 用 meta 设备检查各模型结构。

@@ -1,4 +1,4 @@
-"""Verify the paired hybrid sharing experiment from independently counted work."""
+"""Verify paired video sharing benchmarks from independently counted work."""
 
 import json
 from statistics import median

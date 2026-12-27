@@ -192,6 +192,11 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/hybrid-edits-qwen35-moe-3060.json",
                      "tests/generation/test_checkpoint_plan.py", "tests/generation/test_bounded_replay.py",
                      "tests/harness/test_hybrid_edits.py", "tests/docs/test_bounded_replay_reports.py",
+                     "docs/hybrid_sharing.md", "examples/hybrid_sharing.py",
+                     "docs/benchmarks/hybrid-sharing-qwen35-3060.json",
+                     "docs/benchmarks/hybrid-sharing-qwen35-moe-3060.json",
+                     "tests/generation/test_hybrid_pages.py", "tests/generation/test_hybrid_sharing.py",
+                     "tests/harness/test_hybrid_sharing_benchmark.py", "tests/docs/test_hybrid_sharing_reports.py",
                      "docs/visual_context.md", "docs/benchmarks/ministral3-context-3060.json",
                      "docs/benchmarks/ministral3-256k-3060.json",
                      "docs/patch_positions.md", "docs/video_prefix.md",
@@ -440,6 +445,9 @@ sys.argv = ['coai-bench', 'hybrid-pressure', '--edit-burst', '--max-replay-token
             '--checkpoint-policies', 'bounded', 'budgeted', '--max-bytes', '46000']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed bounded replay benchmark failed')
+sys.argv = ['coai-bench', 'hybrid-sharing', '--length', '16', '--answers', '2', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed hybrid sharing benchmark failed')
 sys.argv = ['coai-bench', 'prefix-streams', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed prefix scoring benchmark failed')
