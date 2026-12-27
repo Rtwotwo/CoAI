@@ -18,16 +18,21 @@ from ..models.vision_language.qwen3_vl import Video
 from .multimodal import MultimodalHarness
 
 
-def _measure(fn, device, warmup, repeats):
+def _measure(fn, device, warmup, repeats, *, setup=None):
+    """Run optional per-trial setup outside synchronized measurement boundaries."""
     def sync():
         if device.type == "cuda":
             torch.cuda.synchronize(device)
 
     for _ in range(warmup):
+        if setup is not None:
+            setup()
         fn()
     durations = []
     peaks = []
     for _ in range(repeats):
+        if setup is not None:
+            setup()
         sync()
         if device.type == "cuda":
             torch.cuda.reset_peak_memory_stats(device)
