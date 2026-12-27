@@ -56,9 +56,9 @@ edited suffix and a late arrival.
 3. An exact hit also reuses the first greedy token and log probability. A
    partial hit restores a contiguous prefix at a complete native boundary
    and runs the suffix through the original model. A changed block can
-   invalidate a preceding partial page. Independent cold rows currently
-   prefill one at a time. For mostly unrelated requests, compare private
-   batching before enabling sharing.
+   invalidate a preceding partial page. Independent cold rows prefill
+   one at a time by default. Enable [batched shared prefill](shared_prefill.md)
+   to combine independent misses within the same physical token budget.
 4. On cancellation, only the departing lease is released. On admission
    failure, consume `AdmissionError.events` once and retry or cancel queued
    requests. Unpublished leases are discarded. Idle entries can be evicted

@@ -89,6 +89,8 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/continuous.md", "examples/continuous.py", "docs/benchmarks/continuous-3060.json",
                      "docs/paged_continuous.md", "examples/paged_continuous.py",
                      "docs/shared_pages.md", "examples/shared_pages.py",
+                     "docs/shared_prefill.md", "examples/shared_prefill.py",
+                     "docs/benchmarks/shared-prefill-3060.json",
                      "docs/benchmarks/shared-pages-3060.json",
                      "docs/benchmarks/paged-continuous-3060.json", "tools/verify_catalog.py",
                      "docs/prefix_streams.md", "examples/prefix_streams.py", "docs/expert_decode.md",
@@ -208,6 +210,16 @@ from coai import AutoModelForCausalLM, CoAIConfig
 dist = importlib.metadata.distribution('coai-core')
 if dist.version != sys.argv[2] or not Path(dist.locate_file('')).resolve().is_relative_to(target):
     raise RuntimeError('Expected freshly installed distribution')
+from coai.kernels.cuda.runtime import _source_files
+
+# A .cu file in the wheel still needs to enter the compiled module.
+# Only these two units use the separate PyTorch C++ extension builder.
+cuda_root = target / 'coai' / 'kernels' / 'cuda'
+sources = _source_files('86') + _source_files('120a') + ('binding.cu', 'residual_rmsnorm.cu')
+if sorted(sources) != sorted(path.name for path in cuda_root.glob('*.cu')):
+    raise RuntimeError('Packaged and registered CUDA sources disagree')
+if 'paged_scatter.cu' not in _source_files('86'):
+    raise RuntimeError('Missing native paged scatter in the generic NVRTC module')
 for path in (target / 'coai').rglob('*.py'):
     if path.name == '__main__.py':
         continue
@@ -271,6 +283,9 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'shared-pages', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed shared page benchmark failed')
+sys.argv = ['coai-bench', 'shared-prefill', '--family', 'llama4', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed shared prefill benchmark failed')
 sys.argv = ['coai-bench', 'prefix-streams', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed prefix scoring benchmark failed')

@@ -21,6 +21,7 @@ include docs/benchmarks/prefill-bounded-3060.json
 include docs/benchmarks/continuous-3060.json
 include docs/benchmarks/paged-continuous-3060.json
 include docs/benchmarks/shared-pages-3060.json
+include docs/benchmarks/shared-prefill-3060.json
 include docs/benchmarks/prefix-streams-3060.json
 include docs/benchmarks/llama4-prefix-limits-3060.json
 include docs/benchmarks/expert-3060-1stream.json

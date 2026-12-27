@@ -73,9 +73,15 @@ and idle retention in one pool. Ten paired GPU traces record a cancellation,
 a late arrival, first-step timing, per-request scores and unique KV bytes.
 Tests cover changed media, failed admission and reclaiming a nearly full pool.
 
-Next, batch distinct cold prompts under the shared policy and compare
-direct suffix reads against the current contiguous prefix restore. Keep
-the exact-hit path and the full-forward numerical oracle as controls.
+[Batched shared prefill](shared_prefill.md) combines independent cold
+prompts under the physical column budget. The native scatter writes all
+layers in one launch. The paired harness verifies cancellation, prefix
+dependencies and output agreement across ten image families.
+
+Next, compare direct suffix reads against the current contiguous prefix
+restore on edited questions and multi-image prompts. Keep exact hits and
+the full-forward numerical oracle as controls. Track temporary allocation
+separately from fixed page capacity.
 
 ## Recurrent depth and next checks
 

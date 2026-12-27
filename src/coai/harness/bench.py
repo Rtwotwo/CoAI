@@ -9,6 +9,9 @@ from .benchmark import BenchmarkConfig, KernelHarness, compare_latency
 
 
 def main():
+    if sys.argv[1:2] == ["shared-prefill"]:
+        from .shared_prefill import main as shared_prefill_main
+        return shared_prefill_main(sys.argv[2:])
     if sys.argv[1:2] == ["shared-pages"]:
         from .shared_pages import main as shared_pages_main
         return shared_pages_main(sys.argv[2:])
@@ -116,7 +119,8 @@ def main():
         return loss_main(sys.argv[2:])
     parser = argparse.ArgumentParser(
         description=__doc__,
-        epilog="Run coai-bench COMMAND --help for shared-pages, paged-continuous, continuous, prefill, prefix-streams, expert-decode, "
+        epilog="Run coai-bench COMMAND --help for shared-prefill, shared-pages, paged-continuous, "
+               "continuous, prefill, prefix-streams, expert-decode, "
                "split-decode, live, "
                "image-edits, session-pressure, video-groups, "
                "vision-context, anyres, long-context, cross, prefix, branches, branch-decode, multimodal, "

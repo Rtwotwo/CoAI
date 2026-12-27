@@ -26,6 +26,7 @@ from .page_arena import PageArena, PagedSlot
 from .prefix.plan import block_identity
 from .prefix.store import _layer_views
 from .prefill_inputs import collate_prompts
+from .shared_prefill import cold_forward, evaluate_group, select_group
 
 
 _Key = tuple[str, bytes]
@@ -84,6 +85,9 @@ class SharedPageInfo:
     borrowed_pages counts avoided copies across active leases, including
     multiple readers of the same page. Idle pages remain in the pool.
     copied_columns includes written prompt KV and partial-page copies.
+    cold_forwards counts calls, including cold_batches multirow calls.
+    batched_rows excludes exact aliases. padding_columns counts physical
+    forward work discarded during page capture.
     """
 
     page_size: int
@@ -98,6 +102,9 @@ class SharedPageInfo:
     copied_columns: int
     restored_columns: int
     evictions: int
+    cold_batches: int = 0
+    batched_rows: int = 0
+    padding_columns: int = 0
 
 
 @dataclass
@@ -130,6 +137,7 @@ class SharedPageArena(PageArena):
         self._plans = WeakValueDictionary()
         self._pinned: dict[object, PageLayout] = {}
         self._hits = self._partial = self._cold = self._copied = self._restored = self._evictions = 0
+        self._batches = self._batched_rows = self._padding = 0
 
     def info(self):
         logical = sum(map(len, self._leases.values()))
@@ -137,6 +145,7 @@ class SharedPageArena(PageArena):
         return SharedPageInfo(
             self.page_size, self.num_pages, logical, active, logical - active, len(self._idle),
             self._hits, self._partial, self._cold, self._copied, self._restored, self._evictions,
+            self._batches, self._batched_rows, self._padding,
         )
 
     def plan(self, model, prompt, namespace):
@@ -274,10 +283,7 @@ class SharedPageArena(PageArena):
             result = model.prefill_suffix(row.suffix(matched), previous)
             self._partial += 1
         else:
-            if model.config.model_type == "llama4":
-                result = model.forward_features(**inputs, use_cache=True)
-            else:
-                result = model.prefill_suffix(inputs, None)
+            result = cold_forward(model, inputs)
             self._cold += 1
         cache = result.past_key_values
         if cache.length != layout.length:
@@ -354,18 +360,7 @@ class SharedPageArena(PageArena):
             slot = PagedSlot(lease, layout.length, capacity, count * self.page_bytes, cursor)
             for page in allocated:
                 self._readers[page] = 1
-            for index, key in enumerate(layout.keys):
-                page = assigned[index]
-                entry = self._index.get(key)
-                if entry is None:
-                    entry = _Entry({}, cursors.get(layout.stops[index]))
-                    self._index[key] = entry
-                entry.pages[page] = None
-                self._keys[page] = key
-            self._index[layout.keys[-1]].prediction = prediction
-            self._leases[lease] = tuple(assigned)
-            self._readonly[lease] = layout.full
-            self._pinned[lease] = layout
+            self._publish(slot, assigned, layout, cursors, prediction)
             return slot
         except BaseException:
             self._pinned.pop(lease, None)
@@ -378,6 +373,130 @@ class SharedPageArena(PageArena):
                 self._unpin(page)
             self._trim(self._max_idle)
             raise
+
+    def _publish(self, slot, pages, layout, cursors, prediction):
+        """Index a fully captured row while the scheduler owns the arena."""
+        for index, key in enumerate(layout.keys):
+            page = pages[index]
+            entry = self._index.get(key)
+            if entry is None:
+                entry = _Entry({}, cursors.get(layout.stops[index]))
+                self._index[key] = entry
+            entry.pages[page] = None
+            self._keys[page] = key
+        self._index[layout.keys[-1]].prediction = prediction
+        self._leases[slot.lease] = tuple(pages)
+        self._readonly[slot.lease] = layout.full
+        self._pinned[slot.lease] = layout
+
+    def _scatter(self, planes, lengths, destinations):
+        """Transfer all visible columns. Future writer pages stay untouched."""
+        if self.backend == "cuda":
+            from ..kernels.paged_scatter import scatter_prompt_pages
+
+            scatter_prompt_pages(self._storage, planes, self.page_size, lengths, destinations, backend="cuda")
+            return
+        # Consecutive physical pages usually dominate on a new CPU arena.
+        # Retain the contiguous copy path for long runs and irregular strides.
+        for index, (length, pages) in enumerate(zip(lengths, destinations, strict=True)):
+            source = tuple(plane[index:index + 1] for plane in planes)
+            self._copy_prompt(source, pages, length, range(len(pages)))
+
+    @torch.inference_mode()
+    def _capture_batch(self, rows, output):
+        """Reserve and scatter independent rows before publishing any index.
+
+        Only cold leaders are eligible. Their page keys cannot overlap with
+        an active or idle lease. A failure at any point releases the entire
+        allocation, including rows that have not entered the lease table.
+        """
+        counts = tuple(self.columns(row.capacity) // self.page_size for row in rows)
+        lengths = tuple(row.layout.length for row in rows)
+        needed = sum(counts)
+        remaining = self.num_pages - len(self._readers) - needed
+        if remaining < 0:
+            raise BufferError("Cold prefill exceeds the shared page pool")
+        self._trim(remaining)
+        slots = []
+        allocated = self._allocate_pages(needed)
+        try:
+            mappings, destinations = [], []
+            offset = 0
+            for i, (row, count) in enumerate(zip(rows, counts, strict=True)):
+                pages = allocated[offset:offset + count]
+                mappings.append(pages)
+                destinations.append(pages[:len(row.layout.keys)])
+                offset += count
+                slots.append(PagedSlot(object(), lengths[i], row.capacity,
+                                       count * self.page_bytes, output.next_position[i:i + 1]))
+            self._scatter(output.planes, lengths, tuple(destinations))
+            self._copied += sum(lengths)
+            for page in allocated:
+                self._readers[page] = 1
+            for i, row in enumerate(rows):
+                self._publish(slots[i], mappings[i], row.layout, output.cursors[i], output.predictions[i])
+            return tuple(zip(slots, output.predictions, strict=True))
+        except BaseException:
+            for slot in slots:
+                self._leases.pop(slot.lease, None)
+                self._readonly.pop(slot.lease, None)
+                self._pinned.pop(slot.lease, None)
+            for page in allocated:
+                self._readers.pop(page, None)
+                self._forget(page)
+            raise
+
+    def issue_group(self, model, requests, greedy, max_columns):
+        """Return FIFO results and the actual forward cost including padding.
+
+        Resolve hits just in time. Every preceding publication can turn a
+        later prompt into a hit or evict a previously idle dependency.
+        """
+        start = work = 0
+        remaining = sum(row.layout.length for row in requests)
+        if remaining > max_columns:
+            raise ValueError("Shared requests exceed the admitted prefill budget")
+        results = []
+        while start < len(requests):
+            group = select_group(
+                model, requests, start, self._index, extra_columns=max_columns - work - remaining,
+                max_columns=self.num_pages * self.page_size,
+            )
+            if group is None:
+                row = requests[start]
+                result = self.issue(model, row.prompt, row.layout, row.capacity, greedy)
+                results.append(result)
+                work += row.layout.length - result[2]
+                remaining -= row.layout.length
+                start += 1
+                continue
+
+            rows = tuple(requests[i] for i in group.indices)
+            output = evaluate_group(model, rows, group.columns, self._storage, self._owner, greedy)
+            self._cold += 1
+            self._batches += 1
+            self._batched_rows += len(rows)
+            self._padding += group.columns - sum(r.layout.length for r in rows)
+            captured = dict(zip(group.indices, self._capture_batch(rows, output), strict=True))
+            del output
+            work += group.columns
+            for i in range(start, group.end):
+                row = requests[i]
+                remaining -= row.layout.length
+                if i in captured:
+                    slot, prediction = captured[i]
+                    results.append((slot, prediction, 0))
+                else:
+                    # Only exact duplicates are deferred. Their source
+                    # leases are still live, even for one-token requests.
+                    result = self.issue(model, row.prompt, row.layout, row.capacity, greedy)
+                    if result[2] != row.layout.length:
+                        raise RuntimeError("Lost a pinned duplicate during admission")
+                    results.append(result)
+            start = group.end
+        if work > max_columns:
+            raise RuntimeError("Batched prefill exceeded the physical token budget")
+        return results, work
 
     def issue(self, model, prompt, layout, capacity, greedy):
         """Prepare one request. The scheduler publishes the group atomically."""

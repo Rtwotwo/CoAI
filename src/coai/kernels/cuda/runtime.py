@@ -49,16 +49,23 @@ def _check(status, operation):
         raise RuntimeError(f"{operation} failed with status {status}")
 
 
+def _source_files(architecture: str) -> tuple[str, ...]:
+    """Return the ordered compilation unit, also audited on CPU-only installs."""
+    if architecture == "120a":
+        return ("mxfp4_sm120.cu",)
+    return (
+        "primitives.cu", "training.cu", "attention.cu", "optimizer.cu", "delta.cu", "mxfp4.cu",
+        "layer_norm.cu", "sigreg.cu", "mla.cu", "shared_decode.cu", "paged_step.cu",
+        "linear_ce.cu", "routed_swiglu.cu", "paged_scatter.cu",
+    )
+
+
 def _compile(compiler, architecture: str, scalar: int) -> bytes:
     root = Path(__file__).parent
-    sources = ("primitives.cu", "training.cu", "attention.cu", "optimizer.cu", "delta.cu", "mxfp4.cu",
-               "layer_norm.cu", "sigreg.cu", "mla.cu", "shared_decode.cu", "paged_step.cu",
-               "linear_ce.cu", "routed_swiglu.cu")
+    sources = _source_files(architecture)
     # Architecture-specific instructions are built in an isolated module.
     # Request a CUBIN so that ptxas validates the inline assembly at build time.
     native = architecture == "120a"
-    if native:
-        sources = ("mxfp4_sm120.cu",)
     text = "\n".join((root / part).read_text(encoding="utf-8") for part in sources)
     program = _POINTER()
     _check(compiler.nvrtcCreateProgram(

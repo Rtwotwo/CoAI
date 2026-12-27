@@ -24,6 +24,7 @@ from torch import Tensor
 from ..generation.decode_slots import DecodeSlot, append_slots, pack_slots
 from ..generation.page_arena import PageArena, PagedSlot
 from ..generation.shared_pages import PageLayout, SharedPageArena, SharedPageInfo
+from ..generation.shared_prefill import PromptRequest
 from ..generation.prefill_inputs import collate_prompts, encode_prompts, kv_bytes_per_token
 from ..generation.prefix import MultimodalPrefixCache
 from ..generation.prefix.batch import needs_row_forward, visible_row
@@ -212,7 +213,8 @@ class ContinuousBatcher:
 
     def __init__(self, model, limits: ContinuousLimits, *,
                  decode_backend: Literal["packed", "paged", "paged_cuda"] = "packed",
-                 page_size: int = 16, share_prefix_pages: bool = False):
+                 page_size: int = 16, share_prefix_pages: bool = False,
+                 batch_shared_prefill: bool = False):
         """Select dense replay, PyTorch page reads or explicit native CUDA.
 
         The paged paths allocate all complete pages of the active KV budget
@@ -222,6 +224,9 @@ class ContinuousBatcher:
         With share_prefix_pages enabled, the page pool spans max_kv_bytes.
         resident_bytes then caps reusable idle pages inside that same pool.
         Only pinned full pages are shared between concurrent decoders.
+        Set batch_shared_prefill to merge independent cold requests under
+        the same physical prefill limit. Dependents retain serial order.
+        Leaving it disabled preserves the original singleton arithmetic.
         """
         if not isinstance(limits, ContinuousLimits):
             raise TypeError("Expected ContinuousLimits")
@@ -231,6 +236,9 @@ class ContinuousBatcher:
             raise ValueError("Invalid page_size")
         if type(share_prefix_pages) is not bool or share_prefix_pages and decode_backend == "packed":
             raise ValueError("share_prefix_pages requires a paged backend and a boolean flag")
+        if type(batch_shared_prefill) is not bool or batch_shared_prefill and not share_prefix_pages:
+            raise ValueError("batch_shared_prefill requires share_prefix_pages and a boolean flag")
+        self._batch_shared = batch_shared_prefill
         self._shared = share_prefix_pages
         self._backend = decode_backend
         self._page_size = page_size
@@ -428,8 +436,8 @@ class ContinuousBatcher:
         cfg = self.limits
         seats = cfg.max_active - len(self._active)
         if self._shared:
-            # Independent native suffix calls do not require padding. Count
-            # complete prompt lengths here so a cold miss always fits.
+            # Reserve every row as a singleton miss. Optional batching
+            # spends only spare columns or work saved by prefix reuse.
             group = []
             seen = set()
             pages = self._arena.info().active_pages
@@ -546,13 +554,17 @@ class ContinuousBatcher:
     def _prefill_shared(self, group):
         """Publish no requests until all group leases and predictions succeed."""
         events, new = [], {}
-        count = 0
-        for entry in group:
-            req = entry.request
-            slot, (token, score), matched = self._arena.issue(
-                self.model, entry.prompt, entry.layout, req.capacity, self._greedy,
+        if self._batch_shared:
+            requests = [PromptRequest(q.prompt, q.layout, q.request.capacity) for q in group]
+            results, count = self._arena.issue_group(
+                self.model, requests, self._greedy, self.limits.max_prefill_tokens,
             )
-            count += req.length - matched
+        else:
+            results = [self._arena.issue(self.model, q.prompt, q.layout, q.request.capacity, self._greedy)
+                       for q in group]
+            count = sum(q.request.length - r[2] for q, r in zip(group, results, strict=True))
+        for entry, (slot, (token, score), matched) in zip(group, results, strict=True):
+            req = entry.request
             event = _Emission(req, 0, token, score, matched, None)
             events.append(event)
             if event.reason is None:
@@ -562,7 +574,7 @@ class ContinuousBatcher:
             self._queued_bytes -= entry.nbytes
         self._active.update(new)
         self._retire_pages()
-        return events, count, "shared_pages"
+        return events, count, "shared_prefill" if self._batch_shared else "shared_pages"
 
     def _prefill(self, group):
         """Capture one owned slot for each survivor before consuming queue entries."""

@@ -143,6 +143,7 @@ coai-bench prefill --family llama4 --repeats 1
 coai-bench continuous --family llama4 --repeats 1
 coai-bench paged-continuous --family llama4 --repeats 1
 coai-bench shared-pages --family llama4 --repeats 1
+coai-bench shared-prefill --family llama4 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -172,6 +173,11 @@ an installed wheel before allocating a large model.
 the same image and question while keeping generated tokens private.
 Inspect [📊 the paired GPU traces](docs/benchmarks/shared-pages-3060.json)
 for active KV, first-step time and token agreement at a fixed pool size.
+
+[🖼️ Batched shared prefill](docs/shared_prefill.md) encodes unrelated
+images together while duplicates borrow full pages. The
+[📊 mixed request traces](docs/benchmarks/shared-prefill-3060.json)
+include padding, interruption, late replay and per-token scores.
 
 [🔀 Read-only KV scoring](docs/prefix_streams.md) compares forked, serial
 and multi-stream answers. [⚙️ Expert decoding](docs/expert_decode.md)

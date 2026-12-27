@@ -25,6 +25,7 @@ multi-process requirements.
 | Interrupt a visual answer, reclaim its slot and replay the prompt | [🔄 continuous.py](continuous.py) |
 | Compare direct page reads and packed KV on image prompt replay | [🧩 paged_continuous.py](paged_continuous.py) |
 | Share an image prompt across independent readers and cancel the first one | [🗂️ shared_pages.py](shared_pages.py) |
+| Batch different images and reuse a duplicate during generation | [🖼️ shared_prefill.py](shared_prefill.py) |
 | Check CUDA allocation growth with fixed image-prefix workers | [🔁 prefix_workers.py](prefix_workers.py) |
 | Resume image and text training with a frozen Llama 4 backbone | [🧩 recipe_llama4.py](recipe_llama4.py) |
 | Reuse multi-image prefixes and verify candidate scores | [🦙 llama4.py](llama4.py) |
