@@ -82,6 +82,8 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/split_decode.md", "docs/benchmarks/split-decode-3060.json",
                      "docs/video_groups.md", "docs/benchmarks/video-groups-3060.json", "tools/check_llava_video.py",
                      "docs/session_pressure.md", "examples/session_pressure.py",
+                     "docs/image_edits.md", "examples/image_edits.py",
+                     "docs/benchmarks/llama4-image-edits-3060.json",
                      "docs/benchmarks/session-pressure-3060.json",
                      "examples/recipes/llava_next_video_connector.json",
                      "docs/visual_data.md", "examples/recipe_visual_data.py",
@@ -242,6 +244,12 @@ benchmark, = [item for item in dist.entry_points if item.name == 'coai-bench']
 sys.argv = ['coai-bench', 'split-decode', '--lengths', '17', '39', '--repeats', '1', '--warmup', '0']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed split decode benchmark failed')
+sys.argv = ['coai-bench', 'image-edits', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed image edit replay failed')
+sys.argv = ['coai-bench', 'live', '--family', 'llama4', '--local-edits', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed Llama 4 streaming benchmark failed')
 sys.argv = ['coai-bench', '--length', '8', '--width', '8', '--warmup', '0', '--repeats', '2']
 if benchmark.load()() != 0:
     raise RuntimeError('Benchmark CLI failed')

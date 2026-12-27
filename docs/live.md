@@ -131,6 +131,11 @@ for [LLaVA-NeXT](llava_next.md). NeXT uses the original image dimensions
 to choose the number of visual tokens for each frame.
 Select `--family ministral3_vl` for [Ministral 3](ministral3.md).
 Its nested decoder applies YaRN and position-dependent query scaling.
+Select `--family llama4 --local-edits` for [Llama 4](llama4.md).
+Its ordinary feature budget covers detail tiles and the overview.
+The separate `--tile-bytes` option belongs to LLaVA-NeXT.
+Run the [two-session replay](image_edits.md) to change the left padding
+and interrupt a forward pass at a known point.
 The published eight-model benchmark below predates these integrations.
 
 ```sh

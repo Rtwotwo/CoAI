@@ -3,6 +3,9 @@
 Observable interruption behavior
 https://openai.com/index/meet-skydive/
 
+Llama 4 image and tile markers
+https://github.com/meta-llama/llama-models/blob/main/models/llama4/prompt_format.md
+
 A scheduler-only simulation answers how much queued work can be dropped.
 Here a real local transformer executes every retained prefill and decoding
 step. Input order is fixed. This is a controlled trace, not a measurement
@@ -21,9 +24,8 @@ import torch
 from ..generation import MultimodalPrefixCache
 from ..models import (
     AutoConfig, AutoModelForImageTextToText, Gemma3Processor, Idefics3Processor,
-    InternVLProcessor, LlavaProcessor, LlavaNextProcessor, LoopVLProcessor, Mistral3Processor,
-    Ministral3Processor, MllamaProcessor,
-    PaliGemmaProcessor, SmolVLMProcessor,
+    InternVLProcessor, Llama4Processor, LlavaProcessor, LlavaNextProcessor, LoopVLProcessor,
+    Mistral3Processor, Ministral3Processor, MllamaProcessor, PaliGemmaProcessor, SmolVLMProcessor,
 )
 from .skydive import SkydiveHarness
 from .stream_adapters import LocalStreamAdapter
@@ -32,6 +34,7 @@ from .stream_adapters import LocalStreamAdapter
 _PROCESSORS = {
     "smolvlm": SmolVLMProcessor, "internvl": InternVLProcessor, "mistral3": Mistral3Processor,
     "ministral3_vl": Ministral3Processor,
+    "llama4": Llama4Processor,
     "llava": LlavaProcessor,
     "llava_next": LlavaNextProcessor,
     "idefics3": Idefics3Processor, "gemma3": Gemma3Processor, "paligemma": PaliGemmaProcessor,
@@ -178,11 +181,11 @@ def benchmark_live(
 ) -> LiveResult:
     """Measure paired runs with fresh stores and identical inputs on a tiny model.
 
-    Default traces use a common 16x16 synthetic frame. With local_edits
-    the LLaVA-NeXT trace sends a 32x32 canvas and changes a corner. The
-    intermediate frame B must still be dropped before CLIP. Processors apply
-    their own patch geometry and image delimiters. Mllama keeps cross-attention
-    memory in a separate model-specific structure and runs the direct trace.
+    Default traces use a common 16x16 synthetic frame. With local_edits,
+    LLaVA-NeXT and Llama 4 receive a 32x32 canvas with one changed corner.
+    The scheduler drops frame B before vision encoding. Llama 4 counts
+    individual tile projections in projected_hits under the feature budget.
+    Mllama keeps separate cross-attention memory and runs the direct trace.
     """
     if family not in _PROCESSORS:
         raise ValueError("Unknown live model family")
@@ -192,8 +195,10 @@ def benchmark_live(
         raise ValueError("Expected positive repeats, at least two tokens and valid byte budgets")
     if type(local_edits) is not bool or type(tile_bytes) is not int or tile_bytes < 0:
         raise ValueError("Expected a boolean edit flag and nonnegative integer tile budget")
-    if (local_edits or tile_bytes) and family != "llava_next":
-        raise ValueError("Local edits and tile projections require llava_next")
+    if local_edits and family not in ("llava_next", "llama4"):
+        raise ValueError("Local edits require llava_next or llama4")
+    if tile_bytes and family != "llava_next":
+        raise ValueError("Separate tile projections require llava_next")
     device = torch.device(device)
     with torch.random.fork_rng(devices=[]):
         torch.random.default_generator.manual_seed(seed)
@@ -263,7 +268,8 @@ def main(argv=None):
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--tokens", type=int, default=4)
     parser.add_argument("--seed", type=int, default=71)
-    parser.add_argument("--local-edits", action="store_true", help="Change one corner of the LLaVA-NeXT frame")
+    parser.add_argument("--local-edits", action="store_true",
+                        help="Change one corner of the LLaVA-NeXT or Llama 4 frame")
     parser.add_argument("--tile-bytes", type=int, default=0, help="Budget for independent LLaVA-NeXT projections")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)

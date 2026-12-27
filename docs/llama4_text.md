@@ -64,6 +64,39 @@ next_logits = model.lm_head(suffix.last_hidden_state)
 - Each `DecoderCache.layers[i]` contains `key` and `value` of shape `[batch, kv_heads, total, head_dim]`. CoAI retains all slots even where the default [Transformers cache](https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/cache_utils.py) truncates chunked layers. Earlier snapshots remain valid for branching.
 - Use `generate()` on unpadded prompts. For a padded batch, `model.prefill(ids, attention_mask=mask)` selects each row's last valid logits and returns its snapshot. Continue with `decode()` and the extended mask and suffix positions.
 
+## Optional top-1 CUDA expert decoding
+
+Set `expert_backend="cuda"` in the text configuration to enable the
+[input-gated SwiGLU operator](../src/coai/kernels/routed_swiglu.py).
+This choice is independent of the attention backend. It applies to
+contiguous model weights on NVIDIA CUDA in evaluation mode with gradients
+and autocast disabled and at most eight flattened token rows. Use FP32,
+FP16 or BF16 model weights and inputs. The first call requires NVRTC.
+CPU, training, autocast and larger prefills retain the PyTorch route.
+Unsupported activation and top-k settings fail at configuration time.
+
+```python
+from dataclasses import replace
+import torch
+from coai import AutoConfig, AutoModelForImageTextToText
+
+config = AutoConfig.for_model("llama4")
+config = replace(config, text_config=replace(config.text_config, expert_backend="cuda"))
+device = "cuda" if torch.cuda.is_available() and not torch.version.hip else "cpu"
+model = AutoModelForImageTextToText.from_config(config).to(device).eval()
+with torch.no_grad():
+    logits, state = model.prefill(torch.tensor([[1, 7]], device=device))
+    suffix, _ = model.decode(torch.tensor([[8]], device=device), state)
+assert suffix.shape == (1, 1, config.vocab_size)
+```
+
+The [CUDA implementation](../src/coai/kernels/cuda/routed_swiglu.cu)
+reads selected expert weights in checkpoint order. It applies the sigmoid
+router score to the input, computes the gated hidden vector and projects
+it down. The separate shared expert stays active. The weight banks use
+64-bit offsets and activations use checked 32-bit indices. The
+[image replay](image_edits.md) checks this path against an eager copy.
+
 ## Local checkpoints and verification
 
 `save_pretrained(directory)` and `from_pretrained(directory)` round-trip native weights. `save_safetensors(directory)` exports floating-point weights, optionally sharded. The standalone LM uses `model.*` and `lm_head.weight` keys. The backbone omits the `model.` prefix. Import a matching state dictionary with `load_state_dict(weights, strict=True)`.

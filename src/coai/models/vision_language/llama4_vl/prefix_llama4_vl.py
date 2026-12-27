@@ -8,7 +8,9 @@ the absolute physical columns. Dropping left padding changes the local
 attention windows and can also change NoPE temperature at a scale boundary.
 """
 
+from array import array
 from dataclasses import dataclass
+from hashlib import sha256
 
 import torch
 from torch import Tensor
@@ -18,6 +20,13 @@ from ....generation.multimodal import MultimodalCache
 from ....generation.prefix.features import ProjectedInput
 from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity, prompt_metadata
 from ....generation.prefix.store import _restore_batch
+
+
+@dataclass(frozen=True, kw_only=True)
+class _TileBlock(PrefixBlock):
+    """Keep the position-independent projection on the request's plan only."""
+
+    projection: ProjectedInput
 
 
 @dataclass(frozen=True)
@@ -51,6 +60,8 @@ def plan_prefix(model, prompt, block_size):
         raise ValueError("Prompt token outside the vocabulary")
     pixels = prompt.get("pixel_values")
     model.validate_media(ids, valid, pixels, None)
+    width = cfg.image_seq_length
+    grid = (width,)
     rows = []
     tile = 0
     for i, row in enumerate(ids):
@@ -60,13 +71,21 @@ def plan_prefix(model, prompt, block_size):
         start = 0
         while start < len(tokens):
             if tokens[start] == cfg.image_token_id:
-                end = start + cfg.image_seq_length
+                end = start + width
                 image = pixels[tile:tile + 1]
-                key = block_identity([], kind="llama4_tile", grid=columns[start:end], pixels=image)
+                projection = ProjectedInput.image(image, grid)
+                # Bind the fixed-size content digest to every physical column
+                # using block_identity's integer encoding. Only the decoder
+                # sees this layout, and neither lookup needs to reread pixels.
+                key = sha256(b"llama4_tile" + projection.identity)
+                key.update(array("q", columns[start:end]))
                 # Count one image on its overview. A bare patch run with
                 # no processor separators is itself treated as one image.
                 detail = end < len(tokens) and tokens[end] in (cfg.tile_x_separator_id, cfg.tile_y_separator_id)
-                blocks.append(PrefixBlock(end, key, "image", pixels=image, media_count=int(not detail)))
+                blocks.append(_TileBlock(
+                    end, key.digest(), "image", pixels=image,
+                    media_count=int(not detail), projection=projection,
+                ))
                 tile += 1
             else:
                 end = start + 1
@@ -82,8 +101,14 @@ def plan_prefix(model, prompt, block_size):
 def cached_suffix(model, row, matched, features, namespace):
     """Project only the missing tiles regardless of text, padding and image placement."""
     inputs = row.physical_suffix(matched)
-    tiles = [ProjectedInput.image(block.pixels, (model.config.image_seq_length,))
-             for block in row.blocks[matched:] if block.kind == "image"]
+    tiles = [block.projection for block in row.blocks[matched:] if isinstance(block, _TileBlock)]
+    if tiles and matched:
+        # The reused image prefix needs no projection read. Retain its
+        # projections ahead of obsolete siblings if new tiles compete
+        # for the last entries in a session's feature budget.
+        for block in row.blocks[:matched]:
+            if isinstance(block, _TileBlock):
+                features.touch(namespace, block.projection.identity)
     if tiles:
         def encode(missing):
             return model.get_projected_image_features(torch.cat([item.pixels for item in missing])).unbind()

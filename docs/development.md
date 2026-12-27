@@ -44,9 +44,12 @@ checks these streams under real eviction pressure and per-namespace byte limits.
 
 [Llama 4](llama4.md) shares the physical prefix store across tile layouts.
 The [split decoding benchmark](split_decode.md) checks both contiguous
-and paged storage. Next, measure live image edits with changing padding and
-per-session quotas. Compare total response latency and transient memory
-with isolated sessions before drawing service-level conclusions.
+and paged storage. The [live image replay](image_edits.md) measures
+equal-budget private and shared sessions, including stale work and
+padding changes. The projected tile LRU now retains indirect KV hits
+through a local edit. Next, profile the expert decoding crossover with
+larger matrices, more active sessions and independent CUDA streams.
+Recheck end-to-end latency before changing the default expert backend.
 
 ## Recurrent depth and next checks
 

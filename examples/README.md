@@ -19,6 +19,7 @@ multi-process requirements.
 | Pack AnyRes detail tiles, train and edit a second image | [🔍 llava_next.py](llava_next.py) |
 | Mix stills and pooled clips in a single text decoder | [📽️ llava_next_video.py](llava_next_video.py) |
 | Does an interrupted video stream evict another session's prefix? | [🧭 session_pressure.py](session_pressure.py) |
+| Can an edited image reuse projections after a change in padding? | [🖼️ image_edits.py](image_edits.py) |
 | Resume image and text training with a frozen Llama 4 backbone | [🧩 recipe_llama4.py](recipe_llama4.py) |
 | Reuse multi-image prefixes and verify candidate scores | [🦙 llama4.py](llama4.py) |
 | Train on a local still and resume on a timestamped clip | [🎞️ recipe_visual_data.py](recipe_visual_data.py) |

@@ -262,13 +262,25 @@ class Llama4TextMoe(nn.Module):
         self.router = nn.Linear(config.dim, config.num_local_experts, bias=False)
         self.shared_expert = GatedMLP(config)
         self.top_k = config.num_experts_per_tok
+        self.expert_backend = config.expert_backend
 
     def forward(self, states: Tensor) -> tuple[Tensor, Tensor]:
         tokens = states.flatten(0, 1)
         logits = self.router(tokens)
-        selected, indices = logits.topk(self.top_k, dim=-1)
-        scores = selected.float().sigmoid().to(logits.dtype)
-        routed = self.experts(tokens, indices, scores)
+        # Small CUDA inference batches benefit from avoiding one nonzero()
+        # and a host dispatch decision per expert. Keep grouped token reuse
+        # for longer prefills and the differentiable path for training.
+        if (self.expert_backend == "cuda" and tokens.is_cuda and tokens.size(0) <= 8
+                and not self.training and not torch.is_grad_enabled() and not torch.is_autocast_enabled()):
+            from ....kernels import cuda_routed_swiglu
+
+            routed = cuda_routed_swiglu(
+                tokens.contiguous(), logits, self.experts.gate_up_proj, self.experts.down_proj,
+            )
+        else:
+            selected, indices = logits.topk(self.top_k, dim=-1)
+            scores = selected.float().sigmoid().to(logits.dtype)
+            routed = self.experts(tokens, indices, scores)
         return (self.shared_expert(tokens) + routed).view_as(states), logits
 
 

@@ -135,6 +135,18 @@ class ProjectionStore:
         self._budget.touch(key[0], key)
         self._bytes += size
 
+    def touch(self, namespace: str, identity: bytes) -> None:
+        """Refresh one resident projection consumed indirectly through KV.
+
+        A matching decoder block can elide the projection lookup. Keep that
+        tile newer than obsolete neighbors before admitting replacements.
+        This does not transfer a tensor or count as a projection hit.
+        """
+        key = (namespace, identity)
+        if key in self._entries:
+            self._entries.move_to_end(key)
+            self._budget.touch(namespace, key)
+
     def project(
         self,
         namespace: str,

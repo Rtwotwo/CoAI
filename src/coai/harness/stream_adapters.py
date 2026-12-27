@@ -5,6 +5,7 @@ References
 https://openai.com/index/meet-skydive/
 https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md
 https://arxiv.org/abs/2312.07104
+https://github.com/meta-llama/llama-models/blob/main/models/llama4/prompt_format.md
 
 Skydive motivates accepting new input during output. The adapter lifecycle
 is local to CoAI. It permits the scheduler to abandon a private suffix
@@ -27,7 +28,10 @@ from .skydive.protocol import Snapshot, Step, StreamAdapter, ToolProposal
 
 @dataclass
 class LocalStreamState:
-    """One independent response. The last visible token is consumed lazily."""
+    """One independent response. Prompt and match counts exclude masked slots.
+
+    The last visible token is consumed lazily.
+    """
 
     owner: object
     revision: tuple = field(repr=False)
@@ -110,6 +114,8 @@ class LocalStreamAdapter:
             stop = getattr(text, "eos_token_id", None)
             stop = () if stop is None else (stop,) if isinstance(stop, int) else stop
         blocked = set(forbidden_ids)
+        # Llama 4 includes both image delimiters, both tile separators,
+        # the overview separator and the patch slot in media_ids.
         blocked.update(i for i in getattr(config, "media_ids", ()) if 0 <= i < self.vocab_size)
         for field_name in ("image_token_index", "image_token_id", "video_token_id"):
             value = getattr(config, field_name, None)
@@ -147,6 +153,7 @@ class LocalStreamAdapter:
         if (not isinstance(ids, Tensor) or ids.dtype not in (torch.long, torch.int)
                 or ids.ndim != 2 or ids.size(0) != 1 or not ids.numel() or ids.device != device):
             raise ValueError("Expected one nonempty row of token IDs on the model device")
+        prompt_tokens = ids.size(1)
         matched = projected = 0
         usage = None
         if visual:
@@ -154,12 +161,18 @@ class LocalStreamAdapter:
                 raise ValueError("A streaming prompt cannot contain training labels")
             if self.prefix_cache is None:
                 logits, cache = self.model.prefill(**inputs)
+                # Llama 4 chunk boundaries depend on physical columns. Count
+                # visible tokens without compacting the prompt or its cache.
+                mask = inputs.get("attention_mask")
+                if mask is not None:
+                    prompt_tokens = mask.count_nonzero().item()
             else:
                 result = self.prefix_cache.prefill(dict(inputs), namespace=self.namespace)
                 logits, cache = result.logits, result.cache
                 usage = result.usage
-                matched = result.usage.matched_tokens[0]
-                projected = result.usage.projected_hits
+                prompt_tokens = usage.valid_tokens[0]
+                matched = usage.matched_tokens[0]
+                projected = usage.projected_hits
         else:
             # Text-only prefill methods differ in whether they return all
             # positions or just the last. Keep the projection to one row.
@@ -168,7 +181,7 @@ class LocalStreamAdapter:
         if logits.shape != (1, self.vocab_size):
             raise ValueError("Expected one next-token distribution per snapshot")
         return LocalStreamState(
-            self._owner, revision, logits, cache, ids.size(1), matched, projected,
+            self._owner, revision, logits, cache, prompt_tokens, matched, projected,
             prefix_usage=usage,
         )
 

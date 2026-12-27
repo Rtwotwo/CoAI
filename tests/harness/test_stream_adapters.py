@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from coai import AutoConfig, AutoModelForCausalLM, AutoModelForImageTextToText
+from coai import AutoConfig, AutoModelForCausalLM, AutoModelForImageTextToText, Llama4Processor
 from coai.generation import MultimodalPrefixCache
 from coai.harness.skydive import Frame, Message, SkydiveHarness, Snapshot, ToolProposal
 from coai.harness.stream_adapters import LocalStreamAdapter, StreamPlugin, StreamRegistry
@@ -28,7 +28,7 @@ def request(text="input", image=None):
     return Snapshot(1, 1, (Message("text", text),), frame)
 
 
-@pytest.mark.parametrize("key", ["coai_gpt_oss", "glm4", "deepseek_v3", "coai_glm_loop", "minimax_m2"])
+@pytest.mark.parametrize("key", ["coai_gpt_oss", "glm4", "deepseek_v3", "coai_glm_loop", "minimax_m2", "llama4_text"])
 def test_text_cached_against_full_recomputation(key):
     torch.manual_seed(411)
     model = text_model(key)
@@ -77,6 +77,57 @@ def test_vision_step_matches_generation(key):
     expected = model.generate(**inputs, max_new_tokens=3, eos_token_id=stop)
     assert actual == expected[0, -3:].tolist()
     adapter.close(state)
+
+
+def test_llama4_suppresses_all_six_visual_markers_on_prefill_and_decode():
+    torch.manual_seed(57)
+    cfg = AutoConfig.for_model("llama4", image_token_index=41, boi_token_index=42, eoi_token_index=43,
+                               image_separator_id=44, tile_x_separator_id=45, tile_y_separator_id=46)
+    model = AutoModelForImageTextToText.from_config(cfg).eval()
+    image = torch.rand(3, 16, 32)
+    inputs = Llama4Processor(cfg)([[image, [7, 8, 9]]])
+    markers = set(range(41, 47))
+    assert set(cfg.media_ids) == markers <= set(inputs["input_ids"][0].tolist())
+    adapter = LocalStreamAdapter(model, lambda s: inputs, max_new_tokens=3, eos_token_ids=[])
+    assert set(adapter.blocked) == markers
+    expected = model.generate(**inputs, max_new_tokens=3, eos_token_id=[])
+
+    def prefer_markers(module, args, logits):
+        # Any unsuppressed marker would outrank every text token.
+        logits[..., list(markers)] = torch.inf
+
+    with model.lm_head.register_forward_hook(prefer_markers):
+        state = adapter.start(request(image=image))
+        actual = [adapter.step(state).token_id for _ in range(3)]
+        adapter.close(state)
+    assert actual == expected[0, -3:].tolist()
+    assert markers.isdisjoint(actual)
+    with pytest.raises(ValueError, match="Conflicting"):
+        LocalStreamAdapter(model, lambda s: inputs, eos_token_ids=[cfg.tile_y_separator_id])
+
+
+@pytest.mark.parametrize("padding", [(3, 0), (0, 3)], ids=["left", "right"])
+def test_llama4_padded_stream_preserves_columns_and_counts_visible_tokens(padding):
+    torch.manual_seed(43)
+    cfg = AutoConfig.for_model("llama4", text_config=dict(pad_token_id=0, attention_chunk_size=4, floor_scale=3))
+    model = AutoModelForImageTextToText.from_config(cfg).eval()
+    image = torch.rand(3, 16, 32)
+    # An unmasked occurrence of the pad ID is still a visible token.
+    inputs = Llama4Processor(cfg)([[image, [7, cfg.pad_token_id, 9]]])
+    visible = inputs["input_ids"].size(1)
+    inputs["input_ids"] = torch.nn.functional.pad(inputs["input_ids"], padding, value=cfg.pad_token_id)
+    inputs["attention_mask"] = torch.nn.functional.pad(inputs["attention_mask"], padding, value=False)
+    expected = model.generate(**inputs, max_new_tokens=3, eos_token_id=[])
+    store = MultimodalPrefixCache(model, block_size=2, max_bytes=1 << 20, max_feature_bytes=1 << 16)
+    direct = LocalStreamAdapter(model, lambda s: inputs, max_new_tokens=3, eos_token_ids=[])
+    cached = LocalStreamAdapter(model, lambda s: inputs, max_new_tokens=3, eos_token_ids=[],
+                                prefix_cache=store, namespace="padded")
+    for adapter, matched in ((direct, 0), (cached, 0), (cached, visible)):
+        state = adapter.start(request(image=image))
+        assert (state.prompt_tokens, state.matched_tokens) == (visible, matched)
+        torch.testing.assert_close(state.cache.key_mask, inputs["attention_mask"])
+        assert [adapter.step(state).token_id for _ in range(3)] == expected[0, -3:].tolist()
+        adapter.close(state)
 
 
 def test_cancel_drops_private_suffix_but_keeps_reusable_prefix():

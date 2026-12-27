@@ -12,6 +12,9 @@ def main():
     if sys.argv[1:2] == ["split-decode"]:
         from .split_decode import main as split_decode_main
         return split_decode_main(sys.argv[2:])
+    if sys.argv[1:2] == ["image-edits"]:
+        from .image_edits import main as image_edits_main
+        return image_edits_main(sys.argv[2:])
     if sys.argv[1:2] == ["session-pressure"]:
         from .session_pressure import main as session_pressure_main
         return session_pressure_main(sys.argv[2:])
@@ -95,7 +98,7 @@ def main():
         return loss_main(sys.argv[2:])
     parser = argparse.ArgumentParser(
         description=__doc__,
-        epilog="Run coai-bench COMMAND --help for split-decode, live, session-pressure, video-groups, "
+        epilog="Run coai-bench COMMAND --help for split-decode, live, image-edits, session-pressure, video-groups, "
                "vision-context, anyres, long-context, cross, prefix, branches, branch-decode, multimodal, "
                "attention, mla, loss, muon, denoise, sigreg, router or distill.",
     )

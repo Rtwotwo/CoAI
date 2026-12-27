@@ -98,6 +98,15 @@ The visual markers are excluded from text generation and supervised loss.
   visibility. Very long histories still require memory proportional to length.
   For a mixed batch, reuse the original padding layout when comparing cache outputs.
 
+## Stream images and text
+
+The [live trace](live.md) supports `coai-bench live --family llama4 --local-edits`.
+For a [two-session replay](image_edits.md), run `coai-bench image-edits --repeats 1`.
+Each tile has a content key for projection reuse and a second key that
+also binds its physical columns to the decoder prefix. An image edit can
+reuse unchanged detail tiles even when changing padding invalidates KV.
+The [text stack](llama4_text.md) offers opt-in top-1 CUDA expert decoding.
+
 ## Training and deployment checks
 
 ```sh

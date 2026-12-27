@@ -119,4 +119,5 @@ class Llama4Config(PretrainedConfig):
 
     def to_transformers_dict(self):
         """Keep native marker metadata when exporting a compatible checkpoint."""
-        return {**self.to_dict(), "architectures": ["Llama4ForConditionalGeneration"]}
+        text = self.text_config.to_transformers_dict()
+        return {**self.to_dict(), "text_config": text, "architectures": ["Llama4ForConditionalGeneration"]}

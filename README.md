@@ -138,12 +138,15 @@ coai-bench vision-context --family ministral3_vl --boundaries 127 128 129
 coai-bench anyres
 coai-bench video-groups --family llava_next_video
 coai-bench session-pressure --family llava_next_video
+coai-bench image-edits --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
 ```
 
 [📊 Split decoding](docs/split_decode.md) compares contiguous and paged CUDA
 attention against a single pass. [🧭 Session pressure](docs/session_pressure.md)
 checks whether an interrupted video stream displaces another user's KV.
+[🖼️ Llama 4 image edits](docs/image_edits.md) checks each visible KV plane,
+cancels stale output and compares private and shared caches at equal capacity.
 
 One JSONL file can interleave images, frame sequences and token IDs. The
 recipe selects the processor, supervises answer tokens and verifies the

@@ -80,6 +80,7 @@ class Llama4TextConfig(PretrainedConfig):
     router_aux_loss_coef: float = 0.001
     router_jitter_noise: float = 0.0
     gradient_checkpointing: bool = False
+    expert_backend: str = "eager"
 
     def __post_init__(self):
         sizes = (
@@ -104,6 +105,10 @@ class Llama4TextConfig(PretrainedConfig):
         object.__setattr__(self, "head_dim", width)
         if self.num_experts_per_tok > self.num_local_experts:
             raise ValueError("num_experts_per_tok exceeds num_local_experts")
+        if self.expert_backend not in ("eager", "cuda"):
+            raise ValueError("Choose the eager or cuda expert backend")
+        if self.expert_backend == "cuda" and (self.num_experts_per_tok != 1 or self.hidden_act != "silu"):
+            raise ValueError("CUDA expert decoding requires top-1 routing and SiLU")
         if self.attention_backend not in ("eager", "sdpa", "cuda"):
             raise ValueError("Expected eager, sdpa or cuda attention")
         if self.hidden_act not in ("silu", "gelu", "relu", "gelu_pytorch_tanh", "gelu_new"):
@@ -162,6 +167,10 @@ class Llama4TextConfig(PretrainedConfig):
     def to_dict(self) -> dict:
         """Serialize normalized schedules as JSON arrays."""
         data = super().to_dict()
+        # Preserve the serialized shape of pre-backend CoAI configurations,
+        # including training checkpoints that validate the complete recipe.
+        if self.expert_backend == "eager":
+            data.pop("expert_backend")
         for name in ("no_rope_layers", "moe_layers", "layer_types"):
             data[name] = list(data[name])
         return data
@@ -170,6 +179,7 @@ class Llama4TextConfig(PretrainedConfig):
         """Return text fields suitable for a Transformers Llama4TextConfig."""
         data = self.to_dict()
         data.pop("gradient_checkpointing")
+        data.pop("expert_backend", None)
         return data
 
     @classmethod

@@ -52,7 +52,7 @@ def _check(status, operation):
 def _compile(compiler, architecture: str, scalar: int) -> bytes:
     root = Path(__file__).parent
     sources = ("primitives.cu", "training.cu", "attention.cu", "optimizer.cu", "delta.cu", "mxfp4.cu",
-               "layer_norm.cu", "sigreg.cu", "mla.cu", "shared_decode.cu", "linear_ce.cu")
+               "layer_norm.cu", "sigreg.cu", "mla.cu", "shared_decode.cu", "linear_ce.cu", "routed_swiglu.cu")
     # Architecture-specific instructions are built in an isolated module.
     # Request a CUBIN so that ptxas validates the inline assembly at build time.
     native = architecture == "120a"
@@ -157,9 +157,14 @@ def launch(name: str, reference: Tensor, blocks: int, threads: int, *args) -> No
         arch = "120a" if name == "mx_native_sm120" else f"{major}{minor}"
         function = _function(context.value, arch, _FORMATS[reference.dtype], name)
         values = []
-        for arg in args:
+        for position, arg in enumerate(args):
             if isinstance(arg, Tensor):
-                if arg.device != reference.device or not arg.is_contiguous() or arg.numel() >= 2**31:
+                # Only the first argument of these two kernels addresses an
+                # expert bank with explicit 64-bit offsets. Keep the guard
+                # for every activation and all other kernel entry points.
+                wide_bank = position == 0 and name in ("routed_gate", "routed_down")
+                if (arg.device != reference.device or not arg.is_contiguous()
+                        or (not wide_bank and arg.numel() >= 2**31)):
                     raise ValueError("Expected contiguous tensors on one device with 32-bit indexable sizes")
                 arg.record_stream(stream)
                 values.append(_POINTER(arg.data_ptr()))
