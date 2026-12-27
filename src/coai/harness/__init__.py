@@ -61,6 +61,9 @@ def __getattr__(name):
     if name == "benchmark_packed_suffix":
         from .packed_suffix import benchmark_packed_suffix
         return benchmark_packed_suffix
+    if name == "benchmark_llava_batches":
+        from .llava_batches import benchmark_llava_batches
+        return benchmark_llava_batches
     if name == "benchmark_anyres_queries":
         from .anyres_queries import benchmark_anyres_queries
         return benchmark_anyres_queries
@@ -121,7 +124,7 @@ __all__ = [
     "benchmark_shared_prefill",
     "benchmark_paged_suffix",
     "benchmark_packed_suffix",
-    "benchmark_anyres_budget", "benchmark_anyres_queries",
+    "benchmark_anyres_budget", "benchmark_anyres_queries", "benchmark_llava_batches",
     "benchmark_vision_budget",
     "benchmark_vision_suffix",
     "benchmark_host_planning",
