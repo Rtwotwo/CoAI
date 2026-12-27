@@ -5,6 +5,10 @@ different media, prompt lengths and generation schedules. It retains the
 native full-history decoder state and exposes logits in the original
 request order. The same API supports two different video clocks.
 
+Both dense and MoE Qwen3.5 use timestamp tokens like Qwen3-VL.
+[Size and fork hybrid batches](hybrid_pressure.md) when the decoder
+also retains Gated DeltaNet state.
+
 For an intentionally undersized store, [compare eviction policies](prefix_pressure.md)
 on the same requests across independent namespaces.
 

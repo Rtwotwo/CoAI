@@ -187,6 +187,10 @@ LLaVA、LLaVA-NeXT 和视频版可选择 `attention_backend="sdpa"`。对完全�
 报告分别统计语言重算量、视觉编码量和实际耗时。
 [🌿 分叉示例](../examples/prefix_pressure.py) 演示共享条目被淘汰后如何从已保留的请求继续回答。
 
+[🧠 Qwen3.5 混合缓存](hybrid_pressure.md) 分开计算注意力 KV、FP32 循环矩阵和卷积历史。
+运行 `python examples/hybrid_pressure.py --family qwen3_5_moe` 可以先估算大模型配置的缓存用量，再用随机小模型分叉视频回答。
+`coai-bench hybrid-pressure` 会对照四种检查点布局，报告可恢复前缀、重放量和预填充耗时。
+
 分页模式会预先分配完整页池。限制预算时，请同时考虑预填充和视觉编码器的临时显存。
 安装后可在源码目录运行 `python -I tools/verify_catalog.py --max-parameters 0`，
 用 meta 设备检查各模型结构。

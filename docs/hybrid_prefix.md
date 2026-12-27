@@ -1,5 +1,8 @@
 # Hybrid multimodal prefix reuse
 
+[Compare four checkpoint layouts under eviction](hybrid_pressure.md)
+and check that private video branches survive the loss of shared history.
+
 The examples below use the default `hybrid_policy="all"`. See the
 [hybrid checkpoint comparison](hybrid_cache.md) for request-end, media
 and on-demand branch placement with independent prefill chunk limits.

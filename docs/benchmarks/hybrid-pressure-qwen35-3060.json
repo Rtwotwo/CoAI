@@ -1,0 +1,6760 @@
+{
+  "schema": "coai.hybrid_pressure.v1",
+  "synthetic": true,
+  "family": "qwen3_5",
+  "torch": "2.5.1+cu121",
+  "threads": 1,
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "dtype": "torch.float32",
+  "seed": 711,
+  "length": 64,
+  "repeats": 4,
+  "threshold_tokens": 32,
+  "next_prompt_tokens": 8,
+  "geometry": {
+    "attention_layers": 1,
+    "recurrent_layers": 3,
+    "bytes_per_token": 256,
+    "memory_bytes_per_row": 4608,
+    "conv_bytes_per_row": 2880
+  },
+  "active_bytes": 110784,
+  "turns": [
+    {
+      "namespace": "a",
+      "variant": "original",
+      "lengths": [
+        102,
+        3
+      ]
+    },
+    {
+      "namespace": "a",
+      "variant": "original",
+      "lengths": [
+        102,
+        3
+      ]
+    },
+    {
+      "namespace": "a",
+      "variant": "frame",
+      "lengths": [
+        102,
+        3
+      ]
+    },
+    {
+      "namespace": "b",
+      "variant": "original",
+      "lengths": [
+        102,
+        3
+      ]
+    },
+    {
+      "namespace": "a",
+      "variant": "retime",
+      "lengths": [
+        103,
+        3
+      ]
+    },
+    {
+      "namespace": "a",
+      "variant": "original",
+      "lengths": [
+        102,
+        3
+      ]
+    },
+    {
+      "namespace": "b",
+      "variant": "frame",
+      "lengths": [
+        102,
+        3
+      ]
+    },
+    {
+      "namespace": "a",
+      "variant": "extend",
+      "lengths": [
+        110,
+        3
+      ]
+    }
+  ],
+  "schedule": [
+    [
+      "lru_all",
+      "lru_media",
+      "lru_adaptive",
+      "lru_terminal",
+      "fifo_all",
+      "fifo_media",
+      "fifo_adaptive",
+      "fifo_terminal",
+      "lfu_all",
+      "lfu_media",
+      "lfu_adaptive",
+      "lfu_terminal",
+      "tlru_all",
+      "tlru_media",
+      "tlru_adaptive",
+      "tlru_terminal"
+    ],
+    [
+      "fifo_media",
+      "fifo_adaptive",
+      "fifo_terminal",
+      "fifo_all",
+      "lfu_media",
+      "lfu_adaptive",
+      "lfu_terminal",
+      "lfu_all",
+      "tlru_media",
+      "tlru_adaptive",
+      "tlru_terminal",
+      "tlru_all",
+      "lru_media",
+      "lru_adaptive",
+      "lru_terminal",
+      "lru_all"
+    ],
+    [
+      "lfu_adaptive",
+      "lfu_terminal",
+      "lfu_all",
+      "lfu_media",
+      "tlru_adaptive",
+      "tlru_terminal",
+      "tlru_all",
+      "tlru_media",
+      "lru_adaptive",
+      "lru_terminal",
+      "lru_all",
+      "lru_media",
+      "fifo_adaptive",
+      "fifo_terminal",
+      "fifo_all",
+      "fifo_media"
+    ],
+    [
+      "tlru_terminal",
+      "tlru_all",
+      "tlru_media",
+      "tlru_adaptive",
+      "lru_terminal",
+      "lru_all",
+      "lru_media",
+      "lru_adaptive",
+      "fifo_terminal",
+      "fifo_all",
+      "fifo_media",
+      "fifo_adaptive",
+      "lfu_terminal",
+      "lfu_all",
+      "lfu_media",
+      "lfu_adaptive"
+    ]
+  ],
+  "atol": 3e-05,
+  "rtol": 3e-05,
+  "cases": {
+    "lru_all": {
+      "checkpoint": "all",
+      "eviction": "lru",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 13,
+          "evictions": 0,
+          "checkpoints": 13,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            1,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            102,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 13,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            83,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 19,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 4,
+          "evictions": 4,
+          "checkpoints": 13,
+          "projected_hits": 1,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 28160,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.341104507446289e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 13,
+          "evictions": 13,
+          "checkpoints": 13,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 30208,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            1,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 106,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 13,
+          "evictions": 14,
+          "checkpoints": 12,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 26368,
+          "recurrent_bytes": 89856,
+          "hidden_bytes": 3072,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.30385160446167e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            2,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            82,
+            0
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 23,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 5,
+          "checkpoints": 13,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 26624,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            1,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 13,
+          "evictions": 13,
+          "checkpoints": 13,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 15360,
+          "attention_bytes": 30208,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.341104507446289e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            1,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 113,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 13,
+          "evictions": 14,
+          "checkpoints": 12,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 15360,
+          "attention_bytes": 28160,
+          "recurrent_bytes": 89856,
+          "hidden_bytes": 3072,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 2.384185791015625e-07,
+            "conv": 2.253800630569458e-07,
+            "memory": 2.60770320892334e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            1,
+            8,
+            1,
+            8,
+            10
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 576,
+        "replayed": 0,
+        "promotions": 0,
+        "evictions": 63,
+        "decoder_calls": 75,
+        "vision_patches": 240,
+        "projected_hits": 14,
+        "projected_misses": 10,
+        "peak_resident_bytes": 130880,
+        "peak_recurrent_bytes": 97344
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "pause": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          },
+          "fork": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          },
+          "resume": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 7.189810276031494e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 2.421438694000244e-08
+          },
+          "parent": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          }
+        },
+        "parent_bytes": 68736,
+        "child_attention_bytes": 54016,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 276288,
+        "visible": [
+          3,
+          104,
+          104
+        ],
+        "positions": [
+          3,
+          92,
+          92
+        ],
+        "resumed_positions": [
+          5,
+          94,
+          94
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            216.49869997054338,
+            5.346500081941485,
+            69.52780007850379,
+            209.494800074026,
+            203.5514999879524,
+            93.10659999027848,
+            215.69360001012683,
+            212.02119998633862
+          ],
+          "total_ms": 1225.240700179711,
+          "max_extra_peak_bytes": 1257984
+        },
+        {
+          "turn_ms": [
+            296.4387000538409,
+            6.9163000443950295,
+            89.16750003118068,
+            302.05210007261485,
+            297.9688999475911,
+            128.7827999331057,
+            285.5163000058383,
+            271.0713999113068
+          ],
+          "total_ms": 1677.9139999998733,
+          "max_extra_peak_bytes": 1292800
+        },
+        {
+          "turn_ms": [
+            290.578700019978,
+            7.0105999475345016,
+            82.66940002795309,
+            260.35379990935326,
+            247.30669998098165,
+            112.68449993804097,
+            241.51510000228882,
+            240.9855000441894
+          ],
+          "total_ms": 1483.1042998703197,
+          "max_extra_peak_bytes": 1248768
+        },
+        {
+          "turn_ms": [
+            258.43789998907596,
+            6.301900022663176,
+            76.84680004604161,
+            256.18090003263205,
+            237.67970001790673,
+            101.35020001325756,
+            231.58680007327348,
+            228.5828999010846
+          ],
+          "total_ms": 1396.9671000959352,
+          "max_extra_peak_bytes": 1292800
+        }
+      ],
+      "median_ms": 1440.0356999831274
+    },
+    "lru_media": {
+      "checkpoint": "media",
+      "eviction": "lru",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 7,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            8,
+            10,
+            9,
+            9,
+            2
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            102,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            82,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 20,
+          "replayed": 1,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 9,
+          "projected_hits": 1,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 32000,
+          "recurrent_bytes": 67392,
+          "hidden_bytes": 2304,
+          "errors": {
+            "kv": 2.5033950805664062e-06,
+            "logits": 1.341104507446289e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            9,
+            9,
+            2
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 7,
+          "evictions": 6,
+          "checkpoints": 9,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 51712,
+          "recurrent_bytes": 67392,
+          "hidden_bytes": 2304,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            8,
+            10,
+            9,
+            9,
+            2
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            82,
+            0
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 24,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 4,
+          "evictions": 3,
+          "checkpoints": 10,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 52736,
+          "recurrent_bytes": 74880,
+          "hidden_bytes": 2560,
+          "errors": {
+            "kv": 2.562999725341797e-06,
+            "logits": 1.1920928955078125e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.30385160446167e-08
+          },
+          "call_lengths": [
+            3,
+            10,
+            9,
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            82,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 20,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 4,
+          "checkpoints": 9,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 51968,
+          "recurrent_bytes": 67392,
+          "hidden_bytes": 2304,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            9,
+            9,
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            82,
+            0
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 23,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 4,
+          "evictions": 4,
+          "checkpoints": 9,
+          "projected_hits": 1,
+          "projected_misses": 1,
+          "feature_bytes": 15360,
+          "attention_bytes": 51712,
+          "recurrent_bytes": 67392,
+          "hidden_bytes": 2304,
+          "errors": {
+            "kv": 2.5033950805664062e-06,
+            "logits": 1.341104507446289e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            9,
+            9,
+            2
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            100,
+            0
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 13,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 2,
+          "checkpoints": 9,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 15360,
+          "attention_bytes": 53760,
+          "recurrent_bytes": 67392,
+          "hidden_bytes": 2304,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 2.086162567138672e-07,
+            "conv": 2.253800630569458e-07,
+            "memory": 2.60770320892334e-08
+          },
+          "call_lengths": [
+            3,
+            10
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 310,
+        "replayed": 1,
+        "promotions": 0,
+        "evictions": 19,
+        "decoder_calls": 30,
+        "vision_patches": 240,
+        "projected_hits": 6,
+        "projected_misses": 10,
+        "peak_resident_bytes": 130176,
+        "peak_recurrent_bytes": 74880
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "pause": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          },
+          "fork": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          },
+          "resume": {
+            "kv": 3.427267074584961e-06,
+            "logits": 7.189810276031494e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 2.421438694000244e-08
+          },
+          "parent": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          }
+        },
+        "parent_bytes": 68736,
+        "child_attention_bytes": 54016,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 276288,
+        "visible": [
+          3,
+          104,
+          104
+        ],
+        "positions": [
+          3,
+          92,
+          92
+        ],
+        "resumed_positions": [
+          5,
+          94,
+          94
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            134.97670006472617,
+            5.738500040024519,
+            56.2181998975575,
+            134.00870002806187,
+            67.2414000146091,
+            59.09660004545003,
+            75.4667998990044,
+            37.29820006992668
+          ],
+          "total_ms": 570.0451000593603,
+          "max_extra_peak_bytes": 1236480
+        },
+        {
+          "turn_ms": [
+            182.1625999873504,
+            6.45690003875643,
+            73.45869997516274,
+            185.67429995164275,
+            87.56620006170124,
+            70.7096999976784,
+            101.29610006697476,
+            48.637199914082885
+          ],
+          "total_ms": 755.9616999933496,
+          "max_extra_peak_bytes": 1236480
+        },
+        {
+          "turn_ms": [
+            159.00570002850145,
+            5.998000036925077,
+            68.43520002439618,
+            158.62400003243238,
+            90.36090003792197,
+            65.76719996519387,
+            84.56149999983609,
+            45.10260000824928
+          ],
+          "total_ms": 677.8551001334563,
+          "max_extra_peak_bytes": 1236480
+        },
+        {
+          "turn_ms": [
+            146.83280000463128,
+            5.7966000167652965,
+            60.96480006817728,
+            142.27049995679408,
+            72.19189999159425,
+            64.70880005508661,
+            76.93979993928224,
+            40.0546999881044
+          ],
+          "total_ms": 609.7599000204355,
+          "max_extra_peak_bytes": 1236480
+        }
+      ],
+      "median_ms": 643.8075000769459
+    },
+    "lru_adaptive": {
+      "checkpoint": "adaptive",
+      "eviction": "lru",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            102,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 102,
+          "replayed": 83,
+          "promotions": 1,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 4,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 52992,
+          "recurrent_bytes": 29952,
+          "hidden_bytes": 1024,
+          "errors": {
+            "kv": 2.2649765014648438e-06,
+            "logits": 1.1920928955078125e-07,
+            "conv": 1.0058283805847168e-07,
+            "memory": 1.862645149230957e-08
+          },
+          "call_lengths": [
+            64,
+            19,
+            19
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 79872,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 103,
+          "replayed": 82,
+          "promotions": 1,
+          "decoder_calls": 3,
+          "evictions": 2,
+          "checkpoints": 6,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 75264,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 1.2814998626708984e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.0058283805847168e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [
+            64,
+            18,
+            21
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            83,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 19,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 1,
+          "evictions": 1,
+          "checkpoints": 6,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 79360,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 1.2814998626708984e-06,
+            "logits": 1.2293457984924316e-07,
+            "conv": 1.0058283805847168e-07,
+            "memory": 1.862645149230957e-08
+          },
+          "call_lengths": [
+            19
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 2,
+          "checkpoints": 6,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 15360,
+          "attention_bytes": 74752,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 1.7881393432617188e-06,
+            "logits": 1.043081283569336e-07,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            83,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 27,
+          "replayed": 17,
+          "promotions": 1,
+          "decoder_calls": 2,
+          "evictions": 1,
+          "checkpoints": 7,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 15360,
+          "attention_bytes": 76800,
+          "recurrent_bytes": 52416,
+          "hidden_bytes": 1792,
+          "errors": {
+            "kv": 2.205371856689453e-06,
+            "logits": 2.384185791015625e-07,
+            "conv": 2.253800630569458e-07,
+            "memory": 2.60770320892334e-08
+          },
+          "call_lengths": [
+            17,
+            10
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 566,
+        "replayed": 182,
+        "promotions": 3,
+        "evictions": 6,
+        "decoder_calls": 18,
+        "vision_patches": 240,
+        "projected_hits": 14,
+        "projected_misses": 10,
+        "peak_resident_bytes": 131008,
+        "peak_recurrent_bytes": 52416
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "pause": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          },
+          "fork": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          },
+          "resume": {
+            "kv": 2.9802322387695312e-06,
+            "logits": 5.848705768585205e-07,
+            "conv": 1.341104507446289e-07,
+            "memory": 2.1274900063872337e-08
+          },
+          "parent": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          }
+        },
+        "parent_bytes": 68736,
+        "child_attention_bytes": 54016,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 276288,
+        "visible": [
+          3,
+          104,
+          104
+        ],
+        "positions": [
+          3,
+          92,
+          92
+        ],
+        "resumed_positions": [
+          5,
+          94,
+          94
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            77.8141999617219,
+            6.356299971230328,
+            68.6864999588579,
+            69.18600003700703,
+            70.58329996652901,
+            26.905399980023503,
+            69.25050006248057,
+            39.80600007344037
+          ],
+          "total_ms": 428.5882000112906,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            90.6161000020802,
+            6.7764000268653035,
+            89.64979997836053,
+            86.79870003834367,
+            81.82740001939237,
+            32.20959997270256,
+            83.48939998541027,
+            53.99119993671775
+          ],
+          "total_ms": 525.3585999598727,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            88.90400000382215,
+            6.316300015896559,
+            87.07569993566722,
+            90.01899999566376,
+            84.6212999895215,
+            33.96899998188019,
+            80.80150000751019,
+            53.84870001580566
+          ],
+          "total_ms": 525.5554999457672,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            70.03750000149012,
+            5.587999941781163,
+            71.36369997169822,
+            72.28050008416176,
+            69.89400007296354,
+            34.82189995702356,
+            72.69830000586808,
+            44.90300000179559
+          ],
+          "total_ms": 441.586900036782,
+          "max_extra_peak_bytes": 1291776
+        }
+      ],
+      "median_ms": 483.47274999832734
+    },
+    "lru_terminal": {
+      "checkpoint": "terminal",
+      "eviction": "lru",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            102,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 102,
+          "replayed": 83,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 0,
+          "checkpoints": 3,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 52992,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "errors": {
+            "kv": 1.7881393432617188e-06,
+            "logits": 1.043081283569336e-07,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            64,
+            38
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 79872,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 103,
+          "replayed": 82,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 1,
+          "checkpoints": 5,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 80128,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 1.1920928955078125e-07,
+            "conv": 1.0058283805847168e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            64,
+            39
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 102,
+          "replayed": 83,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 1,
+          "checkpoints": 5,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 80128,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            64,
+            38
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 102,
+          "replayed": 83,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 1,
+          "checkpoints": 5,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 15360,
+          "attention_bytes": 80128,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "errors": {
+            "kv": 1.7881393432617188e-06,
+            "logits": 1.043081283569336e-07,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            64,
+            38
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 110,
+          "replayed": 100,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 1,
+          "checkpoints": 5,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 15360,
+          "attention_bytes": 81920,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "errors": {
+            "kv": 2.2649765014648438e-06,
+            "logits": 1.1920928955078125e-07,
+            "conv": 0.0,
+            "memory": 4.656612873077393e-10
+          },
+          "call_lengths": [
+            64,
+            46
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 729,
+        "replayed": 431,
+        "promotions": 0,
+        "evictions": 4,
+        "decoder_calls": 16,
+        "vision_patches": 240,
+        "projected_hits": 18,
+        "projected_misses": 10,
+        "peak_resident_bytes": 120640,
+        "peak_recurrent_bytes": 37440
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "pause": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          },
+          "fork": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          },
+          "resume": {
+            "kv": 2.9802322387695312e-06,
+            "logits": 5.848705768585205e-07,
+            "conv": 1.341104507446289e-07,
+            "memory": 2.1274900063872337e-08
+          },
+          "parent": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          }
+        },
+        "parent_bytes": 68736,
+        "child_attention_bytes": 54016,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 276288,
+        "visible": [
+          3,
+          104,
+          104
+        ],
+        "positions": [
+          3,
+          92,
+          92
+        ],
+        "resumed_positions": [
+          5,
+          94,
+          94
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            82.79580005910248,
+            5.134299979545176,
+            65.91720005962998,
+            96.76819993183017,
+            45.917200041003525,
+            51.9152000779286,
+            57.40729998797178,
+            46.259700087830424
+          ],
+          "total_ms": 452.11490022484213,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            91.16770001128316,
+            6.514100008644164,
+            60.71330001577735,
+            92.45979995466769,
+            57.446999941021204,
+            55.1044000312686,
+            64.7685999283567,
+            57.86600010469556
+          ],
+          "total_ms": 486.0408999957144,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            88.89799995813519,
+            7.029399974271655,
+            70.73470007162541,
+            90.02259990666062,
+            62.84870009403676,
+            60.09390007238835,
+            66.74610008485615,
+            64.43369993939996
+          ],
+          "total_ms": 510.8071001013741,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            78.5152999451384,
+            5.799900041893125,
+            52.88109998218715,
+            77.6588999433443,
+            57.83289996907115,
+            47.74059995543212,
+            59.94980002287775,
+            47.27919993456453
+          ],
+          "total_ms": 427.6576997945085,
+          "max_extra_peak_bytes": 1291776
+        }
+      ],
+      "median_ms": 469.0779001102783
+    },
+    "fifo_all": {
+      "checkpoint": "all",
+      "eviction": "fifo",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 13,
+          "evictions": 0,
+          "checkpoints": 13,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            1,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            102,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 13,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            83,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 19,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 4,
+          "evictions": 4,
+          "checkpoints": 13,
+          "projected_hits": 1,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 28160,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.341104507446289e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 13,
+          "evictions": 13,
+          "checkpoints": 13,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            1,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 106,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 13,
+          "evictions": 13,
+          "checkpoints": 13,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 27136,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.30385160446167e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            2,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            82,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 20,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 5,
+          "checkpoints": 13,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 26624,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            1,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 13,
+          "evictions": 13,
+          "checkpoints": 13,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 15360,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.341104507446289e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            1,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 113,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 13,
+          "evictions": 13,
+          "checkpoints": 13,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 15360,
+          "attention_bytes": 28928,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 2.384185791015625e-07,
+            "conv": 2.253800630569458e-07,
+            "memory": 2.60770320892334e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            1,
+            8,
+            1,
+            8,
+            10
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 573,
+        "replayed": 0,
+        "promotions": 0,
+        "evictions": 61,
+        "decoder_calls": 74,
+        "vision_patches": 240,
+        "projected_hits": 14,
+        "projected_misses": 10,
+        "peak_resident_bytes": 129600,
+        "peak_recurrent_bytes": 97344
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "pause": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          },
+          "fork": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          },
+          "resume": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 7.189810276031494e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 2.421438694000244e-08
+          },
+          "parent": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          }
+        },
+        "parent_bytes": 68736,
+        "child_attention_bytes": 54016,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 276288,
+        "visible": [
+          3,
+          104,
+          104
+        ],
+        "positions": [
+          3,
+          92,
+          92
+        ],
+        "resumed_positions": [
+          5,
+          94,
+          94
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            233.79379999823868,
+            5.922200041823089,
+            73.75330000650138,
+            219.57539999857545,
+            222.84469997975975,
+            79.77990002837032,
+            212.31519989669323,
+            208.6646999232471
+          ],
+          "total_ms": 1256.649199873209,
+          "max_extra_peak_bytes": 1248768
+        },
+        {
+          "turn_ms": [
+            278.0114999040961,
+            7.359999930486083,
+            92.54240000154823,
+            280.2795000607148,
+            269.5797000778839,
+            101.23729996848851,
+            257.6284999959171,
+            266.5288000134751
+          ],
+          "total_ms": 1553.1676999526098,
+          "max_extra_peak_bytes": 1257984
+        },
+        {
+          "turn_ms": [
+            272.91450009215623,
+            6.069399998523295,
+            83.00939993932843,
+            276.87990001868457,
+            275.72360006161034,
+            101.15769994445145,
+            277.5548999197781,
+            262.77720008511096
+          ],
+          "total_ms": 1556.0866000596434,
+          "max_extra_peak_bytes": 1257984
+        },
+        {
+          "turn_ms": [
+            249.33859996963292,
+            5.677700042724609,
+            80.61539998743683,
+            239.55389996990561,
+            222.81930001918226,
+            89.43460008595139,
+            225.85399996023625,
+            221.1654999991879
+          ],
+          "total_ms": 1334.4590000342578,
+          "max_extra_peak_bytes": 1226240
+        }
+      ],
+      "median_ms": 1443.8133499934338
+    },
+    "fifo_media": {
+      "checkpoint": "media",
+      "eviction": "fifo",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 7,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            8,
+            10,
+            9,
+            9,
+            2
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            102,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            82,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 20,
+          "replayed": 1,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 9,
+          "projected_hits": 1,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 32000,
+          "recurrent_bytes": 67392,
+          "hidden_bytes": 2304,
+          "errors": {
+            "kv": 2.5033950805664062e-06,
+            "logits": 1.341104507446289e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            9,
+            9,
+            2
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 7,
+          "evictions": 5,
+          "checkpoints": 10,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 52480,
+          "recurrent_bytes": 74880,
+          "hidden_bytes": 2560,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            8,
+            10,
+            9,
+            9,
+            2
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            82,
+            0
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 24,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 4,
+          "evictions": 4,
+          "checkpoints": 10,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 52736,
+          "recurrent_bytes": 74880,
+          "hidden_bytes": 2560,
+          "errors": {
+            "kv": 2.562999725341797e-06,
+            "logits": 1.1920928955078125e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.30385160446167e-08
+          },
+          "call_lengths": [
+            3,
+            10,
+            9,
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            82,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 20,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 3,
+          "checkpoints": 10,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 50688,
+          "recurrent_bytes": 74880,
+          "hidden_bytes": 2560,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            9,
+            9,
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 7,
+          "evictions": 6,
+          "checkpoints": 10,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 15360,
+          "attention_bytes": 52480,
+          "recurrent_bytes": 74880,
+          "hidden_bytes": 2560,
+          "errors": {
+            "kv": 2.5033950805664062e-06,
+            "logits": 1.341104507446289e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            8,
+            10,
+            9,
+            9,
+            2
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            91,
+            0
+          ],
+          "matched_groups": [
+            2,
+            0
+          ],
+          "computed": 22,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 4,
+          "checkpoints": 9,
+          "projected_hits": 1,
+          "projected_misses": 0,
+          "feature_bytes": 15360,
+          "attention_bytes": 52224,
+          "recurrent_bytes": 67392,
+          "hidden_bytes": 2304,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 2.086162567138672e-07,
+            "conv": 2.253800630569458e-07,
+            "memory": 2.60770320892334e-08
+          },
+          "call_lengths": [
+            3,
+            9,
+            10
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 401,
+        "replayed": 1,
+        "promotions": 0,
+        "evictions": 22,
+        "decoder_calls": 34,
+        "vision_patches": 240,
+        "projected_hits": 9,
+        "projected_misses": 10,
+        "peak_resident_bytes": 130176,
+        "peak_recurrent_bytes": 74880
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "pause": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          },
+          "fork": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          },
+          "resume": {
+            "kv": 3.427267074584961e-06,
+            "logits": 7.189810276031494e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 2.421438694000244e-08
+          },
+          "parent": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          }
+        },
+        "parent_bytes": 68736,
+        "child_attention_bytes": 54016,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 276288,
+        "visible": [
+          3,
+          104,
+          104
+        ],
+        "positions": [
+          3,
+          92,
+          92
+        ],
+        "resumed_positions": [
+          5,
+          94,
+          94
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            134.9588999291882,
+            5.451499950140715,
+            60.036799986846745,
+            159.55310000572354,
+            77.37600000109524,
+            67.02600000426173,
+            135.56720002088696,
+            55.50989997573197
+          ],
+          "total_ms": 695.4793998738751,
+          "max_extra_peak_bytes": 1236480
+        },
+        {
+          "turn_ms": [
+            180.48850004561245,
+            6.909300107508898,
+            75.79149992670864,
+            185.40630000643432,
+            110.56429997552186,
+            72.97410001046956,
+            158.5573999909684,
+            85.68830008152872
+          ],
+          "total_ms": 876.3797001447529,
+          "max_extra_peak_bytes": 1236480
+        },
+        {
+          "turn_ms": [
+            156.41399996820837,
+            6.170200067572296,
+            78.73720000497997,
+            160.31760000623763,
+            88.7719999300316,
+            61.25379994045943,
+            149.6400999603793,
+            60.08399999700487
+          ],
+          "total_ms": 761.3888998748735,
+          "max_extra_peak_bytes": 1236480
+        },
+        {
+          "turn_ms": [
+            152.62910001911223,
+            5.357400048524141,
+            63.87529999483377,
+            145.3287999611348,
+            76.2762000085786,
+            56.95310002192855,
+            132.16969999484718,
+            56.06079997960478
+          ],
+          "total_ms": 688.650400028564,
+          "max_extra_peak_bytes": 1236480
+        }
+      ],
+      "median_ms": 728.4341498743743
+    },
+    "fifo_adaptive": {
+      "checkpoint": "adaptive",
+      "eviction": "fifo",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            102,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 102,
+          "replayed": 83,
+          "promotions": 1,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 4,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 52992,
+          "recurrent_bytes": 29952,
+          "hidden_bytes": 1024,
+          "errors": {
+            "kv": 2.2649765014648438e-06,
+            "logits": 1.1920928955078125e-07,
+            "conv": 1.0058283805847168e-07,
+            "memory": 1.862645149230957e-08
+          },
+          "call_lengths": [
+            64,
+            19,
+            19
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 79872,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 103,
+          "replayed": 82,
+          "promotions": 1,
+          "decoder_calls": 3,
+          "evictions": 2,
+          "checkpoints": 6,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 79360,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 1.2814998626708984e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.0058283805847168e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [
+            64,
+            18,
+            21
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            83,
+            0
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 22,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 2,
+          "checkpoints": 6,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 79360,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 1.2814998626708984e-06,
+            "logits": 1.2293457984924316e-07,
+            "conv": 1.0058283805847168e-07,
+            "memory": 1.862645149230957e-08
+          },
+          "call_lengths": [
+            3,
+            19
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 2,
+          "checkpoints": 6,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 15360,
+          "attention_bytes": 74752,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 1.7881393432617188e-06,
+            "logits": 1.043081283569336e-07,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            83,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 27,
+          "replayed": 17,
+          "promotions": 1,
+          "decoder_calls": 2,
+          "evictions": 1,
+          "checkpoints": 7,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 15360,
+          "attention_bytes": 60672,
+          "recurrent_bytes": 52416,
+          "hidden_bytes": 1792,
+          "errors": {
+            "kv": 2.205371856689453e-06,
+            "logits": 2.384185791015625e-07,
+            "conv": 2.253800630569458e-07,
+            "memory": 2.60770320892334e-08
+          },
+          "call_lengths": [
+            17,
+            10
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 569,
+        "replayed": 182,
+        "promotions": 3,
+        "evictions": 7,
+        "decoder_calls": 19,
+        "vision_patches": 240,
+        "projected_hits": 14,
+        "projected_misses": 10,
+        "peak_resident_bytes": 126336,
+        "peak_recurrent_bytes": 52416
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "pause": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          },
+          "fork": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          },
+          "resume": {
+            "kv": 2.9802322387695312e-06,
+            "logits": 5.848705768585205e-07,
+            "conv": 1.341104507446289e-07,
+            "memory": 2.1274900063872337e-08
+          },
+          "parent": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          }
+        },
+        "parent_bytes": 68736,
+        "child_attention_bytes": 54016,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 276288,
+        "visible": [
+          3,
+          104,
+          104
+        ],
+        "positions": [
+          3,
+          92,
+          92
+        ],
+        "resumed_positions": [
+          5,
+          94,
+          94
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            67.20470008440316,
+            5.395099986344576,
+            74.55889997072518,
+            79.9127999925986,
+            77.56170001812279,
+            50.36760005168617,
+            72.0362999709323,
+            41.72939993441105
+          ],
+          "total_ms": 468.7665000092238,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            90.90629999991506,
+            7.286100066266954,
+            90.8276999834925,
+            89.73599993623793,
+            92.0943000819534,
+            49.12380001042038,
+            77.15719996485859,
+            59.5337999984622
+          ],
+          "total_ms": 556.665200041607,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            81.13829989451915,
+            9.142800001427531,
+            79.87539994064718,
+            84.96469992678612,
+            70.04949997644871,
+            54.82179997488856,
+            77.23479997366667,
+            47.671299893409014
+          ],
+          "total_ms": 504.89859958179295,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            77.59350002743304,
+            5.821599974296987,
+            72.25920003838837,
+            76.23710006009787,
+            67.3772000009194,
+            38.51849993225187,
+            66.96419999934733,
+            44.05130003578961
+          ],
+          "total_ms": 448.8226000685245,
+          "max_extra_peak_bytes": 1291776
+        }
+      ],
+      "median_ms": 486.8325497955084
+    },
+    "fifo_terminal": {
+      "checkpoint": "terminal",
+      "eviction": "fifo",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            102,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 102,
+          "replayed": 83,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 0,
+          "checkpoints": 3,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 52992,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "errors": {
+            "kv": 1.7881393432617188e-06,
+            "logits": 1.043081283569336e-07,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            64,
+            38
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 79872,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 103,
+          "replayed": 82,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 2,
+          "checkpoints": 4,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 79360,
+          "recurrent_bytes": 29952,
+          "hidden_bytes": 1024,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 1.1920928955078125e-07,
+            "conv": 1.0058283805847168e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            64,
+            39
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 83,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 1,
+          "checkpoints": 5,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 80128,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 102,
+          "replayed": 83,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 2,
+          "checkpoints": 4,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 15360,
+          "attention_bytes": 79360,
+          "recurrent_bytes": 29952,
+          "hidden_bytes": 1024,
+          "errors": {
+            "kv": 1.7881393432617188e-06,
+            "logits": 1.043081283569336e-07,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            64,
+            38
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 110,
+          "replayed": 100,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 1,
+          "checkpoints": 4,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 15360,
+          "attention_bytes": 81152,
+          "recurrent_bytes": 29952,
+          "hidden_bytes": 1024,
+          "errors": {
+            "kv": 2.2649765014648438e-06,
+            "logits": 1.1920928955078125e-07,
+            "conv": 0.0,
+            "memory": 4.656612873077393e-10
+          },
+          "call_lengths": [
+            64,
+            46
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 732,
+        "replayed": 431,
+        "promotions": 0,
+        "evictions": 6,
+        "decoder_calls": 17,
+        "vision_patches": 240,
+        "projected_hits": 18,
+        "projected_misses": 10,
+        "peak_resident_bytes": 118848,
+        "peak_recurrent_bytes": 37440
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "pause": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          },
+          "fork": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          },
+          "resume": {
+            "kv": 2.9802322387695312e-06,
+            "logits": 5.848705768585205e-07,
+            "conv": 1.341104507446289e-07,
+            "memory": 2.1274900063872337e-08
+          },
+          "parent": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          }
+        },
+        "parent_bytes": 68736,
+        "child_attention_bytes": 54016,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 276288,
+        "visible": [
+          3,
+          104,
+          104
+        ],
+        "positions": [
+          3,
+          92,
+          92
+        ],
+        "resumed_positions": [
+          5,
+          94,
+          94
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            73.98109999485314,
+            5.515599972568452,
+            54.9909999826923,
+            77.73769996128976,
+            53.19120001513511,
+            60.961199924349785,
+            50.206199986860156,
+            46.3651999598369
+          ],
+          "total_ms": 422.9491997975856,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            80.39849996566772,
+            6.028500036336482,
+            63.79030004609376,
+            83.199999993667,
+            57.556599960662425,
+            82.40429998841137,
+            62.841700040735304,
+            56.14360002800822
+          ],
+          "total_ms": 492.3635000595823,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            79.13480000570416,
+            6.044400040991604,
+            58.755200006999075,
+            81.50570001453161,
+            61.8810000596568,
+            70.15199994202703,
+            59.353499906137586,
+            52.87939996924251
+          ],
+          "total_ms": 469.7059999452904,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            76.21690002270043,
+            5.537899909541011,
+            49.389699939638376,
+            76.88459998462349,
+            55.12799997814,
+            67.73360003717244,
+            56.82659999001771,
+            50.81150005571544
+          ],
+          "total_ms": 438.5287999175489,
+          "max_extra_peak_bytes": 1291776
+        }
+      ],
+      "median_ms": 454.11739993141964
+    },
+    "lfu_all": {
+      "checkpoint": "all",
+      "eviction": "lfu",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 13,
+          "evictions": 0,
+          "checkpoints": 13,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            1,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            102,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 13,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            83,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 19,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 4,
+          "evictions": 4,
+          "checkpoints": 13,
+          "projected_hits": 1,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.341104507446289e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 13,
+          "evictions": 13,
+          "checkpoints": 13,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 30208,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            1,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            16,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 90,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 12,
+          "evictions": 12,
+          "checkpoints": 13,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 27136,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.30385160446167e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            2,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            82,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 20,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 5,
+          "evictions": 5,
+          "checkpoints": 13,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            1,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 13,
+          "evictions": 13,
+          "checkpoints": 13,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 15360,
+          "attention_bytes": 30208,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.341104507446289e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            1,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            16,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 97,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 12,
+          "evictions": 12,
+          "checkpoints": 13,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 15360,
+          "attention_bytes": 28928,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 2.384185791015625e-07,
+            "conv": 2.253800630569458e-07,
+            "memory": 2.60770320892334e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            1,
+            8,
+            1,
+            8,
+            10
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 541,
+        "replayed": 0,
+        "promotions": 0,
+        "evictions": 59,
+        "decoder_calls": 72,
+        "vision_patches": 240,
+        "projected_hits": 14,
+        "projected_misses": 10,
+        "peak_resident_bytes": 130880,
+        "peak_recurrent_bytes": 97344
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "pause": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          },
+          "fork": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          },
+          "resume": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 7.189810276031494e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 2.421438694000244e-08
+          },
+          "parent": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          }
+        },
+        "parent_bytes": 68736,
+        "child_attention_bytes": 54016,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 276288,
+        "visible": [
+          3,
+          104,
+          104
+        ],
+        "positions": [
+          3,
+          92,
+          92
+        ],
+        "resumed_positions": [
+          5,
+          94,
+          94
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            245.62739999964833,
+            6.409099907614291,
+            85.09780000895262,
+            267.80889998190105,
+            247.63559992425144,
+            120.50650001037866,
+            240.65779999364167,
+            205.55339998099953
+          ],
+          "total_ms": 1419.2964998073876,
+          "max_extra_peak_bytes": 1257984
+        },
+        {
+          "turn_ms": [
+            270.818299963139,
+            6.886599934659898,
+            83.30030005890876,
+            276.2637999840081,
+            251.21749995741993,
+            104.95349997654557,
+            286.4943000022322,
+            251.4274000423029
+          ],
+          "total_ms": 1531.3616999192163,
+          "max_extra_peak_bytes": 1292800
+        },
+        {
+          "turn_ms": [
+            272.58160000201315,
+            7.082600030116737,
+            83.74909998383373,
+            280.91390000190586,
+            245.7598999608308,
+            98.43549993820488,
+            260.6502999551594,
+            230.11549992952496
+          ],
+          "total_ms": 1479.2883998015895,
+          "max_extra_peak_bytes": 1292800
+        },
+        {
+          "turn_ms": [
+            225.10120004881173,
+            5.519900005310774,
+            76.44710002932698,
+            226.643200032413,
+            209.36899993102998,
+            81.07070007827133,
+            231.61300003994256,
+            198.94579995889217
+          ],
+          "total_ms": 1254.7099001239985,
+          "max_extra_peak_bytes": 1292800
+        }
+      ],
+      "median_ms": 1449.2924498044886
+    },
+    "lfu_media": {
+      "checkpoint": "media",
+      "eviction": "lfu",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 7,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            8,
+            10,
+            9,
+            9,
+            2
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            102,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            82,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 20,
+          "replayed": 1,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 9,
+          "projected_hits": 1,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 32000,
+          "recurrent_bytes": 67392,
+          "hidden_bytes": 2304,
+          "errors": {
+            "kv": 2.5033950805664062e-06,
+            "logits": 1.341104507446289e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            9,
+            9,
+            2
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 7,
+          "evictions": 5,
+          "checkpoints": 10,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 52480,
+          "recurrent_bytes": 74880,
+          "hidden_bytes": 2560,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            8,
+            10,
+            9,
+            9,
+            2
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            82,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 21,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 3,
+          "checkpoints": 10,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 52736,
+          "recurrent_bytes": 74880,
+          "hidden_bytes": 2560,
+          "errors": {
+            "kv": 2.562999725341797e-06,
+            "logits": 1.1920928955078125e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.30385160446167e-08
+          },
+          "call_lengths": [
+            10,
+            9,
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            100,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 2,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 1,
+          "evictions": 1,
+          "checkpoints": 10,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 50688,
+          "recurrent_bytes": 74880,
+          "hidden_bytes": 2560,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 7,
+          "evictions": 6,
+          "checkpoints": 10,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 15360,
+          "attention_bytes": 52480,
+          "recurrent_bytes": 74880,
+          "hidden_bytes": 2560,
+          "errors": {
+            "kv": 2.5033950805664062e-06,
+            "logits": 1.341104507446289e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            8,
+            10,
+            9,
+            9,
+            2
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            100,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 10,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 1,
+          "evictions": 2,
+          "checkpoints": 9,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 15360,
+          "attention_bytes": 52224,
+          "recurrent_bytes": 67392,
+          "hidden_bytes": 2304,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 2.086162567138672e-07,
+            "conv": 2.253800630569458e-07,
+            "memory": 2.60770320892334e-08
+          },
+          "call_lengths": [
+            10
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 368,
+        "replayed": 1,
+        "promotions": 0,
+        "evictions": 17,
+        "decoder_calls": 29,
+        "vision_patches": 240,
+        "projected_hits": 6,
+        "projected_misses": 10,
+        "peak_resident_bytes": 130176,
+        "peak_recurrent_bytes": 74880
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "pause": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          },
+          "fork": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          },
+          "resume": {
+            "kv": 3.427267074584961e-06,
+            "logits": 7.189810276031494e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 2.421438694000244e-08
+          },
+          "parent": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          }
+        },
+        "parent_bytes": 68736,
+        "child_attention_bytes": 54016,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 276288,
+        "visible": [
+          3,
+          104,
+          104
+        ],
+        "positions": [
+          3,
+          92,
+          92
+        ],
+        "resumed_positions": [
+          5,
+          94,
+          94
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            163.54059998411685,
+            8.598399930633605,
+            69.02469997294247,
+            156.71839995775372,
+            70.42529992759228,
+            22.38849992863834,
+            152.42070006206632,
+            23.755299975164235
+          ],
+          "total_ms": 666.8718997389078,
+          "max_extra_peak_bytes": 1236480
+        },
+        {
+          "turn_ms": [
+            173.42280002776533,
+            6.5567001001909375,
+            72.00479996390641,
+            168.1166000198573,
+            67.71519989706576,
+            25.28519998304546,
+            154.3264000210911,
+            24.480900028720498
+          ],
+          "total_ms": 691.9086000416428,
+          "max_extra_peak_bytes": 1236480
+        },
+        {
+          "turn_ms": [
+            159.66690005734563,
+            6.149300024844706,
+            74.51850001234561,
+            166.94300004746765,
+            65.37620001472533,
+            27.193100075237453,
+            152.7583000715822,
+            25.75050003360957
+          ],
+          "total_ms": 678.3558003371581,
+          "max_extra_peak_bytes": 1236480
+        },
+        {
+          "turn_ms": [
+            134.30909998714924,
+            5.355100031010807,
+            57.75320006068796,
+            135.359900072217,
+            56.439800071530044,
+            20.287999999709427,
+            123.37369995657355,
+            21.747700055129826
+          ],
+          "total_ms": 554.6265002340078,
+          "max_extra_peak_bytes": 1236480
+        }
+      ],
+      "median_ms": 672.613850038033
+    },
+    "lfu_adaptive": {
+      "checkpoint": "adaptive",
+      "eviction": "lfu",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            102,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 102,
+          "replayed": 83,
+          "promotions": 1,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 4,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 52992,
+          "recurrent_bytes": 29952,
+          "hidden_bytes": 1024,
+          "errors": {
+            "kv": 2.2649765014648438e-06,
+            "logits": 1.1920928955078125e-07,
+            "conv": 1.0058283805847168e-07,
+            "memory": 1.862645149230957e-08
+          },
+          "call_lengths": [
+            64,
+            19,
+            19
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 79872,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 103,
+          "replayed": 82,
+          "promotions": 1,
+          "decoder_calls": 3,
+          "evictions": 2,
+          "checkpoints": 6,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 80128,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 1.2814998626708984e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.0058283805847168e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [
+            64,
+            18,
+            21
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            102,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 80128,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 102,
+          "replayed": 83,
+          "promotions": 1,
+          "decoder_calls": 3,
+          "evictions": 2,
+          "checkpoints": 6,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 15360,
+          "attention_bytes": 74752,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 2.2649765014648438e-06,
+            "logits": 1.1920928955078125e-07,
+            "conv": 1.0058283805847168e-07,
+            "memory": 1.862645149230957e-08
+          },
+          "call_lengths": [
+            64,
+            19,
+            19
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            82,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 28,
+          "replayed": 18,
+          "promotions": 1,
+          "decoder_calls": 2,
+          "evictions": 2,
+          "checkpoints": 6,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 15360,
+          "attention_bytes": 55808,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 2.086162567138672e-06,
+            "logits": 2.384185791015625e-07,
+            "conv": 2.253800630569458e-07,
+            "memory": 2.60770320892334e-08
+          },
+          "call_lengths": [
+            18,
+            10
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 545,
+        "replayed": 266,
+        "promotions": 4,
+        "evictions": 6,
+        "decoder_calls": 17,
+        "vision_patches": 240,
+        "projected_hits": 12,
+        "projected_misses": 10,
+        "peak_resident_bytes": 126592,
+        "peak_recurrent_bytes": 44928
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "pause": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          },
+          "fork": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          },
+          "resume": {
+            "kv": 2.9802322387695312e-06,
+            "logits": 5.848705768585205e-07,
+            "conv": 1.341104507446289e-07,
+            "memory": 2.1274900063872337e-08
+          },
+          "parent": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          }
+        },
+        "parent_bytes": 68736,
+        "child_attention_bytes": 54016,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 276288,
+        "visible": [
+          3,
+          104,
+          104
+        ],
+        "positions": [
+          3,
+          92,
+          92
+        ],
+        "resumed_positions": [
+          5,
+          94,
+          94
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            85.22939996328205,
+            5.803699954412878,
+            79.57499998155981,
+            74.60059993900359,
+            81.61079999990761,
+            6.036699982360005,
+            84.23480007331818,
+            52.33779991976917
+          ],
+          "total_ms": 469.4287998136133,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            86.18390001356602,
+            6.166200037114322,
+            90.11120011564344,
+            167.35589993186295,
+            78.1800999538973,
+            6.296899984590709,
+            86.32640005089343,
+            50.695099984295666
+          ],
+          "total_ms": 571.3157000718638,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            87.70349994301796,
+            6.844799965620041,
+            84.09769996069372,
+            86.07129997108132,
+            81.83919999282807,
+            6.656299927271903,
+            87.1709999628365,
+            51.356100011616945
+          ],
+          "total_ms": 491.73989973496646,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            69.5134000852704,
+            5.12919994071126,
+            68.56769998557866,
+            65.05030009429902,
+            66.87670003157109,
+            5.046200007200241,
+            66.67680002283305,
+            39.678000030107796
+          ],
+          "total_ms": 386.5383001975715,
+          "max_extra_peak_bytes": 1291776
+        }
+      ],
+      "median_ms": 480.5843497742899
+    },
+    "lfu_terminal": {
+      "checkpoint": "terminal",
+      "eviction": "lfu",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            102,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 102,
+          "replayed": 83,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 0,
+          "checkpoints": 3,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 52992,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "errors": {
+            "kv": 1.7881393432617188e-06,
+            "logits": 1.043081283569336e-07,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            64,
+            38
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 79872,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 103,
+          "replayed": 82,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 1,
+          "checkpoints": 5,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 80128,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 1.1920928955078125e-07,
+            "conv": 1.0058283805847168e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            64,
+            39
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            102,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 80128,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 102,
+          "replayed": 83,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 1,
+          "checkpoints": 5,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 15360,
+          "attention_bytes": 80128,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "errors": {
+            "kv": 1.7881393432617188e-06,
+            "logits": 1.043081283569336e-07,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            64,
+            38
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 110,
+          "replayed": 100,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 1,
+          "checkpoints": 5,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 15360,
+          "attention_bytes": 81920,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "errors": {
+            "kv": 2.2649765014648438e-06,
+            "logits": 1.1920928955078125e-07,
+            "conv": 0.0,
+            "memory": 4.656612873077393e-10
+          },
+          "call_lengths": [
+            64,
+            46
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 627,
+        "replayed": 348,
+        "promotions": 0,
+        "evictions": 3,
+        "decoder_calls": 14,
+        "vision_patches": 240,
+        "projected_hits": 14,
+        "projected_misses": 10,
+        "peak_resident_bytes": 120640,
+        "peak_recurrent_bytes": 37440
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "pause": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          },
+          "fork": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          },
+          "resume": {
+            "kv": 2.9802322387695312e-06,
+            "logits": 5.848705768585205e-07,
+            "conv": 1.341104507446289e-07,
+            "memory": 2.1274900063872337e-08
+          },
+          "parent": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          }
+        },
+        "parent_bytes": 68736,
+        "child_attention_bytes": 54016,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 276288,
+        "visible": [
+          3,
+          104,
+          104
+        ],
+        "positions": [
+          3,
+          92,
+          92
+        ],
+        "resumed_positions": [
+          5,
+          94,
+          94
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            81.65740000549704,
+            6.612400058656931,
+            61.71119993086904,
+            77.00930000282824,
+            59.72230003681034,
+            5.836699972860515,
+            51.09950003679842,
+            50.90899998322129
+          ],
+          "total_ms": 394.5578000275418,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            87.51709992066026,
+            6.565999938175082,
+            63.991199946030974,
+            86.48699999321252,
+            58.52800002321601,
+            6.88510003965348,
+            71.43969996832311,
+            60.92760001774877
+          ],
+          "total_ms": 442.3416998470202,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            86.52120002079755,
+            6.376000004820526,
+            58.45130002126098,
+            88.09090009890497,
+            53.409800049848855,
+            6.5478000324219465,
+            63.66750004235655,
+            52.07710003014654
+          ],
+          "total_ms": 415.1416003005579,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            72.49499997124076,
+            5.267299944534898,
+            47.938300063833594,
+            72.9556999867782,
+            44.75889995228499,
+            5.672300001606345,
+            54.108899901621044,
+            44.29670004174113
+          ],
+          "total_ms": 347.49309986364096,
+          "max_extra_peak_bytes": 1291776
+        }
+      ],
+      "median_ms": 404.84970016404986
+    },
+    "tlru_all": {
+      "checkpoint": "all",
+      "eviction": "tlru",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 13,
+          "evictions": 0,
+          "checkpoints": 13,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            1,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            102,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 13,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            83,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 19,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 4,
+          "evictions": 4,
+          "checkpoints": 13,
+          "projected_hits": 1,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.341104507446289e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 13,
+          "evictions": 13,
+          "checkpoints": 13,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 30208,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            1,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            16,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 90,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 12,
+          "evictions": 13,
+          "checkpoints": 12,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 26368,
+          "recurrent_bytes": 89856,
+          "hidden_bytes": 3072,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.30385160446167e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            2,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            82,
+            0
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 23,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 6,
+          "evictions": 5,
+          "checkpoints": 13,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            1,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 13,
+          "evictions": 13,
+          "checkpoints": 13,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 15360,
+          "attention_bytes": 30208,
+          "recurrent_bytes": 97344,
+          "hidden_bytes": 3328,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.341104507446289e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            1,
+            8,
+            1,
+            8,
+            2
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            16,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 97,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 12,
+          "evictions": 13,
+          "checkpoints": 12,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 15360,
+          "attention_bytes": 28160,
+          "recurrent_bytes": 89856,
+          "hidden_bytes": 3072,
+          "errors": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 2.384185791015625e-07,
+            "conv": 2.253800630569458e-07,
+            "memory": 2.60770320892334e-08
+          },
+          "call_lengths": [
+            3,
+            16,
+            16,
+            16,
+            8,
+            2,
+            8,
+            1,
+            8,
+            1,
+            8,
+            10
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 544,
+        "replayed": 0,
+        "promotions": 0,
+        "evictions": 61,
+        "decoder_calls": 73,
+        "vision_patches": 240,
+        "projected_hits": 14,
+        "projected_misses": 10,
+        "peak_resident_bytes": 130880,
+        "peak_recurrent_bytes": 97344
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "pause": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          },
+          "fork": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          },
+          "resume": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 7.189810276031494e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 2.421438694000244e-08
+          },
+          "parent": {
+            "kv": 3.4868717193603516e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          }
+        },
+        "parent_bytes": 68736,
+        "child_attention_bytes": 54016,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 276288,
+        "visible": [
+          3,
+          104,
+          104
+        ],
+        "positions": [
+          3,
+          92,
+          92
+        ],
+        "resumed_positions": [
+          5,
+          94,
+          94
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            287.4592000152916,
+            6.878799991682172,
+            90.87129996623844,
+            278.09179993346334,
+            234.58059993572533,
+            118.74980002176017,
+            310.1842999458313,
+            230.07689998485148
+          ],
+          "total_ms": 1556.8926997948438,
+          "max_extra_peak_bytes": 1292800
+        },
+        {
+          "turn_ms": [
+            300.3435001010075,
+            7.95599992852658,
+            101.84470005333424,
+            292.9202999221161,
+            256.66650000493973,
+            115.29330001212656,
+            275.54249996319413,
+            249.8070999281481
+          ],
+          "total_ms": 1600.373899913393,
+          "max_extra_peak_bytes": 1257984
+        },
+        {
+          "turn_ms": [
+            279.42589996382594,
+            8.436800097115338,
+            90.3859999962151,
+            283.0475000664592,
+            241.02870002388954,
+            115.46530004125088,
+            260.56369999423623,
+            237.13060002774
+          ],
+          "total_ms": 1515.4845002107322,
+          "max_extra_peak_bytes": 1292800
+        },
+        {
+          "turn_ms": [
+            264.3195999553427,
+            7.0801000110805035,
+            78.39989999774843,
+            244.5186999393627,
+            225.56409996468574,
+            106.07730003539473,
+            232.70339996088296,
+            213.41810002923012
+          ],
+          "total_ms": 1372.081199893728,
+          "max_extra_peak_bytes": 1269760
+        }
+      ],
+      "median_ms": 1536.188600002788
+    },
+    "tlru_media": {
+      "checkpoint": "media",
+      "eviction": "tlru",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 7,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            8,
+            10,
+            9,
+            9,
+            2
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            102,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            82,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 20,
+          "replayed": 1,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 9,
+          "projected_hits": 1,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 32000,
+          "recurrent_bytes": 67392,
+          "hidden_bytes": 2304,
+          "errors": {
+            "kv": 2.5033950805664062e-06,
+            "logits": 1.341104507446289e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            9,
+            9,
+            2
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 7,
+          "evictions": 5,
+          "checkpoints": 10,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 52480,
+          "recurrent_bytes": 74880,
+          "hidden_bytes": 2560,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            8,
+            10,
+            9,
+            9,
+            2
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            82,
+            0
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 24,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 4,
+          "evictions": 4,
+          "checkpoints": 10,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 52736,
+          "recurrent_bytes": 74880,
+          "hidden_bytes": 2560,
+          "errors": {
+            "kv": 2.562999725341797e-06,
+            "logits": 1.1920928955078125e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.30385160446167e-08
+          },
+          "call_lengths": [
+            3,
+            10,
+            9,
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            82,
+            3
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 20,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 3,
+          "checkpoints": 10,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 52736,
+          "recurrent_bytes": 74880,
+          "hidden_bytes": 2560,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            9,
+            9,
+            2
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            82,
+            0
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 23,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 4,
+          "evictions": 4,
+          "checkpoints": 10,
+          "projected_hits": 1,
+          "projected_misses": 1,
+          "feature_bytes": 15360,
+          "attention_bytes": 52480,
+          "recurrent_bytes": 74880,
+          "hidden_bytes": 2560,
+          "errors": {
+            "kv": 2.5033950805664062e-06,
+            "logits": 1.341104507446289e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "call_lengths": [
+            3,
+            9,
+            9,
+            2
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            91,
+            0
+          ],
+          "matched_groups": [
+            2,
+            0
+          ],
+          "computed": 22,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 4,
+          "checkpoints": 9,
+          "projected_hits": 1,
+          "projected_misses": 0,
+          "feature_bytes": 15360,
+          "attention_bytes": 52224,
+          "recurrent_bytes": 67392,
+          "hidden_bytes": 2304,
+          "errors": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 2.086162567138672e-07,
+            "conv": 2.253800630569458e-07,
+            "memory": 2.60770320892334e-08
+          },
+          "call_lengths": [
+            3,
+            9,
+            10
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 319,
+        "replayed": 1,
+        "promotions": 0,
+        "evictions": 20,
+        "decoder_calls": 31,
+        "vision_patches": 240,
+        "projected_hits": 7,
+        "projected_misses": 10,
+        "peak_resident_bytes": 130176,
+        "peak_recurrent_bytes": 74880
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.4435499906539917e-08
+          },
+          "pause": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          },
+          "fork": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          },
+          "resume": {
+            "kv": 3.427267074584961e-06,
+            "logits": 7.189810276031494e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 2.421438694000244e-08
+          },
+          "parent": {
+            "kv": 2.4437904357910156e-06,
+            "logits": 1.4901161193847656e-07,
+            "conv": 1.4901161193847656e-07,
+            "memory": 2.584420144557953e-08
+          }
+        },
+        "parent_bytes": 68736,
+        "child_attention_bytes": 54016,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 276288,
+        "visible": [
+          3,
+          104,
+          104
+        ],
+        "positions": [
+          3,
+          92,
+          92
+        ],
+        "resumed_positions": [
+          5,
+          94,
+          94
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            156.65320004336536,
+            5.730600096285343,
+            67.61140003800392,
+            155.2553999936208,
+            79.65530001092702,
+            66.7202000040561,
+            88.68899999652058,
+            63.06700001005083
+          ],
+          "total_ms": 683.38210019283,
+          "max_extra_peak_bytes": 1236480
+        },
+        {
+          "turn_ms": [
+            180.00779999420047,
+            6.313499994575977,
+            74.00970009621233,
+            181.5356999868527,
+            89.11669999361038,
+            74.79569991119206,
+            93.86049991007894,
+            69.34070005081594
+          ],
+          "total_ms": 768.9802999375388,
+          "max_extra_peak_bytes": 1236480
+        },
+        {
+          "turn_ms": [
+            179.03470003511757,
+            6.750900065526366,
+            71.5547000290826,
+            197.15939997695386,
+            94.46019993629307,
+            71.73930003773421,
+            107.05020010937005,
+            68.30949999857694
+          ],
+          "total_ms": 796.0589001886547,
+          "max_extra_peak_bytes": 1236480
+        },
+        {
+          "turn_ms": [
+            154.1611000429839,
+            6.443200050853193,
+            66.66799995582551,
+            157.56179997697473,
+            80.05180000327528,
+            62.76490003801882,
+            88.6422999901697,
+            62.36209999769926
+          ],
+          "total_ms": 678.6552000558004,
+          "max_extra_peak_bytes": 1236480
+        }
+      ],
+      "median_ms": 726.1812000651844
+    },
+    "tlru_adaptive": {
+      "checkpoint": "adaptive",
+      "eviction": "tlru",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            102,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 102,
+          "replayed": 83,
+          "promotions": 1,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 4,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 52992,
+          "recurrent_bytes": 29952,
+          "hidden_bytes": 1024,
+          "errors": {
+            "kv": 2.2649765014648438e-06,
+            "logits": 1.1920928955078125e-07,
+            "conv": 1.0058283805847168e-07,
+            "memory": 1.862645149230957e-08
+          },
+          "call_lengths": [
+            64,
+            19,
+            19
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 79872,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 103,
+          "replayed": 82,
+          "promotions": 1,
+          "decoder_calls": 3,
+          "evictions": 4,
+          "checkpoints": 4,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 73728,
+          "recurrent_bytes": 29952,
+          "hidden_bytes": 1024,
+          "errors": {
+            "kv": 1.2814998626708984e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.0058283805847168e-07,
+            "memory": 2.2351741790771484e-08
+          },
+          "call_lengths": [
+            64,
+            18,
+            21
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            83,
+            0
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 22,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 79360,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 1.2814998626708984e-06,
+            "logits": 1.2293457984924316e-07,
+            "conv": 1.0058283805847168e-07,
+            "memory": 1.862645149230957e-08
+          },
+          "call_lengths": [
+            3,
+            19
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 83,
+          "promotions": 1,
+          "decoder_calls": 4,
+          "evictions": 5,
+          "checkpoints": 4,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 15360,
+          "attention_bytes": 68352,
+          "recurrent_bytes": 29952,
+          "hidden_bytes": 1024,
+          "errors": {
+            "kv": 2.2649765014648438e-06,
+            "logits": 1.1920928955078125e-07,
+            "conv": 1.0058283805847168e-07,
+            "memory": 1.862645149230957e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            19,
+            19
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            83,
+            0
+          ],
+          "matched_groups": [
+            1,
+            0
+          ],
+          "computed": 30,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 0,
+          "checkpoints": 6,
+          "projected_hits": 2,
+          "projected_misses": 0,
+          "feature_bytes": 15360,
+          "attention_bytes": 76032,
+          "recurrent_bytes": 44928,
+          "hidden_bytes": 1536,
+          "errors": {
+            "kv": 1.3709068298339844e-06,
+            "logits": 1.7881393432617188e-07,
+            "conv": 0.0,
+            "memory": 4.656612873077393e-10
+          },
+          "call_lengths": [
+            3,
+            27
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 572,
+        "replayed": 248,
+        "promotions": 3,
+        "evictions": 9,
+        "decoder_calls": 20,
+        "vision_patches": 240,
+        "projected_hits": 14,
+        "projected_misses": 10,
+        "peak_resident_bytes": 126336,
+        "peak_recurrent_bytes": 44928
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "pause": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          },
+          "fork": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          },
+          "resume": {
+            "kv": 2.9802322387695312e-06,
+            "logits": 5.848705768585205e-07,
+            "conv": 1.341104507446289e-07,
+            "memory": 2.1274900063872337e-08
+          },
+          "parent": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          }
+        },
+        "parent_bytes": 68736,
+        "child_attention_bytes": 54016,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 276288,
+        "visible": [
+          3,
+          104,
+          104
+        ],
+        "positions": [
+          3,
+          92,
+          92
+        ],
+        "resumed_positions": [
+          5,
+          94,
+          94
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            83.82599998731166,
+            6.55030005145818,
+            77.96649995725602,
+            80.13040001969784,
+            74.31840000208467,
+            53.22090000845492,
+            102.27120004128665,
+            52.4494000710547
+          ],
+          "total_ms": 530.7331001386046,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            93.84340001270175,
+            6.624499917961657,
+            96.27580002415925,
+            84.22880002763122,
+            87.07699994556606,
+            56.553700007498264,
+            107.20870003569871,
+            56.90409999806434
+          ],
+          "total_ms": 588.7159999692813,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            98.43910008203238,
+            6.0255000134930015,
+            85.98319999873638,
+            86.75759995821863,
+            83.6177000310272,
+            51.993099972605705,
+            106.25640000216663,
+            53.40109998360276
+          ],
+          "total_ms": 572.4737000418827,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            74.05960001051426,
+            5.914699984714389,
+            79.32619994971901,
+            75.47189993783832,
+            68.93210008274764,
+            45.10860005393624,
+            96.46559995599091,
+            45.195700018666685
+          ],
+          "total_ms": 490.47439999412745,
+          "max_extra_peak_bytes": 1291776
+        }
+      ],
+      "median_ms": 551.6034000902437
+    },
+    "tlru_terminal": {
+      "checkpoint": "terminal",
+      "eviction": "tlru",
+      "turns": [
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            102,
+            3
+          ],
+          "matched_groups": [
+            3,
+            0
+          ],
+          "computed": 0,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 0,
+          "evictions": 0,
+          "checkpoints": 2,
+          "projected_hits": 0,
+          "projected_misses": 0,
+          "feature_bytes": 6144,
+          "attention_bytes": 26880,
+          "recurrent_bytes": 14976,
+          "hidden_bytes": 512,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 102,
+          "replayed": 83,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 0,
+          "checkpoints": 3,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 7680,
+          "attention_bytes": 52992,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "errors": {
+            "kv": 1.7881393432617188e-06,
+            "logits": 1.043081283569336e-07,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            64,
+            38
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 0,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 0,
+          "checkpoints": 5,
+          "projected_hits": 0,
+          "projected_misses": 4,
+          "feature_bytes": 13824,
+          "attention_bytes": 79872,
+          "recurrent_bytes": 37440,
+          "hidden_bytes": 1280,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 96
+        },
+        {
+          "matched": [
+            0,
+            3
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 103,
+          "replayed": 82,
+          "promotions": 0,
+          "decoder_calls": 2,
+          "evictions": 3,
+          "checkpoints": 3,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 78592,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 1.1920928955078125e-07,
+            "conv": 1.0058283805847168e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            64,
+            39
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 83,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 2,
+          "checkpoints": 3,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 13824,
+          "attention_bytes": 78592,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "errors": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 0
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 105,
+          "replayed": 83,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 2,
+          "checkpoints": 3,
+          "projected_hits": 3,
+          "projected_misses": 1,
+          "feature_bytes": 15360,
+          "attention_bytes": 78592,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "errors": {
+            "kv": 1.7881393432617188e-06,
+            "logits": 1.043081283569336e-07,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "call_lengths": [
+            3,
+            64,
+            38
+          ],
+          "vision_patches": 24
+        },
+        {
+          "matched": [
+            0,
+            0
+          ],
+          "matched_groups": [
+            0,
+            0
+          ],
+          "computed": 113,
+          "replayed": 100,
+          "promotions": 0,
+          "decoder_calls": 3,
+          "evictions": 2,
+          "checkpoints": 3,
+          "projected_hits": 4,
+          "projected_misses": 0,
+          "feature_bytes": 15360,
+          "attention_bytes": 80384,
+          "recurrent_bytes": 22464,
+          "hidden_bytes": 768,
+          "errors": {
+            "kv": 2.2649765014648438e-06,
+            "logits": 1.1920928955078125e-07,
+            "conv": 0.0,
+            "memory": 4.656612873077393e-10
+          },
+          "call_lengths": [
+            3,
+            64,
+            46
+          ],
+          "vision_patches": 0
+        }
+      ],
+      "summary": {
+        "computed": 738,
+        "replayed": 431,
+        "promotions": 0,
+        "evictions": 9,
+        "decoder_calls": 19,
+        "vision_patches": 240,
+        "projected_hits": 18,
+        "projected_misses": 10,
+        "peak_resident_bytes": 118592,
+        "peak_recurrent_bytes": 37440
+      },
+      "branch": {
+        "errors": {
+          "held": {
+            "kv": 1.430511474609375e-06,
+            "logits": 8.940696716308594e-08,
+            "conv": 1.2665987014770508e-07,
+            "memory": 2.0489096641540527e-08
+          },
+          "pause": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          },
+          "fork": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          },
+          "resume": {
+            "kv": 2.9802322387695312e-06,
+            "logits": 5.848705768585205e-07,
+            "conv": 1.341104507446289e-07,
+            "memory": 2.1274900063872337e-08
+          },
+          "parent": {
+            "kv": 1.430511474609375e-06,
+            "logits": 3.2782554626464844e-07,
+            "conv": 1.1920928955078125e-07,
+            "memory": 1.6763806343078613e-08
+          }
+        },
+        "parent_bytes": 68736,
+        "child_attention_bytes": 54016,
+        "child_recurrent_bytes": 22464,
+        "overlap_bytes": 276288,
+        "visible": [
+          3,
+          104,
+          104
+        ],
+        "positions": [
+          3,
+          92,
+          92
+        ],
+        "resumed_positions": [
+          5,
+          94,
+          94
+        ]
+      },
+      "samples": [
+        {
+          "turn_ms": [
+            79.74809990264475,
+            6.386100081726909,
+            61.66459992527962,
+            83.04659998975694,
+            59.35200001113117,
+            80.77340002637357,
+            82.35059992875904,
+            82.37320010084659
+          ],
+          "total_ms": 535.6945999665186,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            94.39790004398674,
+            6.414499948732555,
+            65.57490001432598,
+            89.53050000127405,
+            60.687200049869716,
+            78.52300000377,
+            82.9399999929592,
+            80.62739996239543
+          ],
+          "total_ms": 558.6954000173137,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            78.78420001361519,
+            6.689300062134862,
+            60.36149989813566,
+            81.86060003936291,
+            56.6844999557361,
+            81.25330007169396,
+            71.37819996569306,
+            75.77619992662221
+          ],
+          "total_ms": 512.787799932994,
+          "max_extra_peak_bytes": 1291776
+        },
+        {
+          "turn_ms": [
+            85.09680000133812,
+            6.1218999326229095,
+            53.20149997714907,
+            82.19980006106198,
+            47.54329996649176,
+            76.18089998140931,
+            71.85000006575137,
+            67.42380000650883
+          ],
+          "total_ms": 489.61799999233335,
+          "max_extra_peak_bytes": 1291776
+        }
+      ],
+      "median_ms": 524.2411999497563
+    }
+  },
+  "max_bytes": 131072,
+  "max_feature_bytes": 16384,
+  "max_prefill_tokens": 64,
+  "block_size": 16,
+  "video_granularity": "group"
+}

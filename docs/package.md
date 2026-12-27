@@ -48,6 +48,7 @@ coai-bench llava-batches --family llava_next_video --repeats 1
 coai-bench llava-repack --family llava_next_video --repeats 1
 coai-bench qwen-batches --family qwen3_vl --repeats 1
 coai-bench prefix-pressure --family llava_next_video --budget-percent 150 --repeats 1
+coai-bench hybrid-pressure --family qwen3_5 --length 16 --repeats 1
 coai-bench split-decode --device cpu --lengths 128 512
 ```
 

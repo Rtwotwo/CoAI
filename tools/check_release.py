@@ -181,6 +181,12 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/prefix-pressure-qwen3-3060.json",
                      "tests/docs/test_prefix_pressure_reports.py", "tests/harness/test_prefix_pressure.py",
                      "tests/generation/test_eviction_queue.py", "tests/generation/test_prefix_eviction.py",
+                     "docs/hybrid_pressure.md", "examples/hybrid_pressure.py",
+                     "docs/benchmarks/hybrid-pressure-qwen35-3060.json",
+                     "docs/benchmarks/hybrid-pressure-qwen35-moe-3060.json",
+                     "tests/inference/test_hybrid_plan.py", "tests/inference/test_hybrid_copy.py",
+                     "tests/inference/test_qwen35_retained.py", "tests/reference/test_qwen35_retained_parity.py",
+                     "tests/harness/test_hybrid_pressure.py", "tests/docs/test_hybrid_pressure_reports.py",
                      "docs/visual_context.md", "docs/benchmarks/ministral3-context-3060.json",
                      "docs/benchmarks/ministral3-256k-3060.json",
                      "docs/patch_positions.md", "docs/video_prefix.md",
@@ -422,6 +428,9 @@ sys.argv = ['coai-bench', 'prefix-pressure', '--family', 'llava_next_video', '--
             '--budget-percent', '150', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed prefix pressure benchmark failed')
+sys.argv = ['coai-bench', 'hybrid-pressure', '--family', 'qwen3_5', '--length', '16', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed hybrid pressure benchmark failed')
 sys.argv = ['coai-bench', 'prefix-streams', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed prefix scoring benchmark failed')

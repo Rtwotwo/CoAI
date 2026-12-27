@@ -247,6 +247,11 @@ image features survive an edited frame or a changed timestamp.
 cache, then [🌿 resume an evicted answer](examples/prefix_pressure.py)
 from its private snapshot.
 
+[🧠 Size Qwen3.5 hybrid state](docs/hybrid_pressure.md) for dense and
+MoE decoders before loading weights. [🎞️ Fork a retimed video](examples/hybrid_pressure.py)
+after clearing the shared store. Run `coai-bench hybrid-pressure` to
+compare checkpoint placements, replayed tokens and synchronized times.
+
 [🖼️ Share image projections](docs/vision_suffix.md) across questions even
 when their language prefixes differ. Compare [🧪 two waves of edits](examples/vision_suffix.py)
 and [📊 released SmolVLM results](docs/benchmarks/smolvlm-vision-3060.json)

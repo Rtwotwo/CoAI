@@ -167,10 +167,17 @@ After the last turn an issued snapshot still forks into two answers and
 resumes a text lane. The small-model measurements include cases where
 a lower decoder miss count did not imply a faster replay.
 
-Next, measure mixed recurrent and attention histories with the same trace.
-Charge complete recurrent snapshots separately from attention columns.
-Check how checkpoint placement changes recomputation when a branch forks
-inside a video and the surviving prefix is shorter than the shared text.
+[Hybrid pressure](hybrid_pressure.md) now compares Qwen3.5 dense and
+routed decoders. Each trace changes frames and timestamps, visits two
+namespaces and resumes a paused text lane beside two video branches.
+The audit measures attention history, normalized boundary vectors,
+FP32 delta matrices and convolution state. It checks the number of
+positions actually sent through the decoder against the cache ledger.
+
+Next, exercise longer shared histories and checkpoint admission under
+bursts of edits. Compare fixed checkpoint placement with a bounded
+replay interval and include the cost of copying recurrent matrices.
+Keep the independent singleton and post-eviction branch checks.
 
 ## Recurrent depth and next checks
 

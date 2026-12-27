@@ -22,6 +22,7 @@ multi-process requirements.
 | Plan KV overlap, fork video answers, resume paused rows and replay an edit | [🎬 llava_batches.py](llava_batches.py) · [📦 Memory guide](../docs/llava_repack.md) |
 | Retain Qwen2.5-VL and Qwen3-VL clips, edit time, pause text and fork answers | [🎞️ qwen_batches.py](qwen_batches.py) · [📊 Replay guide](../docs/qwen_batches.md) |
 | Branch an answer after its shared prefix is evicted and compare four policies | [🌿 prefix_pressure.py](prefix_pressure.py) · [🧮 Measurements](../docs/prefix_pressure.md) |
+| Size dense and MoE Qwen3.5 caches, change timestamps and branch after eviction | [🧠 hybrid_pressure.py](hybrid_pressure.py) · [🎞️ Measurements](../docs/hybrid_pressure.md) |
 | Mix stills and pooled clips in a single text decoder | [📽️ llava_next_video.py](llava_next_video.py) |
 | Does an interrupted video stream evict another session's prefix? | [🧭 session_pressure.py](session_pressure.py) |
 | Can an edited image reuse projections after a change in padding? | [🖼️ image_edits.py](image_edits.py) |

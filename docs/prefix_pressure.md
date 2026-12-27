@@ -1,5 +1,9 @@
 # Video prefix eviction under memory pressure
 
+For decoders with recurrent layers, use the separate
+[hybrid checkpoint comparison](hybrid_pressure.md). It reports the
+difference between a matching prefix and a restorable state.
+
 A user can continue a video answer even after another request has evicted
 the original shared prefix. The decoder owns a private working snapshot.
 The shared store controls what a later request can reuse.
