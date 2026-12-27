@@ -1,0 +1,910 @@
+{
+  "schema": "coai.llava_batches.v1",
+  "family": "llava_next_video",
+  "synthetic": true,
+  "seed": 314,
+  "torch": "2.5.1+cu121",
+  "device": "cuda",
+  "threads": 1,
+  "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "dtype": "torch.float32",
+  "length": 512,
+  "tile_size": 64,
+  "query_chunk_size": 128,
+  "steps": 5,
+  "lengths": [
+    1683,
+    32,
+    385,
+    849
+  ],
+  "max_kv_bytes": 1728512,
+  "bytes_per_token": 256,
+  "first_tokens": [
+    38,
+    40,
+    38,
+    38
+  ],
+  "prefix_replay": {
+    "edit": "frame",
+    "errors": {
+      "cold": {
+        "kv": 3.296881914138794e-07,
+        "logits": 1.6391277313232422e-07
+      },
+      "changed": {
+        "kv": 3.129243850708008e-07,
+        "logits": 1.6391277313232422e-07
+      },
+      "restored": {
+        "kv": 3.296881914138794e-07,
+        "logits": 1.6391277313232422e-07
+      }
+    },
+    "changed_hits": [
+      1426,
+      32,
+      385,
+      849
+    ],
+    "restored_hits": [
+      1683,
+      32,
+      385,
+      849
+    ],
+    "work": {
+      "projected_misses": 1,
+      "projected_hits": 3,
+      "tile_hits": 0,
+      "tile_misses": 0
+    }
+  },
+  "atol": 3e-05,
+  "rtol": 3e-05,
+  "padding_side": "right",
+  "repeats": 6,
+  "schedule": [
+    [
+      "sdpa_padded",
+      "sdpa_bucket",
+      "sdpa_individual",
+      "tiled_padded",
+      "tiled_bucket",
+      "tiled_individual"
+    ],
+    [
+      "sdpa_bucket",
+      "sdpa_individual",
+      "tiled_padded",
+      "tiled_bucket",
+      "tiled_individual",
+      "sdpa_padded"
+    ],
+    [
+      "sdpa_individual",
+      "tiled_padded",
+      "tiled_bucket",
+      "tiled_individual",
+      "sdpa_padded",
+      "sdpa_bucket"
+    ],
+    [
+      "tiled_padded",
+      "tiled_bucket",
+      "tiled_individual",
+      "sdpa_padded",
+      "sdpa_bucket",
+      "sdpa_individual"
+    ],
+    [
+      "tiled_bucket",
+      "tiled_individual",
+      "sdpa_padded",
+      "sdpa_bucket",
+      "sdpa_individual",
+      "tiled_padded"
+    ],
+    [
+      "tiled_individual",
+      "sdpa_padded",
+      "sdpa_bucket",
+      "sdpa_individual",
+      "tiled_padded",
+      "tiled_bucket"
+    ]
+  ],
+  "measurements": {
+    "sdpa_padded": {
+      "policy": "padded",
+      "max_batch_size": 4,
+      "text_query_chunk_size": null,
+      "groups": [
+        {
+          "rows": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "width": 1683
+        }
+      ],
+      "physical_slots": 6732,
+      "kv_bytes": 1723392,
+      "reserved_kv_bytes": 1728512,
+      "checks": {
+        "left": {
+          "errors": {
+            "prefill": {
+              "kv": 3.203749656677246e-07,
+              "logits": 1.6391277313232422e-07
+            },
+            "decode": {
+              "kv": 3.203749656677246e-07,
+              "logits": 1.6391277313232422e-07
+            },
+            "repack": {
+              "kv": 3.203749656677246e-07,
+              "logits": 1.341104507446289e-07
+            },
+            "resume": {
+              "kv": 3.203749656677246e-07,
+              "logits": 1.7881393432617188e-07
+            }
+          },
+          "decoded_bytes": 1728512,
+          "compacted_bytes": 758272,
+          "resumed_bytes": 759296
+        },
+        "right": {
+          "errors": {
+            "prefill": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.6391277313232422e-07
+            },
+            "decode": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7881393432617188e-07
+            },
+            "repack": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resume": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.862645149230957e-07
+            }
+          },
+          "decoded_bytes": 1728512,
+          "compacted_bytes": 758272,
+          "resumed_bytes": 759296
+        }
+      },
+      "samples": [
+        {
+          "ms": 146.80719992611557,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 111259136,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 25.204300065524876,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 111259136,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 23.538700072094798,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 111259136,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 24.541800026781857,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 111259136,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 70.79470006283373,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 111259136,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 70.55860001128167,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 111259136,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        }
+      ],
+      "median_ms": 47.88145003840327,
+      "extra_peak_bytes": 111259136
+    },
+    "sdpa_bucket": {
+      "policy": "bucket",
+      "max_batch_size": 2,
+      "text_query_chunk_size": null,
+      "groups": [
+        {
+          "rows": [
+            1,
+            2
+          ],
+          "width": 385
+        },
+        {
+          "rows": [
+            3,
+            0
+          ],
+          "width": 1683
+        }
+      ],
+      "physical_slots": 4136,
+      "kv_bytes": 1058816,
+      "reserved_kv_bytes": 1063936,
+      "checks": {
+        "left": {
+          "errors": {
+            "prefill": {
+              "kv": 3.203749656677246e-07,
+              "logits": 1.6391277313232422e-07
+            },
+            "decode": {
+              "kv": 3.203749656677246e-07,
+              "logits": 1.7881393432617188e-07
+            },
+            "repack": {
+              "kv": 3.203749656677246e-07,
+              "logits": 1.341104507446289e-07
+            },
+            "resume": {
+              "kv": 3.203749656677246e-07,
+              "logits": 1.7881393432617188e-07
+            }
+          },
+          "decoded_bytes": 1063936,
+          "compacted_bytes": 758272,
+          "resumed_bytes": 759296
+        },
+        "right": {
+          "errors": {
+            "prefill": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.6391277313232422e-07
+            },
+            "decode": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.6577541828155518e-07
+            },
+            "repack": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.341104507446289e-07
+            },
+            "resume": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.862645149230957e-07
+            }
+          },
+          "decoded_bytes": 1063936,
+          "compacted_bytes": 758272,
+          "resumed_bytes": 759296
+        }
+      },
+      "samples": [
+        {
+          "ms": 61.36079994030297,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 55952896,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 26.820900035090744,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 55952896,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 36.575400037691,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 55952896,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 27.55500003695488,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 55952896,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 53.430500091053545,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 55952896,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 57.52290005329996,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 55952896,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        }
+      ],
+      "median_ms": 45.00295006437227,
+      "extra_peak_bytes": 55952896
+    },
+    "sdpa_individual": {
+      "policy": "individual",
+      "max_batch_size": 1,
+      "text_query_chunk_size": null,
+      "groups": [
+        {
+          "rows": [
+            0
+          ],
+          "width": 1683
+        },
+        {
+          "rows": [
+            1
+          ],
+          "width": 32
+        },
+        {
+          "rows": [
+            2
+          ],
+          "width": 385
+        },
+        {
+          "rows": [
+            3
+          ],
+          "width": 849
+        }
+      ],
+      "physical_slots": 2949,
+      "kv_bytes": 754944,
+      "reserved_kv_bytes": 760064,
+      "checks": {
+        "left": {
+          "errors": {
+            "prefill": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            },
+            "decode": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.6391277313232422e-07
+            },
+            "repack": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.341104507446289e-07
+            },
+            "resume": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.862645149230957e-07
+            }
+          },
+          "decoded_bytes": 760064,
+          "compacted_bytes": 758272,
+          "resumed_bytes": 759296
+        },
+        "right": {
+          "errors": {
+            "prefill": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            },
+            "decode": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.6391277313232422e-07
+            },
+            "repack": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.341104507446289e-07
+            },
+            "resume": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.862645149230957e-07
+            }
+          },
+          "decoded_bytes": 760064,
+          "compacted_bytes": 758272,
+          "resumed_bytes": 759296
+        }
+      },
+      "samples": [
+        {
+          "ms": 44.047400006093085,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 3079680,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.564621925354004e-07
+          }
+        },
+        {
+          "ms": 44.47480000089854,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 3079680,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.564621925354004e-07
+          }
+        },
+        {
+          "ms": 51.68600007891655,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 3079680,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.564621925354004e-07
+          }
+        },
+        {
+          "ms": 52.70530004054308,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 3079680,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.564621925354004e-07
+          }
+        },
+        {
+          "ms": 71.76940003409982,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 3079680,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.564621925354004e-07
+          }
+        },
+        {
+          "ms": 48.886500066146255,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 3079680,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.564621925354004e-07
+          }
+        }
+      ],
+      "median_ms": 50.2862500725314,
+      "extra_peak_bytes": 3079680
+    },
+    "tiled_padded": {
+      "policy": "padded",
+      "max_batch_size": 4,
+      "text_query_chunk_size": 128,
+      "groups": [
+        {
+          "rows": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "width": 1683
+        }
+      ],
+      "physical_slots": 6732,
+      "kv_bytes": 1723392,
+      "reserved_kv_bytes": 1728512,
+      "checks": {
+        "left": {
+          "errors": {
+            "prefill": {
+              "kv": 3.203749656677246e-07,
+              "logits": 1.6391277313232422e-07
+            },
+            "decode": {
+              "kv": 3.203749656677246e-07,
+              "logits": 1.6391277313232422e-07
+            },
+            "repack": {
+              "kv": 3.203749656677246e-07,
+              "logits": 1.341104507446289e-07
+            },
+            "resume": {
+              "kv": 3.203749656677246e-07,
+              "logits": 1.7881393432617188e-07
+            }
+          },
+          "decoded_bytes": 1728512,
+          "compacted_bytes": 758272,
+          "resumed_bytes": 759296
+        },
+        "right": {
+          "errors": {
+            "prefill": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.6391277313232422e-07
+            },
+            "decode": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7881393432617188e-07
+            },
+            "repack": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resume": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.862645149230957e-07
+            }
+          },
+          "decoded_bytes": 1728512,
+          "compacted_bytes": 758272,
+          "resumed_bytes": 759296
+        }
+      },
+      "samples": [
+        {
+          "ms": 53.88889997266233,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 13568000,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 55.223100003786385,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 13568000,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 47.864099964499474,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 13568000,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 43.11590001452714,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 13568000,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 52.996300044469535,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 13568000,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 39.90949993021786,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 13568000,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        }
+      ],
+      "median_ms": 50.430200004484504,
+      "extra_peak_bytes": 13568000
+    },
+    "tiled_bucket": {
+      "policy": "bucket",
+      "max_batch_size": 2,
+      "text_query_chunk_size": 128,
+      "groups": [
+        {
+          "rows": [
+            1,
+            2
+          ],
+          "width": 385
+        },
+        {
+          "rows": [
+            3,
+            0
+          ],
+          "width": 1683
+        }
+      ],
+      "physical_slots": 4136,
+      "kv_bytes": 1058816,
+      "reserved_kv_bytes": 1063936,
+      "checks": {
+        "left": {
+          "errors": {
+            "prefill": {
+              "kv": 3.203749656677246e-07,
+              "logits": 1.6391277313232422e-07
+            },
+            "decode": {
+              "kv": 3.203749656677246e-07,
+              "logits": 1.7881393432617188e-07
+            },
+            "repack": {
+              "kv": 3.203749656677246e-07,
+              "logits": 1.341104507446289e-07
+            },
+            "resume": {
+              "kv": 3.203749656677246e-07,
+              "logits": 1.7881393432617188e-07
+            }
+          },
+          "decoded_bytes": 1063936,
+          "compacted_bytes": 758272,
+          "resumed_bytes": 759296
+        },
+        "right": {
+          "errors": {
+            "prefill": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.6391277313232422e-07
+            },
+            "decode": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.6577541828155518e-07
+            },
+            "repack": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.341104507446289e-07
+            },
+            "resume": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.862645149230957e-07
+            }
+          },
+          "decoded_bytes": 1063936,
+          "compacted_bytes": 758272,
+          "resumed_bytes": 759296
+        }
+      },
+      "samples": [
+        {
+          "ms": 67.33720004558563,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 7114752,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 65.91020000632852,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 7114752,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 67.59670004248619,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 7114752,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 70.70570008363575,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 7114752,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 72.60349998250604,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 7114752,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        },
+        {
+          "ms": 59.37110004015267,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 7114752,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.6391277313232422e-07
+          }
+        }
+      ],
+      "median_ms": 67.46695004403591,
+      "extra_peak_bytes": 7114752
+    },
+    "tiled_individual": {
+      "policy": "individual",
+      "max_batch_size": 1,
+      "text_query_chunk_size": 128,
+      "groups": [
+        {
+          "rows": [
+            0
+          ],
+          "width": 1683
+        },
+        {
+          "rows": [
+            1
+          ],
+          "width": 32
+        },
+        {
+          "rows": [
+            2
+          ],
+          "width": 385
+        },
+        {
+          "rows": [
+            3
+          ],
+          "width": 849
+        }
+      ],
+      "physical_slots": 2949,
+      "kv_bytes": 754944,
+      "reserved_kv_bytes": 760064,
+      "checks": {
+        "left": {
+          "errors": {
+            "prefill": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            },
+            "decode": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.6391277313232422e-07
+            },
+            "repack": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.341104507446289e-07
+            },
+            "resume": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.862645149230957e-07
+            }
+          },
+          "decoded_bytes": 760064,
+          "compacted_bytes": 758272,
+          "resumed_bytes": 759296
+        },
+        "right": {
+          "errors": {
+            "prefill": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            },
+            "decode": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.6391277313232422e-07
+            },
+            "repack": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.341104507446289e-07
+            },
+            "resume": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.862645149230957e-07
+            }
+          },
+          "decoded_bytes": 760064,
+          "compacted_bytes": 758272,
+          "resumed_bytes": 759296
+        }
+      },
+      "samples": [
+        {
+          "ms": 59.45669999346137,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 3079680,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.564621925354004e-07
+          }
+        },
+        {
+          "ms": 65.28219999745488,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 3079680,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.564621925354004e-07
+          }
+        },
+        {
+          "ms": 64.46020002476871,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 3079680,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.564621925354004e-07
+          }
+        },
+        {
+          "ms": 56.128199910745025,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 3079680,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.564621925354004e-07
+          }
+        },
+        {
+          "ms": 63.629399985075,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 3079680,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.564621925354004e-07
+          }
+        },
+        {
+          "ms": 65.52579998970032,
+          "baseline_bytes": 13510656,
+          "extra_peak_bytes": 3079680,
+          "errors": {
+            "kv": 3.129243850708008e-07,
+            "logits": 1.564621925354004e-07
+          }
+        }
+      ],
+      "median_ms": 64.04480000492185,
+      "extra_peak_bytes": 3079680
+    }
+  }
+}

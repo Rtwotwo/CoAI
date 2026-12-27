@@ -229,6 +229,11 @@ The guide reports vision-only and end-to-end memory separately.
 `coai-bench anyres-queries`. The [🧪 two-image example](examples/anyres_queries.py)
 checks every KV layer against a fresh forward pass.
 
+[🧩 Keep unequal LLaVA prompts live](docs/llava_batches.md) under one KV
+budget. [🎬 Fork a video request](examples/llava_batches.py), pause a
+text row and replay an edited frame. Run `coai-bench llava-batches` to
+compare single requests, length buckets and padding on the same inputs.
+
 [🖼️ Share image projections](docs/vision_suffix.md) across questions even
 when their language prefixes differ. Compare [🧪 two waves of edits](examples/vision_suffix.py)
 and [📊 released SmolVLM results](docs/benchmarks/smolvlm-vision-3060.json)

@@ -7,6 +7,11 @@ It issues a first greedy text token per row and can pass the unpadded KV
 to a decoder, reranker or caller-owned session. A second burst can reuse
 the same content under the same application-authorized namespace.
 
+For LLaVA, LLaVA-NeXT and LLaVA-NeXT-Video, use
+[retained batches](llava_batches.md) when every group needs to keep its
+KV for subsequent decoding under one shared allowance. This path also
+supports paused requests, reordered branches and removal of masked slots.
+
 ```python
 import torch
 from coai import AutoConfig, AutoModelForImageTextToText

@@ -122,8 +122,9 @@ The explicit eager path peaked at 346.94 MiB for projected prefill.
 
 The 512-row run also measured 4.59 MiB for both SDPA paths. Latency varied
 between runs on this laptop. Compare medians within the same capture.
-Full-size released weights, ragged batch speed and training memory require
-separate measurements.
+For mixed lengths see [retained batches](llava_batches.md), which measure
+both padded and unpadded groups under one KV ceiling. Full-size released
+weights and training memory require separate measurements.
 
 | Query rows | Earlier implementation | Optimized implementation |
 | --- | --- | --- |

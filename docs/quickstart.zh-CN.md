@@ -167,6 +167,11 @@ LLaVA、LLaVA-NeXT 和视频版可选择 `attention_backend="sdpa"`。对完全�
 用 `coai-bench anyres-queries` 对照预填充、改字、改图与原请求恢复。
 [📊 显存与耗时](anyres_queries.md) · [🧪 双图示例](../examples/anyres_queries.py)
 
+多图、视频和纯文本请求一起到达时，可以用 `LlavaBatcher` 按展开后的长度分组，
+给整批请求预留续写空间。支持暂停、删去已完成的请求和复制候选分支。
+`coai-bench llava-batches` 会在同一份 KV 预算下比较逐条、分组和整批补齐三种策略。
+[🧩 批处理与显存实测](llava_batches.md) · [🎬 视频分支示例](../examples/llava_batches.py)
+
 分页模式会预先分配完整页池。限制预算时，请同时考虑预填充和视觉编码器的临时显存。
 安装后可在源码目录运行 `python -I tools/verify_catalog.py --max-parameters 0`，
 用 meta 设备检查各模型结构。

@@ -140,10 +140,17 @@ causal bias on multi-token suffixes. Explicit tiles bound the general padded
 case. The ten generated rotary families and PaliGemma also avoid materializing
 a pairwise integer distance matrix.
 
-Next, measure right-padded batches with different visible lengths and image
-counts. Compare independent rows, length buckets and tiled masks at matched
-KV capacity. Include left padding, a previously cached hole and at least one
-edited video frame when validating the restored positions.
+[Retained LLaVA batches](llava_batches.md) now compare isolated prompts,
+length buckets and padded groups under the same cumulative KV ceiling.
+Left and right padding, interior holes, paused requests and an edited video
+frame are checked against raw-pixel eager singletons. Only language prefill
+is timed. The RTX 3060 captures show lower peaks for smaller groups and
+higher latency for some tiled workloads.
+
+Next, measure the transition when old and repacked KV overlap. Compare
+a fixed batch against dropping completed rows, forking candidates and
+resuming paused rows under the same decode schedule. Track the old and
+new payloads, transient copies and the synchronized peak separately.
 
 ## Recurrent depth and next checks
 
