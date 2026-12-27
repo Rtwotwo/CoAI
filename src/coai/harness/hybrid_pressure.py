@@ -77,7 +77,7 @@ def _validate(family, device, length, max_bytes, max_feature_bytes, max_prefill_
     return target
 
 
-def _fixture(family, device, length, seed, *, offsets=None):
+def _fixture(family, device, length, seed, *, offsets=None, answers=1):
     """Prepare native full-clip eager oracles and an independent SDPA model."""
     cfg = AutoConfig.for_model(family, attention_backend="sdpa")
     context = max(cfg.text_config.max_position_embeddings, length + 256)
@@ -104,6 +104,9 @@ def _fixture(family, device, length, seed, *, offsets=None):
         rows[name] = [[text, image, [32], Video(clip, stamps), tail], [[0, 2, 3]]]
     if offsets:
         add_edits(rows, offsets)
+    for i in range(1, answers):
+        first, companion = rows["original"]
+        rows[f"answer_{i}"] = [[*first[:-1], [8, 9 + i]], companion]
     gold = {key: _reference(eager, proc, group, device) for key, group in rows.items()}
 
     # A second row pauses while the first has a hole in its text suffix.
@@ -159,7 +162,7 @@ class _DecoderWork:
         self.calls.append(states.size(0) * states.size(1))
 
 
-def _turn(engine, store, prepared, target, tenant, seen, timed, *, copies=False):
+def _turn(engine, store, prepared, target, tenant, seen, timed, *, copies=False, inspect_pages=None):
     """Read store counters outside the synchronized prefill interval."""
     before = store.hybrid_info()
     evicted = store.info().evictions
@@ -212,6 +215,8 @@ def _turn(engine, store, prepared, target, tenant, seen, timed, *, copies=False)
         if (record["written_recurrent_bytes"] != writes * engine.bytes_per_row
                 or record["restored_recurrent_bytes"] != reads * engine.bytes_per_row):
             raise AssertionError("Recurrent copy traffic disagrees with the observed cache mutations")
+    if inspect_pages is not None:
+        inspect_pages(store, before, after, record, timed)
     if timed:
         return batch, record, (elapsed, peak)
     if sum(trace.calls) != computed or len(trace.calls) != record["decoder_calls"]:
@@ -221,7 +226,7 @@ def _turn(engine, store, prepared, target, tenant, seen, timed, *, copies=False)
 
 
 def _replay(workload, options, checkpoint, policy, threshold, *, turns=_TURNS, copies=False,
-            max_replay_tokens=None, audit=None):
+            max_replay_tokens=None, inspect_pages=None, audit=None):
     """Construct independent stores for an untimed trace and each timed replay."""
     model, rows, gold, active, branch = workload
     tail = (dict(tail_threshold_tokens=threshold, next_prompt_tokens=_EXTRA) if policy == "tlru" else {})
@@ -235,7 +240,7 @@ def _replay(workload, options, checkpoint, policy, threshold, *, turns=_TURNS, c
     records, times, peaks = [], [], []
     for index, (tenant, name) in enumerate(turns):
         batch, record, measured = _turn(engine, store, prepared[name], gold[name], tenant, seen,
-                                        timed=audit is not None, copies=copies)
+                                        timed=audit is not None, copies=copies, inspect_pages=inspect_pages)
         # The short companion has only one block, so all replay in this
         # workload belongs to the long row. A missing edge is a cold miss.
         if checkpoint == "bounded" and record["replayed"] > max_replay_tokens:
@@ -265,6 +270,12 @@ def _replay(workload, options, checkpoint, policy, threshold, *, turns=_TURNS, c
         summary["max_replayed"] = max(turn["replayed"] for turn in records)
     summary["peak_resident_bytes"] = max(sum(turn[k] for k in _FIELDS) for turn in records)
     summary["peak_recurrent_bytes"] = max(t["recurrent_bytes"] for t in records)
+    if inspect_pages is not None:
+        # The privately issued first batch must remain valid with no
+        # shared storage left, including all projections and page indices.
+        store.clear()
+        if store.info().tensor_bytes or store.hybrid_info().attention_pages:
+            raise AssertionError("Clearing the store left resident page payloads")
     return {
         "checkpoint": checkpoint, "eviction": policy, "turns": records, "summary": summary,
         "branch": _branch(engine, retained, gold["original"], branch), "samples": [],
