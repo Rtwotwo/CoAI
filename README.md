@@ -3,11 +3,12 @@
 </h1>
 
 <p align="center">
-  <strong>AI models and algorithms you can train, inspect and test in PyTorch.</strong>
+  <strong>Co</strong>-Author <strong>AI</strong>
 </p>
 
 <p align="center">
-  Send a new frame mid-answer, trace the KV cache or follow a token through a looped Transformer.
+  <strong>Learn AI together. Build frontier models in the open.</strong><br>
+  读论文的人，也可以成为模型的共同作者。
 </p>
 
 <p align="center">
@@ -20,6 +21,7 @@
 <p align="center">
   <a href="#installation">📦 Install</a> &nbsp;·&nbsp;
   <a href="#quickstart">⚡ Quickstart</a> &nbsp;·&nbsp;
+  <a href=".github/CONTRIBUTING.md">🤝 Contribute</a> &nbsp;·&nbsp;
   <a href="docs/live.md">🎙️ Live decoding</a> &nbsp;·&nbsp;
   <a href="docs/recipes.md">🏋️ Training recipes</a> &nbsp;·&nbsp;
   <a href="docs/wan.md">🎞️ Video generation</a> &nbsp;·&nbsp;
@@ -36,7 +38,13 @@
 
 ---
 
-**Can a model change its answer mid-sentence?** The [Skydive harness](docs/skydive.md)
+**The “Co” in CoAI comes from “co-author.”** We learn how AI models work
+by building them together in PyTorch.
+Pick a [📄 paper](docs/lineages.md), trace its [🔍 implementation](docs/modeling.md#implementation-map)
+and try a change. A small CPU experiment, a clearer explanation of a layer
+or a faster kernel can all be your [🤝 first contribution](.github/CONTRIBUTING.md).
+
+**Can a model change its answer mid-sentence?** The [🎙️ Skydive harness](docs/skydive.md)
 accepts new frames, text and speech transcripts while a local decoder is
 working. Try a correction with two small models on CPU. No downloads are
 needed after installation.
@@ -147,6 +155,7 @@ coai-bench shared-prefill --family llama4 --repeats 1
 coai-bench paged-suffix --family llama4 --repeats 1
 coai-bench packed-suffix --family llama4 --repeats 1
 coai-bench vision-suffix --family llama4 --repeats 1
+coai-bench host-planning --family llama4 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -176,6 +185,10 @@ an installed wheel before allocating a large model.
 the same image and question while keeping generated tokens private.
 Inspect [📊 the paired GPU traces](docs/benchmarks/shared-pages-3060.json)
 for active KV, first-step time and token agreement at a fixed pool size.
+
+[🧭 CPU prompt planning](docs/host_planning.md) validates owned images
+before GPU admission. Try [🧪 the Mistral 3 example](examples/host_planning.py)
+or compare [📊 submit and execution transfers](docs/benchmarks/smolvlm-planning-3060.json).
 
 [🖼️ Share image projections](docs/vision_suffix.md) across questions even
 when their language prefixes differ. Compare [🧪 two waves of edits](examples/vision_suffix.py)

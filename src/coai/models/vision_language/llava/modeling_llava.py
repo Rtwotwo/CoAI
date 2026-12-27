@@ -169,11 +169,13 @@ class LlavaModel(_LlavaPreTrainedModel):
         self.multi_modal_projector = LlavaMultiModalProjector(config)
         self.language_model = _LanguageModel(config.text_config)
 
-    def _check_pixels(self, pixels):
+    def _check_pixels(self, pixels, *, device=None):
+        if device is None:
+            device = self.embedding.weight.device
         v = self.config.vision_config
         if (not isinstance(pixels, Tensor) or pixels.ndim != 4 or not pixels.numel()
                 or pixels.shape[1:] != (v.num_channels, v.image_size, v.image_size)
-                or not pixels.is_floating_point() or pixels.device != self.embedding.weight.device):
+                or not pixels.is_floating_point() or pixels.device != device):
             raise ValueError("Expected normalized [images, channels, side, side] CLIP pixels on the model device")
 
     def get_image_features(self, pixel_values: Tensor) -> Tensor:
@@ -181,7 +183,7 @@ class LlavaModel(_LlavaPreTrainedModel):
         self._check_pixels(pixel_values)
         return self.multi_modal_projector(self.vision_tower(pixel_values))
 
-    def validate_media(self, ids, valid, pixels, features):
+    def validate_media(self, ids, valid, pixels, features, *, device=None):
         """Enforce complete image runs per row, including adjacent image blocks."""
         if pixels is not None and features is not None:
             raise ValueError("Choose pixel_values or image_hidden_states")
@@ -190,7 +192,7 @@ class LlavaModel(_LlavaPreTrainedModel):
         if (marker & ~valid).any():
             raise ValueError("Image markers cannot be masked")
         if pixels is not None:
-            self._check_pixels(pixels)
+            self._check_pixels(pixels, device=device)
             count = len(pixels)
         elif features is not None:
             if (features.ndim != 3 or features.shape[1:] != (width, self.config.text_config.hidden_size)
@@ -335,6 +337,10 @@ class LlavaForConditionalGeneration(RotaryBranchMixin, _LlavaPreTrainedModel):
     def _branch_phases(self, positions, config, dtype):
         # LLaVA uses one ordinary Llama position axis for both text and images.
         return self.language_model.rotary_emb(positions[0], dtype)
+
+    def _plan_cpu_prefix(self, prompt, block_size):
+        """Validate an owned CPU prompt without moving the tower or the input."""
+        return prefix_llava.plan_prefix(self.model, prompt, block_size, device=torch.device("cpu"))
 
     def plan_prefix(self, prompt, block_size):
         return prefix_llava.plan_prefix(self.model, prompt, block_size)

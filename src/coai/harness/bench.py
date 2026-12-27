@@ -9,6 +9,9 @@ from .benchmark import BenchmarkConfig, KernelHarness, compare_latency
 
 
 def main():
+    if sys.argv[1:2] == ["host-planning"]:
+        from .host_planning import main as host_planning_main
+        return host_planning_main(sys.argv[2:])
     if sys.argv[1:2] == ["vision-suffix"]:
         from .vision_suffix import main as vision_suffix_main
         return vision_suffix_main(sys.argv[2:])
@@ -128,7 +131,8 @@ def main():
         return loss_main(sys.argv[2:])
     parser = argparse.ArgumentParser(
         description=__doc__,
-        epilog="Run coai-bench COMMAND --help for vision-suffix, packed-suffix, paged-suffix, shared-prefill, "
+        epilog="Run coai-bench COMMAND --help for host-planning, vision-suffix, packed-suffix, "
+               "paged-suffix, shared-prefill, "
                "shared-pages, paged-continuous, "
                "continuous, prefill, prefix-streams, expert-decode, "
                "split-decode, live, "

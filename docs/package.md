@@ -1,11 +1,12 @@
-# CoAI
+# CoAI — Co-Author AI
 
-**Core AI algorithms in PyTorch, organized by field.**
+**Learn AI together. Build frontier models in the open.**
 
-CoAI collects model architectures, reusable learning algorithms and the tools
-to evaluate them. Start from an image classifier, a text decoder or a world
-model. Import individual operations such as a policy estimator, attention
-layer or optimizer into an existing PyTorch training loop.
+CoAI brings model architectures, training recipes and evaluation tools
+together in PyTorch. Start with a working model, change one layer and
+measure the result. You can also import a policy estimator, attention
+layer or optimizer into an existing training loop. Share your experiment
+or [🤝 contribute an implementation](https://github.com/Rtwotwo/CoAI/blob/main/.github/CONTRIBUTING.md).
 
 [🗺️ Models](https://github.com/Rtwotwo/CoAI/blob/main/docs/modeling.md#implementation-map) · [🧬 Research index](https://github.com/Rtwotwo/CoAI/blob/main/docs/lineages.md) · [🧪 Examples](https://github.com/Rtwotwo/CoAI/blob/main/examples/README.md) · [🇨🇳 中文指南](https://github.com/Rtwotwo/CoAI/blob/main/docs/quickstart.zh-CN.md)
 
@@ -30,6 +31,7 @@ coai-bench shared-prefill --family llama4 --repeats 1
 coai-bench paged-suffix --family llama4 --repeats 1
 coai-bench packed-suffix --family llama4 --repeats 1
 coai-bench vision-suffix --family llama4 --repeats 1
+coai-bench host-planning --family llama4 --repeats 1
 coai-bench split-decode --device cpu --lengths 128 512
 ```
 

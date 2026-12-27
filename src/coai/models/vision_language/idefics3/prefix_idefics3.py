@@ -46,7 +46,7 @@ class _Row(PrefixRow):
         return inputs
 
 
-def _image_slots(model, pixels, mask, counts):
+def _image_slots(model, pixels, mask, counts, device):
     """Mirror the tower's zero-padding rule before looking up any cached row."""
     if pixels is None:
         if mask is not None:
@@ -57,7 +57,7 @@ def _image_slots(model, pixels, mask, counts):
 
     vision = model.config.vision_config
     if (not isinstance(pixels, Tensor) or pixels.ndim != 5 or not pixels.numel()
-            or not pixels.is_floating_point() or pixels.device != model.embedding.weight.device
+            or not pixels.is_floating_point() or pixels.device != device
             or len(pixels) != len(counts) or pixels.size(2) != vision.num_channels):
         raise ValueError("Expected pixel_values [batch, images, channels, height, width]")
     width = model.config.image_tokens_for_size(*pixels.shape[-2:])
@@ -74,7 +74,7 @@ def _image_slots(model, pixels, mask, counts):
     return width, [row.nonzero(as_tuple=True)[0].tolist() for row in real]
 
 
-def prefix_rows(model, prompt: dict[str, Tensor], block_size: int, *, staging_bytes: int = 0):
+def prefix_rows(model, prompt: dict[str, Tensor], block_size: int, *, staging_bytes: int = 0, device=None):
     """Compact visible tokens and make each complete image an indivisible edge."""
     if "position_ids" in prompt:
         raise ValueError("Idefics3 prefix reuse does not support explicit position_ids")
@@ -82,7 +82,9 @@ def prefix_rows(model, prompt: dict[str, Tensor], block_size: int, *, staging_by
         "input_ids", "attention_mask", "pixel_values", "pixel_attention_mask",
     }:
         raise ValueError("Cache only unlabelled Idefics3 processor prompts")
-    host, valid, _, physical = prompt_metadata(prompt, model.embedding.weight.device)
+    if device is None:
+        device = model.embedding.weight.device
+    host, valid, _, physical = prompt_metadata(prompt, device)
     if ((host < 0) | (host >= model.config.vocab_size)).any():
         raise ValueError("Expected in-vocabulary prompt IDs")
     marker = model.image_token_id
@@ -90,7 +92,7 @@ def prefix_rows(model, prompt: dict[str, Tensor], block_size: int, *, staging_by
     if (markers & ~valid).any():
         raise ValueError("Image markers cannot occupy masked slots")
     pixels, masks = prompt.get("pixel_values"), prompt.get("pixel_attention_mask")
-    width, slots = _image_slots(model, pixels, masks, markers.sum(1))
+    width, slots = _image_slots(model, pixels, masks, markers.sum(1), device)
 
     rows = []
     for row, indices in enumerate(slots):

@@ -59,12 +59,14 @@ class _Row(PrefixRow):
         return inputs
 
 
-def plan_prefix(model, prompt, block_size, *, index_tiles=False):
+def plan_prefix(model, prompt, block_size, *, index_tiles=False, device=None):
     """Validate the entire prompt before looking up even a complete cache hit."""
     allowed = {"input_ids", "attention_mask", "pixel_values", "image_sizes"}
     if "input_ids" not in prompt or prompt.keys() - allowed:
         raise ValueError("Cache only unlabelled LLaVA-NeXT processor prompts")
-    ids, valid, _, physical = prompt_metadata(prompt, model.embedding.weight.device)
+    if device is None:
+        device = model.embedding.weight.device
+    ids, valid, _, physical = prompt_metadata(prompt, device)
     if ((ids < 0) | (ids >= model.config.vocab_size)).any():
         raise ValueError("Prompt ID outside the vocabulary")
     pixels, sizes = prompt.get("pixel_values"), prompt.get("image_sizes")
@@ -73,7 +75,7 @@ def plan_prefix(model, prompt, block_size, *, index_tiles=False):
     layouts = batch_layouts(model.config, sizes) if sizes is not None else ()
     marker = model.config.image_token_id
     validate_spans(ids, valid, marker, layouts)
-    groups = model.tile_groups(pixels, layouts) if layouts else ()
+    groups = model.tile_groups(pixels, layouts, device=device) if layouts else ()
     rows, slot = [], 0
     for i, row in enumerate(ids):
         tokens = row[valid[i]].tolist()

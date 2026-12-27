@@ -22,6 +22,7 @@ from ..kernels.paged_extend import PagedExtend
 from .paged_suffix import _prepare, boundary_cursors, run_layers
 from .prefill_inputs import collate_prompts
 from .prefix.batch import needs_row_forward
+from .vision_suffix import host_suffix
 
 if TYPE_CHECKING:
     from .shared_prefill import PromptRequest
@@ -93,6 +94,8 @@ def suffix_inputs(model, prompt, layout, start, page_size, device):
     """Stage only text IDs for a text edit and preserve whole spans for media."""
     if start >= layout.media_end:
         return {"input_ids": prompt["input_ids"][:, start:].to(device=device)}
+    if layout.images:
+        return host_suffix(model.config, prompt, layout, start, device)
     inputs = collate_prompts(model.config, (prompt,), device=device)
     rows, _ = model.plan_prefix(inputs, page_size)
     row, = rows

@@ -224,6 +224,10 @@ class Idefics3ForConditionalGeneration(Idefics3PreTrainedModel):
         return shifted_loss(states, self.lm_head, labels, _valid_keys(input_ids, attention_mask),
                             vocab_chunk_size=vocab_chunk_size, token_chunk_size=token_chunk_size)
 
+    def _plan_cpu_prefix(self, prompt, block_size):
+        """Validate an owned CPU prompt without moving the tower or the input."""
+        return prefix_rows(self.model, prompt, block_size, device=torch.device("cpu"))
+
     def plan_prefix(self, prompt: dict[str, Tensor], block_size: int):
         """Choose complete text and image boundaries before prefix lookup."""
         return prefix_rows(self.model, prompt, block_size)

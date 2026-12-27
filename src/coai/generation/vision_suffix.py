@@ -120,6 +120,47 @@ def _source(family, prompt, item):
     return _Source(data, item.grid, item.identity, item.tokens, mask)
 
 
+def host_suffix(config, prompt, layout, start, device):
+    """Stage only the unprocessed raw inputs of a validated host plan.
+
+    The queue owns an unpadded singleton. Native block boundaries let us
+    skip both a second round of content hashing and the original pixels
+    of KV hits. Preserve each family's native suffix format, including
+    the full physical mask required by Llama 4's restored prefix path.
+    """
+    if not 0 < start < layout.length or start not in layout.stops:
+        raise ValueError("Expected a complete native prefix boundary")
+    family = config.model_type
+    inputs = {"input_ids": prompt["input_ids"][:, start:]}
+    if family == "llama4":
+        inputs["attention_mask"] = prompt["attention_mask"]
+    if start < layout.media_end:
+        spans = [s for s in layout.images if s.stop > start]
+        if not spans or spans[0].start < start:
+            raise ValueError("Unmatched media must start at a complete image boundary")
+        pixels = prompt["pixel_values"]
+        offset = spans[0].offset
+        if family in _MASKED:
+            inputs["pixel_values"] = pixels[:, offset:]
+            inputs["pixel_attention_mask"] = prompt["pixel_attention_mask"][:, offset:]
+        elif family in _QWEN:
+            # Patch offsets count unmerged patches. Grid offsets count images.
+            inputs["pixel_values"] = pixels[offset:]
+            inputs["image_grid_thw"] = prompt["image_grid_thw"][-len(spans):]
+        elif family in _PIXTRAL:
+            from ..models.vision_language.mistral3.processing_mistral3 import pack_images
+
+            inputs.update(pack_images([_source(family, prompt, s).pixels for s in spans]))
+        elif family == "llava_next":
+            # AnyRes crop-axis padding is not a tower input.
+            groups = [pixels[s.offset, :s.count] for s in spans]
+            inputs["pixel_values"] = groups[0] if len(groups) == 1 else torch.cat(groups)
+            inputs["image_sizes"] = prompt["image_sizes"][offset:]
+        else:
+            inputs["pixel_values"] = pixels[offset:]
+    return {key: value.to(device=device) for key, value in inputs.items()}
+
+
 def _levels(config):
     if config.model_type == "qwen3_vl":
         return 1 + len(config.vision_config.deepstack_visual_indexes)

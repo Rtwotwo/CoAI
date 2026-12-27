@@ -28,14 +28,15 @@ class _Row(PrefixRow):
         return inputs
 
 
-def prefix_rows(model, prompt, block_size):
+def prefix_rows(model, prompt, block_size, *, device=None):
     """Bind each complete image, including its row delimiters, to its real pixels."""
     if type(block_size) is not int or block_size < 1:
         raise ValueError("Expected a positive prefix block size")
     if "input_ids" not in prompt or prompt.keys() - {"input_ids", "attention_mask", "pixel_values", "image_sizes"}:
         raise ValueError("Prefix reuse accepts unlabelled processor prompts with implicit positions")
     config = model.config
-    device = model.embedding.weight.device
+    if device is None:
+        device = model.embedding.weight.device
     ids, valid, _, physical = prompt_metadata(prompt, device)
     if ((ids < 0) | (ids >= config.vocab_size)).any():
         raise ValueError("Prompt IDs must be in the vocabulary")

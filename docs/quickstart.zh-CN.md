@@ -1,8 +1,14 @@
-# CoAI 中文快速入门
+# CoAI｜一起学 AI，共写前沿模型
+
+**Co**-Author **AI** · 读论文的人，也可以成为模型的共同作者。
 
 [🏠 项目首页](../README.md) · [🗂️ 源码结构](architecture.md) · [🧪 评测格式](harness.md)
 
-CoAI 收集并维护多个 AI 领域的核心算法与模型实现。你可以从模型家族找到完整的前向计算，也可以单独使用注意力、优化器、强化学习目标或 CUDA 算子。项目把论文来源、可调用接口和数值测试放在一起，便于对照不同方法并跟进更新。
+CoAI 的「Co」取自 Co-Author，意思是共同作者。我们希望和开源社区一起，把前沿论文里的想法写成能运行、能训练、能验证的 PyTorch 代码。
+从一篇[📄 感兴趣的论文](lineages.md)出发，沿着[🗂️ 模型源码](modeling.md#implementation-map)读懂前向计算，再动手改一层注意力、试一种训练方法，看看结果有什么变化。
+
+第一次参与，可以补一个 CPU 上能跑的例子、讲清一段难懂的代码，或分享一次复现实验。
+也欢迎你带着自己的模型设计来[🤝 一起开发](../.github/CONTRIBUTING.md)。
 
 ## 安装与查找
 
@@ -65,6 +71,7 @@ coai-bench shared-prefill --family llama4 --repeats 1
 coai-bench paged-suffix --family llama4 --repeats 1
 coai-bench packed-suffix --family llama4 --repeats 1
 coai-bench vision-suffix --family llama4 --repeats 1
+coai-bench host-planning --family llama4 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -111,6 +118,10 @@ KV 预算不含模型权重、图像、激活和临时工作区。可直接运�
 `vision_cache_bytes` 可单独分配缓存。冷启动合批会增大临时显存开销，
 可从 `max_vision_batch_images=1` 开始测试。
 [🖼️ 调用示例](../examples/vision_suffix.py) · [📊 真实权重测试](vision_suffix.md)
+
+共享分页时可选 `plan_on_cpu=True`。提交阶段在 CPU 校验图文边界和内容，
+执行部分命中时只传入必要的后缀及元数据。请分别测量提交与执行耗时。
+[🧭 CPU 规划说明](host_planning.md) · [🧪 Mistral 3 示例](../examples/host_planning.py)
 分页模式会预先分配完整页池。限制预算时，请同时考虑预填充和视觉编码器的临时显存。
 安装后可在源码目录运行 `python -I tools/verify_catalog.py --max-parameters 0`，
 用 meta 设备检查各模型结构。

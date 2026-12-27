@@ -32,18 +32,20 @@ def image_slots(config, ids, valid, count):
     return markers
 
 
-def prefix_rows(model, prompt, block_size):
+def prefix_rows(model, prompt, block_size, *, device=None):
     """Keep each tile whole and hash its normalized pixels, including the thumbnail."""
     if type(block_size) is not int or block_size < 1:
         raise ValueError("Expected a positive prefix block size")
     if "input_ids" not in prompt or prompt.keys() - {"input_ids", "attention_mask", "pixel_values"}:
         raise ValueError("Cache only processor prompts without labels or explicit positions")
-    host, valid, _, physical = prompt_metadata(prompt, model.embedding.weight.device)
+    if device is None:
+        device = model.embedding.weight.device
+    host, valid, _, physical = prompt_metadata(prompt, device)
     config = model.config
     if config.dynamic_rope and (valid.sum(1) > config.text_config.max_position_embeddings).any():
         raise ValueError("Dynamic RoPE beyond the base context depends on the full prompt length")
     pixels = prompt.get("pixel_values")
-    count = 0 if pixels is None else model.check_tiles(pixels)
+    count = 0 if pixels is None else model.check_tiles(pixels, device=device)
     image_slots(config, host, valid, count)
     marker = config.image_token_id
     rows, tile = [], 0

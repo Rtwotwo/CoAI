@@ -122,6 +122,27 @@ def _image_tokens(config, prompt):
     return len(pixels) * config.image_seq_length
 
 
+def _media_keys(family):
+    media_keys = {"pixel_values"}
+    if family in _QWEN:
+        media_keys.add("image_grid_thw")
+    elif family in _MASKED:
+        media_keys.add("pixel_attention_mask")
+    elif family in _PIXTRAL or family == "llava_next":
+        media_keys.add("image_sizes")
+    return media_keys
+
+
+def validate_host_prompt(config, prompt):
+    """Apply the same singleton checks as collation without repacking tensors.
+
+    The queue has already taken a contiguous CPU snapshot. Keeping its
+    exact views avoids constructing an additional full-resolution canvas
+    just to hash pixels. Native planners still validate media placement.
+    """
+    _check_prompt(config, prompt, _media_keys(_family(config)))
+
+
 def _check_prompt(config, prompt, media_keys):
     if (not isinstance(prompt, dict) or not {"input_ids", "attention_mask"} <= prompt.keys()
             or any(not isinstance(x, Tensor) or x.device.type != "cpu" or x.layout != torch.strided
@@ -172,13 +193,7 @@ def collate_prompts(config, prompts: Sequence[dict[str, Tensor]], *, device) -> 
     family = _family(config)
     if not isinstance(prompts, Sequence) or not prompts:
         raise ValueError("Select at least one encoded prompt")
-    media_keys = {"pixel_values"}
-    if family in _QWEN:
-        media_keys.add("image_grid_thw")
-    elif family in _MASKED:
-        media_keys.add("pixel_attention_mask")
-    elif family in _PIXTRAL or family == "llava_next":
-        media_keys.add("image_sizes")
+    media_keys = _media_keys(family)
     for prompt in prompts:
         _check_prompt(config, prompt, media_keys)
 

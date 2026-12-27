@@ -27,9 +27,9 @@ from .packed_suffix import evaluate_suffixes, select_suffix, suffix_inputs
 from .paged_suffix import SuffixKV, extend_prompt
 from .prefix.plan import block_identity
 from .prefix.store import _layer_views
-from .prefill_inputs import collate_prompts
+from .prefill_inputs import collate_prompts, validate_host_prompt
 from .shared_prefill import cold_forward, evaluate_group, select_group
-from .vision_suffix import ImageSpan, image_spans
+from .vision_suffix import ImageSpan, host_suffix, image_spans
 
 
 _Key = tuple[str, bytes]
@@ -139,9 +139,10 @@ class SharedPageArena(PageArena):
     """
 
     def __init__(self, model, budget, page_size, *, backend, resident_bytes, previous=None,
-                 direct_suffix=False, batch_suffix=False, suffix_limit=None, vision=None):
+                 direct_suffix=False, batch_suffix=False, suffix_limit=None, vision=None, plan_on_cpu=False):
         super().__init__(model, budget, page_size, backend=backend, previous=previous)
         self._direct = direct_suffix
+        self._plan_on_cpu = plan_on_cpu
         self.vision = vision
         self._batch_suffix = batch_suffix
         self._suffix_limit = suffix_limit
@@ -183,10 +184,17 @@ class SharedPageArena(PageArena):
         layout = self._plans.get(key)
         if layout is not None:
             return layout
-        inputs = collate_prompts(model.config, (prompt,), device=self._storage.device)
-        rows, _ = model.plan_prefix(inputs, self.page_size)
+        if self._plan_on_cpu:
+            # The resulting row and all pixel views are transient. Publish
+            # only immutable keys, native block boundaries and image spans.
+            # Never move a live model or run its tower to validate a plan.
+            validate_host_prompt(model.config, prompt)
+            rows, _ = model._plan_cpu_prefix(prompt, self.page_size)
+        else:
+            inputs = collate_prompts(model.config, (prompt,), device=self._storage.device)
+            rows, _ = model.plan_prefix(inputs, self.page_size)
         row, = rows
-        images = image_spans(model.config, row) if self.vision is not None else ()
+        images = image_spans(model.config, row) if self._plan_on_cpu or self.vision is not None else ()
         layout = _layout(row, namespace, self.page_size, images)
         self._plans[key] = layout
         return layout
@@ -323,18 +331,25 @@ class SharedPageArena(PageArena):
     def _forward(self, model, prompt, layout, stop, cursor):
         if stop and self._direct:
             return self._direct_forward(model, prompt, layout, stop, cursor)
-        if self.vision is not None and layout.images and not stop:
-            inputs = self.vision.prepare(model, ((prompt, layout, 0),), cold=True)
-        else:
-            inputs = collate_prompts(model.config, (prompt,), device=self._storage.device)
         if stop:
-            rows, _ = model.plan_prefix(inputs, self.page_size)
-            row, = rows
-            matched = next(i + 1 for i, b in enumerate(row.blocks) if b.stop == stop)
+            if self._plan_on_cpu:
+                inputs = host_suffix(model.config, prompt, layout, stop, self._storage.device)
+            else:
+                inputs = collate_prompts(model.config, (prompt,), device=self._storage.device)
+                rows, _ = model.plan_prefix(inputs, self.page_size)
+                row, = rows
+                matched = next(i + 1 for i, b in enumerate(row.blocks) if b.stop == stop)
+                inputs = row.suffix(matched)
             previous = self._restore(layout, stop, cursor)
-            result = model.prefill_suffix(row.suffix(matched), previous)
+            result = model.prefill_suffix(inputs, previous)
             self._partial += 1
         else:
+            if self.vision is not None and layout.images:
+                inputs = self.vision.prepare(model, ((prompt, layout, 0),), cold=True)
+            elif self._plan_on_cpu:
+                inputs = {key: value.to(device=self._storage.device) for key, value in prompt.items()}
+            else:
+                inputs = collate_prompts(model.config, (prompt,), device=self._storage.device)
             result = cold_forward(model, inputs)
             self._cold += 1
         cache = result.past_key_values

@@ -150,11 +150,13 @@ class InternVLModel(_InternVLPreTrainedModel):
         # RotaryBranchMixin checks the same ownership sentinel as decoder.inspect.
         self.language_model.owner = self.language_model._cache_owner
 
-    def check_tiles(self, pixel_values):
+    def check_tiles(self, pixel_values, *, device=None):
+        if device is None:
+            device = self.embedding.weight.device
         cfg = self.config.vision_config
         if (not isinstance(pixel_values, Tensor) or pixel_values.ndim != 4 or not pixel_values.numel()
                 or pixel_values.shape[1:] != (cfg.num_channels, *cfg.image_size)
-                or not pixel_values.is_floating_point() or pixel_values.device != self.embedding.weight.device):
+                or not pixel_values.is_floating_point() or pixel_values.device != device):
             raise ValueError("Expected packed floating pixel_values [tiles, channels, height, width] on the model device")
         return len(pixel_values)
 
@@ -282,6 +284,10 @@ class InternVLForConditionalGeneration(RotaryBranchMixin, _InternVLPreTrainedMod
         states = self.model(input_ids, attention_mask=attention_mask, **inputs)
         return shifted_loss(states, self.lm_head, labels, _valid_keys(input_ids, attention_mask),
                             vocab_chunk_size=vocab_chunk_size, token_chunk_size=token_chunk_size)
+
+    def _plan_cpu_prefix(self, prompt, block_size):
+        """Validate an owned CPU prompt without moving the tower or the input."""
+        return prefix_rows(self.model, prompt, block_size, device=torch.device("cpu"))
 
     def plan_prefix(self, prompt, block_size):
         return prefix_rows(self.model, prompt, block_size)

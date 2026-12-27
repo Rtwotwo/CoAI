@@ -218,7 +218,8 @@ class ContinuousBatcher:
                  batch_shared_prefill: bool = False, direct_suffix: bool = False,
                  batch_suffix: bool = False, max_packed_suffix_tokens: int | None = None,
                  batch_vision: bool = False, max_vision_batch_images: int = 8,
-                 vision_cache_bytes: int = 0, max_namespace_vision_bytes: int | None = None):
+                 vision_cache_bytes: int = 0, max_namespace_vision_bytes: int | None = None,
+                 plan_on_cpu: bool = False):
         """Select dense replay, PyTorch page reads or explicit native CUDA.
 
         The paged paths allocate all complete pages of the active KV budget
@@ -243,6 +244,11 @@ class ContinuousBatcher:
         edited prompts. Bound each native tower call by max_vision_batch_images.
         vision_cache_bytes is an additional, optional LRU payload budget.
         It is independent of both max_kv_bytes and the idle page allowance.
+
+        plan_on_cpu performs native layout validation and hashing on the
+        scheduler's owned singleton CPU tensors. It requires shared pages.
+        During execution a partial match stages only the unmatched images
+        and token IDs. Execution metadata can still include a full mask.
         """
         if not isinstance(limits, ContinuousLimits):
             raise TypeError("Expected ContinuousLimits")
@@ -252,6 +258,11 @@ class ContinuousBatcher:
             raise ValueError("Invalid page_size")
         if type(share_prefix_pages) is not bool or share_prefix_pages and decode_backend == "packed":
             raise ValueError("share_prefix_pages requires a paged backend and a boolean flag")
+        if type(plan_on_cpu) is not bool or plan_on_cpu and not share_prefix_pages:
+            raise ValueError("plan_on_cpu requires share_prefix_pages and a boolean flag")
+        if plan_on_cpu and not callable(getattr(model, "_plan_cpu_prefix", None)):
+            raise TypeError("The requested model has no native CPU prefix planner")
+        self._plan_on_cpu = plan_on_cpu
         if type(batch_shared_prefill) is not bool or batch_shared_prefill and not share_prefix_pages:
             raise ValueError("batch_shared_prefill requires share_prefix_pages and a boolean flag")
         if type(direct_suffix) is not bool or direct_suffix and not share_prefix_pages:
@@ -388,6 +399,7 @@ class ContinuousBatcher:
                     backend="cuda" if self._backend == "paged_cuda" else "torch",
                     resident_bytes=cfg.resident_bytes, previous=self._arena,
                     direct_suffix=self._direct_suffix, batch_suffix=self._batch_suffix,
+                    plan_on_cpu=self._plan_on_cpu,
                     suffix_limit=self._suffix_limit,
                     vision=VisionBatch(*self._vision_policy) if self._vision_policy is not None else None,
                 )

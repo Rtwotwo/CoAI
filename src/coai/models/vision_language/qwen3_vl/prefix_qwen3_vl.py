@@ -76,7 +76,7 @@ def _group_blocks(tokens, spans, videos, packed_videos, add_text, blocks, cursor
 
 
 def prefix_rows(
-    backbone, prompt: dict[str, Tensor], block_size: int, *, video_groups: bool = False,
+    backbone, prompt: dict[str, Tensor], block_size: int, *, video_groups: bool = False, device=None,
 ) -> tuple[list[PrefixRow], Tensor]:
     """Strip padding for lookup, validating even inputs that yield exact hits."""
     allowed = {"input_ids", "attention_mask", "pixel_values", "image_grid_thw",
@@ -85,8 +85,10 @@ def prefix_rows(
         raise ValueError("Prefix reuse requires a complete unlabelled processor prompt")
     ids = prompt["input_ids"]
     cfg = backbone.config
+    if device is None:
+        device = backbone.embedding.weight.device
     if (ids.ndim != 2 or not ids.numel() or ids.dtype not in (torch.int32, torch.long)
-            or ids.device != backbone.embedding.weight.device):
+            or ids.device != device):
         raise ValueError("Expected integer prompt IDs on the model device")
     valid = backbone._valid(ids, prompt.get("attention_mask"), None)
     if not valid.any(1).all() or ((ids < 0) | (ids >= cfg.vocab_size)).any():

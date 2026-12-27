@@ -80,7 +80,9 @@ native planner's processed content keys. Geometry and relevant masks stay
 part of each family's identity. Anchoring a question at another position
 changes its KV key while leaving an independent projection reusable.
 A new prompt can still stage pixels on the device for native validation
-during submission. A hit skips encoding and pixel staging **during
+during submission under the default policy. Enable
+[CPU planning](host_planning.md) to avoid this transfer. A hit skips
+encoding and pixel staging **during
 execution**. The two costs are included in the measurements below.
 
 | Family | Independent unit and assembly |

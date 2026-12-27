@@ -64,6 +64,9 @@ def __getattr__(name):
     if name == "benchmark_vision_suffix":
         from .vision_suffix import benchmark_vision_suffix
         return benchmark_vision_suffix
+    if name == "benchmark_host_planning":
+        from .host_planning import benchmark_host_planning
+        return benchmark_host_planning
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
@@ -101,6 +104,7 @@ __all__ = [
     "benchmark_paged_suffix",
     "benchmark_packed_suffix",
     "benchmark_vision_suffix",
+    "benchmark_host_planning",
     "LossBenchmarkConfig", "benchmark_loss",
     "MLABenchmarkConfig", "benchmark_mla",
     "MuonBenchmarkConfig", "benchmark_muon",

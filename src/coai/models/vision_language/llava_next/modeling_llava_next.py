@@ -41,19 +41,19 @@ class LlavaNextModel(LlavaModel):
         self.image_newline = nn.Parameter(torch.empty(dim))
         nn.init.normal_(self.image_newline, std=dim ** -0.5)
 
-    def tile_groups(self, pixels, layouts):
+    def tile_groups(self, pixels, layouts, *, device=None):
         """Accept flat tiles or a padded tile axis. Never send padding through CLIP."""
         if not isinstance(pixels, Tensor):
             raise ValueError("Expected pixel_values with CLIP tiles")
         counts = [layout.tiles for layout in layouts]
         if pixels.ndim == 4:
-            self._check_pixels(pixels)
+            self._check_pixels(pixels, device=device)
             if len(pixels) != sum(counts):
                 raise ValueError("Packed tile count disagrees with image_sizes")
             return pixels.split(counts, dim=0)
         if pixels.ndim != 5 or len(pixels) != len(counts) or pixels.size(1) < max(counts):
             raise ValueError("Expected enough tiles per image in [images, tiles, channels, side, side]")
-        self._check_pixels(pixels[0])
+        self._check_pixels(pixels[0], device=device)
         return tuple(group[:count] for group, count in zip(pixels, counts))
 
     def project_tiles(self, pixels: Tensor) -> Tensor:
@@ -151,6 +151,10 @@ class LlavaNextForConditionalGeneration(LlavaForConditionalGeneration):
 
     def get_image_features(self, pixel_values, image_sizes):
         return self.model.get_image_features(pixel_values, image_sizes)
+
+    def _plan_cpu_prefix(self, prompt, block_size):
+        """Validate an owned CPU prompt without moving the tower or the input."""
+        return prefix_llava_next.plan_prefix(self.model, prompt, block_size, device=torch.device("cpu"))
 
     def plan_prefix(self, prompt, block_size):
         return prefix_llava_next.plan_prefix(self.model, prompt, block_size)

@@ -89,14 +89,16 @@ def _media_block(tokens, span, pixels):
                        seconds=span.seconds, groups=groups)
 
 
-def prefix_rows(model, prompt, block_size):
+def prefix_rows(model, prompt, block_size, *, device=None):
     """Validate every input before lookup, including a potential exact hit."""
     allowed = {"input_ids", "attention_mask", "pixel_values", "image_grid_thw",
                "pixel_values_videos", "video_grid_thw", "second_per_grid_ts", "seconds_per_grid_ts"}
     if "input_ids" not in prompt or prompt.keys() - allowed:
         raise ValueError("Cache only complete unlabelled Qwen2.5-VL processor inputs")
     config = model.config
-    host, valid, _, physical = prompt_metadata(prompt, model.embedding.weight.device)
+    if device is None:
+        device = model.embedding.weight.device
+    host, valid, _, physical = prompt_metadata(prompt, device)
     if ((host < 0) | (host >= config.vocab_size)).any():
         raise ValueError("Expected in-vocabulary IDs")
     # Removing holes is exact for global attention. A hole inside a local

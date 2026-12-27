@@ -10,15 +10,17 @@ from ....generation.prefix.features import ProjectedInput
 from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity, prompt_metadata
 
 
-def plan_prefix(model, prompt, block_size):
+def plan_prefix(model, prompt, block_size, *, device=None):
     """Assign the exact preprocessed pixels to each row-major image span."""
     if "input_ids" not in prompt or prompt.keys() - {"input_ids", "attention_mask", "pixel_values"}:
         raise ValueError("Prefix reuse accepts unlabelled LLaVA processor prompts")
-    ids, valid, _, physical = prompt_metadata(prompt, model.embedding.weight.device)
+    if device is None:
+        device = model.embedding.weight.device
+    ids, valid, _, physical = prompt_metadata(prompt, device)
     if ((ids < 0) | (ids >= model.config.vocab_size)).any():
         raise ValueError("Prompt ID outside the vocabulary")
     pixels = prompt.get("pixel_values")
-    model.validate_media(ids, valid, pixels, None)
+    model.validate_media(ids, valid, pixels, None, device=device)
     width = model.config.image_seq_length
     marker = model.config.image_token_id
     rows, slot = [], 0

@@ -50,16 +50,18 @@ class _PhysicalRow(PrefixRow):
         return inputs
 
 
-def plan_prefix(model, prompt, block_size):
+def plan_prefix(model, prompt, block_size, *, device=None):
     """Create indivisible tile blocks and bounded text segments for every row."""
     if "input_ids" not in prompt or prompt.keys() - {"input_ids", "pixel_values", "attention_mask"}:
         raise ValueError("Only unlabelled Llama 4 processor prompts can be reused")
-    ids, valid, _, physical = prompt_metadata(prompt, model.embedding.weight.device)
+    if device is None:
+        device = model.embedding.weight.device
+    ids, valid, _, physical = prompt_metadata(prompt, device)
     cfg = model.config
     if ((ids < 0) | (ids >= cfg.vocab_size)).any():
         raise ValueError("Prompt token outside the vocabulary")
     pixels = prompt.get("pixel_values")
-    model.validate_media(ids, valid, pixels, None)
+    model.validate_media(ids, valid, pixels, None, device=device)
     width = cfg.image_seq_length
     grid = (width,)
     rows = []

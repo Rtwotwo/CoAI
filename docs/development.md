@@ -95,9 +95,14 @@ SmolVLM checkpoint replay matches all 41 reference tokens. Its cold
 peak increases with a wider tower batch. Repeated images require no
 tower work after the first wave when the budget holds both matrices.
 
-Next, perform native prefix validation on owned CPU prompts before
-admission. Preserve geometry, masks and content keys across ten families.
-Measure submission and execution transfers independently on real inputs.
+[CPU planning](host_planning.md) validates owned prompts without
+repacking the singleton. Native suffix assembly keeps matched images
+on the host. Separate untimed replays audit submission and execution
+transfers on ten architectures and one released checkpoint.
+
+Next, isolate host preprocessing time, especially on repeated large
+images. Investigate reusing processed inputs between questions while
+preserving processor revision, image ownership, masks and byte budgets.
 
 ## Recurrent depth and next checks
 

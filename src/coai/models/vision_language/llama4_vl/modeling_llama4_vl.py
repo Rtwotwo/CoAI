@@ -138,7 +138,7 @@ class Llama4Model(PreTrainedModel):
         """Project each tile independently so other images and text cannot affect it."""
         return self.multi_modal_projector(self.vision_model(pixel_values))
 
-    def validate_media(self, ids, valid, pixels, features):
+    def validate_media(self, ids, valid, pixels, features, *, device=None):
         """Check tile boundaries before a lookup, including a possible complete cache hit.
 
         The count alone cannot detect two partial tiles on different rows.
@@ -158,6 +158,8 @@ class Llama4Model(PreTrainedModel):
                 (rows.view(-1, width).diff(dim=1) != 0).any()
                 or (cols.view(-1, width).diff(dim=1) != 1).any())):
             raise ValueError("Each tile requires a contiguous run of visible patch slots on one row")
+        if device is None:
+            device = self.embedding.weight.device
         source = pixels if features is None else features
         if source is None:
             if count:
@@ -167,7 +169,7 @@ class Llama4Model(PreTrainedModel):
         expected = ((count, v.num_channels, v.image_size, v.image_size) if features is None
                     else (count, width, cfg.text_config.hidden_size))
         if (not count or not isinstance(source, Tensor) or source.shape != expected
-                or not source.is_floating_point() or source.device != self.embedding.weight.device):
+                or not source.is_floating_point() or source.device != device):
             raise ValueError(f"Expected {count} floating-point tiles on the model device with shape {expected}")
         return slots
 
@@ -276,6 +278,10 @@ class Llama4ForConditionalGeneration(Llama4Model):
 
     def forward(self, input_ids, pixel_values=None, *, logits_to_keep=0, **inputs):
         return self.inspect(input_ids, pixel_values, logits_to_keep=logits_to_keep, **inputs).logits
+
+    def _plan_cpu_prefix(self, prompt, block_size):
+        """Validate an owned CPU prompt without moving the tower or the input."""
+        return prefix_llama4_vl.plan_prefix(self, prompt, block_size, device=torch.device("cpu"))
 
     def plan_prefix(self, prompt, block_size):
         return prefix_llama4_vl.plan_prefix(self, prompt, block_size)
