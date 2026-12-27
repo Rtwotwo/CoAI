@@ -53,7 +53,8 @@ or weights. Never assign namespaces directly from untrusted request data.
 - Both backends require `share_prefix_pages=True`. Pass
   `direct_suffix=False` to a new engine to return to the default contiguous
   restore. [Batched cold prefill](shared_prefill.md) is independent.
-  Partial hits still run individually. Exact hits reuse cached next-token
+  Partial hits run individually unless [packed suffixes](packed_suffix.md)
+  are enabled. Exact hits reuse cached next-token
   scores and skip the extension kernel.
 - A native text or image boundary can precede the first changed token.
   Budget for the entire unmatched tail. `direct_hits` counts a subset of

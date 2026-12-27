@@ -192,6 +192,11 @@ def extend_prompt(model, decoder, inputs, storage, page_size, pages, start, curs
         retain=True, injections=suffix.injections,
     )
     logits = model.lm_head(decoder.norm(states[:, -1:])[:, 0])
+    return SuffixKV(start, planes), boundary_cursors(suffix, layout, start, cursor), logits
+
+
+def boundary_cursors(suffix, layout, start, cursor):
+    """Resolve native cache coordinates before translating any packed offsets."""
     ends = [n for n in layout.stops if start < n < layout.length]
     if suffix.positions.ndim == 3:
         # Each planned boundary is at a complete image or text block.
@@ -203,4 +208,4 @@ def extend_prompt(model, decoder, inputs, storage, page_size, pages, start, curs
     else:
         cursors = {n: cursor + n - start for n in ends}
     cursors[layout.length] = suffix.cursor
-    return SuffixKV(start, planes), cursors, logits
+    return cursors

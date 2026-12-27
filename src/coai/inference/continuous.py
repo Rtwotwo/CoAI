@@ -214,7 +214,8 @@ class ContinuousBatcher:
     def __init__(self, model, limits: ContinuousLimits, *,
                  decode_backend: Literal["packed", "paged", "paged_cuda"] = "packed",
                  page_size: int = 16, share_prefix_pages: bool = False,
-                 batch_shared_prefill: bool = False, direct_suffix: bool = False):
+                 batch_shared_prefill: bool = False, direct_suffix: bool = False,
+                 batch_suffix: bool = False, max_packed_suffix_tokens: int | None = None):
         """Select dense replay, PyTorch page reads or explicit native CUDA.
 
         The paged paths allocate all complete pages of the active KV budget
@@ -229,6 +230,11 @@ class ContinuousBatcher:
         Leaving it disabled preserves the original singleton arithmetic.
         direct_suffix reads a matched prefix in place during an edited
         prompt's prefill. Both policies require share_prefix_pages.
+        With direct_suffix, opt into batch_suffix to pack independent
+        partial hits in FIFO order. Only their unpadded suffix lengths
+        consume the prefill budget when all source pages are guaranteed.
+        max_packed_suffix_tokens additionally caps each joint forward.
+        A single larger edit still runs through the direct singleton path.
         """
         if not isinstance(limits, ContinuousLimits):
             raise TypeError("Expected ContinuousLimits")
@@ -242,6 +248,14 @@ class ContinuousBatcher:
             raise ValueError("batch_shared_prefill requires share_prefix_pages and a boolean flag")
         if type(direct_suffix) is not bool or direct_suffix and not share_prefix_pages:
             raise ValueError("direct_suffix requires share_prefix_pages and a boolean flag")
+        if type(batch_suffix) is not bool or batch_suffix and not direct_suffix:
+            raise ValueError("batch_suffix requires direct_suffix and a boolean flag")
+        if max_packed_suffix_tokens is not None and (
+            not batch_suffix or type(max_packed_suffix_tokens) is not int or max_packed_suffix_tokens <= 0
+        ):
+            raise ValueError("max_packed_suffix_tokens requires batch_suffix and a positive integer")
+        self._suffix_limit = max_packed_suffix_tokens
+        self._batch_suffix = batch_suffix
         self._direct_suffix = direct_suffix
         self._batch_shared = batch_shared_prefill
         self._shared = share_prefix_pages
@@ -347,7 +361,8 @@ class ContinuousBatcher:
                     self.model, cfg.max_kv_bytes, self._page_size,
                     backend="cuda" if self._backend == "paged_cuda" else "torch",
                     resident_bytes=cfg.resident_bytes, previous=self._arena,
-                    direct_suffix=self._direct_suffix,
+                    direct_suffix=self._direct_suffix, batch_suffix=self._batch_suffix,
+                    suffix_limit=self._suffix_limit,
                 )
             elif self._backend != "packed":
                 self._arena = PageArena(
@@ -442,9 +457,11 @@ class ContinuousBatcher:
         cfg = self.limits
         seats = cfg.max_active - len(self._active)
         if self._shared:
-            # Reserve every row as a singleton miss. Optional batching
-            # spends only spare columns or work saved by prefix reuse.
+            # A full horizon is reserved even for partial hits. The initial
+            # independent suffix group can safely spend only its new tokens
+            # because all of its leases are resolved before any eviction.
             group = []
+            conservative = 0
             seen = set()
             pages = self._arena.info().active_pages
             columns = 0
@@ -454,9 +471,15 @@ class ContinuousBatcher:
                     break
                 pages += self._arena.admission_cost(entry.layout, req.capacity, seen)
                 columns += req.length
-                if pages > self._arena.num_pages or columns > cfg.max_prefill_tokens:
+                if pages > self._arena.num_pages:
+                    break
+                if columns <= cfg.max_prefill_tokens:
+                    conservative += 1
+                elif not self._batch_suffix:
                     break
                 group.append(entry)
+            if len(group) > conservative:
+                return group[:self._arena.admission_count(self.model, group, conservative, cfg.max_prefill_tokens)]
             return group
         if self._store is None and needs_row_forward(self.model):
             seats = min(seats, 1)
@@ -560,10 +583,12 @@ class ContinuousBatcher:
     def _prefill_shared(self, group):
         """Publish no requests until all group leases and predictions succeed."""
         events, new = [], {}
-        if self._batch_shared:
+        before = self._arena.info().suffix_batches if self._batch_suffix else 0
+        if self._batch_shared or self._batch_suffix:
             requests = [PromptRequest(q.prompt, q.layout, q.request.capacity) for q in group]
             results, count = self._arena.issue_group(
                 self.model, requests, self._greedy, self.limits.max_prefill_tokens,
+                batch_cold=self._batch_shared,
             )
         else:
             results = [self._arena.issue(self.model, q.prompt, q.layout, q.request.capacity, self._greedy)
@@ -580,7 +605,10 @@ class ContinuousBatcher:
             self._queued_bytes -= entry.nbytes
         self._active.update(new)
         self._retire_pages()
-        return events, count, "shared_prefill" if self._batch_shared else "shared_pages"
+        strategy = "shared_prefill" if self._batch_shared else "shared_pages"
+        if self._batch_suffix and self._arena.info().suffix_batches > before:
+            strategy = "packed_suffix"
+        return events, count, strategy
 
     def _prefill(self, group):
         """Capture one owned slot for each survivor before consuming queue entries."""

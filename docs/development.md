@@ -84,9 +84,15 @@ compare physical KV, rotary cursors, greedy tokens and scores against full
 prefill and exercise failures before page publication. The paired benchmark
 separates first-step allocation from the fixed pool.
 
-Next, group independent partial hits by compatible suffix geometry. Check
-each row against the direct single-request path and a full model forward.
-Measure padded work and end-to-end latency on checkpoint-backed requests.
+[Packed suffixes](packed_suffix.md) now combine independent partial hits
+in one ragged language forward. Coverage includes failure injection,
+native per-layer KV parity, memory caps and reproducible SmolVLM-256M
+replay against separate Transformers CPU outputs.
+
+Next, batch the new image projections for compatible edits. Keep image
+boundaries, unpadding and Qwen DeepStack coordinates local to each row.
+Compare first-step memory and latency against the current per-row vision
+path with both mixed aspect ratios and duplicate images.
 
 ## Recurrent depth and next checks
 

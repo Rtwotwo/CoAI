@@ -93,6 +93,10 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/shared-prefill-3060.json",
                      "docs/paged_suffix.md", "examples/paged_suffix.py",
                      "docs/benchmarks/paged-suffix-3060.json",
+                     "docs/packed_suffix.md", "examples/packed_suffix.py",
+                     "docs/benchmarks/packed-suffix-3060.json",
+                     "tools/verify_smolvlm_edits.py", "docs/benchmarks/smolvlm-edits-reference.json",
+                     "docs/benchmarks/smolvlm-edits-3060.json",
                      "docs/benchmarks/shared-pages-3060.json",
                      "docs/benchmarks/paged-continuous-3060.json", "tools/verify_catalog.py",
                      "docs/prefix_streams.md", "examples/prefix_streams.py", "docs/expert_decode.md",
@@ -293,6 +297,9 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'paged-suffix', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed paged suffix benchmark failed')
+sys.argv = ['coai-bench', 'packed-suffix', '--family', 'llama4', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed packed suffix benchmark failed')
 sys.argv = ['coai-bench', 'prefix-streams', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed prefix scoring benchmark failed')

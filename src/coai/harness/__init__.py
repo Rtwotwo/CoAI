@@ -8,7 +8,6 @@ from .continuous import benchmark_continuous
 from .paged_continuous import benchmark_paged_continuous
 from .shared_pages import benchmark_shared_pages
 from .shared_prefill import benchmark_shared_prefill
-from .paged_suffix import benchmark_paged_suffix
 from .loss_benchmark import LossBenchmarkConfig, benchmark_loss
 from .cross_benchmark import benchmark_cross_attention
 from .long_context import LongContextHarness, benchmark_long_context
@@ -54,6 +53,21 @@ from .tasks import Case, read_cases
 from .agent import AgentPlugin, compose_agent
 from .backends import SGLangBackend
 
+def __getattr__(name):
+    """Defer executable benchmark modules so python -m loads them only once."""
+    if name == "benchmark_paged_suffix":
+        from .paged_suffix import benchmark_paged_suffix
+        return benchmark_paged_suffix
+    if name == "benchmark_packed_suffix":
+        from .packed_suffix import benchmark_packed_suffix
+        return benchmark_packed_suffix
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__():
+    return sorted(set(globals()).union(__all__))
+
+
 __all__ = [
     "SkydiveHarness", "SkydiveConfig", "replay_skydive", "LocalStreamAdapter",
     "StreamPlugin", "StreamRegistry", "LiveTrace", "LiveResult", "benchmark_live",
@@ -82,6 +96,7 @@ __all__ = [
     "benchmark_shared_pages",
     "benchmark_shared_prefill",
     "benchmark_paged_suffix",
+    "benchmark_packed_suffix",
     "LossBenchmarkConfig", "benchmark_loss",
     "MLABenchmarkConfig", "benchmark_mla",
     "MuonBenchmarkConfig", "benchmark_muon",

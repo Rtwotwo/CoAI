@@ -91,7 +91,7 @@ def _scatter_cuda(storage, planes, pages):
 @torch.inference_mode()
 def scatter_prompt_pages(storage: Tensor, planes: tuple[Tensor, ...], page_size: int,
                          lengths: tuple[int, ...], destinations: tuple[tuple[int, ...], ...],
-                         *, backend="torch") -> None:
+                         *, backend="torch", source_offsets: tuple[int, ...] | None = None) -> None:
     """Copy visible KV into private pages, leaving shared pages and tails intact.
 
     Storage is contiguous [2 * layers, columns, kv_heads, dim]. Each K/V
@@ -99,6 +99,12 @@ def scatter_prompt_pages(storage: Tensor, planes: tuple[Tensor, ...], page_size:
     Offsets, slices and broadcast strides are allowed. Each positive length
     needs ceil(length / page_size) page IDs. Use -1 to skip a logical page.
     Every other ID grants exclusive write access to one physical page.
+
+    For packed suffixes pass source_offsets, one increasing start per row,
+    with all planes shaped [1, kv_heads, total, dim]. The corresponding
+    lengths count writable source positions. Gaps may contain recomputed
+    positions at the end of a borrowed page. No destination may read those
+    positions or extend into a neighboring request.
 
     Both backends accept FP32, FP16 and BF16. CUDA uses the current stream.
     The caller orders producers and consumers and keeps page leases valid
@@ -120,12 +126,13 @@ def scatter_prompt_pages(storage: Tensor, planes: tuple[Tensor, ...], page_size:
         raise ValueError("Expected a tuple of all K/V planes")
     if type(lengths) is not tuple or not lengths:
         raise ValueError("Expected a nonempty tuple of prompt lengths")
+    batch = len(lengths) if source_offsets is None else 1
 
     for i, x in enumerate(planes):
         lo, hi = _allocation(x)
         if i == 0:
             width = x.size(2)
-        if (x.shape != (len(lengths), heads, width, dim) or x.device != storage.device
+        if (x.shape != (batch, heads, width, dim) or x.device != storage.device
                 or x.dtype != storage.dtype or width >= 2**30 or x.numel() >= 2**31):
             raise ValueError("Expected matching batched KV planes with 32-bit sizes")
         # Also catches independently wrapped buffers with different bases.
@@ -133,6 +140,17 @@ def scatter_prompt_pages(storage: Tensor, planes: tuple[Tensor, ...], page_size:
             raise ValueError("Prompt planes must not alias the KV arena")
 
     pages = _writable_pages(lengths, destinations, width, page_size, columns // page_size)
+    if source_offsets is not None:
+        if type(source_offsets) is not tuple or len(source_offsets) != len(lengths):
+            raise ValueError("Expected one packed offset per prompt")
+        stop = 0
+        for start, length in zip(source_offsets, lengths, strict=True):
+            if type(start) is not int or start < stop or start + length > width:
+                raise ValueError("Expected ordered, disjoint packed source spans within the KV planes")
+            stop = start + length
+        # Use the same scatter ABI and pointer table as a one-row prefill.
+        # Only the mapping from logical pages to source columns changes.
+        pages = [(0, source_offsets[row] + start, dst, n) for row, start, dst, n in pages]
     if not pages:
         return
     if storage.is_cuda:

@@ -28,6 +28,7 @@ coai-bench paged-continuous --family llama4 --repeats 1
 coai-bench shared-pages --family llama4 --repeats 1
 coai-bench shared-prefill --family llama4 --repeats 1
 coai-bench paged-suffix --family llama4 --repeats 1
+coai-bench packed-suffix --family llama4 --repeats 1
 coai-bench split-decode --device cpu --lengths 128 512
 ```
 

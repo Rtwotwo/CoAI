@@ -145,6 +145,7 @@ coai-bench paged-continuous --family llama4 --repeats 1
 coai-bench shared-pages --family llama4 --repeats 1
 coai-bench shared-prefill --family llama4 --repeats 1
 coai-bench paged-suffix --family llama4 --repeats 1
+coai-bench packed-suffix --family llama4 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -174,6 +175,11 @@ an installed wheel before allocating a large model.
 the same image and question while keeping generated tokens private.
 Inspect [📊 the paired GPU traces](docs/benchmarks/shared-pages-3060.json)
 for active KV, first-step time and token agreement at a fixed pool size.
+
+[⚡ Packed image edits](docs/packed_suffix.md) run unequal question tails
+in one decoder call. The [🧪 example](examples/packed_suffix.py) covers
+image changes and cancellation. [📊 SmolVLM-256M measurements](docs/benchmarks/smolvlm-edits-3060.json)
+show the trade-off between latency and temporary memory.
 
 [📖 Direct prefix reads](docs/paged_suffix.md) let ten image-to-text
 families edit questions or add images without copying the matched KV

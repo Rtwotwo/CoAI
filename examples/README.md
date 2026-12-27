@@ -27,6 +27,7 @@ multi-process requirements.
 | Share an image prompt across independent readers and cancel the first one | [🗂️ shared_pages.py](shared_pages.py) |
 | Batch different images and reuse a duplicate during generation | [🖼️ shared_prefill.py](shared_prefill.py) |
 | Edit a question and append an image with direct KV page reads | [📖 paged_suffix.py](paged_suffix.py) |
+| Pack unequal edits and deduplicate concurrent readers | [⚡ packed_suffix.py](packed_suffix.py) |
 | Check CUDA allocation growth with fixed image-prefix workers | [🔁 prefix_workers.py](prefix_workers.py) |
 | Resume image and text training with a frozen Llama 4 backbone | [🧩 recipe_llama4.py](recipe_llama4.py) |
 | Reuse multi-image prefixes and verify candidate scores | [🦙 llama4.py](llama4.py) |

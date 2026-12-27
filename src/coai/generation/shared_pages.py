@@ -23,6 +23,7 @@ from ..cache_utils import DecoderCache
 from ..kernels.paged_step import PagedStep
 from .multimodal import MultimodalCache
 from .page_arena import PageArena, PagedSlot
+from .packed_suffix import evaluate_suffixes, select_suffix, suffix_inputs
 from .paged_suffix import SuffixKV, extend_prompt
 from .prefix.plan import block_identity
 from .prefix.store import _layer_views
@@ -93,6 +94,8 @@ class SharedPageInfo:
     forward work discarded during page capture. direct_hits is a subset
     of partial_hits. direct_columns counts suffix tokens processed using
     paged prefix reads, including newly encoded visual positions.
+    suffix_batches counts packed language forwards. suffix_rows excludes
+    exact duplicates and rows processed through the singleton fallback.
     """
 
     page_size: int
@@ -112,6 +115,8 @@ class SharedPageInfo:
     padding_columns: int = 0
     direct_hits: int = 0
     direct_columns: int = 0
+    suffix_batches: int = 0
+    suffix_rows: int = 0
 
 
 @dataclass
@@ -132,9 +137,12 @@ class SharedPageArena(PageArena):
     """
 
     def __init__(self, model, budget, page_size, *, backend, resident_bytes, previous=None,
-                 direct_suffix=False):
+                 direct_suffix=False, batch_suffix=False, suffix_limit=None):
         super().__init__(model, budget, page_size, backend=backend, previous=previous)
         self._direct = direct_suffix
+        self._batch_suffix = batch_suffix
+        self._suffix_limit = suffix_limit
+        self._suffix_batches = self._suffix_rows = 0
         self._direct_hits = self._direct_columns = 0
         self._max_idle = resident_bytes // self.page_bytes
         self._idle = OrderedDict()
@@ -156,7 +164,7 @@ class SharedPageArena(PageArena):
             self.page_size, self.num_pages, logical, active, logical - active, len(self._idle),
             self._hits, self._partial, self._cold, self._copied, self._restored, self._evictions,
             self._batches, self._batched_rows, self._padding,
-            self._direct_hits, self._direct_columns,
+            self._direct_hits, self._direct_columns, self._suffix_batches, self._suffix_rows,
         )
 
     def plan(self, model, prompt, namespace):
@@ -293,17 +301,7 @@ class SharedPageArena(PageArena):
         """
         count = (stop + self.page_size - 1) // self.page_size
         pages = tuple(next(iter(self._index[key].pages)) for key in layout.keys[:count])
-        device = self._storage.device
-        if stop >= layout.media_end:
-            # The validated plan has no remaining media. Staging just
-            # the text avoids a second transfer of the entire image.
-            inputs = {"input_ids": prompt["input_ids"][:, stop:].to(device=device)}
-        else:
-            packed = collate_prompts(model.config, (prompt,), device=device)
-            rows, _ = model.plan_prefix(packed, self.page_size)
-            row, = rows
-            matched = next(i + 1 for i, block in enumerate(row.blocks) if block.stop == stop)
-            inputs = row.suffix(matched)
+        inputs = suffix_inputs(model, prompt, layout, stop, self.page_size, self._storage.device)
         output = extend_prompt(
             model, self._decoder, inputs, self._storage, self.page_size, pages,
             stop, cursor, layout, self.backend,
@@ -494,7 +492,104 @@ class SharedPageArena(PageArena):
                 self._forget(page)
             raise
 
-    def issue_group(self, model, requests, greedy, max_columns):
+    def _suffix_group(self, model, requests, start, budget):
+        if not self._batch_suffix:
+            return None
+        if self._suffix_limit is not None:
+            budget = min(budget, self._suffix_limit)
+        return select_suffix(model, requests, start, self._index, self._match, self.page_size, budget)
+
+    def admission_count(self, model, requests, conservative, max_columns):
+        """Exceed the all-miss bound only for one completely planned group.
+
+        No prior group may run between this lookup and the first forward.
+        Recheck the same condition during issue so a stale plan can never
+        authorize a larger amount of work.
+        """
+        group = self._suffix_group(model, requests, 0, max_columns)
+        return max(conservative, group.end) if group is not None else conservative
+
+    @torch.inference_mode()
+    def _capture_suffixes(self, rows, group, output):
+        """Hold every source first, scatter once, then publish all mappings.
+
+        A source can have several readers in this group. Count each lease
+        independently but charge its physical page only once. Recomputed
+        positions in the last borrowed page are omitted by source_offsets.
+        New pages, including per-reader growth capacity, have one owner.
+        """
+        from ..kernels.paged_scatter import scatter_prompt_pages
+
+        size = self.page_size
+        counts = tuple(self.columns(row.capacity) // size for row in rows)
+        held, slots = [], []
+        allocated = ()
+        try:
+            needed = sum(counts)
+            for item in group.leaders:
+                for page in item.borrowed:
+                    self._idle.pop(page, None)
+                    self._readers[page] = self._readers.get(page, 0) + 1
+                    held.append(page)
+                    needed -= 1
+            remaining = self.num_pages - len(self._readers) - needed
+            if remaining < 0:
+                raise BufferError("Packed suffix reservations exceed the shared page pool")
+            self._trim(remaining)
+            allocated = self._allocate_pages(needed)
+            lengths, offsets, targets, mappings = [], [], [], []
+            physical = packed = 0
+            for i, (row, item, count) in enumerate(zip(rows, group.leaders, counts, strict=True)):
+                length = row.layout.length
+                shared = len(item.borrowed)
+                stop = physical + count - shared
+                tail = allocated[physical:stop]
+                physical = stop
+                mappings.append(item.borrowed + tail)
+                targets.append(tail[:len(row.layout.keys) - shared])
+                offsets.append(packed + shared * size - item.start)
+                lengths.append(length - shared * size)
+                packed += length - item.start
+                slots.append(PagedSlot(object(), length, row.capacity, count * self.page_bytes,
+                                       output.next_position[i:i + 1]))
+            if physical != needed or packed != group.columns:
+                raise RuntimeError("Packed KV reservation disagrees with admission")
+            scatter_prompt_pages(self._storage, output.planes, size, tuple(lengths), tuple(targets),
+                                 source_offsets=tuple(offsets), backend=self.backend)
+            for page in allocated:
+                self._readers[page] = 1
+            for i, row in enumerate(rows):
+                self._publish(slots[i], mappings[i], row.layout, output.cursors[i], output.predictions[i])
+            self._copied += sum(lengths)
+            return tuple(zip(slots, output.predictions, strict=True))
+        except BaseException:
+            for slot in slots:
+                self._leases.pop(slot.lease, None)
+                self._readonly.pop(slot.lease, None)
+                self._pinned.pop(slot.lease, None)
+            for page in allocated:
+                self._readers.pop(page, None)
+                self._forget(page)
+            for page in reversed(held):
+                self._unpin(page)
+            self._trim(self._max_idle)
+            raise
+
+    def _issue_suffixes(self, model, requests, group, greedy):
+        """Release transient projections before materializing any duplicates."""
+        rows = tuple(requests[item.index] for item in group.leaders)
+        output = evaluate_suffixes(model, self._decoder, rows, group, self._storage,
+                                   self.page_size, self.backend, greedy)
+        captured = self._capture_suffixes(rows, group, output)
+        self._partial += len(rows)
+        self._direct_hits += len(rows)
+        self._direct_columns += group.columns
+        self._suffix_batches += 1
+        self._suffix_rows += len(rows)
+        return {item.index: (slot, prediction, item.start)
+                for item, (slot, prediction) in zip(group.leaders, captured, strict=True)}
+
+    def issue_group(self, model, requests, greedy, max_columns, *, batch_cold=True):
         """Return FIFO results and the actual forward cost including padding.
 
         Resolve hits just in time. Every preceding publication can turn a
@@ -502,46 +597,60 @@ class SharedPageArena(PageArena):
         """
         start = work = 0
         remaining = sum(row.layout.length for row in requests)
-        if remaining > max_columns:
+        if remaining > max_columns and not self._batch_suffix:
             raise ValueError("Shared requests exceed the admitted prefill budget")
         results = []
         while start < len(requests):
-            group = select_group(
-                model, requests, start, self._index, extra_columns=max_columns - work - remaining,
-                max_columns=self.num_pages * self.page_size,
-            )
-            if group is None:
-                row = requests[start]
-                result = self.issue(model, row.prompt, row.layout, row.capacity, greedy)
-                results.append(result)
-                work += row.layout.length - result[2]
-                remaining -= row.layout.length
-                start += 1
-                continue
+            suffixes = self._suffix_group(model, requests, start, max_columns - work)
+            if work + remaining > max_columns and (suffixes is None or suffixes.end != len(requests)):
+                raise ValueError("Shared requests exceed the admitted prefill budget")
 
-            rows = tuple(requests[i] for i in group.indices)
-            output = evaluate_group(model, rows, group.columns, self._storage, self._owner, greedy)
-            self._cold += 1
-            self._batches += 1
-            self._batched_rows += len(rows)
-            self._padding += group.columns - sum(r.layout.length for r in rows)
-            captured = dict(zip(group.indices, self._capture_batch(rows, output), strict=True))
-            del output
-            work += group.columns
-            for i in range(start, group.end):
+            if suffixes is not None:
+                captured = self._issue_suffixes(model, requests, suffixes, greedy)
+                end = suffixes.end
+                work += suffixes.columns
+            else:
+                group = None
+                if batch_cold:
+                    group = select_group(
+                        model, requests, start, self._index, extra_columns=max_columns - work - remaining,
+                        max_columns=self.num_pages * self.page_size,
+                    )
+                if group is None:
+                    row = requests[start]
+                    result = self.issue(model, row.prompt, row.layout, row.capacity, greedy)
+                    results.append(result)
+                    work += row.layout.length - result[2]
+                    remaining -= row.layout.length
+                    start += 1
+                    continue
+
+                rows = tuple(requests[i] for i in group.indices)
+                output = evaluate_group(model, rows, group.columns, self._storage, self._owner, greedy)
+                self._cold += 1
+                self._batches += 1
+                self._batched_rows += len(rows)
+                self._padding += group.columns - sum(r.layout.length for r in rows)
+                batch = self._capture_batch(rows, output)
+                del output
+                captured = {i: (slot, prediction, 0)
+                            for i, (slot, prediction) in zip(group.indices, batch, strict=True)}
+                end = group.end
+                work += group.columns
+
+            for i in range(start, end):
                 row = requests[i]
                 remaining -= row.layout.length
                 if i in captured:
-                    slot, prediction = captured[i]
-                    results.append((slot, prediction, 0))
+                    results.append(captured[i])
                 else:
-                    # Only exact duplicates are deferred. Their source
-                    # leases are still live, even for one-token requests.
+                    # Every deferred duplicate borrows its still-live leader,
+                    # even when that leader only requested a single token.
                     result = self.issue(model, row.prompt, row.layout, row.capacity, greedy)
                     if result[2] != row.layout.length:
                         raise RuntimeError("Lost a pinned duplicate during admission")
                     results.append(result)
-            start = group.end
+            start = end
         if work > max_columns:
             raise RuntimeError("Batched prefill exceeded the physical token budget")
         return results, work
