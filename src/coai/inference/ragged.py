@@ -16,12 +16,12 @@ from dataclasses import dataclass, field
 import torch
 from torch import Tensor
 
-from ..cache_utils import DecoderCache
 from ..generation.multimodal import MultimodalCache
 from ..generation.prefix import MultimodalPrefixCache, PrefixUsage
 from ..generation.prefix.store import active_autocast_dtype, model_revision
 from .ragged_inputs import collate_llava_rows, encode_llava_rows
-from .ragged_plan import RaggedPlan, plan_ragged
+from .ragged_copy import copy_rectangles, source_rows, visible_lengths
+from .ragged_plan import RaggedPlan, RepackPlan, plan_ragged, plan_repack
 
 
 @dataclass(frozen=True, eq=False)
@@ -82,45 +82,6 @@ class LlavaBatch:
         scores = self.logits.clone()
         scores[:, list(self._media_ids)] = -torch.inf
         return scores.argmax(-1, keepdim=True)
-
-
-def _row_map(batch: LlavaBatch):
-    """Translate original indices into a physical rectangle and lane."""
-    return {row: (cache, lane) for group, cache in zip(batch.plan.groups, batch.caches, strict=True)
-            for lane, row in enumerate(group.rows)}
-
-
-def _compact(sources, width, padding_side):
-    """Gather visible slots in time order, independently for each destination.
-
-    Neither left padding nor holes after a continuation affect the stored
-    phases. The logical position cursor is copied, never inferred from the
-    physical tail. Every output plane owns its allocation, including forks.
-    """
-    source = sources[0][0]
-    count = len(sources)
-    valid = source.key_mask.new_zeros(count, width)
-    slots = []
-    positions = []
-    for destination, (cache, lane) in enumerate(sources):
-        live = cache.key_mask[lane].nonzero(as_tuple=True)[0]
-        start = width - len(live) if padding_side == "left" else 0
-        span = slice(start, start + len(live))
-        valid[destination, span] = True
-        slots.append((live, span))
-        positions.append(cache.next_position[lane])
-    layers = []
-    for index, layer in enumerate(source.kv.layers):
-        planes = {}
-        for key, tensor in layer.items():
-            plane = tensor.new_zeros(count, tensor.size(1), width, tensor.size(3))
-            for dest, ((cache, lane), (live, span)) in enumerate(zip(sources, slots, strict=True)):
-                values = cache.kv.layers[index][key][lane]
-                plane[dest, :, span].copy_(values.index_select(1, live))
-            planes[key] = plane
-        layers.append(planes)
-    kv = DecoderCache(source.kv.owner, width, count, tuple(layers))
-    return MultimodalCache(kv, valid, torch.stack(positions))
 
 
 class LlavaBatcher:
@@ -205,17 +166,20 @@ class LlavaBatcher:
         return revision
 
     def _plan(self, lengths, reserve_tokens, policy, padding_side):
-        if padding_side not in ("left", "right"):
-            raise ValueError("padding_side must be left or right")
         plan = plan_ragged(lengths, max_kv_bytes=self.active_bytes, bytes_per_token=self.bytes_per_token,
                            reserve_tokens=reserve_tokens, max_batch_size=self.max_batch_size, policy=policy)
-        if max(plan.lengths) + reserve_tokens > self._context:
+        self._check_plan(plan, padding_side)
+        return plan
+
+    def _check_plan(self, plan, padding_side):
+        if padding_side not in ("left", "right"):
+            raise ValueError("padding_side must be left or right")
+        if max(plan.lengths) + plan.reserve_tokens > self._context:
             raise ValueError("Prompt and continuation exceed the model context")
         if self.model.config.pad_token_id is None and any(
             plan.lengths[i] != group.width for group in plan.groups for i in group.rows
         ):
             raise ValueError("Set pad_token_id or use individual requests for unequal lengths")
-        return plan
 
     def _collate(self, prompts, group, side):
         data = collate_llava_rows(self.model.config, [prompts[i] for i in group.rows],
@@ -364,37 +328,72 @@ class LlavaBatcher:
                             batch.prefix_usage, revision, batch._indices)
         return output, state
 
-    @torch.no_grad()
-    def repack(self, batch: LlavaBatch, rows: Sequence[int] | None = None, *,
-               reserve_tokens=None, policy="bucket", padding_side=None) -> LlavaBatch:
-        """Remove hidden slots, drop rows, reorder or fork requests without a forward.
-
-        The new row order is exactly rows, including duplicates. Admission
-        uses visible lengths before allocating any replacement KV. By default
-        each surviving row keeps the unused part of its original reservation.
-        Both parent and result remain valid. Budget their overlap separately
-        while retaining the parent for rollback or alternative decoding.
-        """
+    def _transition(self, batch, rows, reserve_tokens, policy, padding_side, max_overlap_kv_bytes):
+        """Inspect once and solve both budgets before materializing any destination KV."""
         if not isinstance(batch, LlavaBatch):
             raise TypeError("Expected a live LlavaBatch")
         revision = self._validate(batch)
         size = len(batch.plan.lengths)
         if rows is None:
             rows = range(size)
-        if (not isinstance(rows, Sequence) or isinstance(rows, (str, bytes)) or not len(rows)
-                or any(type(i) is not int or not 0 <= i < size for i in rows)):
+        if not isinstance(rows, Sequence) or isinstance(rows, (str, bytes)):
+            raise ValueError("Expected a sequence of request indices")
+        rows = tuple(rows)
+        if not rows or any(type(i) is not int or not 0 <= i < size for i in rows):
             raise ValueError("Expected at least one in-range integer request index")
         if padding_side is None:
             padding_side = batch.padding_side
         if reserve_tokens is None:
             reserve_tokens = max(0, batch.plan.reserve_tokens - batch.appended)
-        # The cache may carry interior holes. A simple contiguous slice of
-        # each padded rectangle would shift future visibility incorrectly.
-        lookup = _row_map(batch)
-        sources = tuple(lookup[i] for i in rows)
-        lengths = torch.stack([c.key_mask[lane].sum() for c, lane in sources]).tolist()
-        plan = self._plan(lengths, reserve_tokens, policy, padding_side)
-        caches = tuple(_compact([sources[i] for i in g.rows], g.width, padding_side) for g in plan.groups)
-        index = torch.tensor(tuple(rows), dtype=torch.long, device=self.device)
+
+        sources = source_rows(batch.plan, batch.caches, batch.padding_side, rows)
+        transition = plan_repack(
+            visible_lengths(sources), parent_kv_bytes=batch.kv_bytes,
+            bytes_per_token=self.bytes_per_token, max_kv_bytes=self.max_kv_bytes,
+            resident_bytes=self.max_kv_bytes - self.active_bytes,
+            max_overlap_kv_bytes=max_overlap_kv_bytes, reserve_tokens=reserve_tokens,
+            max_batch_size=self.max_batch_size, policy=policy,
+        )
+        self._check_plan(transition.destination, padding_side)
+        return transition, sources, rows, padding_side, revision
+
+    @torch.no_grad()
+    def plan_repack(self, batch: LlavaBatch, rows: Sequence[int] | None = None, *,
+                    reserve_tokens=None, policy="bucket", padding_side=None,
+                    max_overlap_kv_bytes: int | None = None) -> RepackPlan:
+        """Inspect a migration without allocating output KV or retaining the source.
+
+        The optional overlap ceiling includes the full parent, the new
+        physical K/V planes and the prefix store reservation once. A future
+        suffix only needs to fit the ordinary post-migration allowance.
+        The report contains integers and tuples, so holding it cannot pin KV.
+        Budget other retained snapshots and non-KV allocations separately.
+        """
+        transition, *_ = self._transition(batch, rows, reserve_tokens, policy, padding_side,
+                                          max_overlap_kv_bytes)
+        return transition
+
+    @torch.no_grad()
+    def repack(self, batch: LlavaBatch, rows: Sequence[int] | None = None, *,
+               reserve_tokens=None, policy="bucket", padding_side=None,
+               max_overlap_kv_bytes: int | None = None) -> LlavaBatch:
+        """Compact visible histories, reorder requests or fork independent rows.
+
+        The output order follows rows, including duplicates. Each row keeps
+        the unused part of its original continuation reservation by default.
+        Keys retain their existing phases and every cursor is copied verbatim.
+
+        Set max_overlap_kv_bytes to enforce a separate ceiling during the
+        copy. The bucket policy can split groups to fit this limit. Omitting
+        the cap preserves the original single-snapshot behavior. Callers may
+        retain the source for rollback, but must account for it separately
+        during later operations.
+        """
+        transition, sources, rows, side, revision = self._transition(
+            batch, rows, reserve_tokens, policy, padding_side, max_overlap_kv_bytes,
+        )
+        plan = transition.destination
+        caches = copy_rectangles(sources, plan, side)
+        index = torch.tensor(rows, dtype=torch.long, device=self.device)
         scores = batch.logits.index_select(0, index)
-        return self._issue(plan, padding_side, 0, scores, caches, (), revision, self._indices(plan))
+        return self._issue(plan, side, 0, scores, caches, (), revision, self._indices(plan))
