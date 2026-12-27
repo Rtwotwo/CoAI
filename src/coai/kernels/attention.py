@@ -64,6 +64,24 @@ class BlockLayout:
         return blocks[ids[:, None], ids[None]]
 
 
+def decode_splits(rows: int, keys: int, width: int, *, window: int | None = None) -> int:
+    """Choose a deterministic KV partition count for short-query CUDA inference.
+
+    A single warp per query head underfills the device at low batch size.
+    Keep at least 128 keys of potential work per warp, target up to 512
+    warps, and leave prefills and short windows on the one-pass path.
+    Explicit split counts make both paths independently benchmarkable.
+    """
+    if any(type(v) is not int or v < 1 for v in (rows, keys, width)):
+        raise ValueError("Expected positive row, key and width counts")
+    if window is not None and (type(window) is not int or window <= 0):
+        raise ValueError("Window must be positive")
+    span = min(keys, window or keys)
+    if rows >= 256 or span < 512:
+        return 1
+    return max(1, min(64, (512 + rows - 1) // rows, span // 128, (1 << 20) // (4 * rows * (width + 2))))
+
+
 def grouped_causal_attention(
     query: Tensor,
     key: Tensor,
@@ -75,27 +93,38 @@ def grouped_causal_attention(
     scale: float | None = None,
     softcap: float | None = None,
     backend: str = "torch",
+    splits: int | None = None,
+    key_starts: Tensor | None = None,
+    mean_empty: bool = False,
 ) -> Tensor:
     """Attend with [B,Hq,Q,D] queries and [B,Hkv,K,D] keys or values.
 
     Query positions are right-aligned to the key sequence. The torch
     reference supports training. The CUDA kernel is inference-only and
     evaluates a running maximum, denominator and vector numerator per row.
+
+    key_starts optionally supplies an inclusive absolute lower bound per
+    query, int32 [batch, suffix]. Bounds intersect the causal, window,
+    sparse and key validity masks. mean_empty selects the eager uniform
+    average for empty rows instead of zero. splits controls the CUDA KV
+    partition count. None uses decode_splits, one forces a single pass.
     """
     if query.ndim != 4 or key.ndim != 4 or key.shape != value.shape:
         raise ValueError("Expected rank-four attention tensors")
-    return _attend(query, key, value, key.size(2), None, key_mask, layout, window, scale, softcap, backend)
+    return _attend(query, key, value, key.size(2), None, key_mask, layout, window, scale, softcap,
+                   backend, splits, key_starts, mean_empty)
 
 
 def paged_causal_attention(
     query: Tensor, storage: Tensor, pages: Tensor, length: int, *,
-    window: int | None = None, backend="torch",
+    window: int | None = None, backend="torch", splits: int | None = None,
 ) -> Tensor:
     """Read a physical [pages,2,Hkv,page_size,D] cache without concatenating keys.
 
     The page table has shape [B,ceil(length/page_size)]. Rows may share
     physical pages. The last page can be partially filled. Only the torch
-    oracle materializes a contiguous logical sequence.
+    oracle materializes a contiguous logical sequence. CUDA splits partition
+    logical token offsets before resolving their physical page addresses.
     """
     if (query.ndim != 4 or storage.ndim != 5 or storage.size(1) != 2 or not storage.numel()
             or type(length) is not int or length < 1):
@@ -106,10 +135,10 @@ def paged_causal_attention(
             or ((pages < 0) | (pages >= storage.size(0))).any()):
         raise ValueError("Invalid physical page table")
     return _attend(query, storage, storage, length, pages.int().contiguous(), None, None,
-                   window, None, None, backend)
+                   window, None, None, backend, splits, None, False)
 
 
-def _attend(q, k, v, length, pages, mask, layout, window, scale, cap, backend):
+def _attend(q, k, v, length, pages, mask, layout, window, scale, cap, backend, splits, key_starts, mean_empty):
     b, heads, steps, width = q.shape
     groups = k.size(1 if pages is None else 2)
     if (not q.numel() or not groups or heads % groups or steps > length or not q.is_floating_point()
@@ -125,6 +154,13 @@ def _attend(q, k, v, length, pages, mask, layout, window, scale, cap, backend):
         raise ValueError("Expected a boolean key mask on the query device")
     if layout is not None and len(layout.rows) != (length + layout.tile - 1) // layout.tile:
         raise ValueError("Block layout does not cover the key sequence")
+    if key_starts is not None and (key_starts.shape != (b, steps) or key_starts.dtype != torch.int32
+                                   or key_starts.device != q.device):
+        raise ValueError("Expected int32 key_starts [batch, suffix] on the query device")
+    if type(mean_empty) is not bool:
+        raise ValueError("mean_empty must be a boolean")
+    if splits is not None and (type(splits) is not int or not 1 <= splits <= 128 or backend != "cuda"):
+        raise ValueError("Explicit splits require the CUDA backend and an integer in [1, 128]")
     if backend == "cuda":
         if width > 256 or not q.is_cuda:
             raise RuntimeError("CUDA attention requires head width at most 256 on a CUDA device")
@@ -134,12 +170,26 @@ def _attend(q, k, v, length, pages, mask, layout, window, scale, cap, backend):
             raise ValueError("Logical key cache exceeds the supported index range")
         offsets, columns = (None, None) if layout is None else layout.csr(q.device)
         out = torch.empty(q.shape, device=q.device, dtype=q.dtype)
-        launch("online_gqa", q, (b * heads * steps + 3) // 4, 128,
-               q.contiguous(), k.contiguous(), v.contiguous(), out,
+        rows = b * heads * steps
+        if splits is None:
+            splits = decode_splits(rows, length, width, window=window)
+        partial = None
+        if splits > 1:
+            if rows * splits * (width + 2) > 2**24:
+                raise ValueError("Split attention workspace exceeds 64 MiB")
+            partial = torch.empty((rows, splits, width + 2), device=q.device, dtype=torch.float32)
+        keys = k.contiguous()
+        values = keys if v is k else v.contiguous()
+        launch("online_gqa", q, (rows * splits + 3) // 4, 128,
+               q.contiguous(), keys, values, out,
                None if mask is None else mask.contiguous(), pages, offsets, columns,
                b, heads, groups, steps, length, width, window or 0,
                k.size(3) if pages is not None else 0, 1 if layout is None else layout.tile,
-               float(scale), float(cap or 0.))
+               float(scale), float(cap or 0.), None if key_starts is None else key_starts.contiguous(),
+               int(mean_empty), partial, splits)
+        if splits > 1:
+            launch("merge_gqa_splits", q, (rows + 3) // 4, 128, partial, out, values,
+                   rows, heads, groups, steps, length, width, splits, int(mean_empty))
         return out
     if backend != "torch":
         raise ValueError("Use torch or cuda")
@@ -158,7 +208,11 @@ def _attend(q, k, v, length, pages, mask, layout, window, scale, cap, backend):
         visible &= distance < window
     if layout is not None:
         visible &= layout.dense(length, q.device)[-steps:]
+    if key_starts is not None:
+        visible = visible & (columns >= key_starts[:, None, :, None])
     if mask is not None:
         visible = visible & mask[:, None, None, :]
     weights = scores.masked_fill(~visible, torch.finfo(work).min).softmax(-1)
-    return (weights.masked_fill(~visible, 0.) @ v).to(q.dtype)
+    if not mean_empty:
+        weights = weights.masked_fill(~visible, 0.)
+    return (weights @ v).to(q.dtype)

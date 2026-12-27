@@ -1,6 +1,6 @@
 """Optional low-level operators with explicit device and precision contracts."""
 
-from .attention import BlockLayout, grouped_causal_attention, paged_causal_attention
+from .attention import BlockLayout, decode_splits, grouped_causal_attention, paged_causal_attention
 from .delta import cuda_delta_scan
 from .layer_norm import CUDALayerNorm, enable_cuda_layer_norm, layer_norm
 from .linear_ce import linear_cross_entropy as cuda_linear_cross_entropy
@@ -15,6 +15,6 @@ __all__ = [
     "MXFP4Linear", "PackedExperts", "mxfp4_linear", "mxfp4_mm",
     "pack_mxfp4", "unpack_mxfp4",
     "cuda_linear_cross_entropy", "cuda_delta_scan", "cuda_mla_read", "characteristic_sums",
-    "BlockLayout", "grouped_causal_attention", "paged_causal_attention",
+    "BlockLayout", "decode_splits", "grouped_causal_attention", "paged_causal_attention",
     "fused_add_rms_norm", "gated_activation", "residual_rms_norm", "rotary_pairs", "token_cross_entropy",
 ]
