@@ -17,6 +17,7 @@ multi-process requirements.
 | Accumulate image and video answers, train the draft head and restart | [🧠 recipe_moe_video.py](recipe_moe_video.py) |
 | Compare CLIP image prefixes and text-only decoding | [🖼️ llava.py](llava.py) |
 | Pack AnyRes detail tiles, train and edit a second image | [🔍 llava_next.py](llava_next.py) |
+| Limit CLIP views and reuse unchanged crops after a local edit | [🧩 anyres_budget.py](anyres_budget.py) |
 | Mix stills and pooled clips in a single text decoder | [📽️ llava_next_video.py](llava_next_video.py) |
 | Does an interrupted video stream evict another session's prefix? | [🧭 session_pressure.py](session_pressure.py) |
 | Can an edited image reuse projections after a change in padding? | [🖼️ image_edits.py](image_edits.py) |
