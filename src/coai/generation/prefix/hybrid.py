@@ -19,7 +19,7 @@ from typing import Iterable, Iterator, Literal
 from .plan import PrefixBlock, PrefixRow
 
 
-HybridPolicy = Literal["all", "adaptive", "media", "terminal"]
+HybridPolicy = Literal["all", "adaptive", "media", "terminal", "bounded", "budgeted"]
 
 
 @dataclass(frozen=True)
@@ -31,6 +31,12 @@ class HybridCacheInfo:
     A promotion stores a newly observed branch point. Replayed tokens are
     the logical shared blocks after the deepest usable state, counted even
     if storage pressure prevents the new checkpoint from being retained.
+
+    Written and restored recurrent bytes count one logical copy for each
+    published edge and one for each nonempty matched row. They exclude
+    internal decoder operations, assembling a padded batch and allocator
+    overhead. Relaxed rows required a wider schedule to fit their terminal
+    state. Unretained rows ran to completion after a failed reservation.
     """
 
     checkpoints: int
@@ -40,6 +46,10 @@ class HybridCacheInfo:
     promotions: int
     replayed_tokens: int
     decoder_calls: int
+    written_recurrent_bytes: int = 0
+    restored_recurrent_bytes: int = 0
+    relaxed_rows: int = 0
+    unretained_rows: int = 0
 
 
 @dataclass(eq=False)
