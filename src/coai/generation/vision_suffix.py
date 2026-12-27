@@ -13,17 +13,17 @@ tensors, CUDA canvases or hidden states in the shared KV index. A later
 lookup can skip both the tower and device transfer of a matched image.
 """
 
-from collections import defaultdict
 from dataclasses import dataclass
 
 import torch
 from torch import Tensor
 from torch.nn.utils.rnn import pad_sequence
 
-from .prefill_inputs import _MASKED, _PIXTRAL, _QWEN, validate_host_tokens
+from .prefill_inputs import _MASKED, _PIXTRAL, _QWEN, _pack_pixels, validate_host_tokens
 from .prefix.plan import PrefixBlock, PrefixRow, block_identity
 from .prefix.batch import needs_row_forward
 from .prefix.features import FeatureCacheInfo, ProjectedInput, ProjectionStore
+from .vision_budget import VisionBudget, VisionWorkInfo
 
 
 @dataclass(frozen=True, slots=True)
@@ -262,11 +262,11 @@ def _encode(model, items):
         mask = torch.stack([item.mask for item in items])[None].to(device=device)
         return model.get_image_features(values, mask).unbind(0)
     if family in _PIXTRAL:
-        from ..models.vision_language.mistral3.processing_mistral3 import pack_images
-
-        inputs = pack_images(pixels)
-        inputs["pixel_values"] = inputs["pixel_values"].to(device=device)
-        return model.get_image_features(**inputs)
+        # Allocate the final canvas once. Padding every image separately
+        # before stacking would keep a second full batch alive on the host.
+        values = _pack_pixels([p[None] for p in pixels]).to(device=device)
+        sizes = torch.tensor([item.grid for item in items], dtype=torch.long, device="cpu")
+        return model.get_image_features(pixel_values=values, image_sizes=sizes)
     values = torch.cat(pixels, dim=0).to(device=device)
     if family in _QWEN:
         grid = torch.tensor([item.grid for item in items], dtype=torch.long, device="cpu")
@@ -320,40 +320,39 @@ class VisionBatch:
     forward, since they do not include text, position or decoder state.
     """
 
-    def __init__(self, max_images, max_bytes, namespace_bytes):
-        self._limit = max_images
+    def __init__(self, max_images, max_bytes, namespace_bytes, batch_bytes=None, batch_patches=None):
+        self._budget = VisionBudget(max_images, batch_bytes, batch_patches)
         self._store = ProjectionStore(max_bytes, namespace_bytes, label="max_namespace_vision_bytes")
-        self._calls = self._peak = 0
+        self.work = VisionWorkInfo()
 
     def info(self):
-        return VisionInfo(**vars(self._store.info()), batches=self._calls, peak_batch_images=self._peak)
+        return VisionInfo(**vars(self._store.info()), batches=self.work.batches,
+                          peak_batch_images=self.work.peak_images)
 
     def clear(self, namespace):
         self._store.clear(namespace)
 
+    def validate(self, config, prompt, layout):
+        """Reject impossible misses before a request can block the FIFO."""
+        if self._budget.bounded:
+            for i, span in enumerate(layout.images):
+                self._budget.check(config, _source(config.model_type, prompt, span), i)
+
     def _misses(self, model, items):
         """Group before staging. Scatter the results back to first-seen order."""
-        buckets = defaultdict(list)
-        for i, item in enumerate(items):
-            # Defer to each native tower for patch packing and visibility.
-            # Avoid promoting a lower precision image because of a neighbor.
-            buckets[item.pixels.dtype].append(i)
-        limit = 1 if needs_row_forward(model) else self._limit
+        calls = self._budget.plan(model.config, items, serial=needs_row_forward(model))
         levels = _levels(model.config)
         device = model.embedding.weight.device
         width = model.config.text_config.hidden_size
         results = [None] * len(items)
-        for bucket in buckets.values():
-            for start in range(0, len(bucket), limit):
-                indices = bucket[start:start + limit]
-                values = _encode(model, [items[i] for i in indices])
-                for i, value in zip(indices, values, strict=True):
-                    if (not isinstance(value, Tensor) or value.device != device or not value.is_floating_point()
-                            or value.shape != (items[i].tokens * levels, width)):
-                        raise ValueError("Vision projection disagrees with the validated media layout")
-                    results[i] = value
-                self._calls += 1
-                self._peak = max(self._peak, len(indices))
+        for call in calls:
+            values = _encode(model, [items[i] for i in call.indices])
+            for i, value in zip(call.indices, values, strict=True):
+                if (not isinstance(value, Tensor) or value.device != device or not value.is_floating_point()
+                        or value.shape != (items[i].tokens * levels, width)):
+                    raise ValueError("Vision projection disagrees with the validated media layout")
+                results[i] = value
+            self.work = self.work.record(call)
         # Check the entire group before publishing its first entry. A
         # failed encoder must not poison subsequent requests. Keep this
         # to one device synchronization and skip it for stateless batches.

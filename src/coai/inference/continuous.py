@@ -25,6 +25,7 @@ from ..generation.decode_slots import DecodeSlot, append_slots, pack_slots
 from ..generation.page_arena import PageArena, PagedSlot
 from ..generation.shared_pages import PageLayout, SharedPageArena, SharedPageInfo
 from ..generation.shared_prefill import PromptRequest
+from ..generation.vision_budget import VisionBudget, VisionWorkInfo
 from ..generation.vision_suffix import VisionBatch, VisionInfo
 from ..generation.prefill_inputs import collate_prompts, encode_prompts, kv_bytes_per_token
 from ..generation.prefix import MultimodalPrefixCache
@@ -222,6 +223,8 @@ class ContinuousBatcher:
                  batch_shared_prefill: bool = False, direct_suffix: bool = False,
                  batch_suffix: bool = False, max_packed_suffix_tokens: int | None = None,
                  batch_vision: bool = False, max_vision_batch_images: int = 8,
+                 max_vision_batch_bytes: int | None = None,
+                 max_vision_batch_patches: int | None = None,
                  vision_cache_bytes: int = 0, max_namespace_vision_bytes: int | None = None,
                  plan_on_cpu: bool = False, max_prepared_image_bytes: int = 0,
                  max_namespace_prepared_image_bytes: int | None = None,
@@ -248,6 +251,12 @@ class ContinuousBatcher:
 
         batch_vision coalesces equal pre-fusion projections on cold and
         edited prompts. Bound each native tower call by max_vision_batch_images.
+        max_vision_batch_bytes caps the source pixels and visibility masks.
+        max_vision_batch_patches caps pre-merge patch positions. Either cap
+        enables CPU planning, including when plan_on_cpu is omitted. Both
+        include inter-image canvas padding. An indivisible projection that
+        cannot fit raises BufferError during submit, even for a potential hit.
+        Model activations, weights and feature storage have separate costs.
         vision_cache_bytes is an additional, optional LRU payload budget.
         It is independent of both max_kv_bytes and the idle page allowance.
 
@@ -283,6 +292,12 @@ class ContinuousBatcher:
             raise ValueError("share_prefix_pages requires a paged backend and a boolean flag")
         if type(plan_on_cpu) is not bool or plan_on_cpu and not share_prefix_pages:
             raise ValueError("plan_on_cpu requires share_prefix_pages and a boolean flag")
+        budget = VisionBudget(max_vision_batch_images, max_vision_batch_bytes, max_vision_batch_patches)
+        if budget.bounded and not batch_vision:
+            raise ValueError("Enable batch_vision to configure projection limits")
+        # Avoid an unbounded device staging pass before the vision scheduler
+        # gets to split the actual tower work.
+        plan_on_cpu = plan_on_cpu or budget.bounded
         if plan_on_cpu and not callable(getattr(model, "_plan_cpu_prefix", None)):
             raise TypeError("The requested model has no native CPU prefix planner")
         self._plan_on_cpu = plan_on_cpu
@@ -310,15 +325,15 @@ class ContinuousBatcher:
         self._suffix_limit = max_packed_suffix_tokens
         if type(batch_vision) is not bool or batch_vision and not direct_suffix:
             raise ValueError("batch_vision requires direct_suffix and a boolean flag")
-        if type(max_vision_batch_images) is not int or max_vision_batch_images < 1:
-            raise ValueError("max_vision_batch_images must be a positive integer")
         if type(vision_cache_bytes) is not int or vision_cache_bytes < 0:
             raise ValueError("vision_cache_bytes must be a nonnegative integer")
         if not batch_vision and (vision_cache_bytes or max_namespace_vision_bytes is not None
                                  or max_vision_batch_images != 8):
             raise ValueError("Enable batch_vision to configure projection limits")
-        self._vision_policy = ((max_vision_batch_images, vision_cache_bytes, max_namespace_vision_bytes)
-                               if batch_vision else None)
+        self._vision_policy = (
+            (max_vision_batch_images, vision_cache_bytes, max_namespace_vision_bytes,
+             max_vision_batch_bytes, max_vision_batch_patches) if batch_vision else None
+        )
         self._batch_suffix = batch_suffix
         self._direct_suffix = direct_suffix
         self._batch_shared = batch_shared_prefill
@@ -364,6 +379,13 @@ class ContinuousBatcher:
             if self._vision_policy is None:
                 raise RuntimeError("Enable batch_vision for projection statistics")
             return self._arena.vision.info()
+
+    def vision_work_info(self) -> VisionWorkInfo:
+        """Return immutable per-call high-water marks and total encoder work."""
+        with self._exclusive():
+            if self._vision_policy is None:
+                raise RuntimeError("Enable batch_vision for projection statistics")
+            return self._arena.vision.work
 
     @torch.no_grad()
     def prepare_image(self, image: Tensor, *, namespace: str) -> PreparedImage:
@@ -544,6 +566,8 @@ class ContinuousBatcher:
                     layout = self._arena.plan(self.model, owned, namespace)
                 else:
                     layout = self._arena._plan(self.model, owned, namespace, fingerprints, image_hints)
+                if self._arena.vision is not None:
+                    self._arena.vision.validate(self.model.config, owned, layout)
             entry = _Waiting(req, owned, nbytes, layout, handles, avoided)
             self._waiting[request_id] = entry
             if handles:
