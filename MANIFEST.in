@@ -63,6 +63,9 @@ include docs/benchmarks/llava-repack-3060.json
 include docs/benchmarks/llava-video-repack-3060.json
 include docs/benchmarks/qwen2-5-batches-3060.json
 include docs/benchmarks/qwen3-batches-3060.json
+include docs/benchmarks/prefix-pressure-llava-next-video-3060.json
+include docs/benchmarks/prefix-pressure-qwen25-3060.json
+include docs/benchmarks/prefix-pressure-qwen3-3060.json
 include docs/benchmarks/recurrent-batch-3060.json
 include docs/benchmarks/qwen3_5-0.8b-fp32.json
 include docs/benchmarks/hybrid-qwen35-bf16-1024.json

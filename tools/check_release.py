@@ -175,6 +175,12 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "tests/inference/test_qwen_inputs.py", "tests/inference/test_qwen_retained.py",
                      "tests/reference/test_qwen_retained_parity.py", "tests/harness/test_qwen_batches.py",
                      "tests/docs/test_qwen_batch_reports.py",
+                     "docs/prefix_pressure.md", "examples/prefix_pressure.py",
+                     "docs/benchmarks/prefix-pressure-llava-next-video-3060.json",
+                     "docs/benchmarks/prefix-pressure-qwen25-3060.json",
+                     "docs/benchmarks/prefix-pressure-qwen3-3060.json",
+                     "tests/docs/test_prefix_pressure_reports.py", "tests/harness/test_prefix_pressure.py",
+                     "tests/generation/test_eviction_queue.py", "tests/generation/test_prefix_eviction.py",
                      "docs/visual_context.md", "docs/benchmarks/ministral3-context-3060.json",
                      "docs/benchmarks/ministral3-256k-3060.json",
                      "docs/patch_positions.md", "docs/video_prefix.md",
@@ -412,6 +418,10 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'qwen-batches', '--family', 'qwen3_vl', '--length', '16', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed Qwen batch benchmark failed')
+sys.argv = ['coai-bench', 'prefix-pressure', '--family', 'llava_next_video', '--length', '16',
+            '--budget-percent', '150', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed prefix pressure benchmark failed')
 sys.argv = ['coai-bench', 'prefix-streams', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed prefix scoring benchmark failed')

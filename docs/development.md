@@ -160,9 +160,17 @@ against raw histories after a pause, a fork and different continuations.
 The offline Transformers tests use identical tiny weights and compare
 the three axes, scores and all visible KV at each layer.
 
-Next, compare retention across families with different video layouts.
-Measure how often a prefix is actually reused under eviction pressure
-and how cache churn changes the cost of projecting repeated media.
+[Prefix pressure](prefix_pressure.md) replays the same twelve turns with
+three isolated namespaces, four decoder policies and three capacities.
+An audit counts actual vision patches independently of the feature LRU.
+After the last turn an issued snapshot still forks into two answers and
+resumes a text lane. The small-model measurements include cases where
+a lower decoder miss count did not imply a faster replay.
+
+Next, measure mixed recurrent and attention histories with the same trace.
+Charge complete recurrent snapshots separately from attention columns.
+Check how checkpoint placement changes recomputation when a branch forks
+inside a video and the surviving prefix is shorter than the shared text.
 
 ## Recurrent depth and next checks
 

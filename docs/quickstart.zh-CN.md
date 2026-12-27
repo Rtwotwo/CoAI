@@ -182,6 +182,11 @@ LLaVA、LLaVA-NeXT 和视频版可选择 `attention_backend="sdpa"`。对完全�
 把模型换成 `qwen3_vl`，可以比较修改时间戳和替换一帧各需重算多少 token。
 两个命令都使用本地随机小模型。
 
+[🧮 比较缓存淘汰策略](prefix_pressure.md) 可运行
+`coai-bench prefix-pressure --family llava_next_video --budget-percent 75 150 250`。
+报告分别统计语言重算量、视觉编码量和实际耗时。
+[🌿 分叉示例](../examples/prefix_pressure.py) 演示共享条目被淘汰后如何从已保留的请求继续回答。
+
 分页模式会预先分配完整页池。限制预算时，请同时考虑预填充和视觉编码器的临时显存。
 安装后可在源码目录运行 `python -I tools/verify_catalog.py --max-parameters 0`，
 用 meta 设备检查各模型结构。

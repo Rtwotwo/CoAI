@@ -242,6 +242,11 @@ extra allocation while both snapshots exist.
 the vision encoder. Run `coai-bench qwen-batches` to see which keys and
 image features survive an edited frame or a changed timestamp.
 
+[🧮 Compare four KV eviction policies](docs/prefix_pressure.md) with
+`coai-bench prefix-pressure`. Watch three users compete for one video
+cache, then [🌿 resume an evicted answer](examples/prefix_pressure.py)
+from its private snapshot.
+
 [🖼️ Share image projections](docs/vision_suffix.md) across questions even
 when their language prefixes differ. Compare [🧪 two waves of edits](examples/vision_suffix.py)
 and [📊 released SmolVLM results](docs/benchmarks/smolvlm-vision-3060.json)

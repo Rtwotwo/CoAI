@@ -5,6 +5,9 @@ different media, prompt lengths and generation schedules. It retains the
 native full-history decoder state and exposes logits in the original
 request order. The same API supports two different video clocks.
 
+For an intentionally undersized store, [compare eviction policies](prefix_pressure.md)
+on the same requests across independent namespaces.
+
 | Family | Video input | What changes after a time edit |
 | --- | --- | --- |
 | [Qwen2.5-VL](qwen2_5_vl.md) | Frames and seconds per temporal grid step | The same number of keys can have a different next rotary coordinate. |

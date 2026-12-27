@@ -1,5 +1,8 @@
 # Keeping variable-length LLaVA prompts live
 
+[Replay video sessions under memory pressure](prefix_pressure.md)
+to compare LRU, FIFO, LFU and T-LRU with a fixed projection cache.
+
 An image question, a clip and a short text prompt can have very different
 lengths after the processor expands the media markers. Use
 `coai.inference.LlavaBatcher` for a fixed set of requests that must all
