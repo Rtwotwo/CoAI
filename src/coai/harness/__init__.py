@@ -4,6 +4,7 @@ from .attention_benchmark import AttentionBenchmarkConfig, AttentionHarness
 from .prefill import PrefillReport, PrefillRunner, PrefillTrace, RequestTrace, kv_bytes_per_token
 from .prefill_inputs import PREFILL_FAMILIES
 from .prefill_plan import PrefillGroup, PrefillLimits, plan_prefill
+from .continuous import benchmark_continuous
 from .loss_benchmark import LossBenchmarkConfig, benchmark_loss
 from .cross_benchmark import benchmark_cross_attention
 from .long_context import LongContextHarness, benchmark_long_context
@@ -72,6 +73,7 @@ __all__ = [
     "AttentionBenchmarkConfig", "AttentionHarness",
     "PREFILL_FAMILIES", "PrefillGroup", "PrefillLimits", "PrefillReport", "PrefillRunner",
     "PrefillTrace", "RequestTrace", "kv_bytes_per_token", "plan_prefill",
+    "benchmark_continuous",
     "LossBenchmarkConfig", "benchmark_loss",
     "MLABenchmarkConfig", "benchmark_mla",
     "MuonBenchmarkConfig", "benchmark_muon",

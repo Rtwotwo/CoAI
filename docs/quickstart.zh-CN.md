@@ -58,6 +58,7 @@ coai-bench session-pressure --family qwen3_vl
 coai-bench live --family llama4 --local-edits --repeats 1
 coai-bench image-edits --repeats 1
 coai-bench prefill --family llama4 --repeats 1
+coai-bench continuous --family llama4 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -72,6 +73,11 @@ coai-bench vision-context --family ministral3_vl --boundaries 127 128 129
 [📥 变长图文预填充](prefill.md) 支持十个家族，按请求返回排队时间、首词延迟和所在批次的显存峰值。
 用 `resident_bytes` 预留跨请求缓存，用 `max_forward_tokens` 限制冷启动时单次前向的规模。
 KV 预算不含模型权重、图像、激活和临时工作区。可直接运行 [多请求续写示例](../examples/prefill.py)。
+
+[🔄 连续批处理](continuous.md) 允许在两次解码之间加入或取消请求。运行
+[中断与复用示例](../examples/continuous.py) 可以查看请求 ID 和逐个 token 的输出。
+十个家族的 [GPU 实测数据](benchmarks/continuous-3060.json) 同时记录总耗时、
+首词延迟和后续输出间隔。选择并发量时要兼顾三项指标。
 
 [跨流前缀复用](prefix_streams.md) 支持在写入流上调用 `handoff()`，在每条读取流上调用 `acquire()`。
 同一图文提示的多个候选答案可通过 `MultimodalHarness.score_borrowed()` 直接读取已有 KV。

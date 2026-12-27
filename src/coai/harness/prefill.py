@@ -21,9 +21,11 @@ from torch import Tensor
 
 from ..generation import MultimodalPrefixCache
 from ..generation.multimodal import MultimodalCache
-from ..generation.prefix.batch import DENSE_FAMILIES, needs_row_forward, visible_row
+from ..generation.prefix.batch import DENSE_FAMILIES as DENSE_FAMILIES, needs_row_forward, visible_row
 from ..generation.prefix.store import active_autocast_dtype
-from .prefill_inputs import PREFILL_FAMILIES, collate_prompts, encode_prompts
+from ..generation.prefill_inputs import (
+    PREFILL_FAMILIES as PREFILL_FAMILIES, collate_prompts, encode_prompts, kv_bytes_per_token,
+)
 from .prefill_plan import PrefillLimits, plan_prefill
 
 
@@ -75,21 +77,6 @@ class PrefillReport:
     def to_dict(self) -> dict:
         """Return JSON-compatible scalars without emitting images or input IDs."""
         return asdict(self)
-
-
-def kv_bytes_per_token(model) -> int:
-    """Dense GQA key and value payload for one physical slot across all layers."""
-    config = model.config
-    if config.model_type not in DENSE_FAMILIES or config.model_type not in PREFILL_FAMILIES:
-        raise ValueError("Expected a supported dense visual decoder")
-    text = config.text_config
-    if ("sliding_attention" in getattr(text, "layer_types", ())
-            and getattr(text, "separate_cache_layers", True)):
-        raise ValueError("Physically trimmed sliding windows need a different prefill budget")
-    weight = model.embedding.weight
-    if weight.device.type not in ("cpu", "cuda") or not weight.is_floating_point():
-        raise ValueError("Use floating-point embeddings on CPU or CUDA")
-    return 2 * text.num_hidden_layers * text.num_key_value_heads * text.head_dim * weight.element_size()
 
 
 def _elapsed(start: float) -> float:

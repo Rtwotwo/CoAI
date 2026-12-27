@@ -140,6 +140,7 @@ coai-bench video-groups --family llava_next_video
 coai-bench session-pressure --family llava_next_video
 coai-bench image-edits --repeats 1
 coai-bench prefill --family llama4 --repeats 1
+coai-bench continuous --family llama4 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -153,6 +154,11 @@ cancels stale output and compares private and shared caches at equal capacity.
 [📥 Variable-length prefill](docs/prefill.md) schedules image and text
 requests under one KV limit across ten model families. Inspect per-request
 waiting time and compare padded, cold and cached execution.
+
+[🔄 Continuous image-to-text batching](docs/continuous.md) accepts new
+requests between tokens, releases cancelled slots and replays prompts
+within a namespace. Compare total time, first-token latency and token
+gaps on [📊 ten measured GPU traces](docs/benchmarks/continuous-3060.json).
 
 [🔀 Read-only KV scoring](docs/prefix_streams.md) compares forked, serial
 and multi-stream answers. [⚙️ Expert decoding](docs/expert_decode.md)

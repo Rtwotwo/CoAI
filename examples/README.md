@@ -22,6 +22,7 @@ multi-process requirements.
 | Can an edited image reuse projections after a change in padding? | [🖼️ image_edits.py](image_edits.py) |
 | Hand a visual prefix to independent consumers and score text answers | [🔀 prefix_streams.py](prefix_streams.py) |
 | Schedule variable-length image prompts and continue text from compact KV | [📥 prefill.py](prefill.py) |
+| Interrupt a visual answer, reclaim its slot and replay the prompt | [🔄 continuous.py](continuous.py) |
 | Check CUDA allocation growth with fixed image-prefix workers | [🔁 prefix_workers.py](prefix_workers.py) |
 | Resume image and text training with a frozen Llama 4 backbone | [🧩 recipe_llama4.py](recipe_llama4.py) |
 | Reuse multi-image prefixes and verify candidate scores | [🦙 llama4.py](llama4.py) |

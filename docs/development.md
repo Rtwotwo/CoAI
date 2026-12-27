@@ -57,9 +57,14 @@ planning, per-request waiting and first-token latency, and the peak of
 each containing group. The Pixtral tower now shares the same FP32 patch
 projection as LLaVA to keep mixed-resolution canvas results consistent.
 
-Next, measure interleaved arrivals with bounded active decode slots.
-Reclaim completed and cancelled requests before admitting new work, and
-compare time to first token and gaps between tokens with isolated replay.
+[Continuous image-to-text generation](continuous.md) streams ten families
+with bounded KV slots, arrival between steps and cancellation. The GPU
+trace includes isolated replay, fresh continuous batches and resident
+prefixes. Total time fell while first-token latency and token gaps rose.
+
+Next, measure the cost of rebuilding dense decode history. Compare direct
+page reads with packed slots, checking per-row positions and logits under
+reordering, cancellation and slot reuse.
 
 ## Recurrent depth and next checks
 
