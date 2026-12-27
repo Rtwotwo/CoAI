@@ -104,3 +104,46 @@ def test_replay_against_full_prefill_of_each_order(monkeypatch):
                 logits, state = model.decode(token[:, None], state)
                 scores = logits[:, -1]
     _check_report(tool.replay(None, reference, "cpu"), reference)
+    budget = tool.compare_budget(None, reference, "cpu")
+    _check_budget(budget, reference, image_size=32, patch_size=2)
+    timed = tool.benchmark_budget(None, reference, "cpu", repeats=1)
+    for name, entry in timed["measurements"].items():
+        trial, = entry["samples"]
+        assert entry["peak_bytes"] is trial["baseline_bytes"] is None
+        assert trial["work"] == budget[name]["work"]
+        assert trial["tokens"] == reference["cases"]["RBR"]["tokens"]
+        assert entry["median_ms"] == trial["first_step_ms"] > 0
+
+
+def _check_budget(data, reference, *, image_size, patch_size):
+    assert data["schema"] == "coai.smolvlm_vision_budget.v1"
+    assert data["revision"] == reference["revision"] and data["sha256"] == reference["sha256"]
+    assert data["prompt_tokens"] == reference["prompt_tokens"]
+    sizes = 13 * image_size ** 2, (image_size // patch_size) ** 2
+    assert data["limits"] == dict(max_vision_batch_bytes=sizes[0], max_vision_batch_patches=sizes[1])
+    logits = data["logits"]
+    assert logits["rows"] == 32 and logits["vocab_size"] == SmolVLMConfig.released().vocab_size
+    assert 0 <= logits["mean_abs_error"] <= logits["max_abs_error"] <= 5e-4
+    assert 0 <= logits["p99_abs_error"] <= logits["max_abs_error"]
+    assert data["paired"]["pages"] == data["split"]["pages"]
+    for key, batch in (("paired", 2), ("split", 1)):
+        run = data[key]
+        work = run["work"]
+        assert work["images"] == run["vision"]["misses"] == 2
+        assert work["batches"] == run["vision"]["batches"] == 2 // batch
+        assert work["peak_images"] == batch
+        assert (work["peak_input_bytes"], work["peak_patches"]) == tuple(batch * k for k in sizes)
+        assert (work["input_bytes"], work["patches"]) == tuple(2 * k for k in sizes)
+        for order, target in reference["cases"].items():
+            result = run["requests"][order]
+            assert result["tokens"] == target["tokens"]
+            assert result["matched_tokens"] == data["paired"]["requests"][order]["matched_tokens"]
+            difference = max(abs(a - b) for a, b in zip(result["logprobs"], target["logprobs"], strict=True))
+            assert result["max_logprob_error"] == difference < 5e-4
+
+
+def test_encoder_batch_split_archive():
+    report = json.loads((_DATA / "smolvlm-vision-budget-3060.json").read_bytes())
+    assert report["device"] == "cuda" and report["parameters"] == 256_484_928
+    config = SmolVLMConfig.released().vision_config
+    _check_budget(report, _reference(), image_size=config.image_size, patch_size=config.patch_size)

@@ -119,10 +119,16 @@ compare private and shared layouts, cursors, KV planes and decoded tokens.
 and rebinds physical positions before KV lookup. Its paired replay separates
 media assembly from retained queue payloads and checks every prediction.
 
-Next, budget the projection stage for ragged batches. With a mix of small
-images and extreme aspect ratios, measure the actual packed pixel and patch
-counts per tower call. Compare splitting by that cost with the existing
-image-count limit under concurrent requests.
+[Vision call limits](vision_budget.md) now price native pixels, masks and
+pre-merge patches after deduplication. Regression tests inspect actual
+encoder arguments across simultaneous requests and compare Pixtral KV
+planes against native prefill. A paired benchmark separates encoder work
+from CUDA allocations. The released SmolVLM replay checks all logits.
+
+Next, split a single LLaVA-NeXT AnyRes image across CLIP calls. Preserve
+the base crop, spatial order, unpadding and newline rows at the merge.
+Compare the complete projection, per-layer KV, greedy scores and temporary
+storage against a one-call baseline before enabling that policy.
 
 ## Recurrent depth and next checks
 

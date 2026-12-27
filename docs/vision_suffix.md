@@ -75,6 +75,10 @@ the submitted inputs on the CPU.
 
 ## Identity and counters
 
+To limit a single encoder call, set [byte and patch limits](vision_budget.md)
+alongside the image count. Read `engine.vision_work_info()` for physical
+encoder work and `engine.vision_info()` for retained projections and reuse.
+
 The [projection layer](../src/coai/generation/vision_suffix.py) uses the
 native planner's processed content keys. Geometry and relevant masks stay
 part of each family's identity. Anchoring a question at another position

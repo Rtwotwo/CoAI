@@ -41,12 +41,15 @@ coai-bench host-planning --family llama4 --repeats 1
 coai-bench prepared-images --family llama4 --repeats 1
 coai-bench image-spans --family qwen3_vl --repeats 1
 coai-bench image-planning --family mistral3 --repeats 1
+coai-bench vision-budget --family mistral3 --repeats 1
 coai-bench split-decode --device cpu --lengths 128 512
 ```
 
 Use the [Llama 4 guide](https://github.com/Rtwotwo/CoAI/blob/main/docs/llama4.md)
 for image prompt packing and the [CUDA benchmark](https://github.com/Rtwotwo/CoAI/blob/main/docs/split_decode.md)
 for backend requirements.
+For ragged batches, [bound each encoder call](https://github.com/Rtwotwo/CoAI/blob/main/docs/vision_budget.md)
+and measure the trade-off between CUDA peak memory and time to first token.
 For repeated images, [register a CPU snapshot](https://github.com/Rtwotwo/CoAI/blob/main/docs/prepared_images.md)
 and compare submission cost including the first preparation.
 

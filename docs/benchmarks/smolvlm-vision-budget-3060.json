@@ -1,0 +1,346 @@
+{
+  "schema": "coai.smolvlm_vision_budget.v1",
+  "revision": "d039ab0d4b9311b617e8ffec1d06c8464364aeb3",
+  "sha256": {
+    "config.json": "b70fb4bfde88df9eeebc9d8ff523733b8bf70d6c9b06c610325960e06ae9db52",
+    "tokenizer.json": "5ece781dc8d2b2f3e2f289ca0ae50b17cfc27dd27bfe7971bb8241e0b964331a",
+    "model.safetensors": "74dea5904032e5ae99a2e0eef5179e6ac0f1dedc3ab0c7c2a5d4d387c843203e"
+  },
+  "parameters": 256484928,
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "torch": "2.5.1+cu121",
+  "dtype": "torch.float32",
+  "prompt_tokens": 262,
+  "logits": {
+    "rows": 32,
+    "vocab_size": 49280,
+    "max_abs_error": 2.193450927734375e-05,
+    "mean_abs_error": 2.564002633122285e-06,
+    "p99_abs_error": 8.58306884765625e-06
+  },
+  "limits": {
+    "max_vision_batch_bytes": 3407872,
+    "max_vision_batch_patches": 1024
+  },
+  "paired": {
+    "requests": {
+      "RBR": {
+        "tokens": [
+          378,
+          1596,
+          4315,
+          314,
+          4461,
+          30,
+          49279,
+          2
+        ],
+        "logprobs": [
+          -0.23715709149837494,
+          -0.19424231350421906,
+          -0.3782213628292084,
+          -0.2495269626379013,
+          -0.3342267870903015,
+          -0.06665851175785065,
+          -0.047315604984760284,
+          -0.0002899941464420408
+        ],
+        "max_logprob_error": 2.1263957023620605e-05,
+        "matched_tokens": 0,
+        "waiting_bytes": 2358,
+        "registered_bytes": 6816896,
+        "assembly_bytes": 0,
+        "avoided_bytes": 10223616
+      },
+      "BRB": {
+        "tokens": [
+          378,
+          1596,
+          4315,
+          314,
+          4461,
+          30,
+          49279,
+          2
+        ],
+        "logprobs": [
+          -0.2187269777059555,
+          -0.19476765394210815,
+          -0.3897678554058075,
+          -0.2530428469181061,
+          -0.8153709173202515,
+          -0.08942783623933792,
+          -0.05183383449912071,
+          -0.0003543464408721775
+        ],
+        "max_logprob_error": 2.0116567611694336e-05,
+        "matched_tokens": 32,
+        "waiting_bytes": 2358,
+        "registered_bytes": 6816896,
+        "assembly_bytes": 0,
+        "avoided_bytes": 10223616
+      },
+      "RBB": {
+        "tokens": [
+          378,
+          1596,
+          4315,
+          314,
+          4461,
+          30,
+          49279,
+          2
+        ],
+        "logprobs": [
+          -0.20795762538909912,
+          -0.18115803599357605,
+          -0.36964914202690125,
+          -0.24414819478988647,
+          -0.12125515937805176,
+          -0.06931411474943161,
+          -0.04554201662540436,
+          -0.000327652640407905
+        ],
+        "max_logprob_error": 1.926720142364502e-05,
+        "matched_tokens": 114,
+        "waiting_bytes": 2358,
+        "registered_bytes": 6816896,
+        "assembly_bytes": 0,
+        "avoided_bytes": 10223616
+      },
+      "BRR": {
+        "tokens": [
+          378,
+          1596,
+          4315,
+          314,
+          2382,
+          30,
+          49279,
+          2
+        ],
+        "logprobs": [
+          -0.24382641911506653,
+          -0.20972546935081482,
+          -0.39877739548683167,
+          -0.2589097321033478,
+          -0.35320281982421875,
+          -0.08898667991161346,
+          -0.050815191119909286,
+          -0.0002884448622353375
+        ],
+        "max_logprob_error": 2.3692846298217773e-05,
+        "matched_tokens": 114,
+        "waiting_bytes": 2358,
+        "registered_bytes": 6816896,
+        "assembly_bytes": 0,
+        "avoided_bytes": 10223616
+      }
+    },
+    "pages": {
+      "page_size": 16,
+      "capacity_pages": 136,
+      "logical_pages": 0,
+      "active_pages": 0,
+      "borrowed_pages": 0,
+      "idle_pages": 44,
+      "full_hits": 0,
+      "partial_hits": 3,
+      "cold_forwards": 1,
+      "copied_columns": 664,
+      "restored_columns": 0,
+      "evictions": 0,
+      "cold_batches": 0,
+      "batched_rows": 0,
+      "padding_columns": 0,
+      "direct_hits": 3,
+      "direct_columns": 526,
+      "suffix_batches": 0,
+      "suffix_rows": 0
+    },
+    "vision": {
+      "images": 2,
+      "tensor_bytes": 294912,
+      "max_bytes": 2097152,
+      "hits": 7,
+      "coalesced": 1,
+      "misses": 2,
+      "evictions": 0,
+      "bypasses": 0,
+      "batches": 1,
+      "peak_batch_images": 2
+    },
+    "work": {
+      "batches": 1,
+      "images": 2,
+      "input_bytes": 6815744,
+      "padding_bytes": 0,
+      "patches": 2048,
+      "padding_patches": 0,
+      "peak_input_bytes": 6815744,
+      "peak_patches": 2048,
+      "peak_images": 2
+    }
+  },
+  "split": {
+    "requests": {
+      "RBR": {
+        "tokens": [
+          378,
+          1596,
+          4315,
+          314,
+          4461,
+          30,
+          49279,
+          2
+        ],
+        "logprobs": [
+          -0.23715820908546448,
+          -0.19424162805080414,
+          -0.3782215416431427,
+          -0.24952585995197296,
+          -0.3342266082763672,
+          -0.06665873527526855,
+          -0.047315604984760284,
+          -0.0002899941464420408
+        ],
+        "max_logprob_error": 2.238154411315918e-05,
+        "matched_tokens": 0,
+        "waiting_bytes": 2358,
+        "registered_bytes": 6816896,
+        "assembly_bytes": 0,
+        "avoided_bytes": 10223616
+      },
+      "BRB": {
+        "tokens": [
+          378,
+          1596,
+          4315,
+          314,
+          4461,
+          30,
+          49279,
+          2
+        ],
+        "logprobs": [
+          -0.2187282294034958,
+          -0.1947680413722992,
+          -0.3897676169872284,
+          -0.2530439794063568,
+          -0.8153706192970276,
+          -0.08942729234695435,
+          -0.051833607256412506,
+          -0.0003543464408721775
+        ],
+        "max_logprob_error": 2.136826515197754e-05,
+        "matched_tokens": 32,
+        "waiting_bytes": 2358,
+        "registered_bytes": 6816896,
+        "assembly_bytes": 0,
+        "avoided_bytes": 10223616
+      },
+      "RBB": {
+        "tokens": [
+          378,
+          1596,
+          4315,
+          314,
+          4461,
+          30,
+          49279,
+          2
+        ],
+        "logprobs": [
+          -0.20795820653438568,
+          -0.18115803599357605,
+          -0.3696497976779938,
+          -0.24414874613285065,
+          -0.12125473469495773,
+          -0.06931377947330475,
+          -0.045542243868112564,
+          -0.000327652640407905
+        ],
+        "max_logprob_error": 1.9848346710205078e-05,
+        "matched_tokens": 114,
+        "waiting_bytes": 2358,
+        "registered_bytes": 6816896,
+        "assembly_bytes": 0,
+        "avoided_bytes": 10223616
+      },
+      "BRR": {
+        "tokens": [
+          378,
+          1596,
+          4315,
+          314,
+          2382,
+          30,
+          49279,
+          2
+        ],
+        "logprobs": [
+          -0.24382615089416504,
+          -0.20972460508346558,
+          -0.3987751603126526,
+          -0.25891056656837463,
+          -0.3532022535800934,
+          -0.08898667991161346,
+          -0.05081496760249138,
+          -0.0002884448622353375
+        ],
+        "max_logprob_error": 2.3126602172851562e-05,
+        "matched_tokens": 114,
+        "waiting_bytes": 2358,
+        "registered_bytes": 6816896,
+        "assembly_bytes": 0,
+        "avoided_bytes": 10223616
+      }
+    },
+    "pages": {
+      "page_size": 16,
+      "capacity_pages": 136,
+      "logical_pages": 0,
+      "active_pages": 0,
+      "borrowed_pages": 0,
+      "idle_pages": 44,
+      "full_hits": 0,
+      "partial_hits": 3,
+      "cold_forwards": 1,
+      "copied_columns": 664,
+      "restored_columns": 0,
+      "evictions": 0,
+      "cold_batches": 0,
+      "batched_rows": 0,
+      "padding_columns": 0,
+      "direct_hits": 3,
+      "direct_columns": 526,
+      "suffix_batches": 0,
+      "suffix_rows": 0
+    },
+    "vision": {
+      "images": 2,
+      "tensor_bytes": 294912,
+      "max_bytes": 2097152,
+      "hits": 7,
+      "coalesced": 1,
+      "misses": 2,
+      "evictions": 0,
+      "bypasses": 0,
+      "batches": 2,
+      "peak_batch_images": 1
+    },
+    "work": {
+      "batches": 2,
+      "images": 2,
+      "input_bytes": 6815744,
+      "padding_bytes": 0,
+      "patches": 2048,
+      "padding_patches": 0,
+      "peak_input_bytes": 3407872,
+      "peak_patches": 1024,
+      "peak_images": 1
+    }
+  }
+}

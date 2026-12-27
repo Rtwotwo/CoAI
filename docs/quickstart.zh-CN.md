@@ -80,6 +80,7 @@ coai-bench host-planning --family llama4 --repeats 1
 coai-bench prepared-images --family llama4 --repeats 1
 coai-bench image-spans --family qwen3_vl --repeats 1
 coai-bench image-planning --family mistral3 --repeats 1
+coai-bench vision-budget --family mistral3 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -145,6 +146,13 @@ KV 预算不含模型权重、图像、激活和临时工作区。可直接运�
 启用共享队列后，已登记且像素类型一致的图片可以直接按分块规划。文字位置和缓存键仍按本次请求计算。
 [🖼️ 多图规划](image_planning.md) · [🧪 Mistral 3 示例](../examples/image_planning.py)
 `coai-bench image-planning` 会分别记录提交时的拼接字节和等待期间保留的 CPU 张量。
+
+限制单次视觉编码时，在 `batch_vision=True` 的基础上设置
+`max_vision_batch_bytes` 和 `max_vision_batch_patches`。调度器会在 CPU 上规划，
+先复用已缓存的投影，再对未命中的图片分批。单个不可拆分的输入超过上限时，
+`submit()` 会在入队前抛出 `BufferError`。用 `vision_work_info()` 查看实际输入峰值，
+用 `coai-bench vision-budget` 对照首个 token 的耗时和增量显存。
+[🧮 分批规则与实测](vision_budget.md) · [🧪 横竖图混排示例](../examples/vision_budget.py)
 
 分页模式会预先分配完整页池。限制预算时，请同时考虑预填充和视觉编码器的临时显存。
 安装后可在源码目录运行 `python -I tools/verify_catalog.py --max-parameters 0`，

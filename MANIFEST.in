@@ -34,6 +34,9 @@ include docs/benchmarks/smolvlm-spans-3060.json
 include docs/benchmarks/smolvlm-queue-3060.json
 include docs/benchmarks/image-planning-3060.json
 include docs/benchmarks/image-planning-precision-3060.json
+include docs/benchmarks/vision-budget-3060.json
+include docs/benchmarks/smolvlm-vision-budget-3060.json
+include docs/benchmarks/smolvlm-vision-prefill-3060.json
 include docs/benchmarks/smolvlm-multi-image-reference.json
 include docs/benchmarks/smolvlm-multi-image-3060.json
 include docs/benchmarks/smolvlm-vision-3060.json

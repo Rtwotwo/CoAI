@@ -61,6 +61,9 @@ def __getattr__(name):
     if name == "benchmark_packed_suffix":
         from .packed_suffix import benchmark_packed_suffix
         return benchmark_packed_suffix
+    if name == "benchmark_vision_budget":
+        from .vision_budget import benchmark_vision_budget
+        return benchmark_vision_budget
     if name == "benchmark_vision_suffix":
         from .vision_suffix import benchmark_vision_suffix
         return benchmark_vision_suffix
@@ -112,6 +115,7 @@ __all__ = [
     "benchmark_shared_prefill",
     "benchmark_paged_suffix",
     "benchmark_packed_suffix",
+    "benchmark_vision_budget",
     "benchmark_vision_suffix",
     "benchmark_host_planning",
     "benchmark_prepared_images",

@@ -74,6 +74,7 @@ def test_navigation_targets_exist():
                  "docs/paligemma.md", "docs/mllama.md", "docs/long_context.md", "docs/qwen3_moe.md",
                  "docs/training.md", "docs/gram_muon.md", "docs/mla_cache.md",
                  "docs/mla_cuda.md", "docs/accelerated.md", "docs/image_planning.md",
+                 "docs/vision_budget.md",
                  "docs/development.md", "docs/sigreg.md", "docs/router_loss.md", "docs/hybrid_text.md", "docs/attention_lab.md",
                  "docs/distillation.md", "docs/masked_diffusion.md", "examples/README.md", "src/coai/models/jepa/README.md",
                  "src/coai/nn/attention/README.md", "docs/lineages.md", "docs/gpt_jepa.md"):

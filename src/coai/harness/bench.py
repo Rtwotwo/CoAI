@@ -21,6 +21,9 @@ def main():
     if sys.argv[1:2] == ["host-planning"]:
         from .host_planning import main as host_planning_main
         return host_planning_main(sys.argv[2:])
+    if sys.argv[1:2] == ["vision-budget"]:
+        from .vision_budget import main as vision_budget_main
+        return vision_budget_main(sys.argv[2:])
     if sys.argv[1:2] == ["vision-suffix"]:
         from .vision_suffix import main as vision_suffix_main
         return vision_suffix_main(sys.argv[2:])
@@ -141,7 +144,7 @@ def main():
     parser = argparse.ArgumentParser(
         description=__doc__,
         epilog="Run coai-bench COMMAND --help for image-planning, image-spans, prepared-images, host-planning, "
-               "vision-suffix, packed-suffix, "
+               "vision-budget, vision-suffix, packed-suffix, "
                "paged-suffix, shared-prefill, "
                "shared-pages, paged-continuous, "
                "continuous, prefill, prefix-streams, expert-decode, "

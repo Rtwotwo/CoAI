@@ -107,6 +107,12 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/smolvlm-spans-3060.json",
                      "docs/benchmarks/smolvlm-queue-3060.json",
                      "docs/image_planning.md", "examples/image_planning.py",
+                     "docs/vision_budget.md", "examples/vision_budget.py",
+                     "docs/benchmarks/vision-budget-3060.json",
+                     "docs/benchmarks/smolvlm-vision-budget-3060.json",
+                     "docs/benchmarks/smolvlm-vision-prefill-3060.json",
+                     "tests/generation/test_vision_partitions.py", "tests/docs/test_vision_budget_reports.py",
+                     "tests/inference/test_vision_budget.py", "tests/harness/test_vision_budget_benchmark.py",
                      "docs/benchmarks/image-planning-3060.json",
                      "docs/benchmarks/image-planning-precision-3060.json",
                      "docs/benchmarks/smolvlm-multi-image-reference.json",
@@ -343,6 +349,9 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'image-planning', '--family', 'mistral3', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed image planning benchmark failed')
+sys.argv = ['coai-bench', 'vision-budget', '--family', 'mistral3', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed vision budget benchmark failed')
 sys.argv = ['coai-bench', 'prefix-streams', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed prefix scoring benchmark failed')
