@@ -82,10 +82,12 @@ def decoder_mask(
         raise ValueError("Inconsistent query and key lengths")
     keys = torch.arange(key_length, device=device)
     queries = keys[-query_length:]
-    distance = queries[:, None] - keys
-    visible = distance >= 0
-    if window is not None:
-        visible &= distance < window
+    # Compare the coordinate vectors directly. A pairwise int64 distance
+    # matrix costs eight times the final boolean visibility per head group.
+    # https://github.com/pytorch/pytorch/blob/v2.5.1/torch/nn/attention/bias.py
+    visible = keys <= queries[:, None]
+    if window is not None and window < key_length:
+        visible &= keys > (queries - window)[:, None]
     visible = visible[None, None]
     if attention_mask is not None:
         visible = visible & attention_mask[:, None, None, -key_length:].bool()

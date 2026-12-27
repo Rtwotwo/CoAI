@@ -287,12 +287,14 @@ def prefix_lm_mask(
     columns = key_mask.size(1)
     keys = torch.arange(columns, device=key_mask.device)
     queries = keys[-query_length:]
-    distance = queries[:, None] - keys[None, :]
-    causal = distance >= 0
+    # Shift only the query vector for the lower bound. Materializing one
+    # int64 distance per pair would dominate the prefix mask allocation.
+    causal = keys <= queries[:, None]
     if window is not None:
         if type(window) is not int or window < 1:
             raise ValueError("Use a positive answer window")
-        causal = causal & (distance < window)
+        if window < columns:
+            causal &= keys > (queries - window)[:, None]
     return key_mask[:, None, None, :] & (prefix[:, None, None, :] | causal[None, None])
 
 
