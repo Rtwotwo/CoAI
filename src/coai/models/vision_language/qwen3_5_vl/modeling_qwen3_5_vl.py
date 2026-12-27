@@ -168,7 +168,8 @@ class Qwen3_5PreTrainedModel(PreTrainedModel):
     @classmethod
     def from_pretrained(cls, directory: str | Path, *, device="cpu"):
         config = cls.config_class.from_pretrained(directory)
-        return cls.from_state_dict(config, read_weights(checkpoint_files(directory)), device=device)
+        weights = read_weights(checkpoint_files(directory), assign_device=device)
+        return cls.from_state_dict(config, weights, device=device)
 
     def save_safetensors(self, directory, *, max_shard_bytes=None):
         """Write an upstream-style directory with one copy of the tied embedding."""

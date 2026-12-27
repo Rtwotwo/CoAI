@@ -585,7 +585,7 @@ class CheckpointDecoder(PreTrainedModel):
     def from_pretrained(cls, directory: str | Path, *, device="cpu"):
         """Load a task-matched local checkpoint with original tensor precision."""
         config = cls.config_class.from_pretrained(directory)
-        weights = read_weights(checkpoint_files(directory))
+        weights = read_weights(checkpoint_files(directory), assign_device=device)
         return cls.from_state_dict(config, weights, device=device)
 
     @classmethod

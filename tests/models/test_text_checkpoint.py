@@ -153,6 +153,22 @@ def test_exact_transfer_budget_and_generation(tmp_path, monkeypatch, device, spa
     torch.testing.assert_close(result(ids.cpu()), restored(ids.cpu()), atol=0, rtol=0)
 
 
+@pytest.mark.parametrize("multimodal", [False, True])
+def test_cpu_safetensors_assignment_alignment(tmp_path, multimodal):
+    """Catch offset storage even on CPUs whose kernels give identical logits."""
+    pytest.importorskip("safetensors")
+    if multimodal:
+        model = coai.AutoModelForImageTextToText.from_config(coai.Qwen3_5Config())
+    else:
+        _, _, model = _fixture(sparse=True)
+    # Small recurrent vectors shift the following weights within the packed file.
+    model.save_safetensors(tmp_path)
+    restored = type(model).from_pretrained(tmp_path, device=torch.device("cpu"))
+    torch.testing.assert_close(restored.state_dict(), model.state_dict(), atol=0, rtol=0)
+    for name, parameter in restored.named_parameters():
+        assert parameter.data_ptr() % 64 == 0, name
+
+
 @pytest.mark.parametrize("dtype", [torch.bfloat16, torch.float16])
 @pytest.mark.parametrize("representation", ["head_only", "both"])
 def test_tied_embeddings_and_stored_precision(tmp_path, dtype, representation):

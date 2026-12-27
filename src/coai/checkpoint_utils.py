@@ -105,11 +105,28 @@ def _archive_entries(files: tuple[Path, ...]):
         raise ValueError("Indexed tensors are missing from the selected shards")
 
 
-def read_weights(files: tuple[Path, ...]) -> dict[str, Tensor]:
-    """Read CPU tensors, checking both directions of a sharded index mapping."""
+def read_weights(
+    files: tuple[Path, ...], *, assign_device: str | torch.device | None = None,
+) -> dict[str, Tensor]:
+    """Read CPU tensors, checking both directions of a sharded index mapping.
+
+    Loaders using assign=True can specify the final device. CPU assignment
+    keeps the mapped address, whereas a device transfer allocates new storage.
+    """
     if files[0].suffix == ".pt":
         return torch.load(files[0], map_location="cpu", weights_only=True)
-    return {name: handle.get_tensor(name) for name, _, handle in _archive_entries(files)}
+    align_cpu = assign_device is not None and torch.device(assign_device).type == "cpu"
+    weights = {}
+    for name, _, handle in _archive_entries(files):
+        tensor = handle.get_tensor(name)
+        # Packed SafeTensors offsets can change CPU kernel rounding even for
+        # contiguous weights. Match PyTorch's CPU allocator alignment on demand.
+        # https://github.com/huggingface/safetensors/blob/v0.6.2/README.md#format
+        # https://github.com/pytorch/pytorch/blob/v2.8.0/c10/core/alignment.h
+        if align_cpu and tensor.is_floating_point() and tensor.data_ptr() % 64:
+            tensor = tensor.clone()
+        weights[name] = tensor
+    return weights
 
 
 @dataclass(frozen=True)
