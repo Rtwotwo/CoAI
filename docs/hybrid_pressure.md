@@ -10,6 +10,10 @@ video timestamp and measure the work of restoring a branch.
 [Replay harness](../src/coai/harness/hybrid_pressure.py) ·
 [Checkpoint policies](hybrid_prefix.md)
 
+For longer prompts and edits inside shared text, see the
+[bounded replay comparison](bounded_replay.md). It extends this command
+with two placement options and separate state copy measurements.
+
 ## Start with a small model
 
 ```bash

@@ -174,10 +174,17 @@ The audit measures attention history, normalized boundary vectors,
 FP32 delta matrices and convolution state. It checks the number of
 positions actually sent through the decoder against the cache ledger.
 
-Next, exercise longer shared histories and checkpoint admission under
-bursts of edits. Compare fixed checkpoint placement with a bounded
-replay interval and include the cost of copying recurrent matrices.
-Keep the independent singleton and post-eviction branch checks.
+[Bounded replay](bounded_replay.md) now compares fourteen consecutive
+requests with a 2,048-token shared text, one image and five video frames.
+A second, short request can evict the first endpoint even though both
+would fit. The budgeted planner now reserves a terminal for each row
+across all buckets before distributing spare recurrent snapshots.
+
+Next, separate attention columns from recurrent checkpoints when
+multiple answers diverge between two saved boundaries. Compare the
+cost of duplicated attention segments with sharing an immutable prefix.
+Check exact logits on unedited hits, numerical agreement after edits,
+stream handoff, eviction and lifetime after the parent is cleared.
 
 ## Recurrent depth and next checks
 

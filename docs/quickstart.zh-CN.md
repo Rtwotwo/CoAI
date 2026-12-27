@@ -191,6 +191,11 @@ LLaVA、LLaVA-NeXT 和视频版可选择 `attention_backend="sdpa"`。对完全�
 运行 `python examples/hybrid_pressure.py --family qwen3_5_moe` 可以先估算大模型配置的缓存用量，再用随机小模型分叉视频回答。
 `coai-bench hybrid-pressure` 会对照四种检查点布局，报告可恢复前缀、重放量和预填充耗时。
 
+[⏱️ 长上下文连续编辑](bounded_replay.md) 比较文本中部、分块边界、视频帧和时间戳变化时的计算量。
+运行 `python examples/bounded_replay.py`，观察同一批里的短文本如何影响视频缓存。
+`bounded` 限制仍驻留的公共块需要回放的 token 数量。
+`budgeted` 会先计算同批各行的末尾状态需要多少空间，再分配额外检查点。
+
 分页模式会预先分配完整页池。限制预算时，请同时考虑预填充和视觉编码器的临时显存。
 安装后可在源码目录运行 `python -I tools/verify_catalog.py --max-parameters 0`，
 用 meta 设备检查各模型结构。

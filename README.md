@@ -252,6 +252,10 @@ MoE decoders before loading weights. [🎞️ Fork a retimed video](examples/hyb
 after clearing the shared store. Run `coai-bench hybrid-pressure` to
 compare checkpoint placements, replayed tokens and synchronized times.
 
+[⏱️ Limit replay after edits](docs/bounded_replay.md) in long video prompts.
+[🧮 Try a fixed cache budget](examples/bounded_replay.py) and check whether
+a short text request still leaves room for the video answer.
+
 [🖼️ Share image projections](docs/vision_suffix.md) across questions even
 when their language prefixes differ. Compare [🧪 two waves of edits](examples/vision_suffix.py)
 and [📊 released SmolVLM results](docs/benchmarks/smolvlm-vision-3060.json)
