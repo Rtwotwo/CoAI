@@ -125,6 +125,17 @@ class MllamaCache(MultimodalCache):
         extra = self.memory.nbytes + _bytes(self.last_route) if self.memory is not None else 0
         return super().nbytes + extra
 
+    def record_stream(self, stream: torch.cuda.Stream) -> None:
+        """Protect text KV, immutable vision KV and per-request image routing."""
+        super().record_stream(stream)
+        if self.memory is not None:
+            self.last_route.record_stream(stream)
+            self.memory.tile_mask.record_stream(stream)
+            self.memory.slot_ids.record_stream(stream)
+            for layer in self.memory.layers:
+                for tensor in layer.values():
+                    tensor.record_stream(stream)
+
     def select(self, rows: Tensor):
         """Fork self and cross KV together for ordinary independent decoding."""
         rows = _indices(rows, self.key_mask.device, self.kv.batch_size)

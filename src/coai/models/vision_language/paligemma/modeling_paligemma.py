@@ -549,6 +549,11 @@ class PaliGemmaCache(MultimodalCache):
     def nbytes(self):
         return super().nbytes + self.prefix.numel() * self.prefix.element_size()
 
+    def record_stream(self, stream: torch.cuda.Stream) -> None:
+        """Protect the bidirectional visibility mask alongside self-attention KV."""
+        super().record_stream(stream)
+        self.prefix.record_stream(stream)
+
     def select(self, rows):
         parent = super().select(rows)
         prefix = self.prefix.index_select(0, rows.to(self.prefix.device))

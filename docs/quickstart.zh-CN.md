@@ -57,6 +57,8 @@ coai-bench video-groups --family llava_next_video
 coai-bench session-pressure --family qwen3_vl
 coai-bench live --family llama4 --local-edits --repeats 1
 coai-bench image-edits --repeats 1
+coai-bench prefix-streams --family llama4 --repeats 1
+coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
 coai-bench video-groups --family qwen3_5_moe --hybrid-policy adaptive
 coai-bench vision-context --family ministral3_vl --boundaries 127 128 129
@@ -66,6 +68,10 @@ coai-bench vision-context --family ministral3_vl --boundaries 127 128 129
 [Llama 4 双会话回放](image_edits.md) 在预填充和解码中途分别换图，核对逐层 KV、可见输出和缓存占用。
 有 NVIDIA GPU 时可用 `coai-bench image-edits --device cuda --expert-backend cuda` 检查专家算子。
 训练和旧配置继续使用原路径。
+[跨流前缀复用](prefix_streams.md) 支持在写入流上调用 `handoff()`，在每条读取流上调用 `acquire()`。
+同一图文提示的多个候选答案可通过 `MultimodalHarness.score_borrowed()` 直接读取已有 KV。
+默认串行计分。传入独立 CUDA 流即可分别调度多个候选。
+[专家解码基准](expert_decode.md) 记录真实调用路径，可在部署前测量适合本机的 `expert_max_rows`。
 [视频编辑回放](video_groups.md) 对照整段与分组缓存，逐层核验视觉输入、解码状态和续写结果。
 LLaVA-NeXT-Video 可复用单帧，Qwen3 系列按完整的时间卷积窗口复用。
 [长上下文实验](visual_context.md) 把第二张图片放在指定的词元位置，

@@ -84,6 +84,11 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/session_pressure.md", "examples/session_pressure.py",
                      "docs/image_edits.md", "examples/image_edits.py",
                      "docs/benchmarks/llama4-image-edits-3060.json",
+                     "docs/prefix_streams.md", "examples/prefix_streams.py", "docs/expert_decode.md",
+                     "examples/prefix_workers.py",
+                     "docs/benchmarks/prefix-streams-3060.json", "docs/benchmarks/llama4-prefix-limits-3060.json",
+                     "docs/benchmarks/expert-3060-1stream.json", "docs/benchmarks/expert-3060-2streams.json",
+                     "docs/benchmarks/expert-3060-sweep.json",
                      "docs/benchmarks/session-pressure-3060.json",
                      "examples/recipes/llava_next_video_connector.json",
                      "docs/visual_data.md", "examples/recipe_visual_data.py",
@@ -247,6 +252,13 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'image-edits', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed image edit replay failed')
+sys.argv = ['coai-bench', 'prefix-streams', '--family', 'llama4', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed prefix scoring benchmark failed')
+sys.argv = ['coai-bench', 'expert-decode', '--tokens', '1', '8', '9', '--dim', '32',
+            '--intermediate-size', '48', '--warmup', '0', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed MoE benchmark failed')
 sys.argv = ['coai-bench', 'live', '--family', 'llama4', '--local-edits', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed Llama 4 streaming benchmark failed')

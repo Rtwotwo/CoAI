@@ -12,6 +12,8 @@ from .skydive import SkydiveHarness, SkydiveConfig, replay_skydive
 from .stream_adapters import LocalStreamAdapter, StreamPlugin, StreamRegistry
 from .live import LiveTrace, LiveResult, benchmark_live
 from .image_edits import benchmark_image_edits
+from .expert_decode import benchmark_expert_decode
+from .prefix_streams import benchmark_prefix_streams
 from .precision_replay import ReplayRequest, benchmark_precision_replay, replay_precision
 from .patch_positions import benchmark_patch_positions, compare_patch_positions
 from .video_prefix import benchmark_video_prefix, compare_video_storage
@@ -48,6 +50,7 @@ __all__ = [
     "SkydiveHarness", "SkydiveConfig", "replay_skydive", "LocalStreamAdapter",
     "StreamPlugin", "StreamRegistry", "LiveTrace", "LiveResult", "benchmark_live",
     "benchmark_image_edits",
+    "benchmark_expert_decode", "benchmark_prefix_streams",
     "ReplayRequest", "benchmark_precision_replay", "replay_precision",
     "benchmark_patch_positions", "compare_patch_positions",
     "benchmark_video_prefix", "compare_video_storage",

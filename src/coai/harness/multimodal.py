@@ -288,6 +288,81 @@ class MultimodalHarness:
                 rows.append(scores.masked_fill(~active, 0))
         return ChoiceScores(torch.cat(rows).reshape_as(choices), sizes)
 
+    @torch.no_grad()
+    def score_borrowed(
+        self, prefix: VisualPrefix, answers: Tensor, lengths: Tensor | None = None, *,
+        streams: tuple[torch.cuda.Stream, ...] = (),
+    ) -> ChoiceScores:
+        """Score alternatives against the original immutable KV, one column at a time.
+
+        This path avoids selecting or repeating cache rows. Each decoder
+        call sees the entire batch and owns its extended suffix. It can
+        still allocate concatenated KV internally. Use score() for bounded
+        row chunks or a model's specialized shared attention implementation.
+
+        By default all work stays on the caller's stream. Supply distinct
+        side streams on the prompt device to distribute independent choices
+        round-robin. The caller must own the streams for this call and make
+        the model, prefix and answers ready on its current stream. Results
+        can be consumed there immediately. The method orders both ends of
+        each task, including the exception path, without a device barrier.
+
+        https://docs.pytorch.org/docs/stable/notes/cuda.html#cuda-streams
+        """
+        if prefix.versions != _versions(self.model):
+            raise ValueError("Prefix belongs to a different or updated model")
+        device = prefix.logits.device
+        if not isinstance(streams, (tuple, list)):
+            raise TypeError("Expected a sequence of CUDA side streams")
+        if streams:
+            if device.type != "cuda" or any(
+                not isinstance(worker, torch.cuda.Stream) or worker.device != device for worker in streams
+            ):
+                raise ValueError("Every side stream must be on the CUDA prompt device")
+            parent = torch.cuda.current_stream(device)
+            if len({s.cuda_stream for s in (*streams, parent)}) != len(streams) + 1:
+                raise ValueError("Expected distinct side streams separate from the caller")
+        choices, valid, sizes = self._choices(answers, lengths, len(prefix.logits), device)
+        # Stage widths once. Different alternatives can have different tail
+        # lengths, and a one-token answer needs no call to the decoder.
+        widths = sizes.amax(dim=0).tolist()
+        tasks = [(i, width) for i, width in enumerate(widths) if width > 1]
+        scores = prefix.logits.new_zeros(choices.shape, dtype=torch.float32)
+        first = prefix.logits.float().log_softmax(-1)
+        scores[:, :, 0] = first.gather(1, choices[:, :, 0].long())
+
+        def run(column, width):
+            inputs = choices[:, column, :width - 1].contiguous()
+            mask = valid[:, column, :width - 1].contiguous()
+            logits, _ = self.model.decode(inputs, prefix.cache, attention_mask=mask)
+            scores[:, column, 1:width] = _gather(logits, choices[:, column, 1:width])
+
+        workers = streams[:len(tasks)]
+        with _evaluate(self.model):
+            if not workers:
+                for column, width in tasks:
+                    run(column, width)
+            else:
+                # Every worker writes disjoint output columns. Register
+                # lifetimes once per worker, even if several tasks use it.
+                ready = parent.record_event()
+                started = []
+                try:
+                    for n, (column, width) in enumerate(tasks):
+                        worker = workers[n % len(workers)]
+                        if n < len(workers):
+                            worker.wait_event(ready)
+                            started.append(worker)
+                            prefix.cache.record_stream(worker)
+                            for tensor in (choices, valid, scores):
+                                tensor.record_stream(worker)
+                        with torch.cuda.stream(worker):
+                            run(column, width)
+                finally:
+                    for worker in started:
+                        parent.wait_stream(worker)
+        return ChoiceScores(scores.masked_fill(~valid, 0), sizes)
+
     def teacher_force(
         self, prompt: dict[str, Tensor], answers: Tensor, lengths: Tensor | None = None,
     ) -> ChoiceScores:

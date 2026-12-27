@@ -1,0 +1,443 @@
+{
+  "eager_8": {
+    "schema": "coai.prefix_streams.v1",
+    "family": "llama4",
+    "weights": "tiny random float32",
+    "device": "cuda:0",
+    "torch": "2.5.1+cu121",
+    "threads": 1,
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "seed": 596,
+    "streams": 2,
+    "batch": 2,
+    "choices": 4,
+    "width": 12,
+    "text_tokens": 128,
+    "expert_backend": "eager",
+    "repeats": 5,
+    "expert_max_rows": null,
+    "active_tokens": 71,
+    "winners": [
+      1,
+      0
+    ],
+    "prefix": {
+      "width": 145,
+      "valid_tokens": [
+        145,
+        144
+      ],
+      "visual_tokens": [
+        12,
+        12
+      ],
+      "next_positions": [
+        145,
+        144
+      ],
+      "layer_kv_bytes": [
+        37120,
+        37120,
+        37120,
+        37120
+      ],
+      "metadata_bytes": 306,
+      "logits_bytes": 1024,
+      "cross_layer_kv_bytes": []
+    },
+    "kv_bytes": 148480,
+    "resident_hit": true,
+    "measurements": {
+      "fork": {
+        "warmup_max_error": 4.76837158203125e-07,
+        "samples": [
+          {
+            "ms": 270.8757999353111,
+            "incremental_bytes": 730112,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 295.13139999471605,
+            "incremental_bytes": 730112,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 332.8090999275446,
+            "incremental_bytes": 730112,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 324.0334000438452,
+            "incremental_bytes": 730112,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 288.9531999826431,
+            "incremental_bytes": 730112,
+            "max_error": 4.76837158203125e-07
+          }
+        ],
+        "median_ms": 295.13139999471605,
+        "peak_increment_bytes": 730112
+      },
+      "borrow": {
+        "warmup_max_error": 4.76837158203125e-07,
+        "samples": [
+          {
+            "ms": 315.7467999262735,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 318.77700006589293,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 433.2578999456018,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 369.13960007950664,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 435.13869994785637,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          }
+        ],
+        "median_ms": 369.13960007950664,
+        "peak_increment_bytes": 404992
+      },
+      "side_streams": {
+        "warmup_max_error": 4.76837158203125e-07,
+        "samples": [
+          {
+            "ms": 324.1785999853164,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 324.1303999675438,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 382.71280005574226,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 446.4451000094414,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 366.6819999925792,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          }
+        ],
+        "median_ms": 366.6819999925792,
+        "peak_increment_bytes": 404992
+      }
+    }
+  },
+  "cuda_8": {
+    "schema": "coai.prefix_streams.v1",
+    "family": "llama4",
+    "weights": "tiny random float32",
+    "device": "cuda:0",
+    "torch": "2.5.1+cu121",
+    "threads": 1,
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "seed": 596,
+    "streams": 2,
+    "batch": 2,
+    "choices": 4,
+    "width": 12,
+    "text_tokens": 128,
+    "expert_backend": "cuda",
+    "repeats": 5,
+    "expert_max_rows": 8,
+    "active_tokens": 71,
+    "winners": [
+      1,
+      0
+    ],
+    "prefix": {
+      "width": 145,
+      "valid_tokens": [
+        145,
+        144
+      ],
+      "visual_tokens": [
+        12,
+        12
+      ],
+      "next_positions": [
+        145,
+        144
+      ],
+      "layer_kv_bytes": [
+        37120,
+        37120,
+        37120,
+        37120
+      ],
+      "metadata_bytes": 306,
+      "logits_bytes": 1024,
+      "cross_layer_kv_bytes": []
+    },
+    "kv_bytes": 148480,
+    "resident_hit": true,
+    "measurements": {
+      "fork": {
+        "warmup_max_error": 4.76837158203125e-07,
+        "samples": [
+          {
+            "ms": 348.23399991728365,
+            "incremental_bytes": 730112,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 502.8753000078723,
+            "incremental_bytes": 730112,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 291.1045999499038,
+            "incremental_bytes": 730112,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 293.04379993118346,
+            "incremental_bytes": 730112,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 300.303400028497,
+            "incremental_bytes": 730112,
+            "max_error": 4.76837158203125e-07
+          }
+        ],
+        "median_ms": 300.303400028497,
+        "peak_increment_bytes": 730112
+      },
+      "borrow": {
+        "warmup_max_error": 4.76837158203125e-07,
+        "samples": [
+          {
+            "ms": 339.5782000152394,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 354.18629995547235,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 394.5804999675602,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 466.1787999793887,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 623.3728000661358,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          }
+        ],
+        "median_ms": 394.5804999675602,
+        "peak_increment_bytes": 404992
+      },
+      "side_streams": {
+        "warmup_max_error": 4.76837158203125e-07,
+        "samples": [
+          {
+            "ms": 343.64780003670603,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 413.96649996750057,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 526.4038000022992,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 439.69670007936656,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 524.1268000099808,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          }
+        ],
+        "median_ms": 439.69670007936656,
+        "peak_increment_bytes": 404992
+      }
+    }
+  },
+  "cuda_64": {
+    "schema": "coai.prefix_streams.v1",
+    "family": "llama4",
+    "weights": "tiny random float32",
+    "device": "cuda:0",
+    "torch": "2.5.1+cu121",
+    "threads": 1,
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "seed": 596,
+    "streams": 2,
+    "batch": 2,
+    "choices": 4,
+    "width": 12,
+    "text_tokens": 128,
+    "expert_backend": "cuda",
+    "repeats": 5,
+    "expert_max_rows": 64,
+    "active_tokens": 71,
+    "winners": [
+      1,
+      0
+    ],
+    "prefix": {
+      "width": 145,
+      "valid_tokens": [
+        145,
+        144
+      ],
+      "visual_tokens": [
+        12,
+        12
+      ],
+      "next_positions": [
+        145,
+        144
+      ],
+      "layer_kv_bytes": [
+        37120,
+        37120,
+        37120,
+        37120
+      ],
+      "metadata_bytes": 306,
+      "logits_bytes": 1024,
+      "cross_layer_kv_bytes": []
+    },
+    "kv_bytes": 148480,
+    "resident_hit": true,
+    "measurements": {
+      "fork": {
+        "warmup_max_error": 4.76837158203125e-07,
+        "samples": [
+          {
+            "ms": 162.5243000453338,
+            "incremental_bytes": 730112,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 178.58040006831288,
+            "incremental_bytes": 730112,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 159.73179996944964,
+            "incremental_bytes": 730112,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 180.84980000276119,
+            "incremental_bytes": 730112,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 141.95309998467565,
+            "incremental_bytes": 730112,
+            "max_error": 4.76837158203125e-07
+          }
+        ],
+        "median_ms": 162.5243000453338,
+        "peak_increment_bytes": 730112
+      },
+      "borrow": {
+        "warmup_max_error": 4.76837158203125e-07,
+        "samples": [
+          {
+            "ms": 170.73379992507398,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 174.6633000439033,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 176.24390008859336,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 230.22290004882962,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 166.76579997874796,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          }
+        ],
+        "median_ms": 174.6633000439033,
+        "peak_increment_bytes": 404992
+      },
+      "side_streams": {
+        "warmup_max_error": 4.76837158203125e-07,
+        "samples": [
+          {
+            "ms": 181.9731000578031,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 198.97900009527802,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 211.99690003413707,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 248.07960004545748,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          },
+          {
+            "ms": 167.2277000034228,
+            "incremental_bytes": 404992,
+            "max_error": 4.76837158203125e-07
+          }
+        ],
+        "median_ms": 198.97900009527802,
+        "peak_increment_bytes": 404992
+      }
+    }
+  }
+}

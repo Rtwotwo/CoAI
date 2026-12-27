@@ -47,9 +47,13 @@ The [split decoding benchmark](split_decode.md) checks both contiguous
 and paged storage. The [live image replay](image_edits.md) measures
 equal-budget private and shared sessions, including stale work and
 padding changes. The projected tile LRU now retains indirect KV hits
-through a local edit. Next, profile the expert decoding crossover with
-larger matrices, more active sessions and independent CUDA streams.
-Recheck end-to-end latency before changing the default expert backend.
+through a local edit. [CUDA stream handoff](prefix_streams.md) now protects
+resident blocks, issued KV, projected images, packed spans and hybrid
+snapshots. The [expert benchmark](expert_decode.md) measures per-forward
+dispatch with 16 experts and independent streams. The default remains
+eight rows. Next, compare cross-request prefill for variable-length
+multimodal prompts under a shared memory limit. Account for host planning,
+waiting time, prompt latency and peak allocation per request.
 
 ## Recurrent depth and next checks
 

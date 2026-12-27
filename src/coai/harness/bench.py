@@ -9,6 +9,12 @@ from .benchmark import BenchmarkConfig, KernelHarness, compare_latency
 
 
 def main():
+    if sys.argv[1:2] == ["prefix-streams"]:
+        from .prefix_streams import main as prefix_streams_main
+        return prefix_streams_main(sys.argv[2:])
+    if sys.argv[1:2] == ["expert-decode"]:
+        from .expert_decode import main as expert_decode_main
+        return expert_decode_main(sys.argv[2:])
     if sys.argv[1:2] == ["split-decode"]:
         from .split_decode import main as split_decode_main
         return split_decode_main(sys.argv[2:])
@@ -98,7 +104,8 @@ def main():
         return loss_main(sys.argv[2:])
     parser = argparse.ArgumentParser(
         description=__doc__,
-        epilog="Run coai-bench COMMAND --help for split-decode, live, image-edits, session-pressure, video-groups, "
+        epilog="Run coai-bench COMMAND --help for prefix-streams, expert-decode, split-decode, live, "
+               "image-edits, session-pressure, video-groups, "
                "vision-context, anyres, long-context, cross, prefix, branches, branch-decode, multimodal, "
                "attention, mla, loss, muon, denoise, sigreg, router or distill.",
     )

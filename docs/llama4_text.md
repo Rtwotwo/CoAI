@@ -70,7 +70,9 @@ Set `expert_backend="cuda"` in the text configuration to enable the
 [input-gated SwiGLU operator](../src/coai/kernels/routed_swiglu.py).
 This choice is independent of the attention backend. It applies to
 contiguous model weights on NVIDIA CUDA in evaluation mode with gradients
-and autocast disabled and at most eight flattened token rows. Use FP32,
+and autocast disabled. The default limit is eight flattened token rows.
+Use the [expert benchmark](expert_decode.md) before overriding
+`expert_max_rows` in the text configuration. Use FP32,
 FP16 or BF16 model weights and inputs. The first call requires NVRTC.
 CPU, training, autocast and larger prefills retain the PyTorch route.
 Unsupported activation and top-k settings fail at configuration time.

@@ -81,6 +81,9 @@ class Llama4TextConfig(PretrainedConfig):
     router_jitter_noise: float = 0.0
     gradient_checkpointing: bool = False
     expert_backend: str = "eager"
+    # Count flattened token rows in one forward, independently per stream.
+    # Tune only after measuring both paths at the intended matrix sizes.
+    expert_max_rows: int = 8
 
     def __post_init__(self):
         sizes = (
@@ -105,6 +108,8 @@ class Llama4TextConfig(PretrainedConfig):
         object.__setattr__(self, "head_dim", width)
         if self.num_experts_per_tok > self.num_local_experts:
             raise ValueError("num_experts_per_tok exceeds num_local_experts")
+        if type(self.expert_max_rows) is not int or self.expert_max_rows < 1:
+            raise ValueError("expert_max_rows must be a positive integer")
         if self.expert_backend not in ("eager", "cuda"):
             raise ValueError("Choose the eager or cuda expert backend")
         if self.expert_backend == "cuda" and (self.num_experts_per_tok != 1 or self.hidden_act != "silu"):
@@ -171,6 +176,8 @@ class Llama4TextConfig(PretrainedConfig):
         # including training checkpoints that validate the complete recipe.
         if self.expert_backend == "eager":
             data.pop("expert_backend")
+        if self.expert_max_rows == 8:
+            data.pop("expert_max_rows")
         for name in ("no_rope_layers", "moe_layers", "layer_types"):
             data[name] = list(data[name])
         return data
@@ -180,6 +187,7 @@ class Llama4TextConfig(PretrainedConfig):
         data = self.to_dict()
         data.pop("gradient_checkpointing")
         data.pop("expert_backend", None)
+        data.pop("expert_max_rows", None)
         return data
 
     @classmethod

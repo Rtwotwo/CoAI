@@ -25,6 +25,7 @@ from .hybrid import CheckpointIndex, HybridCacheInfo, HybridPolicy, checkpoint_e
 from .plan import PrefixRow
 from .profiling import measured, phase
 from .spans import PackedSpan, issue_spans, span_groups
+from .streams import Publication, published, publishing
 
 
 def _cuda_compute_policy() -> tuple:
@@ -114,6 +115,43 @@ class PrefixResult:
     cache: MultimodalCache
     usage: PrefixUsage
 
+    def handoff(self) -> "PrefixHandoff":
+        """Publish on the producing stream before decoding on other streams.
+
+        The result remains read-only while shared. Each consumer must call
+        acquire() on its current stream before using logits or decoding.
+        CPU callers can use the same interface without initializing CUDA.
+        """
+        return PrefixHandoff(self)
+
+
+class PrefixHandoff:
+    """An issued prefix that can be acquired by multiple independent readers.
+
+    This handle orders only the issued snapshot. The caller still owns
+    model placement, prompt readiness and any subsequent in-place writes.
+    Use one process and one device. No tensors are copied by the handoff.
+    """
+
+    __slots__ = ("_result", "_ready")
+
+    def __init__(self, result: PrefixResult):
+        if not isinstance(result, PrefixResult):
+            raise TypeError("Expected an issued PrefixResult")
+        if result.logits.device != result.cache.key_mask.device:
+            raise ValueError("Expected logits and KV on the same device")
+        self._result = result
+        self._ready = published(result.logits)
+
+    def acquire(self) -> PrefixResult:
+        """Order this reader behind the producer and register its allocations."""
+        if self._ready is not None:
+            stream = self._ready.reader()
+            if stream is not None:
+                self._result.logits.record_stream(stream)
+                self._result.cache.record_stream(stream)
+        return self._result
+
 
 @dataclass(frozen=True)
 class CacheInfo:
@@ -144,6 +182,7 @@ class _Node:
     packed: Tensor | None = None
     span: PackedSpan | None = None
     ordinal: int = 0
+    ready: Publication | None = None
 
     @property
     def hidden(self) -> Tensor:
@@ -169,10 +208,35 @@ def _layer_views(packed):
     return tuple({"key": k, "value": v} for k, v in zip(entries, entries, strict=True))
 
 
+def _acquire_edges(path: list[_Node]) -> None:
+    """Order reads once per writer group and protect just the matched path.
+
+    Packed nodes have one backing storage for every key and value plane.
+    Unpacked nodes can hold independent matrices, including recurrent state.
+    Only the terminal normalized hidden state is read by the LM head.
+    """
+    previous = reader = None
+    for node in path:
+        if node.ready is not previous:
+            previous = node.ready
+            reader = previous.reader() if previous is not None else None
+        if reader is not None:
+            if node.packed is not None:
+                node.packed.record_stream(reader)
+            else:
+                for layer in node.layers:
+                    for tensor in layer.values():
+                        tensor.record_stream(reader)
+    if reader is not None:
+        path[-1].summary.record_stream(reader)
+
+
 @measured("materialize")
 def _materialize(path: list[_Node], separate_layers: bool) -> MultimodalCache:
     """Return a private contiguous decoder snapshot, including for a single edge."""
     tail = path[-1]
+    if tail.ready is not None:
+        _acquire_edges(path)
     if tail.span is not None:
         layers = _layer_views(issue_spans(path))
     elif not separate_layers and all(node.packed is not None for node in path):
@@ -268,6 +332,12 @@ class MultimodalPrefixCache:
     endpoint. A fork does not add an extra decoder pass on a partial miss.
     max_prefill_tokens bounds each call in whole blocks, except for an
     indivisible image or video. It does not set the checkpoint spacing.
+
+    CUDA writes publish an event per group of copies. Reads on other
+    streams wait only for matching groups, including projections and
+    compacted spans. Use result.handoff() when passing a private snapshot
+    to a different stream for decoding. Callers must make model weights
+    and input tensors ready on the stream that calls prefill().
 
     Use eval mode. Calls on this store are serialized. Coordinate training,
     device transfers and changes to model behavior externally. Clear after
@@ -528,41 +598,42 @@ class MultimodalPrefixCache:
         if self._coalesce:
             return self._insert_spans(missing, namespace, parent, kv, planes, hidden,
                                       bytes_per_token, hidden_bytes, ends, cursors)
-        start = offset
-        for item, end, cursor in zip(missing, ends, cursors, strict=True):
-            size = (item.stop - start) * bytes_per_token + fixed_bytes + hidden_bytes
-            if not self._reserve(namespace, parent, size):
-                return None
-            key = (namespace, parent, item.identity if edge is None else edge)
-            try:
-                if planes is not None:
-                    # Stack only this edge, never a view of all prompt slots.
-                    packed = torch.stack([x[:, :, start:item.stop] for x in planes])
-                    layers = _layer_views(packed)
-                else:
-                    packed = None
-                    layers = tuple(
-                        {k: (v if "memory" in layer else v[:, :, start:item.stop]).clone(
-                            memory_format=torch.contiguous_format)
-                         for k, v in layer.items()}
-                        for layer in kv.layers
-                    )
-                node = _Node(key, parent, kv.owner, layers, hidden[end].clone(), cursor,
-                             item.stop, size, size + (parent.path_size if parent else 0), packed=packed)
-            except BaseException:
-                if parent is not None and not parent.children:
-                    self._touch_leaf(parent)
-                raise
-            if parent is not None:
-                parent.children += 1
-            if edge is not None:
-                self._index.register(node, edge)
-            self._nodes[key] = node
-            self._touch_leaf(node)
-            self._budget.charge(namespace, size)
-            self._bytes += size
-            parent, start = node, item.stop
-        return parent
+        with publishing(hidden) as ready:
+            start = offset
+            for item, end, cursor in zip(missing, ends, cursors, strict=True):
+                size = (item.stop - start) * bytes_per_token + fixed_bytes + hidden_bytes
+                if not self._reserve(namespace, parent, size):
+                    return None
+                key = (namespace, parent, item.identity if edge is None else edge)
+                try:
+                    if planes is not None:
+                        # Stack only this edge, never a view of all prompt slots.
+                        packed = torch.stack([x[:, :, start:item.stop] for x in planes])
+                        layers = _layer_views(packed)
+                    else:
+                        packed = None
+                        layers = tuple(
+                            {k: (v if "memory" in layer else v[:, :, start:item.stop]).clone(
+                                memory_format=torch.contiguous_format)
+                             for k, v in layer.items()}
+                            for layer in kv.layers
+                        )
+                    node = _Node(key, parent, kv.owner, layers, hidden[end].clone(), cursor,
+                                 item.stop, size, size + (parent.path_size if parent else 0), packed=packed, ready=ready)
+                except BaseException:
+                    if parent is not None and not parent.children:
+                        self._touch_leaf(parent)
+                    raise
+                if parent is not None:
+                    parent.children += 1
+                if edge is not None:
+                    self._index.register(node, edge)
+                self._nodes[key] = node
+                self._touch_leaf(node)
+                self._budget.charge(namespace, size)
+                self._bytes += size
+                parent, start = node, item.stop
+            return parent
 
     @measured("lookup", host_only=True)
     def _lookup(self, row: PrefixRow, namespace: str):

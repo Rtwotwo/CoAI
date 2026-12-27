@@ -263,6 +263,7 @@ class Llama4TextMoe(nn.Module):
         self.shared_expert = GatedMLP(config)
         self.top_k = config.num_experts_per_tok
         self.expert_backend = config.expert_backend
+        self.expert_max_rows = config.expert_max_rows
 
     def forward(self, states: Tensor) -> tuple[Tensor, Tensor]:
         tokens = states.flatten(0, 1)
@@ -270,7 +271,7 @@ class Llama4TextMoe(nn.Module):
         # Small CUDA inference batches benefit from avoiding one nonzero()
         # and a host dispatch decision per expert. Keep grouped token reuse
         # for longer prefills and the differentiable path for training.
-        if (self.expert_backend == "cuda" and tokens.is_cuda and tokens.size(0) <= 8
+        if (self.expert_backend == "cuda" and tokens.is_cuda and 0 < tokens.size(0) <= self.expert_max_rows
                 and not self.training and not torch.is_grad_enabled() and not torch.is_autocast_enabled()):
             from ....kernels import cuda_routed_swiglu
 

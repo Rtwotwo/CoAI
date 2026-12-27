@@ -15,6 +15,7 @@ import torch
 from torch import Tensor
 
 from .profiling import measured
+from .streams import Publication, published
 
 
 # Limit how much an eviction can force us to recopy. An indivisible media
@@ -34,6 +35,15 @@ class PackedSpan:
     start: int
     planes: Tensor
     boundaries: Tensor
+    ready: Publication | None = None
+
+    def acquire(self):
+        """Protect both allocations before issuing a view or trimming the span."""
+        if self.ready is not None:
+            stream = self.ready.reader()
+            if stream is not None:
+                self.planes.record_stream(stream)
+                self.boundaries.record_stream(stream)
 
     @classmethod
     @measured("span_pack")
@@ -43,16 +53,17 @@ class PackedSpan:
         indices = torch.tensor(ends, device=hidden.device, dtype=torch.long)
         states = hidden.index_select(0, indices)
         packed = torch.stack([plane[:, :, start:stop] for plane in planes])
-        return cls(start, packed, states)
+        return cls(start, packed, states, published(packed))
 
     @measured("span_trim")
     def retain(self, count, stop):
         """Release a removed suffix in one copy, even after multiple evictions."""
         if not 0 < count < self.boundaries.size(0) or not 0 < stop - self.start < self.planes.size(3):
             raise RuntimeError("Invalid surviving KV span")
+        self.acquire()
         planes = self.planes[:, :, :, :stop - self.start].clone(memory_format=torch.contiguous_format)
         states = self.boundaries[:count].clone(memory_format=torch.contiguous_format)
-        self.planes, self.boundaries = planes, states
+        self.planes, self.boundaries, self.ready = planes, states, published(planes)
 
 
 def span_groups(blocks, offset, per_token, per_hidden, remaining):
@@ -84,6 +95,7 @@ def issue_spans(path) -> Tensor:
     while end:
         tail = path[end - 1]
         span = tail.span
+        span.acquire()
         length = tail.stop - span.start
         # One lookup can stop at any logical edge, even in a span that
         # continues in another branch. Never expose that branch's suffix.

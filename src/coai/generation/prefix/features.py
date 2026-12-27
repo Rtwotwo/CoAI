@@ -17,6 +17,7 @@ from torch import Tensor
 from .budget import NamespaceBudget
 from .plan import block_identity
 from .profiling import phase
+from .streams import Publication, publishing
 
 
 @dataclass(frozen=True)
@@ -93,6 +94,7 @@ class ProjectionStore:
         self._budget = NamespaceBudget(max_bytes, namespace_bytes, label)
         self._limit = max_bytes
         self._entries: OrderedDict[tuple[str, bytes], Tensor] = OrderedDict()
+        self._ready: dict[tuple[str, bytes], Publication] = {}
         self._bytes = 0
         self._hits = self._coalesced = self._misses = self._evictions = self._bypasses = 0
 
@@ -107,13 +109,15 @@ class ProjectionStore:
         self._budget.clear(namespace)
         if namespace is None:
             self._entries.clear()
+            self._ready.clear()
             self._bytes = 0
         else:
             for key in [key for key in self._entries if key[0] == namespace]:
                 tensor = self._entries.pop(key)
+                self._ready.pop(key, None)
                 self._bytes -= tensor.numel() * tensor.element_size()
 
-    def _insert(self, key, tensor):
+    def _insert(self, key, tensor, ready):
         size = tensor.numel() * tensor.element_size()
         if size > self._budget.limit:
             self._bypasses += 1
@@ -125,12 +129,15 @@ class ProjectionStore:
                     break
                 victim = next(iter(self._entries))
             oldest = self._entries.pop(victim)
+            self._ready.pop(victim, None)
             released = oldest.numel() * oldest.element_size()
             self._budget.discard_candidate(victim[0], victim)
             self._budget.release(victim[0], released)
             self._bytes -= released
             self._evictions += 1
         self._entries[key] = tensor.detach().clone(memory_format=torch.contiguous_format)
+        if ready is not None:
+            self._ready[key] = ready
         self._budget.charge(key[0], size)
         self._budget.touch(key[0], key)
         self._bytes += size
@@ -166,9 +173,19 @@ class ProjectionStore:
         resolved = {}
         missing = {}
         hits = coalesced = 0
+        readers = {}
         for key, item in zip(keys, images, strict=True):
             if key in self._entries:
                 resolved[key] = self._entries[key]
+                # The same batch of projections shares a single producer
+                # event. Register each allocation even when a later miss
+                # evicts it before the final concatenation is submitted.
+                ready = self._ready.get(key)
+                if ready is not None:
+                    if ready not in readers:
+                        readers[ready] = ready.reader()
+                    if readers[ready] is not None:
+                        resolved[key].record_stream(readers[ready])
                 self._entries.move_to_end(key)
                 self._budget.touch(namespace, key)
                 hits += 1
@@ -184,9 +201,12 @@ class ProjectionStore:
                 for x in outputs
             ):
                 raise ValueError("Vision projection must return one nonempty matrix per missing image")
-            for key, value in zip(missing, outputs, strict=True):
-                resolved[key] = value
-                self._insert(key, value)
+            if any(value.device != outputs[0].device for value in outputs):
+                raise ValueError("A projection batch must reside on one device")
+            with publishing(outputs[0]) as ready:
+                for key, value in zip(missing, outputs, strict=True):
+                    resolved[key] = value
+                    self._insert(key, value, ready)
         self._hits += hits
         self._misses += len(missing)
         self._coalesced += coalesced

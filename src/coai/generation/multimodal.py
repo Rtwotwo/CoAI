@@ -44,6 +44,20 @@ class MultimodalCache:
         """Logical KV and metadata bytes, excluding temporary attention buffers."""
         return self.kv.nbytes + sum(t.numel() * t.element_size() for t in (self.key_mask, self.next_position))
 
+    def record_stream(self, stream: torch.cuda.Stream) -> None:
+        """Keep all allocations alive until work on a CUDA reader finishes.
+
+        Call after ordering the reader behind the producer. This method
+        handles lifetime only. Subclasses owning extra tensors must extend
+        it, just as they extend select() for independent request branches.
+        https://docs.pytorch.org/docs/stable/generated/torch.Tensor.record_stream.html
+        """
+        self.key_mask.record_stream(stream)
+        self.next_position.record_stream(stream)
+        for layer in self.kv.layers:
+            for tensor in layer.values():
+                tensor.record_stream(stream)
+
     def select(self, rows: Tensor) -> "MultimodalCache":
         """Duplicate or reorder complete requests, including their rotary cursors."""
         kv = self.kv.select(rows)
