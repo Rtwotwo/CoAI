@@ -21,6 +21,9 @@ def main():
     if sys.argv[1:2] == ["host-planning"]:
         from .host_planning import main as host_planning_main
         return host_planning_main(sys.argv[2:])
+    if sys.argv[1:2] == ["prefix-pressure"]:
+        from .prefix_pressure import main as prefix_pressure_main
+        return prefix_pressure_main(sys.argv[2:])
     if sys.argv[1:2] == ["qwen-batches"]:
         from .qwen_batches import main as qwen_batches_main
         return qwen_batches_main(sys.argv[2:])
@@ -159,7 +162,8 @@ def main():
     parser = argparse.ArgumentParser(
         description=__doc__,
         epilog="Run coai-bench COMMAND --help for image-planning, image-spans, prepared-images, host-planning, "
-               "qwen-batches, llava-repack, llava-batches, anyres-queries, anyres-budget, vision-budget, "
+               "prefix-pressure, qwen-batches, llava-repack, llava-batches, anyres-queries, "
+               "anyres-budget, vision-budget, "
                "vision-suffix, packed-suffix, "
                "paged-suffix, shared-prefill, "
                "shared-pages, paged-continuous, "
