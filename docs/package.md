@@ -42,6 +42,7 @@ coai-bench prepared-images --family llama4 --repeats 1
 coai-bench image-spans --family qwen3_vl --repeats 1
 coai-bench image-planning --family mistral3 --repeats 1
 coai-bench vision-budget --family mistral3 --repeats 1
+coai-bench anyres-budget --max-tiles 2 --repeats 1
 coai-bench split-decode --device cpu --lengths 128 512
 ```
 

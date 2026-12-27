@@ -221,6 +221,10 @@ The [🧪 four-image example](examples/vision_budget.py) groups similar shapes
 while preserving the prompt order. Run `coai-bench vision-budget` to compare
 first-token latency, CUDA peak allocation and warm projection reuse.
 
+For LLaVA-NeXT, [🧩 split one large image across CLIP calls](docs/anyres_budget.md)
+and [🧪 reuse unchanged crops after an edit](examples/anyres_budget.py).
+The guide reports vision-only and end-to-end memory separately.
+
 [🖼️ Share image projections](docs/vision_suffix.md) across questions even
 when their language prefixes differ. Compare [🧪 two waves of edits](examples/vision_suffix.py)
 and [📊 released SmolVLM results](docs/benchmarks/smolvlm-vision-3060.json)

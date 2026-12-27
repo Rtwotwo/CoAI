@@ -145,6 +145,12 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/ministral3.md", "examples/ministral3.py",
                      "docs/connector_training.md", "examples/recipes/llava_next_connector.json",
                      "docs/anyres.md", "docs/benchmarks/anyres-edits-3060.json",
+                     "docs/anyres_budget.md", "examples/anyres_budget.py", "tools/verify_anyres_projection.py",
+                     "docs/benchmarks/anyres-clip-l-3060.json", "docs/benchmarks/anyres-budget-3060.json",
+                     "tests/models/test_anyres_projection.py", "tests/reference/test_llava_next_parity.py",
+                     "tests/inference/test_anyres_scheduler.py", "tests/generation/test_projected_tiles.py",
+                     "tests/harness/test_anyres_benchmark.py", "tests/docs/test_anyres_budget_reports.py",
+                     "tests/tools/test_verify_anyres_projection.py",
                      "docs/visual_context.md", "docs/benchmarks/ministral3-context-3060.json",
                      "docs/benchmarks/ministral3-256k-3060.json",
                      "docs/patch_positions.md", "docs/video_prefix.md",
@@ -352,6 +358,9 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'vision-budget', '--family', 'mistral3', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed vision budget benchmark failed')
+sys.argv = ['coai-bench', 'anyres-budget', '--max-tiles', '2', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed AnyRes budget benchmark failed')
 sys.argv = ['coai-bench', 'prefix-streams', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed prefix scoring benchmark failed')

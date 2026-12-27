@@ -154,6 +154,13 @@ KV 预算不含模型权重、图像、激活和临时工作区。可直接运�
 用 `coai-bench vision-budget` 对照首个 token 的耗时和增量显存。
 [🧮 分批规则与实测](vision_budget.md) · [🧪 横竖图混排示例](../examples/vision_budget.py)
 
+LLaVA-NeXT 可在单张图内部按裁剪块分批。直接调用模型或构建
+`MultimodalPrefixCache` 时设置 `max_tiles_per_call=2`。使用
+`ContinuousBatcher` 时设置 `max_vision_batch_tiles=2`。
+一张 2 × 2 的细节图含一个全图视图和四个局部视图。修改一角后，
+开启独立图块缓存可复用其余三个局部视图，解码器仍会重算变更位置后的内容。
+[🧩 图块预算与实测](anyres_budget.md) · [🧪 调用示例](../examples/anyres_budget.py)
+
 分页模式会预先分配完整页池。限制预算时，请同时考虑预填充和视觉编码器的临时显存。
 安装后可在源码目录运行 `python -I tools/verify_catalog.py --max-parameters 0`，
 用 meta 设备检查各模型结构。

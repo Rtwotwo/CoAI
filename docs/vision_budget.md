@@ -20,6 +20,10 @@ and 32 text tokens.
 
 ## Set independent limits
 
+LLaVA-NeXT can also [split an individual AnyRes image](anyres_budget.md)
+with `max_vision_batch_tiles`. Without that option one complete image
+must still fit.
+
 ```python
 import torch
 from coai import AutoConfig, AutoModelForImageTextToText

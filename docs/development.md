@@ -125,10 +125,17 @@ encoder arguments across simultaneous requests and compare Pixtral KV
 planes against native prefill. A paired benchmark separates encoder work
 from CUDA allocations. The released SmolVLM replay checks all logits.
 
-Next, split a single LLaVA-NeXT AnyRes image across CLIP calls. Preserve
-the base crop, spatial order, unpadding and newline rows at the merge.
-Compare the complete projection, per-layer KV, greedy scores and temporary
-storage against a one-call baseline before enabling that policy.
+[Bounded AnyRes projection](anyres_budget.md) writes overview, detail
+intersections and row terminators directly into compact image matrices.
+Native forward, training, paged scheduling and the editable prefix cache
+can limit real CLIP views per call. The isolated CLIP-L replay reduced
+the temporary peak. The paired small-model decoder replay showed no
+first-token peak reduction.
+
+Next, measure the language prefill peak on those same prompts. Compare
+query tiling and SDPA with the existing eager path on mixed image spans,
+checking visibility, every KV plane, logits and the first decoded token.
+Include a long shared prefix and an edit before the last image.
 
 ## Recurrent depth and next checks
 
