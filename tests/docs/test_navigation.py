@@ -83,6 +83,7 @@ def test_navigation_targets_exist():
                  "docs/hybrid_pressure.md",
                  "docs/bounded_replay.md",
                  "docs/hybrid_sharing.md",
+                 "docs/mllama_image_reuse.md",
                  "docs/development.md", "docs/sigreg.md", "docs/router_loss.md", "docs/hybrid_text.md", "docs/attention_lab.md",
                  "docs/distillation.md", "docs/masked_diffusion.md", "examples/README.md", "src/coai/models/jepa/README.md",
                  "src/coai/nn/attention/README.md", "docs/lineages.md", "docs/gpt_jepa.md"):

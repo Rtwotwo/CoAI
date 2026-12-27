@@ -186,11 +186,15 @@ video answers with and without storage pressure. Smaller resident payloads
 helped retained terminal histories under pressure. Adaptive placement
 with private edges had the shortest trace time on both tested families.
 
-Next, compare visual memory reuse in [Mllama](mllama.md) when several
-answers depend on different image groups. Preserve each answer's
-visibility mask, including rows with no image. Check whether sharing
-cross-attention projections across requests changes the cost of a
-long text suffix, and verify the result against independent forwards.
+[Mllama per-image reuse](mllama_image_reuse.md) now preserves the final
+image group across text continuations and handles text-only rows. With
+three unique images, the warm store eliminated vision calls. In the
+2,048-token replay the faster prefill did not reduce total time.
+
+Next, profile repeated preprocessing and hashing separately from KV
+assembly. Compare immutable prepared images against raw inputs on
+mixed-resolution requests. Require fresh text routing, byte isolation
+and numerical agreement after each replacement or reorder.
 
 ## Recurrent depth and next checks
 

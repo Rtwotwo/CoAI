@@ -69,6 +69,7 @@ and image normalization. The example does not download weights or process text s
 | `cross_query_chunk_size=256` | Limits the text rows that expand tile visibility into a per-patch cross-attention mask at once. |
 | `text_query_chunk_size=128` | Bounds padded SDPA query masks and right-aligns cached suffixes. The default is disabled. Pure square prefill without padding keeps fused causality. |
 | `MultimodalHarness.score(..., shared=True)` | Reads shared prompt KV for many candidate answers without copying the entire prefix for each answer. |
+| [MllamaImageCache](mllama_image_reuse.md) | Reuses individual image projections across different groups and keeps request visibility independent. |
 | `MllamaBatcher` | Groups requests by projected image tiles and text width before stacking input tensors. |
 
 The [tiled causal primitive](../src/coai/nn/attention/autoregressive/tiled.py)

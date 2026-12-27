@@ -72,6 +72,7 @@ coai-models --family loop
 coai-models --task audio_text_to_audio
 coai-bench multimodal --choices 4
 coai-bench cross --tokens 64
+coai-bench image-reuse --tokens 8 --warmup 0 --repeats 1
 coai-bench long-context --family qwen3_moe --lengths 63 64 65
 coai-models --modality video --json
 coai-models --domain jepa
@@ -111,6 +112,7 @@ alignment. [V-JEPA 2-AC](vjepa2_ac.md) learns dynamics from frozen patches.
 both train from sampled responses.
 
 [Llama 3.2 Vision](mllama.md) exposes reusable image memory and a prompt KV budget.
+Use [per-image reuse](mllama_image_reuse.md) to change the image groups between questions.
 The [long-context harness](long_context.md) compares per-token scores and decoder state.
 Use `from coai import build_attention, list_attention` for standalone layers.
 

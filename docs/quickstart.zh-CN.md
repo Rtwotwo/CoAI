@@ -390,8 +390,14 @@ Qwen3-VL 可以命中相同的文本块和完整媒体段。PaliGemma 与 PaliGe
 对同一批图片换问题时，使用 `processor.questions(memory, prompts)` 创建新文本上下文。
 更新模型参数后要重新计算图像 KV。默认小模型的视觉门控从零开始，训练示例会展示前两步的视觉梯度。
 
+图片顺序或分组发生变化时，可用 [🖼️ 单图视觉 KV 缓存](mllama_image_reuse.md)。
+每次请求独立计算文字能看到哪些图片。模型参数或精度设置变化后，旧缓存会失效。
+`coai-bench image-reuse` 分别测量视觉编码次数、预填充、后缀计算和端到端时间。
+
 ```sh
 python examples/mllama.py
+python examples/mllama_image_reuse.py
+coai-bench image-reuse --tokens 64
 coai-bench cross --tokens 128 --chunk-size 32
 python examples/qwen3_moe.py
 python examples/long_context.py

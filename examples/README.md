@@ -93,6 +93,7 @@ multi-process requirements.
 | How do I check sparse routing, draft loss and cached generation for Qwen3.5 MoE? | [🧠 qwen3_5_moe_vl.py](qwen3_5_moe_vl.py) |
 | When does a recurrent snapshot pay off across repeated questions? | [⏱️ hybrid_cache.py](hybrid_cache.py) |
 | How do I train Llama 3.2 visual gates and reuse projected image KV? | [🖼️ mllama.py](mllama.py) |
+| How do I change image groups without rebuilding every visual projection? | [🖼️ mllama_image_reuse.py](mllama_image_reuse.py) · [📊 Timing and memory](../docs/mllama_image_reuse.md) |
 | How do I train a Qwen3 MoE decoder and inspect routed assignments? | [🧩 qwen3_moe.py](qwen3_moe.py) |
 | Do segment scores and KV growth agree across dense, sparse and hybrid decoders? | [📊 long_context.py](long_context.py) |
 | What does activation checkpointing save on the full decoder? | [🔬 loop_training.py](loop_training.py) |

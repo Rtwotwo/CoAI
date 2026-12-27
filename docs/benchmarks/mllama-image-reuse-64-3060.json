@@ -1,0 +1,283 @@
+{
+  "model_type": "mllama",
+  "synthetic": true,
+  "torch": "2.5.1+cu121",
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "dtype": "float32",
+  "tf32": false,
+  "threads": 1,
+  "seed": 232,
+  "tokens": 64,
+  "query_chunk": 128,
+  "warmup": 2,
+  "repeats": 7,
+  "rows": 3,
+  "final_visible_tiles": [
+    2,
+    1,
+    0
+  ],
+  "cases": {
+    "raw": {
+      "vision": {
+        "calls": 1,
+        "canvas_slots": 9,
+        "encoded_images": 5
+      },
+      "accounting": {
+        "hits": 0,
+        "misses": 0,
+        "coalesced": 0
+      },
+      "checks": {
+        "boundary_error": 0.0,
+        "text_kv_error": 0.0,
+        "image_kv_error": 0.0,
+        "decode_error": 1.341104507446289e-07,
+        "image_bytes_after_decode": 130560,
+        "extra_text_bytes": 147456,
+        "full_boundary_error": 1.043081283569336e-07,
+        "full_decode_error": 1.1920928955078125e-07
+      },
+      "resident_bytes_before": 0,
+      "resident_bytes_after": 0,
+      "image_kv_bytes": 130560,
+      "text_kv_bytes": 13824,
+      "prefill": {
+        "milliseconds": [
+          51.36229994241148,
+          49.77889999281615,
+          42.146399966441095,
+          40.835099993273616,
+          39.2613000003621,
+          47.17299994081259,
+          39.4086999585852
+        ],
+        "median_ms": 42.146399966441095,
+        "incremental_peak_bytes": 2426880
+      },
+      "suffix": {
+        "milliseconds": [
+          21.1213999427855,
+          28.351300046779215,
+          20.22099995519966,
+          19.864099915139377,
+          26.661999989300966,
+          17.860400024801493,
+          17.983199912123382
+        ],
+        "median_ms": 20.22099995519966,
+        "incremental_peak_bytes": 732160
+      },
+      "total": {
+        "milliseconds": [
+          56.91140005365014,
+          79.21989995520562,
+          78.3744000364095,
+          62.47490004170686,
+          59.33850002475083,
+          66.29760004580021,
+          62.021999969147146
+        ],
+        "median_ms": 62.47490004170686,
+        "incremental_peak_bytes": 2426880
+      }
+    },
+    "empty": {
+      "vision": {
+        "calls": 1,
+        "canvas_slots": 3,
+        "encoded_images": 3
+      },
+      "accounting": {
+        "hits": 0,
+        "misses": 3,
+        "coalesced": 2
+      },
+      "checks": {
+        "boundary_error": 1.1920928955078125e-07,
+        "text_kv_error": 7.450580596923828e-08,
+        "image_kv_error": 5.364418029785156e-07,
+        "decode_error": 1.341104507446289e-07,
+        "image_bytes_after_decode": 130560,
+        "extra_text_bytes": 147456,
+        "full_boundary_error": 8.940696716308594e-08,
+        "full_decode_error": 1.4901161193847656e-07
+      },
+      "resident_bytes_before": 0,
+      "resident_bytes_after": 43520,
+      "image_kv_bytes": 130560,
+      "text_kv_bytes": 13824,
+      "prefill": {
+        "milliseconds": [
+          44.19769998639822,
+          45.770299970172346,
+          42.27899992838502,
+          41.488499962724745,
+          39.455999969504774,
+          50.44589994940907,
+          47.733500017784536
+        ],
+        "median_ms": 44.19769998639822,
+        "incremental_peak_bytes": 1511424
+      },
+      "suffix": {
+        "milliseconds": [
+          19.045500084757805,
+          19.99320008326322,
+          18.145999987609684,
+          18.53180001489818,
+          14.022200019098818,
+          7.913100067526102,
+          16.264800098724663
+        ],
+        "median_ms": 18.145999987609684,
+        "incremental_peak_bytes": 732160
+      },
+      "total": {
+        "milliseconds": [
+          67.66280008014292,
+          63.92859993502498,
+          59.42730000242591,
+          70.86910004727542,
+          60.77290000393987,
+          69.1178000997752,
+          75.27680008206517
+        ],
+        "median_ms": 67.66280008014292,
+        "incremental_peak_bytes": 1511424
+      }
+    },
+    "partial": {
+      "vision": {
+        "calls": 1,
+        "canvas_slots": 1,
+        "encoded_images": 1
+      },
+      "accounting": {
+        "hits": 4,
+        "misses": 1,
+        "coalesced": 0
+      },
+      "checks": {
+        "boundary_error": 1.1920928955078125e-07,
+        "text_kv_error": 7.450580596923828e-08,
+        "image_kv_error": 5.364418029785156e-07,
+        "decode_error": 1.341104507446289e-07,
+        "image_bytes_after_decode": 130560,
+        "extra_text_bytes": 147456,
+        "full_boundary_error": 8.940696716308594e-08,
+        "full_decode_error": 1.4901161193847656e-07
+      },
+      "resident_bytes_before": 26112,
+      "resident_bytes_after": 43520,
+      "image_kv_bytes": 130560,
+      "text_kv_bytes": 13824,
+      "prefill": {
+        "milliseconds": [
+          54.228799999691546,
+          42.70839993841946,
+          47.340699937194586,
+          47.68859990872443,
+          40.99130001850426,
+          41.5692999958992,
+          50.509999971836805
+        ],
+        "median_ms": 47.340699937194586,
+        "incremental_peak_bytes": 1205760
+      },
+      "suffix": {
+        "milliseconds": [
+          24.135799962095916,
+          20.751900039613247,
+          20.378499990329146,
+          31.173499999567866,
+          19.758799928240478,
+          19.939000019803643,
+          20.59299999382347
+        ],
+        "median_ms": 20.59299999382347,
+        "incremental_peak_bytes": 732160
+      },
+      "total": {
+        "milliseconds": [
+          71.69689994771034,
+          68.11100000049919,
+          75.96729998476803,
+          70.1836000662297,
+          84.71719990484416,
+          68.10929998755455,
+          66.26049999613315
+        ],
+        "median_ms": 70.1836000662297,
+        "incremental_peak_bytes": 1205760
+      }
+    },
+    "warm": {
+      "vision": {
+        "calls": 0,
+        "canvas_slots": 0,
+        "encoded_images": 0
+      },
+      "accounting": {
+        "hits": 5,
+        "misses": 0,
+        "coalesced": 0
+      },
+      "checks": {
+        "boundary_error": 1.1920928955078125e-07,
+        "text_kv_error": 7.450580596923828e-08,
+        "image_kv_error": 5.364418029785156e-07,
+        "decode_error": 1.341104507446289e-07,
+        "image_bytes_after_decode": 130560,
+        "extra_text_bytes": 147456,
+        "full_boundary_error": 8.940696716308594e-08,
+        "full_decode_error": 1.4901161193847656e-07
+      },
+      "resident_bytes_before": 43520,
+      "resident_bytes_after": 43520,
+      "image_kv_bytes": 130560,
+      "text_kv_bytes": 13824,
+      "prefill": {
+        "milliseconds": [
+          33.037800109013915,
+          36.076700082048774,
+          28.03919999860227,
+          36.014100071042776,
+          27.120400103740394,
+          36.845199996605515,
+          36.461900104768574
+        ],
+        "median_ms": 36.014100071042776,
+        "incremental_peak_bytes": 310784
+      },
+      "suffix": {
+        "milliseconds": [
+          21.78720000665635,
+          25.178899988532066,
+          27.509700041264296,
+          27.209899970330298,
+          28.94620003644377,
+          21.603900007903576,
+          23.721199948340654
+        ],
+        "median_ms": 25.178899988532066,
+        "incremental_peak_bytes": 732160
+      },
+      "total": {
+        "milliseconds": [
+          51.41950002871454,
+          47.32670006342232,
+          49.71239995211363,
+          56.47760001011193,
+          51.407900056801736,
+          46.881800051778555,
+          44.622099958360195
+        ],
+        "median_ms": 49.71239995211363,
+        "incremental_peak_bytes": 882176
+      }
+    }
+  }
+}

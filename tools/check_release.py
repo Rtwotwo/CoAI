@@ -220,6 +220,11 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/paligemma-tiles-3060.json",
                      "docs/mllama.md", "examples/mllama.py", "docs/benchmarks/mllama-3060.json",
                      "docs/benchmarks/mllama-tiles-3060.json",
+                     "docs/mllama_image_reuse.md", "examples/mllama_image_reuse.py",
+                     "docs/benchmarks/mllama-image-reuse-64-3060.json",
+                     "docs/benchmarks/mllama-image-reuse-2048-3060.json",
+                     "tests/inference/test_mllama_image_cache.py", "tests/harness/test_mllama_reuse_benchmark.py",
+                     "tests/docs/test_mllama_image_reports.py",
                      "docs/prefix_profile.md", "docs/qwen3_media_cache.md", "docs/sdpo.md", "docs/vjepa2_ac.md",
                      "docs/benchmarks/gemma3-stages-3060.json", "docs/benchmarks/qwen3_vl-stages-3060.json",
                      "docs/benchmarks/loopvl-stages-3060.json", "examples/sdpo.py", "examples/vjepa2_ac.py",
@@ -549,6 +554,9 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'cross', '--tokens', '8', '--chunk-size', '4', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Static image KV benchmark failed')
+sys.argv = ['coai-bench', 'image-reuse', '--tokens', '7', '--chunk-size', '4', '--warmup', '0', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed image reuse benchmark failed')
 sys.argv = ['coai-bench', 'long-context', '--family', 'qwen3_moe', '--lengths', '7', '8', '9',
             '--chunk-size', '8', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:
