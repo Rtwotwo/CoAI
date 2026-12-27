@@ -29,6 +29,7 @@ from .prefix.plan import block_identity
 from .prefix.store import _layer_views
 from .prefill_inputs import collate_prompts
 from .shared_prefill import cold_forward, evaluate_group, select_group
+from .vision_suffix import ImageSpan, image_spans
 
 
 _Key = tuple[str, bytes]
@@ -43,9 +44,10 @@ class PageLayout:
     length: int
     full: int
     media_end: int = 0
+    images: tuple[ImageSpan, ...] = ()
 
 
-def _layout(row, namespace, size):
+def _layout(row, namespace, size, images=()):
     """Bind every page to its native plan and all preceding pages.
 
     A media identity includes the model-specific layout and pixel data.
@@ -79,7 +81,7 @@ def _layout(row, namespace, size):
     if not n or begin != n or index != len(row.blocks):
         raise ValueError("Native prefix blocks must cover the entire prompt")
     media_end = max((b.stop for b in row.blocks if b.kind != "text"), default=0)
-    return PageLayout(tuple(keys), tuple(stops), n, n // size, media_end)
+    return PageLayout(tuple(keys), tuple(stops), n, n // size, media_end, images)
 
 
 @dataclass(frozen=True)
@@ -137,9 +139,10 @@ class SharedPageArena(PageArena):
     """
 
     def __init__(self, model, budget, page_size, *, backend, resident_bytes, previous=None,
-                 direct_suffix=False, batch_suffix=False, suffix_limit=None):
+                 direct_suffix=False, batch_suffix=False, suffix_limit=None, vision=None):
         super().__init__(model, budget, page_size, backend=backend, previous=previous)
         self._direct = direct_suffix
+        self.vision = vision
         self._batch_suffix = batch_suffix
         self._suffix_limit = suffix_limit
         self._suffix_batches = self._suffix_rows = 0
@@ -183,7 +186,8 @@ class SharedPageArena(PageArena):
         inputs = collate_prompts(model.config, (prompt,), device=self._storage.device)
         rows, _ = model.plan_prefix(inputs, self.page_size)
         row, = rows
-        layout = _layout(row, namespace, self.page_size)
+        images = image_spans(model.config, row) if self.vision is not None else ()
+        layout = _layout(row, namespace, self.page_size, images)
         self._plans[key] = layout
         return layout
 
@@ -221,6 +225,8 @@ class SharedPageArena(PageArena):
 
     def clear_namespace(self, namespace):
         """Discard idle pages after the scheduler cancels this namespace."""
+        if self.vision is not None:
+            self.vision.clear(namespace)
         for page in tuple(self._idle):
             if self._keys[page][0] == namespace:
                 self._forget(page)
@@ -301,7 +307,10 @@ class SharedPageArena(PageArena):
         """
         count = (stop + self.page_size - 1) // self.page_size
         pages = tuple(next(iter(self._index[key].pages)) for key in layout.keys[:count])
-        inputs = suffix_inputs(model, prompt, layout, stop, self.page_size, self._storage.device)
+        if self.vision is not None and stop < layout.media_end:
+            inputs, = self.vision.prepare(model, ((prompt, layout, stop),))
+        else:
+            inputs = suffix_inputs(model, prompt, layout, stop, self.page_size, self._storage.device)
         output = extend_prompt(
             model, self._decoder, inputs, self._storage, self.page_size, pages,
             stop, cursor, layout, self.backend,
@@ -314,7 +323,10 @@ class SharedPageArena(PageArena):
     def _forward(self, model, prompt, layout, stop, cursor):
         if stop and self._direct:
             return self._direct_forward(model, prompt, layout, stop, cursor)
-        inputs = collate_prompts(model.config, (prompt,), device=self._storage.device)
+        if self.vision is not None and layout.images and not stop:
+            inputs = self.vision.prepare(model, ((prompt, layout, 0),), cold=True)
+        else:
+            inputs = collate_prompts(model.config, (prompt,), device=self._storage.device)
         if stop:
             rows, _ = model.plan_prefix(inputs, self.page_size)
             row, = rows
@@ -579,7 +591,7 @@ class SharedPageArena(PageArena):
         """Release transient projections before materializing any duplicates."""
         rows = tuple(requests[item.index] for item in group.leaders)
         output = evaluate_suffixes(model, self._decoder, rows, group, self._storage,
-                                   self.page_size, self.backend, greedy)
+                                   self.page_size, self.backend, greedy, vision=self.vision)
         captured = self._capture_suffixes(rows, group, output)
         self._partial += len(rows)
         self._direct_hits += len(rows)
@@ -626,7 +638,8 @@ class SharedPageArena(PageArena):
                     continue
 
                 rows = tuple(requests[i] for i in group.indices)
-                output = evaluate_group(model, rows, group.columns, self._storage, self._owner, greedy)
+                output = evaluate_group(model, rows, group.columns, self._storage, self._owner, greedy,
+                                        vision=self.vision)
                 self._cold += 1
                 self._batches += 1
                 self._batched_rows += len(rows)

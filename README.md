@@ -146,6 +146,7 @@ coai-bench shared-pages --family llama4 --repeats 1
 coai-bench shared-prefill --family llama4 --repeats 1
 coai-bench paged-suffix --family llama4 --repeats 1
 coai-bench packed-suffix --family llama4 --repeats 1
+coai-bench vision-suffix --family llama4 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -175,6 +176,11 @@ an installed wheel before allocating a large model.
 the same image and question while keeping generated tokens private.
 Inspect [📊 the paired GPU traces](docs/benchmarks/shared-pages-3060.json)
 for active KV, first-step time and token agreement at a fixed pool size.
+
+[🖼️ Share image projections](docs/vision_suffix.md) across questions even
+when their language prefixes differ. Compare [🧪 two waves of edits](examples/vision_suffix.py)
+and [📊 released SmolVLM results](docs/benchmarks/smolvlm-vision-3060.json)
+before setting a vision memory budget.
 
 [⚡ Packed image edits](docs/packed_suffix.md) run unequal question tails
 in one decoder call. The [🧪 example](examples/packed_suffix.py) covers

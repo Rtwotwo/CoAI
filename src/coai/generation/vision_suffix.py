@@ -1,0 +1,282 @@
+"""Batch and reuse independent vision projections for paged image decoders.
+
+References
+----------
+https://docs.vllm.ai/en/latest/design/mm_processing/
+https://docs.vllm.ai/en/latest/design/prefix_caching/
+https://github.com/huggingface/transformers/tree/v4.57.3/src/transformers/models
+https://arxiv.org/abs/2511.21631
+
+Native prefix planners already validate complete image spans. Keep their
+content identities and geometry on the host, but no references to queue
+tensors, CUDA canvases or hidden states in the shared KV index. A later
+lookup can skip both the tower and device transfer of a matched image.
+"""
+
+from collections import defaultdict
+from dataclasses import dataclass
+
+import torch
+from torch import Tensor
+from torch.nn.utils.rnn import pad_sequence
+
+from .prefill_inputs import _MASKED, _PIXTRAL, _QWEN
+from .prefix.batch import needs_row_forward
+from .prefix.features import FeatureCacheInfo, ProjectedInput, ProjectionStore
+
+
+@dataclass(frozen=True, slots=True)
+class ImageSpan:
+    """Host-only address of a complete, independently projectable input.
+
+    start and stop are physical prompt columns. offset and count index
+    processed pixels in the singleton CPU prompt. One unit is an image for
+    most families and a native tile for InternVL and Llama 4.
+    """
+
+    start: int
+    stop: int
+    offset: int
+    count: int
+    grid: tuple[int, ...]
+    identity: bytes
+    tokens: int
+
+
+def image_spans(config, row) -> tuple[ImageSpan, ...]:
+    """Separate the visual content key from the position-sensitive KV key."""
+    spans = []
+    family = config.model_type
+    start = offset = 0
+    for block in row.blocks:
+        if block.kind == "text":
+            start = block.stop
+            continue
+        if block.kind != "image":
+            raise ValueError("Only complete image spans are supported by the image scheduler")
+        if family in ("llama4", "qwen3_vl"):
+            projection = block.projection
+        elif family == "qwen2_5_vl":
+            projection, = block.groups
+        elif family in _MASKED or family in _PIXTRAL or family == "llava_next":
+            projection = row.images[len(spans)]
+        elif family in ("llava", "internvl"):
+            projection = ProjectedInput(block.pixels, (), block.identity)
+        else:
+            raise ValueError(f"Missing image projection adapter for {family!r}")
+
+        count = 1
+        grid = projection.grid
+        tokens = block.stop - start
+        if family in _QWEN:
+            count = projection.pixels.size(0)
+            tokens = count // config.vision_config.spatial_merge_size ** 2
+        elif family in _PIXTRAL:
+            height, width = grid
+            tokens = (height // config.image_stride) * (width // config.image_stride)
+        elif family == "llava_next":
+            count = len(projection.pixels)
+        spans.append(ImageSpan(start, block.stop, offset, count, grid, projection.identity, tokens))
+        offset += count if family in _QWEN else 1
+        start = block.stop
+    return tuple(spans)
+
+
+@dataclass(frozen=True)
+class VisionInfo(FeatureCacheInfo):
+    """Image-level reuse and physical calls, separate from language KV pages.
+
+    batches counts tower calls for unique misses, including singletons.
+    peak_batch_images is the largest number of independent inputs per call.
+    Tensor bytes include all retained DeepStack levels and exclude scratch.
+    """
+
+    batches: int
+    peak_batch_images: int
+
+
+@dataclass(frozen=True)
+class _Source(ProjectedInput):
+    """Short-lived view of a validated CPU request. Only misses are staged."""
+
+    tokens: int
+    mask: Tensor | None = None
+
+
+def _source(family, prompt, item):
+    pixels = prompt["pixel_values"]
+    i = item.offset
+    mask = None
+    if family in _MASKED:
+        data = pixels[0, i]
+        mask = prompt["pixel_attention_mask"][0, i]
+    elif family in _PIXTRAL:
+        h, w = item.grid
+        data = pixels[i, :, :h, :w]
+    elif family == "llava_next":
+        data = pixels[i, :item.count]
+    else:
+        data = pixels[i:i + item.count]
+    return _Source(data, item.grid, item.identity, item.tokens, mask)
+
+
+def _levels(config):
+    if config.model_type == "qwen3_vl":
+        return 1 + len(config.vision_config.deepstack_visual_indexes)
+    return 1
+
+
+def _encode(model, items):
+    """Run the native tower with exactly the selected images, masks and grids."""
+    family = model.config.model_type
+    device = model.embedding.weight.device
+    pixels = [item.pixels for item in items]
+    if family in _MASKED:
+        values = torch.stack(pixels)[None].to(device=device)
+        mask = torch.stack([item.mask for item in items])[None].to(device=device)
+        return model.get_image_features(values, mask).unbind(0)
+    if family in _PIXTRAL:
+        from ..models.vision_language.mistral3.processing_mistral3 import pack_images
+
+        inputs = pack_images(pixels)
+        inputs["pixel_values"] = inputs["pixel_values"].to(device=device)
+        return model.get_image_features(**inputs)
+    values = torch.cat(pixels, dim=0).to(device=device)
+    if family in _QWEN:
+        grid = torch.tensor([item.grid for item in items], dtype=torch.long, device="cpu")
+        features = model.model.visual(values, grid)
+        levels = _levels(model.config)
+        if family == "qwen3_vl":
+            # Store a token and all its taps in the same allocation. A
+            # cache hit never reconstructs a tap from a later hidden state.
+            features = torch.stack((features.embeddings, *features.residuals), 1).flatten(0, 1)
+        return features.split([item.tokens * levels for item in items])
+    if family == "llava_next":
+        sizes = torch.tensor([item.grid for item in items], dtype=torch.long, device="cpu")
+        return model.get_image_features(values, sizes)
+    if family == "llama4":
+        return model.get_projected_image_features(values).unbind(0)
+    return model.get_image_features(values).unbind(0)
+
+
+def _attach(config, inputs, spans, parts):
+    """Restore occurrence order before native fusion and rotary indexing."""
+    if not spans:
+        return
+    family = config.model_type
+    # Even a single occurrence gets a private output. A decoder operation
+    # must never gain a mutable alias to a retained projection.
+    matrix = torch.cat(parts, dim=0)
+    if family in _QWEN:
+        inputs["image_grid_thw"] = torch.tensor([s.grid for s in spans], dtype=torch.long, device="cpu")
+        if family == "qwen3_vl":
+            from ..models.vision_language.qwen3_vl.vision import VisualFeatures
+
+            base, *taps = matrix.unflatten(0, (-1, _levels(config))).unbind(1)
+            inputs["image_features"] = VisualFeatures(base, tuple(taps))
+        else:
+            inputs["image_features"] = matrix
+    elif family in _PIXTRAL or family == "llava_next":
+        sizes = [s.grid for s in spans]
+        inputs["image_sizes"] = (torch.tensor(sizes, device="cpu", dtype=torch.long)
+                                 if family == "llava_next" else sizes)
+        inputs["image_hidden_states"] = matrix
+    else:
+        key = "projected_image_features" if family == "llama4" else "image_hidden_states"
+        inputs[key] = matrix.unflatten(0, (len(spans), -1))
+
+
+class VisionBatch:
+    """Resolve all independent vision inputs for one shared arena.
+
+    The owner serializes calls, verifies the model revision and binds one
+    device and stream. Valid projections may outlive a failed language
+    forward, since they do not include text, position or decoder state.
+    """
+
+    def __init__(self, max_images, max_bytes, namespace_bytes):
+        self._limit = max_images
+        self._store = ProjectionStore(max_bytes, namespace_bytes, label="max_namespace_vision_bytes")
+        self._calls = self._peak = 0
+
+    def info(self):
+        return VisionInfo(**vars(self._store.info()), batches=self._calls, peak_batch_images=self._peak)
+
+    def clear(self, namespace):
+        self._store.clear(namespace)
+
+    def _misses(self, model, items):
+        """Group before staging. Scatter the results back to first-seen order."""
+        buckets = defaultdict(list)
+        for i, item in enumerate(items):
+            # Defer to each native tower for patch packing and visibility.
+            # Avoid promoting a lower precision image because of a neighbor.
+            buckets[item.pixels.dtype].append(i)
+        limit = 1 if needs_row_forward(model) else self._limit
+        levels = _levels(model.config)
+        device = model.embedding.weight.device
+        width = model.config.text_config.hidden_size
+        results = [None] * len(items)
+        for bucket in buckets.values():
+            for start in range(0, len(bucket), limit):
+                indices = bucket[start:start + limit]
+                values = _encode(model, [items[i] for i in indices])
+                for i, value in zip(indices, values, strict=True):
+                    if (not isinstance(value, Tensor) or value.device != device or not value.is_floating_point()
+                            or value.shape != (items[i].tokens * levels, width)):
+                        raise ValueError("Vision projection disagrees with the validated media layout")
+                    results[i] = value
+                self._calls += 1
+                self._peak = max(self._peak, len(indices))
+        # Check the entire group before publishing its first entry. A
+        # failed encoder must not poison subsequent requests. Keep this
+        # to one device synchronization and skip it for stateless batches.
+        if self._store.info().max_bytes and not torch.stack([x.isfinite().all() for x in results]).all():
+            raise FloatingPointError("Cannot cache non-finite vision projections")
+        return results
+
+    @torch.inference_mode()
+    def prepare(self, model, requests, *, cold=False):
+        """Prepare either one right-padded cold batch or a list of unpadded edits.
+
+        Each request is a tuple of CPU prompt, immutable layout and first
+        unmatched token. Only rows from the same namespace can share work.
+        """
+        family = model.config.model_type
+        device = model.embedding.weight.device
+        namespace = requests[0][1].keys[0][0]
+        groups, tokens = [], []
+        for prompt, layout, start in requests:
+            if layout.keys[0][0] != namespace:
+                raise ValueError("An image projection batch cannot span namespaces")
+            if not 0 <= start < layout.length or cold and start:
+                raise ValueError("Expected a valid native suffix boundary")
+            spans = tuple(item for item in layout.images if item.stop > start)
+            if spans and spans[0].start < start:
+                raise ValueError("A suffix cannot split an image unit")
+            groups.append(spans)
+            tokens.append(prompt["input_ids"][0, start:])
+
+        sources = [_source(family, prompt, item)
+                   for (prompt, _, _), spans in zip(requests, groups, strict=True) for item in spans]
+        parts = self._store._resolve(namespace, sources, lambda x: self._misses(model, x)) if sources else ()
+        if cold:
+            pad = (model.config.text_config.pad_token_id if family in _QWEN else model.config.pad_token_id)
+            ids = pad_sequence(tokens, batch_first=True, padding_value=pad or 0)
+            masks = pad_sequence([p["attention_mask"][0] for p, _, _ in requests], batch_first=True)
+            inputs = {"input_ids": ids.to(device=device), "attention_mask": masks.to(device=device)}
+            _attach(model.config, inputs, [item for group in groups for item in group], parts)
+            return inputs
+
+        # The compact ID buffer travels to the model device once for all
+        # suffixes. Per-request coordinate construction still sees its own IDs.
+        packed = torch.cat(tokens).to(device=device)
+        pieces = packed.split([x.numel() for x in tokens])
+        outputs = []
+        offset = 0
+        for piece, spans in zip(pieces, groups, strict=True):
+            inputs = {"input_ids": piece[None]}
+            _attach(model.config, inputs, spans, parts[offset:offset + len(spans)])
+            offset += len(spans)
+            outputs.append(inputs)
+        return outputs

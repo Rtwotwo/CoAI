@@ -135,8 +135,8 @@ def _text(model, rows, leaders, lengths, device):
     return states, positions, (), tuple(cursors)
 
 
-def _with_media(model, rows, leaders, lengths, page_size, device):
-    """Keep native image processing per row and pack the language backbone.
+def _with_media(model, rows, leaders, lengths, page_size, device, vision):
+    """Restore per-row projection order before packing the language backbone.
 
     A text-only row next to Qwen image tokens gets a diagonal three-axis
     position grid. DeepStack residual slots are local to the unpadded row
@@ -144,8 +144,13 @@ def _with_media(model, rows, leaders, lengths, page_size, device):
     """
     states, grids, cursors, updates = [], [], [], []
     offset = 0
-    for row, item, length in zip(rows, leaders, lengths, strict=True):
-        inputs = suffix_inputs(model, row.prompt, row.layout, item.start, page_size, device)
+    if vision is None:
+        prepared = (suffix_inputs(model, row.prompt, row.layout, item.start, page_size, device)
+                    for row, item in zip(rows, leaders, strict=True))
+    else:
+        prepared = vision.prepare(model, [(row.prompt, row.layout, item.start)
+                                          for row, item in zip(rows, leaders, strict=True)])
+    for row, item, length, inputs in zip(rows, leaders, lengths, prepared, strict=True):
         suffix = _prepare(model, inputs, item.cursor, length)
         states.append(suffix.states)
         grids.append(suffix.positions)
@@ -163,7 +168,7 @@ def _with_media(model, rows, leaders, lengths, page_size, device):
 
 @torch.inference_mode()
 def evaluate_suffixes(model, decoder, rows: tuple["PromptRequest", ...], group: SuffixGroup,
-                      storage, page_size, backend, greedy) -> PackedOutput:
+                      storage, page_size, backend, greedy, *, vision=None) -> PackedOutput:
     """Run all decoder layers on one compact sequence with isolated attention."""
     leaders = group.leaders
     lengths = tuple(row.layout.length - item.start for row, item in zip(rows, leaders, strict=True))
@@ -176,7 +181,7 @@ def evaluate_suffixes(model, decoder, rows: tuple["PromptRequest", ...], group: 
     if all(item.start >= row.layout.media_end for row, item in zip(rows, leaders, strict=True)):
         values = _text(model, rows, leaders, lengths, device)
     else:
-        values = _with_media(model, rows, leaders, lengths, page_size, device)
+        values = _with_media(model, rows, leaders, lengths, page_size, device, vision)
     states, positions, injections, cursors = values
     if states.shape[:2] != (1, group.columns) or positions.size(-1) != group.columns:
         raise RuntimeError("Packed activations disagree with the admission plan")

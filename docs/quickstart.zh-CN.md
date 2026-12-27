@@ -64,6 +64,7 @@ coai-bench shared-pages --family llama4 --repeats 1
 coai-bench shared-prefill --family llama4 --repeats 1
 coai-bench paged-suffix --family llama4 --repeats 1
 coai-bench packed-suffix --family llama4 --repeats 1
+coai-bench vision-suffix --family llama4 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -104,6 +105,12 @@ KV 预算不含模型权重、图像、激活和临时工作区。可直接运�
 即可合并长度不同的后缀。用 `max_packed_suffix_tokens` 限制每次合并的新增位置数。
 [⚡ 示例](../examples/packed_suffix.py) 对照逐条和合并结果。
 [📋 说明](packed_suffix.md) 包括 SmolVLM-256M 离线复验命令及显存开销。
+
+即使问题开头不同，同一会话也能复用相同图片的视觉投影。用
+`batch_vision=True` 开启同批去重。默认不保留跨批投影，设置
+`vision_cache_bytes` 可单独分配缓存。冷启动合批会增大临时显存开销，
+可从 `max_vision_batch_images=1` 开始测试。
+[🖼️ 调用示例](../examples/vision_suffix.py) · [📊 真实权重测试](vision_suffix.md)
 分页模式会预先分配完整页池。限制预算时，请同时考虑预填充和视觉编码器的临时显存。
 安装后可在源码目录运行 `python -I tools/verify_catalog.py --max-parameters 0`，
 用 meta 设备检查各模型结构。

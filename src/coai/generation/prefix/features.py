@@ -167,6 +167,16 @@ class ProjectionStore:
         hidden] tensor per input. Keep local references until assembly so
         the current batch can safely exceed the entire persistent budget.
         """
+        # Even a single occurrence gets its own mutable output allocation.
+        return torch.cat(self._resolve(namespace, images, encode, phase_name=phase_name), dim=0)
+
+    def _resolve(self, namespace, images, encode, *, phase_name="vision"):
+        """Borrow read-only matrices in occurrence order for immediate assembly.
+
+        The owner keeps the stream and lock until assembly finishes. Returning
+        references internally lets ragged requests avoid a batch-sized copy
+        before gathering their own spans. Never expose these aliases publicly.
+        """
         if not images:
             raise ValueError("Expected at least one processed image")
         keys = [(namespace, image.identity) for image in images]
@@ -210,5 +220,4 @@ class ProjectionStore:
         self._hits += hits
         self._misses += len(missing)
         self._coalesced += coalesced
-        # cat also copies a single matrix, so mutation cannot poison the LRU.
-        return torch.cat([resolved[key] for key in keys], dim=0)
+        return tuple(resolved[key] for key in keys)

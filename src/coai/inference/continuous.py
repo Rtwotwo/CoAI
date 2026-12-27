@@ -25,6 +25,7 @@ from ..generation.decode_slots import DecodeSlot, append_slots, pack_slots
 from ..generation.page_arena import PageArena, PagedSlot
 from ..generation.shared_pages import PageLayout, SharedPageArena, SharedPageInfo
 from ..generation.shared_prefill import PromptRequest
+from ..generation.vision_suffix import VisionBatch, VisionInfo
 from ..generation.prefill_inputs import collate_prompts, encode_prompts, kv_bytes_per_token
 from ..generation.prefix import MultimodalPrefixCache
 from ..generation.prefix.batch import needs_row_forward, visible_row
@@ -215,7 +216,9 @@ class ContinuousBatcher:
                  decode_backend: Literal["packed", "paged", "paged_cuda"] = "packed",
                  page_size: int = 16, share_prefix_pages: bool = False,
                  batch_shared_prefill: bool = False, direct_suffix: bool = False,
-                 batch_suffix: bool = False, max_packed_suffix_tokens: int | None = None):
+                 batch_suffix: bool = False, max_packed_suffix_tokens: int | None = None,
+                 batch_vision: bool = False, max_vision_batch_images: int = 8,
+                 vision_cache_bytes: int = 0, max_namespace_vision_bytes: int | None = None):
         """Select dense replay, PyTorch page reads or explicit native CUDA.
 
         The paged paths allocate all complete pages of the active KV budget
@@ -235,6 +238,11 @@ class ContinuousBatcher:
         consume the prefill budget when all source pages are guaranteed.
         max_packed_suffix_tokens additionally caps each joint forward.
         A single larger edit still runs through the direct singleton path.
+
+        batch_vision coalesces equal pre-fusion projections on cold and
+        edited prompts. Bound each native tower call by max_vision_batch_images.
+        vision_cache_bytes is an additional, optional LRU payload budget.
+        It is independent of both max_kv_bytes and the idle page allowance.
         """
         if not isinstance(limits, ContinuousLimits):
             raise TypeError("Expected ContinuousLimits")
@@ -255,6 +263,17 @@ class ContinuousBatcher:
         ):
             raise ValueError("max_packed_suffix_tokens requires batch_suffix and a positive integer")
         self._suffix_limit = max_packed_suffix_tokens
+        if type(batch_vision) is not bool or batch_vision and not direct_suffix:
+            raise ValueError("batch_vision requires direct_suffix and a boolean flag")
+        if type(max_vision_batch_images) is not int or max_vision_batch_images < 1:
+            raise ValueError("max_vision_batch_images must be a positive integer")
+        if type(vision_cache_bytes) is not int or vision_cache_bytes < 0:
+            raise ValueError("vision_cache_bytes must be a nonnegative integer")
+        if not batch_vision and (vision_cache_bytes or max_namespace_vision_bytes is not None
+                                 or max_vision_batch_images != 8):
+            raise ValueError("Enable batch_vision to configure projection limits")
+        self._vision_policy = ((max_vision_batch_images, vision_cache_bytes, max_namespace_vision_bytes)
+                               if batch_vision else None)
         self._batch_suffix = batch_suffix
         self._direct_suffix = direct_suffix
         self._batch_shared = batch_shared_prefill
@@ -293,6 +312,13 @@ class ContinuousBatcher:
             if not self._shared:
                 raise RuntimeError("Enable share_prefix_pages for page sharing statistics")
             return self._arena.info()
+
+    def vision_info(self) -> VisionInfo:
+        """Report vision work and payload residency separately from decoder KV."""
+        with self._exclusive():
+            if self._vision_policy is None:
+                raise RuntimeError("Enable batch_vision for projection statistics")
+            return self._arena.vision.info()
 
     def _retire_pages(self, *, discard=False):
         if self._shared:
@@ -363,6 +389,7 @@ class ContinuousBatcher:
                     resident_bytes=cfg.resident_bytes, previous=self._arena,
                     direct_suffix=self._direct_suffix, batch_suffix=self._batch_suffix,
                     suffix_limit=self._suffix_limit,
+                    vision=VisionBatch(*self._vision_policy) if self._vision_policy is not None else None,
                 )
             elif self._backend != "packed":
                 self._arena = PageArena(

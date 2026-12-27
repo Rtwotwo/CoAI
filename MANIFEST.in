@@ -24,6 +24,9 @@ include docs/benchmarks/shared-pages-3060.json
 include docs/benchmarks/shared-prefill-3060.json
 include docs/benchmarks/paged-suffix-3060.json
 include docs/benchmarks/packed-suffix-3060.json
+include docs/benchmarks/vision-suffix-3060.json
+include docs/benchmarks/smolvlm-vision-3060.json
+include docs/benchmarks/smolvlm-vision-reference.json
 include docs/benchmarks/smolvlm-edits-reference.json
 include docs/benchmarks/smolvlm-edits-3060.json
 include docs/benchmarks/prefix-streams-3060.json

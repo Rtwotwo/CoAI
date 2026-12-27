@@ -95,6 +95,11 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/paged-suffix-3060.json",
                      "docs/packed_suffix.md", "examples/packed_suffix.py",
                      "docs/benchmarks/packed-suffix-3060.json",
+                     "docs/vision_suffix.md", "examples/vision_suffix.py",
+                     "tools/verify_smolvlm_vision.py",
+                     "docs/benchmarks/vision-suffix-3060.json",
+                     "docs/benchmarks/smolvlm-vision-3060.json",
+                     "docs/benchmarks/smolvlm-vision-reference.json",
                      "tools/verify_smolvlm_edits.py", "docs/benchmarks/smolvlm-edits-reference.json",
                      "docs/benchmarks/smolvlm-edits-3060.json",
                      "docs/benchmarks/shared-pages-3060.json",
@@ -300,6 +305,9 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'packed-suffix', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed packed suffix benchmark failed')
+sys.argv = ['coai-bench', 'vision-suffix', '--family', 'llama4', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed vision suffix benchmark failed')
 sys.argv = ['coai-bench', 'prefix-streams', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed prefix scoring benchmark failed')

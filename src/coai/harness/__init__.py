@@ -61,6 +61,9 @@ def __getattr__(name):
     if name == "benchmark_packed_suffix":
         from .packed_suffix import benchmark_packed_suffix
         return benchmark_packed_suffix
+    if name == "benchmark_vision_suffix":
+        from .vision_suffix import benchmark_vision_suffix
+        return benchmark_vision_suffix
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
@@ -97,6 +100,7 @@ __all__ = [
     "benchmark_shared_prefill",
     "benchmark_paged_suffix",
     "benchmark_packed_suffix",
+    "benchmark_vision_suffix",
     "LossBenchmarkConfig", "benchmark_loss",
     "MLABenchmarkConfig", "benchmark_mla",
     "MuonBenchmarkConfig", "benchmark_muon",

@@ -75,7 +75,9 @@ a concurrent duplicate, cancellation and a serial comparison.
 edits with one ID transfer. New image spans use each model's native vision
 projection per request. Rotary coordinates and Llama 4 physical positions
 restart at each row's own cursor and prefix length. Qwen3-VL residual
-injection uses shifted slot indices. Vision tower work remains per row.
+injection uses shifted slot indices. Vision work runs per row by default.
+Enable [shared image projections](vision_suffix.md) to batch unique
+misses and optionally retain projected features across edits.
 
 [Packed attention](../src/coai/kernels/paged_extend.py) accepts
 `suffix_lengths` alongside the existing prefix table. Q, K and V have one

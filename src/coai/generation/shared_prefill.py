@@ -143,10 +143,13 @@ def _boundaries(layouts, positions, next_position):
     return result
 
 
-def evaluate_group(model, rows, columns, storage, owner, greedy):
+def evaluate_group(model, rows, columns, storage, owner, greedy, *, vision=None):
     """Run one native forward and select the last visible vector in each row."""
     layouts = tuple(row.layout for row in rows)
-    inputs = collate_prompts(model.config, [row.prompt for row in rows], device=storage.device)
+    if vision is not None and any(layout.images for layout in layouts):
+        inputs = vision.prepare(model, [(row.prompt, row.layout, 0) for row in rows], cold=True)
+    else:
+        inputs = collate_prompts(model.config, [row.prompt for row in rows], device=storage.device)
     batch, width = inputs["input_ids"].shape
     if batch != len(rows) or batch * width != columns:
         raise RuntimeError("Padded input exceeds its planned cold batch")

@@ -55,7 +55,7 @@ class _Inputs:
     injections: tuple = ()
 
 
-def _qwen_media(model, ids, valid, pixels, grid, origin):
+def _qwen_media(model, ids, valid, pixels, grid, origin, features=None):
     """Translate native M-RoPE coordinates without shifting visual grid axes apart.
 
     A Qwen3 visual projection also carries residuals that must be applied
@@ -73,7 +73,8 @@ def _qwen_media(model, ids, valid, pixels, grid, origin):
         from ..models.vision_language.qwen2_5_vl.position import positions_and_cursor
 
         positions, cursor = positions_and_cursor(config, ids, valid, grid, None, None, None)
-    features = model.model.visual(pixels, grid)
+    if features is None:
+        features = model.model.visual(pixels, grid)
     states = model.embedding(ids)
     slots = ids.eq(config.image_token_id).flatten().nonzero(as_tuple=True)[0]
     projected = features.embeddings if qwen3 else features
@@ -92,23 +93,29 @@ def _ordinary_media(model, inputs, valid):
     numbers of features for successive images.
     """
     family = model.config.model_type
-    ids, pixels = inputs["input_ids"], inputs["pixel_values"]
+    ids, pixels = inputs["input_ids"], inputs.get("pixel_values")
+    features = inputs.get("image_hidden_states")
     if family in ("mistral3", "ministral3_vl"):
-        return model.model._fuse(ids, valid, pixels, inputs["image_sizes"], None, None)[0]
+        return model.model._fuse(ids, valid, pixels, inputs["image_sizes"], features, None)[0]
     if family == "internvl":
-        return model.model._fuse(ids, valid, pixels, None)[0]
+        return model.model._fuse(ids, valid, pixels, features)[0]
     if family == "llama4":
-        markers = model.validate_media(ids, valid, pixels, None)
-        features = model.get_projected_image_features(pixels)
+        features = inputs.get("projected_image_features")
+        markers = model.validate_media(ids, valid, pixels, features)
+        if features is None:
+            features = model.get_projected_image_features(pixels)
     elif family in ("idefics3", "smolvlm"):
         markers = ids.eq(model.config.image_token_id)
-        features = model.get_image_features(pixels, inputs.get("pixel_attention_mask"))
+        if features is None:
+            features = model.get_image_features(pixels, inputs.get("pixel_attention_mask"))
     elif family == "llava_next":
-        features = torch.cat(model.get_image_features(pixels, inputs["image_sizes"]))
+        if features is None:
+            features = torch.cat(model.get_image_features(pixels, inputs["image_sizes"]))
         markers = model.model.validate_media(ids, valid, None, features)
     elif family == "llava":
-        markers = model.model.validate_media(ids, valid, pixels, None)
-        features = model.get_image_features(pixels)
+        markers = model.model.validate_media(ids, valid, pixels, features)
+        if features is None:
+            features = model.get_image_features(pixels)
     else:
         raise ValueError(f"No direct image suffix adapter for {family!r}")
     states = model.embedding(ids)
@@ -122,10 +129,11 @@ def _prepare(model, inputs, origin, length):
     if (ids.shape != (1, length) or ids.dtype != torch.long
             or ids.device != model.embedding.weight.device):
         raise ValueError("Direct suffix requires compact IDs on the model device")
-    if "pixel_values" in inputs:
+    if inputs.keys() & {"pixel_values", "image_features", "projected_image_features", "image_hidden_states"}:
         valid = torch.ones_like(ids, dtype=torch.bool)
         if model.config.model_type in ("qwen3_vl", "qwen2_5_vl"):
-            return _qwen_media(model, ids, valid, inputs["pixel_values"], inputs["image_grid_thw"], origin)
+            return _qwen_media(model, ids, valid, inputs.get("pixel_values"), inputs["image_grid_thw"],
+                               origin, inputs.get("image_features"))
         states = _ordinary_media(model, inputs, valid)
     else:
         states = model.embedding(ids)

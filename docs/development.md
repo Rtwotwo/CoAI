@@ -89,10 +89,15 @@ in one ragged language forward. Coverage includes failure injection,
 native per-layer KV parity, memory caps and reproducible SmolVLM-256M
 replay against separate Transformers CPU outputs.
 
-Next, batch the new image projections for compatible edits. Keep image
-boundaries, unpadding and Qwen DeepStack coordinates local to each row.
-Compare first-step memory and latency against the current per-row vision
-path with both mixed aspect ratios and duplicate images.
+[Shared image projections](vision_suffix.md) now batch independent
+misses and retain pre-fusion matrices under a separate budget. The
+SmolVLM checkpoint replay matches all 41 reference tokens. Its cold
+peak increases with a wider tower batch. Repeated images require no
+tower work after the first wave when the budget holds both matrices.
+
+Next, perform native prefix validation on owned CPU prompts before
+admission. Preserve geometry, masks and content keys across ten families.
+Measure submission and execution transfers independently on real inputs.
 
 ## Recurrent depth and next checks
 
