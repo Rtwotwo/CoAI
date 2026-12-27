@@ -128,3 +128,58 @@ def test_dense_retained_parity(tiny_pair, side):
 def test_moe_retained_parity(hf, moe, side):
     model, ref, _ = make_pair(hf, moe, tied=True)
     check_retained(model, ref, moe.Qwen3_5MoeProcessor(model.config), side)
+
+
+@torch.no_grad()
+def check_replay(model, ref, processor, policy):
+    """Restore an internal edge and an exact hit before forking two edited histories."""
+    from coai.generation import MultimodalPrefixCache
+    from coai.inference import QwenVLCacheGeometry
+
+    text = list(range(30, 46)) * 3
+    row = prompts()[0]
+    original = [text, *row[1:]]
+    changed = list(text)
+    changed[-2] = 48
+    edit = [changed, *row[1:]]
+    gold = singletons(ref, processor, [original, edit])
+    shape = QwenVLCacheGeometry.from_config(model.config)
+    fixed = shape.bytes_per_row + model.embedding.weight.size(-1) * 4
+    attention = shape.bytes_per_token * gold[0].logits.size(1)
+    budget = attention + 2 * fixed if policy == "budgeted" else 1 << 20
+    store = MultimodalPrefixCache(
+        model, block_size=4, max_bytes=budget, hybrid_policy=policy,
+        max_replay_tokens=4, video_granularity="group", max_prefill_tokens=12,
+    )
+    engine = QwenVLBatcher(model, prefix_cache=store, max_kv_bytes=budget + (1 << 20))
+    held = engine.prefill([original], namespace="chat", reserve_tokens=4)
+    check_batch(held, gold[:1])
+    assert store.hybrid_info().relaxed_rows == (policy == "budgeted")
+    for repeat in range(2):
+        current = engine.prefill([edit], namespace="chat", reserve_tokens=4)
+        check_batch(current, gold[1:])
+        reused = current.matched_tokens[0]
+        if repeat:
+            assert reused == gold[1].logits.size(1)
+        else:
+            assert 0 < reused <= 44
+    store.clear()
+    order = [0, 0]
+    fork = engine.repack(current, rows=order, padding_side="left")
+    suffix = torch.tensor([[12, 13], [6, 9]])
+    targets = singletons(ref, processor, [[*edit, ids] for ids in suffix.tolist()])
+    scores, decoded = engine.decode(fork, suffix)
+    check_batch(decoded, targets, mask=torch.ones_like(suffix, dtype=torch.bool), scores=scores)
+    check_batch(held, gold[:1])
+
+
+@pytest.mark.parametrize("policy", ["bounded", "budgeted"])
+def test_dense_edited_history(tiny_pair, policy):
+    model, ref, _ = tiny_pair
+    check_replay(model, ref, Qwen3_5Processor(model.config), policy)
+
+
+@pytest.mark.parametrize("policy", ["bounded", "budgeted"])
+def test_moe_edited_history(hf, moe, policy):
+    model, ref, _ = make_pair(hf, moe, tied=True)
+    check_replay(model, ref, moe.Qwen3_5MoeProcessor(model.config), policy)
