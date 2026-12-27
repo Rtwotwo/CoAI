@@ -57,6 +57,7 @@ coai-bench video-groups --family llava_next_video
 coai-bench session-pressure --family qwen3_vl
 coai-bench live --family llama4 --local-edits --repeats 1
 coai-bench image-edits --repeats 1
+coai-bench prefill --family llama4 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -68,6 +69,10 @@ coai-bench vision-context --family ministral3_vl --boundaries 127 128 129
 [Llama 4 双会话回放](image_edits.md) 在预填充和解码中途分别换图，核对逐层 KV、可见输出和缓存占用。
 有 NVIDIA GPU 时可用 `coai-bench image-edits --device cuda --expert-backend cuda` 检查专家算子。
 训练和旧配置继续使用原路径。
+[📥 变长图文预填充](prefill.md) 支持十个家族，按请求返回排队时间、首词延迟和所在批次的显存峰值。
+用 `resident_bytes` 预留跨请求缓存，用 `max_forward_tokens` 限制冷启动时单次前向的规模。
+KV 预算不含模型权重、图像、激活和临时工作区。可直接运行 [多请求续写示例](../examples/prefill.py)。
+
 [跨流前缀复用](prefix_streams.md) 支持在写入流上调用 `handoff()`，在每条读取流上调用 `acquire()`。
 同一图文提示的多个候选答案可通过 `MultimodalHarness.score_borrowed()` 直接读取已有 KV。
 默认串行计分。传入独立 CUDA 流即可分别调度多个候选。

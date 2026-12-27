@@ -51,9 +51,15 @@ through a local edit. [CUDA stream handoff](prefix_streams.md) now protects
 resident blocks, issued KV, projected images, packed spans and hybrid
 snapshots. The [expert benchmark](expert_decode.md) measures per-forward
 dispatch with 16 experts and independent streams. The default remains
-eight rows. Next, compare cross-request prefill for variable-length
-multimodal prompts under a shared memory limit. Account for host planning,
-waiting time, prompt latency and peak allocation per request.
+eight rows. [Variable-length prefill](prefill.md) compares ten families
+on a common burst under shared residency and issuance limits. It records
+planning, per-request waiting and first-token latency, and the peak of
+each containing group. The Pixtral tower now shares the same FP32 patch
+projection as LLaVA to keep mixed-resolution canvas results consistent.
+
+Next, measure interleaved arrivals with bounded active decode slots.
+Reclaim completed and cancelled requests before admitting new work, and
+compare time to first token and gaps between tokens with isolated replay.
 
 ## Recurrent depth and next checks
 

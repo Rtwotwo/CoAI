@@ -16,6 +16,8 @@ include docs/benchmarks/video-prefix-3060.json
 include docs/benchmarks/video-groups-3060.json
 include docs/benchmarks/session-pressure-3060.json
 include docs/benchmarks/llama4-image-edits-3060.json
+include docs/benchmarks/prefill-3060.json
+include docs/benchmarks/prefill-bounded-3060.json
 include docs/benchmarks/prefix-streams-3060.json
 include docs/benchmarks/llama4-prefix-limits-3060.json
 include docs/benchmarks/expert-3060-1stream.json

@@ -13,6 +13,7 @@ from torch.nn import functional as F
 from torch.utils.checkpoint import checkpoint
 
 from ....nn.activations import activation_fn
+from ....nn.patches import SpatialPatchProjection
 from ...language.mistral.modeling_mistral import MistralRMSNorm, MistralRotaryEmbedding
 from .configuration_mistral3 import Mistral3Config, PixtralVisionConfig
 from .processing_mistral3 import image_sizes_for
@@ -122,7 +123,10 @@ class PixtralVisionModel(nn.Module):
         self.config = config
         self.patch_size = p = config.patch_size
         self.gradient_checkpointing = gradient_checkpointing
-        self.patch_conv = nn.Conv2d(config.num_channels, config.hidden_size, p, stride=p, bias=False)
+        # A mixed-resolution canvas and a standalone image can trigger
+        # different cuDNN TF32 policies. Keep the exact checkpoint layout
+        # while using the decoder's matmul policy for CUDA FP32 patches.
+        self.patch_conv = SpatialPatchProjection(config.num_channels, config.hidden_size, p, bias=False)
         self.ln_pre = MistralRMSNorm(config.hidden_size, 1e-5)
         self.transformer = nn.Module()
         self.transformer.layers = nn.ModuleList(

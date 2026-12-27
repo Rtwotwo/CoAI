@@ -51,6 +51,16 @@ def _cuda_compute_policy() -> tuple:
     )
 
 
+def active_autocast_dtype(device: str):
+    """Return the current inference autocast dtype without inspecting model tensors."""
+    try:
+        return torch.get_autocast_dtype(device) if torch.is_autocast_enabled(device) else None
+    except TypeError:  # PyTorch 2.2 has separate CPU and CUDA APIs.
+        if device == "cpu":
+            return torch.get_autocast_cpu_dtype() if torch.is_autocast_cpu_enabled() else None
+        return torch.get_autocast_gpu_dtype() if torch.is_autocast_enabled() else None
+
+
 @measured("revision", host_only=True)
 def model_revision(model) -> tuple:
     """Catch optimizer steps, object replacement, precision and device changes.
@@ -67,14 +77,7 @@ def model_revision(model) -> tuple:
     if any(t.is_inference() for t in weights):
         raise ValueError("Prefix reuse requires model tensors with version counters")
     device = model.embedding.weight.device.type
-    try:
-        active = torch.is_autocast_enabled(device)
-        cast = torch.get_autocast_dtype(device) if active else None
-    except TypeError:  # PyTorch 2.2 has separate CPU and CUDA APIs.
-        if device == "cpu":
-            cast = torch.get_autocast_cpu_dtype() if torch.is_autocast_cpu_enabled() else None
-        else:
-            cast = torch.get_autocast_gpu_dtype() if torch.is_autocast_enabled() else None
+    cast = active_autocast_dtype(device)
     return (
         # Legacy visual bucket boundaries use the active floating-point default.
         id(model), id(model.config), cast, torch.get_default_dtype(), torch.get_float32_matmul_precision(),
@@ -114,6 +117,7 @@ class PrefixResult:
     logits: Tensor
     cache: MultimodalCache
     usage: PrefixUsage
+    strategy: str = "serial"
 
     def handoff(self) -> "PrefixHandoff":
         """Publish on the producing stream before decoding on other streams.
@@ -366,6 +370,10 @@ class MultimodalPrefixCache:
         # Some local attention layers restrict visibility while keeping
         # every slot. Only physical eviction requires independent storage.
         self._separate_layers = getattr(text, "separate_cache_layers", getattr(text, "per_layer_window", False))
+        # InternVL's Qwen2 backbone supports windows, but the multimodal
+        # configuration validates that every actual layer is full-history.
+        if getattr(getattr(model, "config", None), "model_type", None) == "internvl":
+            self._separate_layers = "sliding_attention" in text.layer_types
         if type(coalesce_kv) is not bool:
             raise ValueError("coalesce_kv must be a boolean")
         if coalesce_kv and (not packed_kv or self._hybrid or self._separate_layers):
@@ -695,9 +703,10 @@ class MultimodalPrefixCache:
             first = end
         return result
 
-    def _request(self, row: PrefixRow, namespace: str):
+    def _request(self, row: PrefixRow, namespace: str, *, path=None):
         if self._index is None:
-            path = self._lookup(row, namespace)
+            if path is None:
+                path = self._lookup(row, namespace)
             matched = common = len(path)
         else:
             path, matched, common = self._lookup_sparse(row, namespace)
@@ -718,8 +727,22 @@ class MultimodalPrefixCache:
         return result.last_hidden_state[0, -1], result.past_key_values, matched
 
     @torch.no_grad()
-    def prefill(self, prompt: dict[str, Tensor], *, namespace: str) -> PrefixResult:
-        """Return last valid logits and a fully branchable cache for each request."""
+    def prefill(self, prompt: dict[str, Tensor], *, namespace: str, batch_dense: bool = False,
+                max_forward_tokens: int | None = None) -> PrefixResult:
+        """Return last valid logits and a fully branchable cache for each request.
+
+        With batch_dense=True, run a single forward for a cold right-padded
+        batch or restore directly into a packed destination. This opt-in path
+        requires coalesced homogeneous histories without a feature LRU.
+        max_forward_tokens caps a collective decoder call, retaining direct
+        span reads for hits. Individual prompts must fit without splitting.
+        """
+        if type(batch_dense) is not bool:
+            raise ValueError("batch_dense must be a boolean")
+        if max_forward_tokens is not None and (
+            not batch_dense or type(max_forward_tokens) is not int or max_forward_tokens < 1
+        ):
+            raise ValueError("max_forward_tokens requires a positive limit and batch_dense=True")
         if not isinstance(namespace, str) or not namespace.strip():
             raise ValueError("Use an explicit nonempty namespace")
         with self._lock:
@@ -739,6 +762,9 @@ class MultimodalPrefixCache:
                     rows, valid = self.model.plan_staged_prefix(prompt, self._block_size, self._staging_bytes)
                 else:
                     rows, valid = self.model.plan_prefix(prompt, self._block_size)
+            if batch_dense:
+                from .batch import dense_prefill
+                return dense_prefill(self, rows, valid, prompt, namespace, max_forward_tokens)
             before = self._features.info()
             tiles_before = self._tiles.info() if self._tiles is not None else None
             vectors, snapshots, matches = [], [], []

@@ -1,0 +1,2480 @@
+{
+  "schema": "coai.prefill.v1",
+  "family": "llama4",
+  "seed": 314,
+  "torch": "2.5.1+cu121",
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "dtype": "torch.float32",
+  "synthetic": true,
+  "question_lengths": [
+    12,
+    96,
+    16,
+    88,
+    14,
+    104,
+    10,
+    80
+  ],
+  "limits": {
+    "max_kv_bytes": 2097152,
+    "max_batch_size": 4,
+    "max_padded_tokens": null,
+    "lookahead": 16,
+    "max_bypass": 4
+  },
+  "resident_bytes": 1048576,
+  "bytes_per_token": 512,
+  "repeats": 3,
+  "audit_max_abs": {
+    "fifo_serial": {
+      "prefill": 8.940696716308594e-08,
+      "suffix": 4.470348358154297e-08,
+      "kv": 4.76837158203125e-07
+    },
+    "planned_serial": {
+      "prefill": 8.940696716308594e-08,
+      "suffix": 5.960464477539063e-08,
+      "kv": 4.3213367462158203e-07
+    },
+    "planned_batch": {
+      "prefill": 5.960464477539063e-08,
+      "suffix": 8.940696716308594e-08,
+      "kv": 1.9073486328125e-06
+    }
+  },
+  "max_forward_tokens": 160,
+  "measurements": {
+    "fifo_serial": {
+      "cold": {
+        "median_elapsed_ms": 457.43900001980364,
+        "median_ready_ms": 334.6714500221424,
+        "worst_ready_ms": 460.4268999537453,
+        "peak_incremental_bytes": 1360384,
+        "samples": [
+          {
+            "family": "llama4",
+            "first_tokens": [
+              26,
+              106,
+              24,
+              4,
+              0,
+              90,
+              30,
+              34
+            ],
+            "requests": [
+              {
+                "group": 0,
+                "length": 29,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 4.9900999292731285,
+                "ready_ms": 209.3720999546349,
+                "group_peak_bytes": 10298368
+              },
+              {
+                "group": 0,
+                "length": 103,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 4.9900999292731285,
+                "ready_ms": 209.3720999546349,
+                "group_peak_bytes": 10298368
+              },
+              {
+                "group": 0,
+                "length": 23,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 4.9900999292731285,
+                "ready_ms": 209.3720999546349,
+                "group_peak_bytes": 10298368
+              },
+              {
+                "group": 0,
+                "length": 105,
+                "matched": 1,
+                "bypasses": 0,
+                "wait_ms": 4.9900999292731285,
+                "ready_ms": 209.3720999546349,
+                "group_peak_bytes": 10298368
+              },
+              {
+                "group": 1,
+                "length": 21,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 210.1371999597177,
+                "ready_ms": 429.48779999278486,
+                "group_peak_bytes": 10386944
+              },
+              {
+                "group": 1,
+                "length": 111,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 210.1371999597177,
+                "ready_ms": 429.48779999278486,
+                "group_peak_bytes": 10386944
+              },
+              {
+                "group": 1,
+                "length": 27,
+                "matched": 1,
+                "bypasses": 0,
+                "wait_ms": 210.1371999597177,
+                "ready_ms": 429.48779999278486,
+                "group_peak_bytes": 10386944
+              },
+              {
+                "group": 1,
+                "length": 87,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 210.1371999597177,
+                "ready_ms": 429.48779999278486,
+                "group_peak_bytes": 10386944
+              }
+            ],
+            "groups": [
+              {
+                "rows": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "strategy": "serial",
+                "valid_tokens": 260,
+                "padded_tokens": 420,
+                "issued_kv_bytes": 215040,
+                "resident_bytes": 135424,
+                "wait_ms": 4.9900999292731285,
+                "prefill_ms": 204.38200002536178,
+                "ready_ms": 209.3720999546349,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 10298368,
+                "incremental_peak_bytes": 1360384
+              },
+              {
+                "rows": [
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "strategy": "serial",
+                "valid_tokens": 246,
+                "padded_tokens": 444,
+                "issued_kv_bytes": 227328,
+                "resident_bytes": 260736,
+                "wait_ms": 210.1371999597177,
+                "prefill_ms": 219.35060003306717,
+                "ready_ms": 429.48779999278486,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 10386944,
+                "incremental_peak_bytes": 1312768
+              }
+            ],
+            "encode_ms": 3.6904999287799,
+            "plan_ms": 0.12720003724098206,
+            "elapsed_ms": 429.83319994527847,
+            "max_kv_bytes": 2097152,
+            "resident_limit": 1048576
+          },
+          {
+            "family": "llama4",
+            "first_tokens": [
+              26,
+              106,
+              24,
+              4,
+              0,
+              90,
+              30,
+              34
+            ],
+            "requests": [
+              {
+                "group": 0,
+                "length": 29,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 5.02099993173033,
+                "ready_ms": 231.7734999815002,
+                "group_peak_bytes": 10298368
+              },
+              {
+                "group": 0,
+                "length": 103,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 5.02099993173033,
+                "ready_ms": 231.7734999815002,
+                "group_peak_bytes": 10298368
+              },
+              {
+                "group": 0,
+                "length": 23,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 5.02099993173033,
+                "ready_ms": 231.7734999815002,
+                "group_peak_bytes": 10298368
+              },
+              {
+                "group": 0,
+                "length": 105,
+                "matched": 1,
+                "bypasses": 0,
+                "wait_ms": 5.02099993173033,
+                "ready_ms": 231.7734999815002,
+                "group_peak_bytes": 10298368
+              },
+              {
+                "group": 1,
+                "length": 21,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 232.4235999258235,
+                "ready_ms": 460.4268999537453,
+                "group_peak_bytes": 10386944
+              },
+              {
+                "group": 1,
+                "length": 111,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 232.4235999258235,
+                "ready_ms": 460.4268999537453,
+                "group_peak_bytes": 10386944
+              },
+              {
+                "group": 1,
+                "length": 27,
+                "matched": 1,
+                "bypasses": 0,
+                "wait_ms": 232.4235999258235,
+                "ready_ms": 460.4268999537453,
+                "group_peak_bytes": 10386944
+              },
+              {
+                "group": 1,
+                "length": 87,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 232.4235999258235,
+                "ready_ms": 460.4268999537453,
+                "group_peak_bytes": 10386944
+              }
+            ],
+            "groups": [
+              {
+                "rows": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "strategy": "serial",
+                "valid_tokens": 260,
+                "padded_tokens": 420,
+                "issued_kv_bytes": 215040,
+                "resident_bytes": 135424,
+                "wait_ms": 5.02099993173033,
+                "prefill_ms": 226.75250004976988,
+                "ready_ms": 231.7734999815002,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 10298368,
+                "incremental_peak_bytes": 1360384
+              },
+              {
+                "rows": [
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "strategy": "serial",
+                "valid_tokens": 246,
+                "padded_tokens": 444,
+                "issued_kv_bytes": 227328,
+                "resident_bytes": 260736,
+                "wait_ms": 232.4235999258235,
+                "prefill_ms": 228.0033000279218,
+                "ready_ms": 460.4268999537453,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 10386944,
+                "incremental_peak_bytes": 1312768
+              }
+            ],
+            "encode_ms": 4.476599977351725,
+            "plan_ms": 0.14299992471933365,
+            "elapsed_ms": 460.8636999037117,
+            "max_kv_bytes": 2097152,
+            "resident_limit": 1048576
+          },
+          {
+            "family": "llama4",
+            "first_tokens": [
+              26,
+              106,
+              24,
+              4,
+              0,
+              90,
+              30,
+              34
+            ],
+            "requests": [
+              {
+                "group": 0,
+                "length": 29,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 4.890999989584088,
+                "ready_ms": 239.8551000514999,
+                "group_peak_bytes": 10298368
+              },
+              {
+                "group": 0,
+                "length": 103,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 4.890999989584088,
+                "ready_ms": 239.8551000514999,
+                "group_peak_bytes": 10298368
+              },
+              {
+                "group": 0,
+                "length": 23,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 4.890999989584088,
+                "ready_ms": 239.8551000514999,
+                "group_peak_bytes": 10298368
+              },
+              {
+                "group": 0,
+                "length": 105,
+                "matched": 1,
+                "bypasses": 0,
+                "wait_ms": 4.890999989584088,
+                "ready_ms": 239.8551000514999,
+                "group_peak_bytes": 10298368
+              },
+              {
+                "group": 1,
+                "length": 21,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 240.494400030002,
+                "ready_ms": 457.01660006307065,
+                "group_peak_bytes": 10386944
+              },
+              {
+                "group": 1,
+                "length": 111,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 240.494400030002,
+                "ready_ms": 457.01660006307065,
+                "group_peak_bytes": 10386944
+              },
+              {
+                "group": 1,
+                "length": 27,
+                "matched": 1,
+                "bypasses": 0,
+                "wait_ms": 240.494400030002,
+                "ready_ms": 457.01660006307065,
+                "group_peak_bytes": 10386944
+              },
+              {
+                "group": 1,
+                "length": 87,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 240.494400030002,
+                "ready_ms": 457.01660006307065,
+                "group_peak_bytes": 10386944
+              }
+            ],
+            "groups": [
+              {
+                "rows": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "strategy": "serial",
+                "valid_tokens": 260,
+                "padded_tokens": 420,
+                "issued_kv_bytes": 215040,
+                "resident_bytes": 135424,
+                "wait_ms": 4.890999989584088,
+                "prefill_ms": 234.96410006191581,
+                "ready_ms": 239.8551000514999,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 10298368,
+                "incremental_peak_bytes": 1360384
+              },
+              {
+                "rows": [
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "strategy": "serial",
+                "valid_tokens": 246,
+                "padded_tokens": 444,
+                "issued_kv_bytes": 227328,
+                "resident_bytes": 260736,
+                "wait_ms": 240.494400030002,
+                "prefill_ms": 216.52220003306866,
+                "ready_ms": 457.01660006307065,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 10386944,
+                "incremental_peak_bytes": 1312768
+              }
+            ],
+            "encode_ms": 4.373400006443262,
+            "plan_ms": 0.13990001752972603,
+            "elapsed_ms": 457.43900001980364,
+            "max_kv_bytes": 2097152,
+            "resident_limit": 1048576
+          }
+        ]
+      },
+      "replay": {
+        "median_elapsed_ms": 36.60860005766153,
+        "median_ready_ms": 26.88229997875169,
+        "worst_ready_ms": 37.40149992518127,
+        "peak_incremental_bytes": 392192,
+        "samples": [
+          {
+            "family": "llama4",
+            "first_tokens": [
+              26,
+              106,
+              24,
+              4,
+              0,
+              90,
+              30,
+              34
+            ],
+            "requests": [
+              {
+                "group": 0,
+                "length": 29,
+                "matched": 29,
+                "bypasses": 0,
+                "wait_ms": 5.11320005171001,
+                "ready_ms": 17.631500028073788,
+                "group_peak_bytes": 9592320
+              },
+              {
+                "group": 0,
+                "length": 103,
+                "matched": 103,
+                "bypasses": 0,
+                "wait_ms": 5.11320005171001,
+                "ready_ms": 17.631500028073788,
+                "group_peak_bytes": 9592320
+              },
+              {
+                "group": 0,
+                "length": 23,
+                "matched": 23,
+                "bypasses": 0,
+                "wait_ms": 5.11320005171001,
+                "ready_ms": 17.631500028073788,
+                "group_peak_bytes": 9592320
+              },
+              {
+                "group": 0,
+                "length": 105,
+                "matched": 105,
+                "bypasses": 0,
+                "wait_ms": 5.11320005171001,
+                "ready_ms": 17.631500028073788,
+                "group_peak_bytes": 9592320
+              },
+              {
+                "group": 1,
+                "length": 21,
+                "matched": 21,
+                "bypasses": 0,
+                "wait_ms": 18.63840001169592,
+                "ready_ms": 36.23109997715801,
+                "group_peak_bytes": 9591296
+              },
+              {
+                "group": 1,
+                "length": 111,
+                "matched": 111,
+                "bypasses": 0,
+                "wait_ms": 18.63840001169592,
+                "ready_ms": 36.23109997715801,
+                "group_peak_bytes": 9591296
+              },
+              {
+                "group": 1,
+                "length": 27,
+                "matched": 27,
+                "bypasses": 0,
+                "wait_ms": 18.63840001169592,
+                "ready_ms": 36.23109997715801,
+                "group_peak_bytes": 9591296
+              },
+              {
+                "group": 1,
+                "length": 87,
+                "matched": 87,
+                "bypasses": 0,
+                "wait_ms": 18.63840001169592,
+                "ready_ms": 36.23109997715801,
+                "group_peak_bytes": 9591296
+              }
+            ],
+            "groups": [
+              {
+                "rows": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "strategy": "serial",
+                "valid_tokens": 260,
+                "padded_tokens": 420,
+                "issued_kv_bytes": 215040,
+                "resident_bytes": 260736,
+                "wait_ms": 5.11320005171001,
+                "prefill_ms": 12.518299976363778,
+                "ready_ms": 17.631500028073788,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 9592320,
+                "incremental_peak_bytes": 392192
+              },
+              {
+                "rows": [
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "strategy": "serial",
+                "valid_tokens": 246,
+                "padded_tokens": 444,
+                "issued_kv_bytes": 227328,
+                "resident_bytes": 260736,
+                "wait_ms": 18.63840001169592,
+                "prefill_ms": 17.59269996546209,
+                "ready_ms": 36.23109997715801,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 9591296,
+                "incremental_peak_bytes": 391168
+              }
+            ],
+            "encode_ms": 4.629399976693094,
+            "plan_ms": 0.13689999468624592,
+            "elapsed_ms": 36.60860005766153,
+            "max_kv_bytes": 2097152,
+            "resident_limit": 1048576
+          },
+          {
+            "family": "llama4",
+            "first_tokens": [
+              26,
+              106,
+              24,
+              4,
+              0,
+              90,
+              30,
+              34
+            ],
+            "requests": [
+              {
+                "group": 0,
+                "length": 29,
+                "matched": 29,
+                "bypasses": 0,
+                "wait_ms": 4.714799928478897,
+                "ready_ms": 16.411899938248098,
+                "group_peak_bytes": 9592320
+              },
+              {
+                "group": 0,
+                "length": 103,
+                "matched": 103,
+                "bypasses": 0,
+                "wait_ms": 4.714799928478897,
+                "ready_ms": 16.411899938248098,
+                "group_peak_bytes": 9592320
+              },
+              {
+                "group": 0,
+                "length": 23,
+                "matched": 23,
+                "bypasses": 0,
+                "wait_ms": 4.714799928478897,
+                "ready_ms": 16.411899938248098,
+                "group_peak_bytes": 9592320
+              },
+              {
+                "group": 0,
+                "length": 105,
+                "matched": 105,
+                "bypasses": 0,
+                "wait_ms": 4.714799928478897,
+                "ready_ms": 16.411899938248098,
+                "group_peak_bytes": 9592320
+              },
+              {
+                "group": 1,
+                "length": 21,
+                "matched": 21,
+                "bypasses": 0,
+                "wait_ms": 17.10679999087006,
+                "ready_ms": 29.01289996225387,
+                "group_peak_bytes": 9591296
+              },
+              {
+                "group": 1,
+                "length": 111,
+                "matched": 111,
+                "bypasses": 0,
+                "wait_ms": 17.10679999087006,
+                "ready_ms": 29.01289996225387,
+                "group_peak_bytes": 9591296
+              },
+              {
+                "group": 1,
+                "length": 27,
+                "matched": 27,
+                "bypasses": 0,
+                "wait_ms": 17.10679999087006,
+                "ready_ms": 29.01289996225387,
+                "group_peak_bytes": 9591296
+              },
+              {
+                "group": 1,
+                "length": 87,
+                "matched": 87,
+                "bypasses": 0,
+                "wait_ms": 17.10679999087006,
+                "ready_ms": 29.01289996225387,
+                "group_peak_bytes": 9591296
+              }
+            ],
+            "groups": [
+              {
+                "rows": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "strategy": "serial",
+                "valid_tokens": 260,
+                "padded_tokens": 420,
+                "issued_kv_bytes": 215040,
+                "resident_bytes": 260736,
+                "wait_ms": 4.714799928478897,
+                "prefill_ms": 11.697100009769201,
+                "ready_ms": 16.411899938248098,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 9592320,
+                "incremental_peak_bytes": 392192
+              },
+              {
+                "rows": [
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "strategy": "serial",
+                "valid_tokens": 246,
+                "padded_tokens": 444,
+                "issued_kv_bytes": 227328,
+                "resident_bytes": 260736,
+                "wait_ms": 17.10679999087006,
+                "prefill_ms": 11.90609997138381,
+                "ready_ms": 29.01289996225387,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 9591296,
+                "incremental_peak_bytes": 391168
+              }
+            ],
+            "encode_ms": 4.184899968095124,
+            "plan_ms": 0.13780000153928995,
+            "elapsed_ms": 29.51209992170334,
+            "max_kv_bytes": 2097152,
+            "resident_limit": 1048576
+          },
+          {
+            "family": "llama4",
+            "first_tokens": [
+              26,
+              106,
+              24,
+              4,
+              0,
+              90,
+              30,
+              34
+            ],
+            "requests": [
+              {
+                "group": 0,
+                "length": 29,
+                "matched": 29,
+                "bypasses": 0,
+                "wait_ms": 4.942400031723082,
+                "ready_ms": 24.75169999524951,
+                "group_peak_bytes": 9592320
+              },
+              {
+                "group": 0,
+                "length": 103,
+                "matched": 103,
+                "bypasses": 0,
+                "wait_ms": 4.942400031723082,
+                "ready_ms": 24.75169999524951,
+                "group_peak_bytes": 9592320
+              },
+              {
+                "group": 0,
+                "length": 23,
+                "matched": 23,
+                "bypasses": 0,
+                "wait_ms": 4.942400031723082,
+                "ready_ms": 24.75169999524951,
+                "group_peak_bytes": 9592320
+              },
+              {
+                "group": 0,
+                "length": 105,
+                "matched": 105,
+                "bypasses": 0,
+                "wait_ms": 4.942400031723082,
+                "ready_ms": 24.75169999524951,
+                "group_peak_bytes": 9592320
+              },
+              {
+                "group": 1,
+                "length": 21,
+                "matched": 21,
+                "bypasses": 0,
+                "wait_ms": 25.771599961444736,
+                "ready_ms": 37.40149992518127,
+                "group_peak_bytes": 9591296
+              },
+              {
+                "group": 1,
+                "length": 111,
+                "matched": 111,
+                "bypasses": 0,
+                "wait_ms": 25.771599961444736,
+                "ready_ms": 37.40149992518127,
+                "group_peak_bytes": 9591296
+              },
+              {
+                "group": 1,
+                "length": 27,
+                "matched": 27,
+                "bypasses": 0,
+                "wait_ms": 25.771599961444736,
+                "ready_ms": 37.40149992518127,
+                "group_peak_bytes": 9591296
+              },
+              {
+                "group": 1,
+                "length": 87,
+                "matched": 87,
+                "bypasses": 0,
+                "wait_ms": 25.771599961444736,
+                "ready_ms": 37.40149992518127,
+                "group_peak_bytes": 9591296
+              }
+            ],
+            "groups": [
+              {
+                "rows": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "strategy": "serial",
+                "valid_tokens": 260,
+                "padded_tokens": 420,
+                "issued_kv_bytes": 215040,
+                "resident_bytes": 260736,
+                "wait_ms": 4.942400031723082,
+                "prefill_ms": 19.809299963526428,
+                "ready_ms": 24.75169999524951,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 9592320,
+                "incremental_peak_bytes": 392192
+              },
+              {
+                "rows": [
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "strategy": "serial",
+                "valid_tokens": 246,
+                "padded_tokens": 444,
+                "issued_kv_bytes": 227328,
+                "resident_bytes": 260736,
+                "wait_ms": 25.771599961444736,
+                "prefill_ms": 11.629899963736534,
+                "ready_ms": 37.40149992518127,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 9591296,
+                "incremental_peak_bytes": 391168
+              }
+            ],
+            "encode_ms": 4.230099963024259,
+            "plan_ms": 0.13529998250305653,
+            "elapsed_ms": 37.84420003648847,
+            "max_kv_bytes": 2097152,
+            "resident_limit": 1048576
+          }
+        ]
+      }
+    },
+    "planned_serial": {
+      "cold": {
+        "median_elapsed_ms": 445.96569996792823,
+        "median_ready_ms": 335.0567000452429,
+        "worst_ready_ms": 452.3861000780016,
+        "peak_incremental_bytes": 1495040,
+        "samples": [
+          {
+            "family": "llama4",
+            "first_tokens": [
+              26,
+              106,
+              24,
+              4,
+              0,
+              90,
+              30,
+              34
+            ],
+            "requests": [
+              {
+                "group": 0,
+                "length": 29,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 4.522799979895353,
+                "ready_ms": 209.504000027664,
+                "group_peak_bytes": 10189824
+              },
+              {
+                "group": 1,
+                "length": 103,
+                "matched": 2,
+                "bypasses": 3,
+                "wait_ms": 210.20850003696978,
+                "ready_ms": 445.6070000305772,
+                "group_peak_bytes": 10485760
+              },
+              {
+                "group": 0,
+                "length": 23,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 4.522799979895353,
+                "ready_ms": 209.504000027664,
+                "group_peak_bytes": 10189824
+              },
+              {
+                "group": 1,
+                "length": 105,
+                "matched": 1,
+                "bypasses": 2,
+                "wait_ms": 210.20850003696978,
+                "ready_ms": 445.6070000305772,
+                "group_peak_bytes": 10485760
+              },
+              {
+                "group": 0,
+                "length": 21,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 4.522799979895353,
+                "ready_ms": 209.504000027664,
+                "group_peak_bytes": 10189824
+              },
+              {
+                "group": 1,
+                "length": 111,
+                "matched": 2,
+                "bypasses": 1,
+                "wait_ms": 210.20850003696978,
+                "ready_ms": 445.6070000305772,
+                "group_peak_bytes": 10485760
+              },
+              {
+                "group": 0,
+                "length": 27,
+                "matched": 1,
+                "bypasses": 0,
+                "wait_ms": 4.522799979895353,
+                "ready_ms": 209.504000027664,
+                "group_peak_bytes": 10189824
+              },
+              {
+                "group": 1,
+                "length": 87,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 210.20850003696978,
+                "ready_ms": 445.6070000305772,
+                "group_peak_bytes": 10485760
+              }
+            ],
+            "groups": [
+              {
+                "rows": [
+                  0,
+                  2,
+                  4,
+                  6
+                ],
+                "strategy": "serial",
+                "valid_tokens": 100,
+                "padded_tokens": 116,
+                "issued_kv_bytes": 59392,
+                "resident_bytes": 52096,
+                "wait_ms": 4.522799979895353,
+                "prefill_ms": 204.98120004776865,
+                "ready_ms": 209.504000027664,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 10189824,
+                "incremental_peak_bytes": 1251840
+              },
+              {
+                "rows": [
+                  1,
+                  3,
+                  5,
+                  7
+                ],
+                "strategy": "serial",
+                "valid_tokens": 406,
+                "padded_tokens": 444,
+                "issued_kv_bytes": 227328,
+                "resident_bytes": 260736,
+                "wait_ms": 210.20850003696978,
+                "prefill_ms": 235.3984999936074,
+                "ready_ms": 445.6070000305772,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 10485760,
+                "incremental_peak_bytes": 1495040
+              }
+            ],
+            "encode_ms": 4.003099980764091,
+            "plan_ms": 0.15650002751499414,
+            "elapsed_ms": 445.96569996792823,
+            "max_kv_bytes": 2097152,
+            "resident_limit": 1048576
+          },
+          {
+            "family": "llama4",
+            "first_tokens": [
+              26,
+              106,
+              24,
+              4,
+              0,
+              90,
+              30,
+              34
+            ],
+            "requests": [
+              {
+                "group": 0,
+                "length": 29,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 5.615500034764409,
+                "ready_ms": 227.879700018093,
+                "group_peak_bytes": 10189824
+              },
+              {
+                "group": 1,
+                "length": 103,
+                "matched": 2,
+                "bypasses": 3,
+                "wait_ms": 228.62020006868988,
+                "ready_ms": 442.2337000723928,
+                "group_peak_bytes": 10485760
+              },
+              {
+                "group": 0,
+                "length": 23,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 5.615500034764409,
+                "ready_ms": 227.879700018093,
+                "group_peak_bytes": 10189824
+              },
+              {
+                "group": 1,
+                "length": 105,
+                "matched": 1,
+                "bypasses": 2,
+                "wait_ms": 228.62020006868988,
+                "ready_ms": 442.2337000723928,
+                "group_peak_bytes": 10485760
+              },
+              {
+                "group": 0,
+                "length": 21,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 5.615500034764409,
+                "ready_ms": 227.879700018093,
+                "group_peak_bytes": 10189824
+              },
+              {
+                "group": 1,
+                "length": 111,
+                "matched": 2,
+                "bypasses": 1,
+                "wait_ms": 228.62020006868988,
+                "ready_ms": 442.2337000723928,
+                "group_peak_bytes": 10485760
+              },
+              {
+                "group": 0,
+                "length": 27,
+                "matched": 1,
+                "bypasses": 0,
+                "wait_ms": 5.615500034764409,
+                "ready_ms": 227.879700018093,
+                "group_peak_bytes": 10189824
+              },
+              {
+                "group": 1,
+                "length": 87,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 228.62020006868988,
+                "ready_ms": 442.2337000723928,
+                "group_peak_bytes": 10485760
+              }
+            ],
+            "groups": [
+              {
+                "rows": [
+                  0,
+                  2,
+                  4,
+                  6
+                ],
+                "strategy": "serial",
+                "valid_tokens": 100,
+                "padded_tokens": 116,
+                "issued_kv_bytes": 59392,
+                "resident_bytes": 52096,
+                "wait_ms": 5.615500034764409,
+                "prefill_ms": 222.26419998332858,
+                "ready_ms": 227.879700018093,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 10189824,
+                "incremental_peak_bytes": 1251840
+              },
+              {
+                "rows": [
+                  1,
+                  3,
+                  5,
+                  7
+                ],
+                "strategy": "serial",
+                "valid_tokens": 406,
+                "padded_tokens": 444,
+                "issued_kv_bytes": 227328,
+                "resident_bytes": 260736,
+                "wait_ms": 228.62020006868988,
+                "prefill_ms": 213.61350000370294,
+                "ready_ms": 442.2337000723928,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 10485760,
+                "incremental_peak_bytes": 1495040
+              }
+            ],
+            "encode_ms": 5.13100007083267,
+            "plan_ms": 0.14779996126890182,
+            "elapsed_ms": 442.5969000440091,
+            "max_kv_bytes": 2097152,
+            "resident_limit": 1048576
+          },
+          {
+            "family": "llama4",
+            "first_tokens": [
+              26,
+              106,
+              24,
+              4,
+              0,
+              90,
+              30,
+              34
+            ],
+            "requests": [
+              {
+                "group": 0,
+                "length": 29,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 4.76200005505234,
+                "ready_ms": 227.13670006487519,
+                "group_peak_bytes": 10189824
+              },
+              {
+                "group": 1,
+                "length": 103,
+                "matched": 2,
+                "bypasses": 3,
+                "wait_ms": 227.80420002527535,
+                "ready_ms": 452.3861000780016,
+                "group_peak_bytes": 10485760
+              },
+              {
+                "group": 0,
+                "length": 23,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 4.76200005505234,
+                "ready_ms": 227.13670006487519,
+                "group_peak_bytes": 10189824
+              },
+              {
+                "group": 1,
+                "length": 105,
+                "matched": 1,
+                "bypasses": 2,
+                "wait_ms": 227.80420002527535,
+                "ready_ms": 452.3861000780016,
+                "group_peak_bytes": 10485760
+              },
+              {
+                "group": 0,
+                "length": 21,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 4.76200005505234,
+                "ready_ms": 227.13670006487519,
+                "group_peak_bytes": 10189824
+              },
+              {
+                "group": 1,
+                "length": 111,
+                "matched": 2,
+                "bypasses": 1,
+                "wait_ms": 227.80420002527535,
+                "ready_ms": 452.3861000780016,
+                "group_peak_bytes": 10485760
+              },
+              {
+                "group": 0,
+                "length": 27,
+                "matched": 1,
+                "bypasses": 0,
+                "wait_ms": 4.76200005505234,
+                "ready_ms": 227.13670006487519,
+                "group_peak_bytes": 10189824
+              },
+              {
+                "group": 1,
+                "length": 87,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 227.80420002527535,
+                "ready_ms": 452.3861000780016,
+                "group_peak_bytes": 10485760
+              }
+            ],
+            "groups": [
+              {
+                "rows": [
+                  0,
+                  2,
+                  4,
+                  6
+                ],
+                "strategy": "serial",
+                "valid_tokens": 100,
+                "padded_tokens": 116,
+                "issued_kv_bytes": 59392,
+                "resident_bytes": 52096,
+                "wait_ms": 4.76200005505234,
+                "prefill_ms": 222.37470000982285,
+                "ready_ms": 227.13670006487519,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 10189824,
+                "incremental_peak_bytes": 1251840
+              },
+              {
+                "rows": [
+                  1,
+                  3,
+                  5,
+                  7
+                ],
+                "strategy": "serial",
+                "valid_tokens": 406,
+                "padded_tokens": 444,
+                "issued_kv_bytes": 227328,
+                "resident_bytes": 260736,
+                "wait_ms": 227.80420002527535,
+                "prefill_ms": 224.58190005272627,
+                "ready_ms": 452.3861000780016,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 10485760,
+                "incremental_peak_bytes": 1495040
+              }
+            ],
+            "encode_ms": 4.143500002101064,
+            "plan_ms": 0.17720006871968508,
+            "elapsed_ms": 452.78680010233074,
+            "max_kv_bytes": 2097152,
+            "resident_limit": 1048576
+          }
+        ]
+      },
+      "replay": {
+        "median_elapsed_ms": 43.346500024199486,
+        "median_ready_ms": 34.05005001695827,
+        "worst_ready_ms": 54.12019998766482,
+        "peak_incremental_bytes": 475136,
+        "samples": [
+          {
+            "family": "llama4",
+            "first_tokens": [
+              26,
+              106,
+              24,
+              4,
+              0,
+              90,
+              30,
+              34
+            ],
+            "requests": [
+              {
+                "group": 0,
+                "length": 29,
+                "matched": 29,
+                "bypasses": 0,
+                "wait_ms": 6.175099988467991,
+                "ready_ms": 28.3888999838382,
+                "group_peak_bytes": 9349632
+              },
+              {
+                "group": 1,
+                "length": 103,
+                "matched": 103,
+                "bypasses": 3,
+                "wait_ms": 29.01269996073097,
+                "ready_ms": 54.12019998766482,
+                "group_peak_bytes": 9674752
+              },
+              {
+                "group": 0,
+                "length": 23,
+                "matched": 23,
+                "bypasses": 0,
+                "wait_ms": 6.175099988467991,
+                "ready_ms": 28.3888999838382,
+                "group_peak_bytes": 9349632
+              },
+              {
+                "group": 1,
+                "length": 105,
+                "matched": 105,
+                "bypasses": 2,
+                "wait_ms": 29.01269996073097,
+                "ready_ms": 54.12019998766482,
+                "group_peak_bytes": 9674752
+              },
+              {
+                "group": 0,
+                "length": 21,
+                "matched": 21,
+                "bypasses": 0,
+                "wait_ms": 6.175099988467991,
+                "ready_ms": 28.3888999838382,
+                "group_peak_bytes": 9349632
+              },
+              {
+                "group": 1,
+                "length": 111,
+                "matched": 111,
+                "bypasses": 1,
+                "wait_ms": 29.01269996073097,
+                "ready_ms": 54.12019998766482,
+                "group_peak_bytes": 9674752
+              },
+              {
+                "group": 0,
+                "length": 27,
+                "matched": 27,
+                "bypasses": 0,
+                "wait_ms": 6.175099988467991,
+                "ready_ms": 28.3888999838382,
+                "group_peak_bytes": 9349632
+              },
+              {
+                "group": 1,
+                "length": 87,
+                "matched": 87,
+                "bypasses": 0,
+                "wait_ms": 29.01269996073097,
+                "ready_ms": 54.12019998766482,
+                "group_peak_bytes": 9674752
+              }
+            ],
+            "groups": [
+              {
+                "rows": [
+                  0,
+                  2,
+                  4,
+                  6
+                ],
+                "strategy": "serial",
+                "valid_tokens": 100,
+                "padded_tokens": 116,
+                "issued_kv_bytes": 59392,
+                "resident_bytes": 260736,
+                "wait_ms": 6.175099988467991,
+                "prefill_ms": 22.21379999537021,
+                "ready_ms": 28.3888999838382,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 9349632,
+                "incremental_peak_bytes": 150016
+              },
+              {
+                "rows": [
+                  1,
+                  3,
+                  5,
+                  7
+                ],
+                "strategy": "serial",
+                "valid_tokens": 406,
+                "padded_tokens": 444,
+                "issued_kv_bytes": 227328,
+                "resident_bytes": 260736,
+                "wait_ms": 29.01269996073097,
+                "prefill_ms": 25.10750002693385,
+                "ready_ms": 54.12019998766482,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 9674752,
+                "incremental_peak_bytes": 475136
+              }
+            ],
+            "encode_ms": 5.267299944534898,
+            "plan_ms": 0.3040999872609973,
+            "elapsed_ms": 54.446700029075146,
+            "max_kv_bytes": 2097152,
+            "resident_limit": 1048576
+          },
+          {
+            "family": "llama4",
+            "first_tokens": [
+              26,
+              106,
+              24,
+              4,
+              0,
+              90,
+              30,
+              34
+            ],
+            "requests": [
+              {
+                "group": 0,
+                "length": 29,
+                "matched": 29,
+                "bypasses": 0,
+                "wait_ms": 5.71030005812645,
+                "ready_ms": 27.029299992136657,
+                "group_peak_bytes": 9349632
+              },
+              {
+                "group": 1,
+                "length": 103,
+                "matched": 103,
+                "bypasses": 3,
+                "wait_ms": 27.670099982060492,
+                "ready_ms": 39.71120005007833,
+                "group_peak_bytes": 9674752
+              },
+              {
+                "group": 0,
+                "length": 23,
+                "matched": 23,
+                "bypasses": 0,
+                "wait_ms": 5.71030005812645,
+                "ready_ms": 27.029299992136657,
+                "group_peak_bytes": 9349632
+              },
+              {
+                "group": 1,
+                "length": 105,
+                "matched": 105,
+                "bypasses": 2,
+                "wait_ms": 27.670099982060492,
+                "ready_ms": 39.71120005007833,
+                "group_peak_bytes": 9674752
+              },
+              {
+                "group": 0,
+                "length": 21,
+                "matched": 21,
+                "bypasses": 0,
+                "wait_ms": 5.71030005812645,
+                "ready_ms": 27.029299992136657,
+                "group_peak_bytes": 9349632
+              },
+              {
+                "group": 1,
+                "length": 111,
+                "matched": 111,
+                "bypasses": 1,
+                "wait_ms": 27.670099982060492,
+                "ready_ms": 39.71120005007833,
+                "group_peak_bytes": 9674752
+              },
+              {
+                "group": 0,
+                "length": 27,
+                "matched": 27,
+                "bypasses": 0,
+                "wait_ms": 5.71030005812645,
+                "ready_ms": 27.029299992136657,
+                "group_peak_bytes": 9349632
+              },
+              {
+                "group": 1,
+                "length": 87,
+                "matched": 87,
+                "bypasses": 0,
+                "wait_ms": 27.670099982060492,
+                "ready_ms": 39.71120005007833,
+                "group_peak_bytes": 9674752
+              }
+            ],
+            "groups": [
+              {
+                "rows": [
+                  0,
+                  2,
+                  4,
+                  6
+                ],
+                "strategy": "serial",
+                "valid_tokens": 100,
+                "padded_tokens": 116,
+                "issued_kv_bytes": 59392,
+                "resident_bytes": 260736,
+                "wait_ms": 5.71030005812645,
+                "prefill_ms": 21.318999934010208,
+                "ready_ms": 27.029299992136657,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 9349632,
+                "incremental_peak_bytes": 150016
+              },
+              {
+                "rows": [
+                  1,
+                  3,
+                  5,
+                  7
+                ],
+                "strategy": "serial",
+                "valid_tokens": 406,
+                "padded_tokens": 444,
+                "issued_kv_bytes": 227328,
+                "resident_bytes": 260736,
+                "wait_ms": 27.670099982060492,
+                "prefill_ms": 12.04110006801784,
+                "ready_ms": 39.71120005007833,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 9674752,
+                "incremental_peak_bytes": 475136
+              }
+            ],
+            "encode_ms": 5.187900038436055,
+            "plan_ms": 0.15949993394315243,
+            "elapsed_ms": 40.11299996636808,
+            "max_kv_bytes": 2097152,
+            "resident_limit": 1048576
+          },
+          {
+            "family": "llama4",
+            "first_tokens": [
+              26,
+              106,
+              24,
+              4,
+              0,
+              90,
+              30,
+              34
+            ],
+            "requests": [
+              {
+                "group": 0,
+                "length": 29,
+                "matched": 29,
+                "bypasses": 0,
+                "wait_ms": 5.282799946144223,
+                "ready_ms": 16.839100047945976,
+                "group_peak_bytes": 9349632
+              },
+              {
+                "group": 1,
+                "length": 103,
+                "matched": 103,
+                "bypasses": 3,
+                "wait_ms": 19.33489996008575,
+                "ready_ms": 42.88630001246929,
+                "group_peak_bytes": 9674752
+              },
+              {
+                "group": 0,
+                "length": 23,
+                "matched": 23,
+                "bypasses": 0,
+                "wait_ms": 5.282799946144223,
+                "ready_ms": 16.839100047945976,
+                "group_peak_bytes": 9349632
+              },
+              {
+                "group": 1,
+                "length": 105,
+                "matched": 105,
+                "bypasses": 2,
+                "wait_ms": 19.33489996008575,
+                "ready_ms": 42.88630001246929,
+                "group_peak_bytes": 9674752
+              },
+              {
+                "group": 0,
+                "length": 21,
+                "matched": 21,
+                "bypasses": 0,
+                "wait_ms": 5.282799946144223,
+                "ready_ms": 16.839100047945976,
+                "group_peak_bytes": 9349632
+              },
+              {
+                "group": 1,
+                "length": 111,
+                "matched": 111,
+                "bypasses": 1,
+                "wait_ms": 19.33489996008575,
+                "ready_ms": 42.88630001246929,
+                "group_peak_bytes": 9674752
+              },
+              {
+                "group": 0,
+                "length": 27,
+                "matched": 27,
+                "bypasses": 0,
+                "wait_ms": 5.282799946144223,
+                "ready_ms": 16.839100047945976,
+                "group_peak_bytes": 9349632
+              },
+              {
+                "group": 1,
+                "length": 87,
+                "matched": 87,
+                "bypasses": 0,
+                "wait_ms": 19.33489996008575,
+                "ready_ms": 42.88630001246929,
+                "group_peak_bytes": 9674752
+              }
+            ],
+            "groups": [
+              {
+                "rows": [
+                  0,
+                  2,
+                  4,
+                  6
+                ],
+                "strategy": "serial",
+                "valid_tokens": 100,
+                "padded_tokens": 116,
+                "issued_kv_bytes": 59392,
+                "resident_bytes": 260736,
+                "wait_ms": 5.282799946144223,
+                "prefill_ms": 11.556300101801753,
+                "ready_ms": 16.839100047945976,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 9349632,
+                "incremental_peak_bytes": 150016
+              },
+              {
+                "rows": [
+                  1,
+                  3,
+                  5,
+                  7
+                ],
+                "strategy": "serial",
+                "valid_tokens": 406,
+                "padded_tokens": 444,
+                "issued_kv_bytes": 227328,
+                "resident_bytes": 260736,
+                "wait_ms": 19.33489996008575,
+                "prefill_ms": 23.551400052383542,
+                "ready_ms": 42.88630001246929,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 9674752,
+                "incremental_peak_bytes": 475136
+              }
+            ],
+            "encode_ms": 4.734199959784746,
+            "plan_ms": 0.18199998885393143,
+            "elapsed_ms": 43.346500024199486,
+            "max_kv_bytes": 2097152,
+            "resident_limit": 1048576
+          }
+        ]
+      }
+    },
+    "planned_batch": {
+      "cold": {
+        "median_elapsed_ms": 296.44619999453425,
+        "median_ready_ms": 183.55234991759062,
+        "worst_ready_ms": 312.8630999708548,
+        "peak_incremental_bytes": 1517568,
+        "samples": [
+          {
+            "family": "llama4",
+            "first_tokens": [
+              26,
+              106,
+              24,
+              4,
+              0,
+              90,
+              30,
+              34
+            ],
+            "requests": [
+              {
+                "group": 0,
+                "length": 29,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 5.013999994844198,
+                "ready_ms": 81.1566999182105,
+                "group_peak_bytes": 10205696
+              },
+              {
+                "group": 1,
+                "length": 103,
+                "matched": 2,
+                "bypasses": 3,
+                "wait_ms": 81.88919990789145,
+                "ready_ms": 296.0954000009224,
+                "group_peak_bytes": 10508288
+              },
+              {
+                "group": 0,
+                "length": 23,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 5.013999994844198,
+                "ready_ms": 81.1566999182105,
+                "group_peak_bytes": 10205696
+              },
+              {
+                "group": 1,
+                "length": 105,
+                "matched": 1,
+                "bypasses": 2,
+                "wait_ms": 81.88919990789145,
+                "ready_ms": 296.0954000009224,
+                "group_peak_bytes": 10508288
+              },
+              {
+                "group": 0,
+                "length": 21,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 5.013999994844198,
+                "ready_ms": 81.1566999182105,
+                "group_peak_bytes": 10205696
+              },
+              {
+                "group": 1,
+                "length": 111,
+                "matched": 2,
+                "bypasses": 1,
+                "wait_ms": 81.88919990789145,
+                "ready_ms": 296.0954000009224,
+                "group_peak_bytes": 10508288
+              },
+              {
+                "group": 0,
+                "length": 27,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 5.013999994844198,
+                "ready_ms": 81.1566999182105,
+                "group_peak_bytes": 10205696
+              },
+              {
+                "group": 1,
+                "length": 87,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 81.88919990789145,
+                "ready_ms": 296.0954000009224,
+                "group_peak_bytes": 10508288
+              }
+            ],
+            "groups": [
+              {
+                "rows": [
+                  0,
+                  2,
+                  4,
+                  6
+                ],
+                "strategy": "cold_batch",
+                "valid_tokens": 100,
+                "padded_tokens": 116,
+                "issued_kv_bytes": 59392,
+                "resident_bytes": 52096,
+                "wait_ms": 5.013999994844198,
+                "prefill_ms": 76.14269992336631,
+                "ready_ms": 81.1566999182105,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 10205696,
+                "incremental_peak_bytes": 1267712
+              },
+              {
+                "rows": [
+                  1,
+                  3,
+                  5,
+                  7
+                ],
+                "strategy": "bounded_batch",
+                "valid_tokens": 406,
+                "padded_tokens": 444,
+                "issued_kv_bytes": 227328,
+                "resident_bytes": 260736,
+                "wait_ms": 81.88919990789145,
+                "prefill_ms": 214.20620009303093,
+                "ready_ms": 296.0954000009224,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 10508288,
+                "incremental_peak_bytes": 1517568
+              }
+            ],
+            "encode_ms": 4.509799997322261,
+            "plan_ms": 0.1514999894425273,
+            "elapsed_ms": 296.44619999453425,
+            "max_kv_bytes": 2097152,
+            "resident_limit": 1048576
+          },
+          {
+            "family": "llama4",
+            "first_tokens": [
+              26,
+              106,
+              24,
+              4,
+              0,
+              90,
+              30,
+              34
+            ],
+            "requests": [
+              {
+                "group": 0,
+                "length": 29,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 4.370399983599782,
+                "ready_ms": 65.58079994283617,
+                "group_peak_bytes": 10205696
+              },
+              {
+                "group": 1,
+                "length": 103,
+                "matched": 2,
+                "bypasses": 3,
+                "wait_ms": 66.26479991246015,
+                "ready_ms": 285.94799991697073,
+                "group_peak_bytes": 10508288
+              },
+              {
+                "group": 0,
+                "length": 23,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 4.370399983599782,
+                "ready_ms": 65.58079994283617,
+                "group_peak_bytes": 10205696
+              },
+              {
+                "group": 1,
+                "length": 105,
+                "matched": 1,
+                "bypasses": 2,
+                "wait_ms": 66.26479991246015,
+                "ready_ms": 285.94799991697073,
+                "group_peak_bytes": 10508288
+              },
+              {
+                "group": 0,
+                "length": 21,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 4.370399983599782,
+                "ready_ms": 65.58079994283617,
+                "group_peak_bytes": 10205696
+              },
+              {
+                "group": 1,
+                "length": 111,
+                "matched": 2,
+                "bypasses": 1,
+                "wait_ms": 66.26479991246015,
+                "ready_ms": 285.94799991697073,
+                "group_peak_bytes": 10508288
+              },
+              {
+                "group": 0,
+                "length": 27,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 4.370399983599782,
+                "ready_ms": 65.58079994283617,
+                "group_peak_bytes": 10205696
+              },
+              {
+                "group": 1,
+                "length": 87,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 66.26479991246015,
+                "ready_ms": 285.94799991697073,
+                "group_peak_bytes": 10508288
+              }
+            ],
+            "groups": [
+              {
+                "rows": [
+                  0,
+                  2,
+                  4,
+                  6
+                ],
+                "strategy": "cold_batch",
+                "valid_tokens": 100,
+                "padded_tokens": 116,
+                "issued_kv_bytes": 59392,
+                "resident_bytes": 52096,
+                "wait_ms": 4.370399983599782,
+                "prefill_ms": 61.21039995923638,
+                "ready_ms": 65.58079994283617,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 10205696,
+                "incremental_peak_bytes": 1267712
+              },
+              {
+                "rows": [
+                  1,
+                  3,
+                  5,
+                  7
+                ],
+                "strategy": "bounded_batch",
+                "valid_tokens": 406,
+                "padded_tokens": 444,
+                "issued_kv_bytes": 227328,
+                "resident_bytes": 260736,
+                "wait_ms": 66.26479991246015,
+                "prefill_ms": 219.68320000451058,
+                "ready_ms": 285.94799991697073,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 10508288,
+                "incremental_peak_bytes": 1517568
+              }
+            ],
+            "encode_ms": 3.8908999413251877,
+            "plan_ms": 0.14779996126890182,
+            "elapsed_ms": 286.33569995872676,
+            "max_kv_bytes": 2097152,
+            "resident_limit": 1048576
+          },
+          {
+            "family": "llama4",
+            "first_tokens": [
+              26,
+              106,
+              24,
+              4,
+              0,
+              90,
+              30,
+              34
+            ],
+            "requests": [
+              {
+                "group": 0,
+                "length": 29,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 4.830499994568527,
+                "ready_ms": 61.851799953728914,
+                "group_peak_bytes": 10205696
+              },
+              {
+                "group": 1,
+                "length": 103,
+                "matched": 2,
+                "bypasses": 3,
+                "wait_ms": 62.53300001844764,
+                "ready_ms": 312.8630999708548,
+                "group_peak_bytes": 10508288
+              },
+              {
+                "group": 0,
+                "length": 23,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 4.830499994568527,
+                "ready_ms": 61.851799953728914,
+                "group_peak_bytes": 10205696
+              },
+              {
+                "group": 1,
+                "length": 105,
+                "matched": 1,
+                "bypasses": 2,
+                "wait_ms": 62.53300001844764,
+                "ready_ms": 312.8630999708548,
+                "group_peak_bytes": 10508288
+              },
+              {
+                "group": 0,
+                "length": 21,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 4.830499994568527,
+                "ready_ms": 61.851799953728914,
+                "group_peak_bytes": 10205696
+              },
+              {
+                "group": 1,
+                "length": 111,
+                "matched": 2,
+                "bypasses": 1,
+                "wait_ms": 62.53300001844764,
+                "ready_ms": 312.8630999708548,
+                "group_peak_bytes": 10508288
+              },
+              {
+                "group": 0,
+                "length": 27,
+                "matched": 0,
+                "bypasses": 0,
+                "wait_ms": 4.830499994568527,
+                "ready_ms": 61.851799953728914,
+                "group_peak_bytes": 10205696
+              },
+              {
+                "group": 1,
+                "length": 87,
+                "matched": 2,
+                "bypasses": 0,
+                "wait_ms": 62.53300001844764,
+                "ready_ms": 312.8630999708548,
+                "group_peak_bytes": 10508288
+              }
+            ],
+            "groups": [
+              {
+                "rows": [
+                  0,
+                  2,
+                  4,
+                  6
+                ],
+                "strategy": "cold_batch",
+                "valid_tokens": 100,
+                "padded_tokens": 116,
+                "issued_kv_bytes": 59392,
+                "resident_bytes": 52096,
+                "wait_ms": 4.830499994568527,
+                "prefill_ms": 57.02129995916039,
+                "ready_ms": 61.851799953728914,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 10205696,
+                "incremental_peak_bytes": 1267712
+              },
+              {
+                "rows": [
+                  1,
+                  3,
+                  5,
+                  7
+                ],
+                "strategy": "bounded_batch",
+                "valid_tokens": 406,
+                "padded_tokens": 444,
+                "issued_kv_bytes": 227328,
+                "resident_bytes": 260736,
+                "wait_ms": 62.53300001844764,
+                "prefill_ms": 250.33009995240718,
+                "ready_ms": 312.8630999708548,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 10508288,
+                "incremental_peak_bytes": 1517568
+              }
+            ],
+            "encode_ms": 4.306299961172044,
+            "plan_ms": 0.16820000018924475,
+            "elapsed_ms": 313.23430000338703,
+            "max_kv_bytes": 2097152,
+            "resident_limit": 1048576
+          }
+        ]
+      },
+      "replay": {
+        "median_elapsed_ms": 32.23250003065914,
+        "median_ready_ms": 30.371699947863817,
+        "worst_ready_ms": 40.3158999979496,
+        "peak_incremental_bytes": 257536,
+        "samples": [
+          {
+            "family": "llama4",
+            "first_tokens": [
+              26,
+              106,
+              24,
+              4,
+              0,
+              90,
+              30,
+              34
+            ],
+            "requests": [
+              {
+                "group": 0,
+                "length": 29,
+                "matched": 29,
+                "bypasses": 0,
+                "wait_ms": 4.3521999614313245,
+                "ready_ms": 12.568699894472957,
+                "group_peak_bytes": 9291264
+              },
+              {
+                "group": 1,
+                "length": 103,
+                "matched": 103,
+                "bypasses": 3,
+                "wait_ms": 13.67799995932728,
+                "ready_ms": 31.604599906131625,
+                "group_peak_bytes": 9457152
+              },
+              {
+                "group": 0,
+                "length": 23,
+                "matched": 23,
+                "bypasses": 0,
+                "wait_ms": 4.3521999614313245,
+                "ready_ms": 12.568699894472957,
+                "group_peak_bytes": 9291264
+              },
+              {
+                "group": 1,
+                "length": 105,
+                "matched": 105,
+                "bypasses": 2,
+                "wait_ms": 13.67799995932728,
+                "ready_ms": 31.604599906131625,
+                "group_peak_bytes": 9457152
+              },
+              {
+                "group": 0,
+                "length": 21,
+                "matched": 21,
+                "bypasses": 0,
+                "wait_ms": 4.3521999614313245,
+                "ready_ms": 12.568699894472957,
+                "group_peak_bytes": 9291264
+              },
+              {
+                "group": 1,
+                "length": 111,
+                "matched": 111,
+                "bypasses": 1,
+                "wait_ms": 13.67799995932728,
+                "ready_ms": 31.604599906131625,
+                "group_peak_bytes": 9457152
+              },
+              {
+                "group": 0,
+                "length": 27,
+                "matched": 27,
+                "bypasses": 0,
+                "wait_ms": 4.3521999614313245,
+                "ready_ms": 12.568699894472957,
+                "group_peak_bytes": 9291264
+              },
+              {
+                "group": 1,
+                "length": 87,
+                "matched": 87,
+                "bypasses": 0,
+                "wait_ms": 13.67799995932728,
+                "ready_ms": 31.604599906131625,
+                "group_peak_bytes": 9457152
+              }
+            ],
+            "groups": [
+              {
+                "rows": [
+                  0,
+                  2,
+                  4,
+                  6
+                ],
+                "strategy": "resident_batch",
+                "valid_tokens": 100,
+                "padded_tokens": 116,
+                "issued_kv_bytes": 59392,
+                "resident_bytes": 260736,
+                "wait_ms": 4.3521999614313245,
+                "prefill_ms": 8.216499933041632,
+                "ready_ms": 12.568699894472957,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 9291264,
+                "incremental_peak_bytes": 91648
+              },
+              {
+                "rows": [
+                  1,
+                  3,
+                  5,
+                  7
+                ],
+                "strategy": "resident_batch",
+                "valid_tokens": 406,
+                "padded_tokens": 444,
+                "issued_kv_bytes": 227328,
+                "resident_bytes": 260736,
+                "wait_ms": 13.67799995932728,
+                "prefill_ms": 17.926599946804345,
+                "ready_ms": 31.604599906131625,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 9457152,
+                "incremental_peak_bytes": 257536
+              }
+            ],
+            "encode_ms": 3.8278999272733927,
+            "plan_ms": 0.18540001474320889,
+            "elapsed_ms": 31.927999923937023,
+            "max_kv_bytes": 2097152,
+            "resident_limit": 1048576
+          },
+          {
+            "family": "llama4",
+            "first_tokens": [
+              26,
+              106,
+              24,
+              4,
+              0,
+              90,
+              30,
+              34
+            ],
+            "requests": [
+              {
+                "group": 0,
+                "length": 29,
+                "matched": 29,
+                "bypasses": 0,
+                "wait_ms": 5.454499972984195,
+                "ready_ms": 15.605899970978498,
+                "group_peak_bytes": 9291264
+              },
+              {
+                "group": 1,
+                "length": 103,
+                "matched": 103,
+                "bypasses": 3,
+                "wait_ms": 16.265399986878037,
+                "ready_ms": 31.806499930098653,
+                "group_peak_bytes": 9457152
+              },
+              {
+                "group": 0,
+                "length": 23,
+                "matched": 23,
+                "bypasses": 0,
+                "wait_ms": 5.454499972984195,
+                "ready_ms": 15.605899970978498,
+                "group_peak_bytes": 9291264
+              },
+              {
+                "group": 1,
+                "length": 105,
+                "matched": 105,
+                "bypasses": 2,
+                "wait_ms": 16.265399986878037,
+                "ready_ms": 31.806499930098653,
+                "group_peak_bytes": 9457152
+              },
+              {
+                "group": 0,
+                "length": 21,
+                "matched": 21,
+                "bypasses": 0,
+                "wait_ms": 5.454499972984195,
+                "ready_ms": 15.605899970978498,
+                "group_peak_bytes": 9291264
+              },
+              {
+                "group": 1,
+                "length": 111,
+                "matched": 111,
+                "bypasses": 1,
+                "wait_ms": 16.265399986878037,
+                "ready_ms": 31.806499930098653,
+                "group_peak_bytes": 9457152
+              },
+              {
+                "group": 0,
+                "length": 27,
+                "matched": 27,
+                "bypasses": 0,
+                "wait_ms": 5.454499972984195,
+                "ready_ms": 15.605899970978498,
+                "group_peak_bytes": 9291264
+              },
+              {
+                "group": 1,
+                "length": 87,
+                "matched": 87,
+                "bypasses": 0,
+                "wait_ms": 16.265399986878037,
+                "ready_ms": 31.806499930098653,
+                "group_peak_bytes": 9457152
+              }
+            ],
+            "groups": [
+              {
+                "rows": [
+                  0,
+                  2,
+                  4,
+                  6
+                ],
+                "strategy": "resident_batch",
+                "valid_tokens": 100,
+                "padded_tokens": 116,
+                "issued_kv_bytes": 59392,
+                "resident_bytes": 260736,
+                "wait_ms": 5.454499972984195,
+                "prefill_ms": 10.151399997994304,
+                "ready_ms": 15.605899970978498,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 9291264,
+                "incremental_peak_bytes": 91648
+              },
+              {
+                "rows": [
+                  1,
+                  3,
+                  5,
+                  7
+                ],
+                "strategy": "resident_batch",
+                "valid_tokens": 406,
+                "padded_tokens": 444,
+                "issued_kv_bytes": 227328,
+                "resident_bytes": 260736,
+                "wait_ms": 16.265399986878037,
+                "prefill_ms": 15.541099943220615,
+                "ready_ms": 31.806499930098653,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 9457152,
+                "incremental_peak_bytes": 257536
+              }
+            ],
+            "encode_ms": 4.3941999319940805,
+            "plan_ms": 0.15860004350543022,
+            "elapsed_ms": 32.23250003065914,
+            "max_kv_bytes": 2097152,
+            "resident_limit": 1048576
+          },
+          {
+            "family": "llama4",
+            "first_tokens": [
+              26,
+              106,
+              24,
+              4,
+              0,
+              90,
+              30,
+              34
+            ],
+            "requests": [
+              {
+                "group": 0,
+                "length": 29,
+                "matched": 29,
+                "bypasses": 0,
+                "wait_ms": 6.035499973222613,
+                "ready_ms": 29.13879998959601,
+                "group_peak_bytes": 9291264
+              },
+              {
+                "group": 1,
+                "length": 103,
+                "matched": 103,
+                "bypasses": 3,
+                "wait_ms": 29.796899994835258,
+                "ready_ms": 40.3158999979496,
+                "group_peak_bytes": 9457152
+              },
+              {
+                "group": 0,
+                "length": 23,
+                "matched": 23,
+                "bypasses": 0,
+                "wait_ms": 6.035499973222613,
+                "ready_ms": 29.13879998959601,
+                "group_peak_bytes": 9291264
+              },
+              {
+                "group": 1,
+                "length": 105,
+                "matched": 105,
+                "bypasses": 2,
+                "wait_ms": 29.796899994835258,
+                "ready_ms": 40.3158999979496,
+                "group_peak_bytes": 9457152
+              },
+              {
+                "group": 0,
+                "length": 21,
+                "matched": 21,
+                "bypasses": 0,
+                "wait_ms": 6.035499973222613,
+                "ready_ms": 29.13879998959601,
+                "group_peak_bytes": 9291264
+              },
+              {
+                "group": 1,
+                "length": 111,
+                "matched": 111,
+                "bypasses": 1,
+                "wait_ms": 29.796899994835258,
+                "ready_ms": 40.3158999979496,
+                "group_peak_bytes": 9457152
+              },
+              {
+                "group": 0,
+                "length": 27,
+                "matched": 27,
+                "bypasses": 0,
+                "wait_ms": 6.035499973222613,
+                "ready_ms": 29.13879998959601,
+                "group_peak_bytes": 9291264
+              },
+              {
+                "group": 1,
+                "length": 87,
+                "matched": 87,
+                "bypasses": 0,
+                "wait_ms": 29.796899994835258,
+                "ready_ms": 40.3158999979496,
+                "group_peak_bytes": 9457152
+              }
+            ],
+            "groups": [
+              {
+                "rows": [
+                  0,
+                  2,
+                  4,
+                  6
+                ],
+                "strategy": "resident_batch",
+                "valid_tokens": 100,
+                "padded_tokens": 116,
+                "issued_kv_bytes": 59392,
+                "resident_bytes": 260736,
+                "wait_ms": 6.035499973222613,
+                "prefill_ms": 23.103300016373396,
+                "ready_ms": 29.13879998959601,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 9291264,
+                "incremental_peak_bytes": 91648
+              },
+              {
+                "rows": [
+                  1,
+                  3,
+                  5,
+                  7
+                ],
+                "strategy": "resident_batch",
+                "valid_tokens": 406,
+                "padded_tokens": 444,
+                "issued_kv_bytes": 227328,
+                "resident_bytes": 260736,
+                "wait_ms": 29.796899994835258,
+                "prefill_ms": 10.519000003114343,
+                "ready_ms": 40.3158999979496,
+                "consumer_ms": 0.0,
+                "peak_allocated_bytes": 9457152,
+                "incremental_peak_bytes": 257536
+              }
+            ],
+            "encode_ms": 4.912600037641823,
+            "plan_ms": 0.15719991642981768,
+            "elapsed_ms": 40.81999999471009,
+            "max_kv_bytes": 2097152,
+            "resident_limit": 1048576
+          }
+        ]
+      }
+    }
+  }
+}

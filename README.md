@@ -139,6 +139,7 @@ coai-bench anyres
 coai-bench video-groups --family llava_next_video
 coai-bench session-pressure --family llava_next_video
 coai-bench image-edits --repeats 1
+coai-bench prefill --family llama4 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -149,6 +150,10 @@ attention against a single pass. [🧭 Session pressure](docs/session_pressure.m
 checks whether an interrupted video stream displaces another user's KV.
 [🖼️ Llama 4 image edits](docs/image_edits.md) checks each visible KV plane,
 cancels stale output and compares private and shared caches at equal capacity.
+[📥 Variable-length prefill](docs/prefill.md) schedules image and text
+requests under one KV limit across ten model families. Inspect per-request
+waiting time and compare padded, cold and cached execution.
+
 [🔀 Read-only KV scoring](docs/prefix_streams.md) compares forked, serial
 and multi-stream answers. [⚙️ Expert decoding](docs/expert_decode.md)
 checks native dispatch and measures a full Llama 4 MoE layer.

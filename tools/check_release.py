@@ -84,6 +84,8 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/session_pressure.md", "examples/session_pressure.py",
                      "docs/image_edits.md", "examples/image_edits.py",
                      "docs/benchmarks/llama4-image-edits-3060.json",
+                     "docs/prefill.md", "examples/prefill.py", "docs/benchmarks/prefill-3060.json",
+                     "docs/benchmarks/prefill-bounded-3060.json",
                      "docs/prefix_streams.md", "examples/prefix_streams.py", "docs/expert_decode.md",
                      "examples/prefix_workers.py",
                      "docs/benchmarks/prefix-streams-3060.json", "docs/benchmarks/llama4-prefix-limits-3060.json",
@@ -252,6 +254,9 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'image-edits', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed image edit replay failed')
+sys.argv = ['coai-bench', 'prefill', '--family', 'llama4', '--lengths', '8', '11', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed multimodal prefill benchmark failed')
 sys.argv = ['coai-bench', 'prefix-streams', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed prefix scoring benchmark failed')

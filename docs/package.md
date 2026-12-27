@@ -22,6 +22,7 @@ sources. These commands run offline on CPU after installation.
 coai-train verify-llama4
 coai-train plan --model llama4-scout-17b-16e
 coai-bench long-context --family llama4_text --lengths 7 8 9 --chunk-size 8
+coai-bench prefill --family llama4 --repeats 1
 coai-bench split-decode --device cpu --lengths 128 512
 ```
 
