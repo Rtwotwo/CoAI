@@ -14,6 +14,11 @@ package on Windows and Linux. It grants read access to repository contents
 and has no publication job. Run the steps below locally before distributing
 an archive. Keep device-specific benchmarks separate from CPU CI.
 
+The CPU matrix uses PyTorch 2.8.0 on Linux and 2.11.0 on Windows. On
+Windows the 2.8.0 CPU wheel reports Gloo as available but fails to create
+the transport when ranks join a group. See the [upstream Gloo fix](https://github.com/pytorch/pytorch/pull/170491).
+Keep the two-rank training checks enabled on both platforms.
+
 Run these commands from a clean checkout in a virtual environment with the
 intended PyTorch build. Select the archives for the exact version being
 checked. Keep old files in `dist/` out of release commands.

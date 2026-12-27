@@ -26,8 +26,12 @@ jobs:
         include:
           - os: ubuntu-latest
             python: "3.11"
+            torch: "2.8.0"
           - os: windows-latest
             python: "3.12"
+            # Windows wheels need the Gloo transport fix for two-rank tests.
+            # https://github.com/pytorch/pytorch/pull/170491
+            torch: "2.11.0"
     env:
       OMP_NUM_THREADS: "1"
       MKL_NUM_THREADS: "1"
@@ -49,7 +53,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install "build>=1.2" "twine>=6"
-          python -m pip install "torch==2.8.0" --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install "torch==${{ matrix.torch }}" --index-url https://download.pytorch.org/whl/cpu
       - name: Build the wheel from the source distribution
         run: python -m build
       - name: Install the exact wheel and check dependencies
