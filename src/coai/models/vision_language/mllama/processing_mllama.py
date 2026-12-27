@@ -58,8 +58,16 @@ def tile_image(image: Tensor, config: MllamaVisionConfig) -> tuple[Tensor, int]:
     return tiles, 1 + config.supported_aspect_ratios.index((rows, cols))
 
 
-def image_routes(ids: Tensor, valid: Tensor, active: Tensor, marker: int) -> Tensor:
-    """Return [batch, text, images, tiles] visibility without expanding patches.
+def image_routes(
+    ids: Tensor, valid: Tensor, active: Tensor, marker: int, *, slot_ids: Tensor | None = None,
+) -> Tensor:
+    """Build visibility over the physical image grid or directly over stored tiles.
+
+    Without slot_ids return [batch, text, images, tiles] for explicit
+    restrictions. With slot_ids map each retained tile to its image
+    before testing marker intervals. This produces [batch, text, width]
+    directly, avoiding a full grid mask followed by a gather. The extra
+    columns of shorter rows have slot -1 and remain invisible.
 
     A text position sees the most recent run of adjacent image markers.
     Within a run the first marker sees its own image, the second sees both,
@@ -79,6 +87,14 @@ def image_routes(ids: Tensor, valid: Tensor, active: Tensor, marker: int) -> Ten
     # the beginning of a new run when another marker arrives.
     consumed = torch.where(valid & ~marks, seen, 0).cummax(1).values
     starts = torch.where(marks, consumed, 0).cummax(1).values
+    if slot_ids is not None:
+        # Validate marker counts above even when no explicit mask is
+        # requested. Empty image rows and full-grid padding both matter.
+        index = slot_ids.clamp_min(0)
+        present = active.flatten(1).gather(1, index) & (slot_ids >= 0)
+        images_at_slot = torch.div(index, active.size(2), rounding_mode="floor")[:, None]
+        live = (images_at_slot >= starts[:, :, None]) & (images_at_slot < seen[:, :, None])
+        return live & present[:, None] & valid[:, :, None]
     slots = ordinal.view(1, 1, images)
     route = (slots >= starts[:, :, None]) & (slots < seen[:, :, None])
     return route[:, :, :, None] & active[:, None, :, :] & valid.view(batch, width, 1, 1)

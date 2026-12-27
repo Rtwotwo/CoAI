@@ -183,7 +183,7 @@ class MllamaBatcher:
                 data = self.processor(batch, device=device)
             else:
                 with _evaluate(self.harness.model):
-                    data = image_cache.prepare(batch, namespace=namespace)
+                    data = image_cache.prepare(batch, namespace=namespace, include_cross_attention_mask=False)
             prefix = self.harness.prepare(data)
             del data
             if prefix.statistics.kv_bytes != group.kv_bytes:

@@ -446,11 +446,13 @@ class MllamaModel(MllamaPreTrainedModel):
             if supplied is not None or ((ids == self.config.image_token_id) & valid).any():
                 raise ValueError("Image markers and cross masks require visual memory")
             return None
-        standard = image_routes(ids, valid, memory.tile_mask, self.config.image_token_id)
         if supplied is None:
-            supplied = standard
-        elif (supplied.shape != standard.shape or supplied.device != ids.device
-              or (supplied.bool() & ~standard).any()):
+            return image_routes(
+                ids, valid, memory.tile_mask, self.config.image_token_id, slot_ids=memory.slot_ids,
+            )
+        standard = image_routes(ids, valid, memory.tile_mask, self.config.image_token_id)
+        if (supplied.shape != standard.shape or supplied.device != ids.device
+                or (supplied.bool() & ~standard).any()):
             raise ValueError("Cross-attention mask cannot reveal future or unavailable images")
         return memory.route(supplied)
 

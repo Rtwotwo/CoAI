@@ -247,7 +247,7 @@ class MllamaImageCache:
         )
 
     @torch.no_grad()
-    def prepare(self, rows: Sequence, *, namespace: str) -> dict:
+    def prepare(self, rows: Sequence, *, namespace: str, include_cross_attention_mask: bool = True) -> dict:
         """Build a prompt suitable for model.prefill or MultimodalHarness.prepare.
 
         Supply interleaved ordinary token lists and normalized CHW tensors,
@@ -256,6 +256,9 @@ class MllamaImageCache:
         canvases to the model device. CUDA input hashing reads tiles on CPU.
         PreparedImage handles may be combined with other handles and CPU
         tensors. Registering images is optional and disabled by default.
+
+        Leave include_cross_attention_mask enabled to inspect or restrict
+        the grid. Disable it for the model's direct stored-tile routing.
         """
         _validate_namespace(namespace)
         with self._lock:
@@ -276,13 +279,14 @@ class MllamaImageCache:
             matrices = self._store._resolve(namespace, images, self._encode)
             memory = self._assemble(matrices, counts, revision)
             prompt["memory"] = memory
-            prompt["cross_attention_mask"] = image_routes(
-                prompt["input_ids"], prompt["attention_mask"], memory.tile_mask, config.image_token_id,
-            )
+            if include_cross_attention_mask:
+                prompt["cross_attention_mask"] = image_routes(
+                    prompt["input_ids"], prompt["attention_mask"], memory.tile_mask, config.image_token_id,
+                )
             self._tiles.uses += uses
             return prompt
 
     @torch.no_grad()
     def prefill(self, rows: Sequence, *, namespace: str):
         """Reuse visual projections and start a new independent text cache."""
-        return self.model.prefill(**self.prepare(rows, namespace=namespace))
+        return self.model.prefill(**self.prepare(rows, namespace=namespace, include_cross_attention_mask=False))
