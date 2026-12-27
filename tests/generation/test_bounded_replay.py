@@ -213,3 +213,61 @@ def test_new_options_never_silently_change_legacy_policies(policy, value):
     model, _ = pair()
     with pytest.raises(ValueError, match="max_replay_tokens"):
         cache(model, policy, replay=value)
+
+
+@pytest.mark.parametrize("group_size", [1, 3])
+@pytest.mark.parametrize("side", ["left", "right"])
+def test_reserve_terminals_across_buckets_and_rows(group_size, side):
+    from coai.inference import QwenVLBatcher
+
+    model, proc = pair()
+    rows = [[list(range(32, 64))], [[5, 6, 7]], [list(range(10, 26))]]
+    attention, fixed, _ = sizes(model, proc(rows[:1]))
+    prompt_tokens = 32 + 3 + 16
+    # Each of three rows gets one terminal. The longest row gets the
+    # only spare checkpoint, independently of the batching policy.
+    budget = prompt_tokens * (attention // 32) + 4 * fixed
+    store = cache(model, "budgeted", replay=0, limit=budget)
+    engine = QwenVLBatcher(model, max_batch_size=group_size, max_kv_bytes=1 << 20, prefix_cache=store)
+    first = engine.prefill(rows, namespace="a", padding_side=side)
+    assert store.info().tensor_bytes == budget
+    assert store.info().blocks == 4 and store.info().evictions == 0
+    second = engine.prefill(rows, namespace="a", padding_side=side)
+    assert second.matched_tokens == (32, 3, 16)
+    torch.testing.assert_close(first.logits, second.logits)
+    store.clear()
+    packed = proc(rows)
+    store.prefill(packed, namespace="a")
+    assert store.prefill(packed, namespace="a").usage.computed_tokens == 0
+
+
+def test_shared_budget_distribution_conserves_spare_slots_and_protects_pinned_state():
+    from coai.generation.prefix.checkpoint_plan import CheckpointBatch
+
+    for sizes_ in ((3, 16, 32), (5, 6, 2, 44), (128, 1), (7, 7, 7)):
+        for extra in range(17):
+            n = sum(sizes_)
+            total = n * 64 + (len(sizes_) + extra) * 173
+            used = offset = 0
+            for length in sizes_:
+                layout = CheckpointBatch(len(sizes_), n, offset)
+                capacity = layout.capacity(length, total, 64, 173, 0, 0)
+                assert capacity >= 1
+                if length > 1 and capacity > 1:
+                    assert layout.capacity(length, total, 64, 173, 64 + 173, 1) == capacity - 1
+                used += capacity
+                offset += length
+            assert used == len(sizes_) + extra
+
+
+def test_reject_impossible_bucket_metadata_before_publication():
+    from coai.generation.prefix.checkpoint_plan import CheckpointBatch
+
+    model, proc = pair()
+    store = cache(model, "budgeted")
+    inputs = proc([[[11, 12, 13]]])
+    with pytest.raises(ValueError, match="checkpoint batch"):
+        store.prefill(inputs, namespace="a", checkpoint_batch=CheckpointBatch(2, 4, 2))
+    assert store.info().blocks == 0
+    with pytest.raises(ValueError, match="checkpoint_batch"):
+        cache(model).prefill(inputs, namespace="a", checkpoint_batch=CheckpointBatch(1, 3))

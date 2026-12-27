@@ -20,6 +20,7 @@ from torch import Tensor
 
 from ..generation.multimodal import MultimodalCache
 from ..generation.prefix import MultimodalPrefixCache, PrefixUsage
+from ..generation.prefix.checkpoint_plan import CheckpointBatch
 from ..generation.prefix.store import active_autocast_dtype, model_revision
 from .ragged_inputs import collate_llava_rows, encode_llava_rows
 from .ragged_copy import copy_rectangles, source_rows, visible_lengths
@@ -305,11 +306,19 @@ class _RetainedBatcher(ABC, Generic[_Prepared, _Batch]):
         plan = prepared.plan
         indices = self._indices(plan)
         scores, caches, usage = None, [], []
+        offset = 0
         for i, group in enumerate(plan.groups):
             data = (prepared._inputs[i] if prepared.projected
                     else self._collate(prepared._inputs, group, prepared.padding_side))
             if self.prefix_cache is not None:
-                result = self.prefix_cache.prefill(data, namespace=namespace)
+                if self.prefix_cache.hybrid_policy == "budgeted":
+                    # A singleton physical bucket still shares the store
+                    # with every other prompt in the same issuance.
+                    layout = CheckpointBatch(len(plan.lengths), plan.valid_tokens, offset)
+                    result = self.prefix_cache.prefill(data, namespace=namespace, checkpoint_batch=layout)
+                    offset += sum(plan.lengths[row] for row in group.rows)
+                else:
+                    result = self.prefix_cache.prefill(data, namespace=namespace)
                 logits, cache = result.logits, result.cache
                 usage.append(result.usage)
             else:

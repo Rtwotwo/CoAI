@@ -19,7 +19,7 @@ from torch import Tensor
 from ...cache_utils import DecoderCache
 from ..multimodal import MultimodalCache
 from .budget import NamespaceBudget, NamespaceInfo
-from .checkpoint_plan import plan_hybrid_checkpoints
+from .checkpoint_plan import CheckpointBatch, plan_hybrid_checkpoints
 from .eviction import Access, EvictionPolicy, LeafPolicy
 from .features import FeatureCacheInfo, ProjectionStore, TileCacheInfo
 from .hybrid import CheckpointIndex, HybridCacheInfo, HybridPolicy, checkpoint_ends, split_prefill
@@ -489,6 +489,11 @@ class MultimodalPrefixCache:
         """Return the immutable choice used by the two decoder queues."""
         return self._policy.name
 
+    @property
+    def hybrid_policy(self) -> HybridPolicy:
+        """Return the checkpoint placement policy used for recurrent histories."""
+        return self._hybrid_policy
+
     def info(self) -> CacheInfo:
         """Report current residency and cumulative request-row counters."""
         with self._lock:
@@ -755,7 +760,7 @@ class MultimodalPrefixCache:
             previous = result.past_key_values
         return result
 
-    def _plan_hybrid(self, row, namespace, parent, previous, matched):
+    def _plan_hybrid(self, row, namespace, parent, previous, matched, batch):
         """Schedule the suffix independently of the physical prefill chunks.
 
         A new revision has no measured layout yet. Use the first strict
@@ -777,11 +782,10 @@ class MultimodalPrefixCache:
                 result = self._run_hybrid(row, namespace, previous, matched, processed)
                 self._hybrid_charge = _payload_costs(result, True)
             column, fixed, summary = self._hybrid_charge
-            # The physical parent chain is pinned, while unrelated leaves
-            # can be evicted. All placements have the same attention cost.
-            available = self._budget.limit - (parent.path_size if parent else 0)
-            available -= column * (row.blocks[-1].stop - start)
-            capacity = available // (fixed + summary)
+            capacity = batch.capacity(
+                row.blocks[-1].stop, self._budget.limit, column, fixed + summary,
+                parent.path_size if parent else 0, start,
+            )
             if 0 < capacity < len(plan.ends):
                 plan = plan_hybrid_checkpoints(lengths, max_replay_tokens=limit, max_checkpoints=capacity)
                 self._relaxed_rows += int(plan.relaxed)
@@ -789,7 +793,7 @@ class MultimodalPrefixCache:
             # schedule's longest admissible prefix and serve the rest.
         return (matched + i for i in plan.ends), processed, result
 
-    def _advance_hybrid(self, row, namespace, parent, previous, matched, common):
+    def _advance_hybrid(self, row, namespace, parent, previous, matched, common, batch):
         """Advance unseen tokens exactly once while publishing complete edges."""
         if common > matched:
             start = row.blocks[matched - 1].stop if matched else 0
@@ -798,7 +802,7 @@ class MultimodalPrefixCache:
             ends = checkpoint_ends(row.blocks, matched, common, self._hybrid_policy)
             processed, result = matched, None
         else:
-            ends, processed, result = self._plan_hybrid(row, namespace, parent, previous, matched)
+            ends, processed, result = self._plan_hybrid(row, namespace, parent, previous, matched, batch)
             if result is not None:
                 previous = result.past_key_values
         first = matched
@@ -824,7 +828,7 @@ class MultimodalPrefixCache:
             first = processed = end
         return result
 
-    def _request(self, row: PrefixRow, namespace: str, *, path=None):
+    def _request(self, row: PrefixRow, namespace: str, *, path=None, batch=None):
         if self._index is None:
             if path is None:
                 path = self._lookup(row, namespace)
@@ -840,7 +844,7 @@ class MultimodalPrefixCache:
             return path[-1].hidden, previous, matched
         parent = path[-1] if path else None
         if self._hybrid:
-            result = self._advance_hybrid(row, namespace, parent, previous, matched, common)
+            result = self._advance_hybrid(row, namespace, parent, previous, matched, common, batch)
         else:
             result = self._suffix(row, matched, namespace, previous)
             self._insert(row.blocks[matched:], namespace, parent, result)
@@ -852,7 +856,8 @@ class MultimodalPrefixCache:
 
     @torch.no_grad()
     def prefill(self, prompt: dict[str, Tensor], *, namespace: str, batch_dense: bool = False,
-                max_forward_tokens: int | None = None) -> PrefixResult:
+                max_forward_tokens: int | None = None,
+                checkpoint_batch: CheckpointBatch | None = None) -> PrefixResult:
         """Return last valid logits and a fully branchable cache for each request.
 
         With batch_dense=True, run a single forward for a cold right-padded
@@ -860,9 +865,18 @@ class MultimodalPrefixCache:
         requires coalesced homogeneous histories without a feature LRU.
         max_forward_tokens caps a collective decoder call, retaining direct
         span reads for hits. Individual prompts must fit without splitting.
+
+        A budgeted batch reserves one terminal per row before assigning
+        extra snapshots. The retained scheduler passes checkpoint_batch
+        when a logical batch spans several physical calls. Direct callers
+        normally leave it unset to use all visible rows in this prompt.
         """
         if type(batch_dense) is not bool:
             raise ValueError("batch_dense must be a boolean")
+        if checkpoint_batch is not None and (
+            self._hybrid_policy != "budgeted" or not isinstance(checkpoint_batch, CheckpointBatch)
+        ):
+            raise ValueError("checkpoint_batch requires a CheckpointBatch and the budgeted policy")
         if max_forward_tokens is not None and (
             not batch_dense or type(max_forward_tokens) is not int or max_forward_tokens < 1
         ):
@@ -889,11 +903,22 @@ class MultimodalPrefixCache:
             if batch_dense:
                 from .batch import dense_prefill
                 return dense_prefill(self, rows, valid, prompt, namespace, max_forward_tokens)
+            if self._hybrid_policy == "budgeted":
+                visible = sum(row.ids.numel() for row in rows)
+                if checkpoint_batch is None:
+                    checkpoint_batch = CheckpointBatch(len(rows), visible)
+                if len(rows) > checkpoint_batch.rows or visible + checkpoint_batch.offset > checkpoint_batch.tokens:
+                    raise ValueError("Prompt exceeds its logical checkpoint batch")
+                offset = checkpoint_batch.offset
             before = self._features.info()
             tiles_before = self._tiles.info() if self._tiles is not None else None
             vectors, snapshots, matches = [], [], []
             for row in rows:
-                hidden, cache, count = self._request(row, namespace)
+                batch = None
+                if checkpoint_batch is not None:
+                    batch = CheckpointBatch(checkpoint_batch.rows, checkpoint_batch.tokens, offset)
+                    offset += row.ids.numel()
+                hidden, cache, count = self._request(row, namespace, batch=batch)
                 vectors.append(hidden)
                 snapshots.append(cache)
                 matches.append(row.blocks[:count])

@@ -16,6 +16,53 @@ from typing import Iterable
 
 
 @dataclass(frozen=True)
+class CheckpointBatch:
+    """Visible token accounting for one logical batch, possibly split into buckets.
+
+    The offsets count earlier rows in execution order. No padding, decode
+    reserve or request identities participate in this allocation.
+    """
+
+    rows: int
+    tokens: int
+    offset: int = 0
+
+    def __post_init__(self):
+        if any(type(n) is not int for n in (self.rows, self.tokens, self.offset)) or not (
+            1 <= self.rows <= self.tokens and 0 <= self.offset < self.tokens
+        ):
+            raise ValueError("Invalid checkpoint batch totals or token offset")
+
+    def capacity(self, length, limit, column, snapshot, pinned, start):
+        """Keep a terminal for each cold row before distributing spare states.
+
+        A path with n tokens and k snapshots costs n * column + k * snapshot.
+        On an empty store, reserve every row's columns and one terminal
+        before dividing spare snapshots in proportion to visible lengths.
+        Differencing rounded cumulative allocations preserves the integer
+        sum across bucket boundaries. Shared edges can reduce actual cost.
+
+        Already-pinned ancestors cannot be moved. If they exhaust the
+        row's share, still try to retain its endpoint within the real cap.
+        Under pressure this does not guarantee simultaneous residency.
+        """
+        if not 0 < length <= self.tokens - self.offset:
+            raise ValueError("Row exceeds the visible checkpoint batch token count")
+        remaining = limit - pinned - column * (length - start)
+        possible = remaining // snapshot
+        if self.rows == 1 or possible <= 1:
+            return possible
+        spare = max(0, (limit - self.tokens * column) // snapshot - self.rows)
+
+        def share(position):
+            return (spare * position + self.tokens // 2) // self.tokens
+
+        extra = share(self.offset + length) - share(self.offset)
+        ancestors = (pinned - start * column) // snapshot
+        return min(possible, max(1, 1 + extra - ancestors))
+
+
+@dataclass(frozen=True)
 class HybridCheckpointPlan:
     """Immutable schedule relative to the last restorable prefix.
 
