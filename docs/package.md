@@ -25,6 +25,7 @@ coai-bench long-context --family llama4_text --lengths 7 8 9 --chunk-size 8
 coai-bench prefill --family llama4 --repeats 1
 coai-bench continuous --family llama4 --repeats 1
 coai-bench paged-continuous --family llama4 --repeats 1
+coai-bench shared-pages --family llama4 --repeats 1
 coai-bench split-decode --device cpu --lengths 128 512
 ```
 

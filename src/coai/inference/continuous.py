@@ -23,6 +23,7 @@ from torch import Tensor
 
 from ..generation.decode_slots import DecodeSlot, append_slots, pack_slots
 from ..generation.page_arena import PageArena, PagedSlot
+from ..generation.shared_pages import PageLayout, SharedPageArena, SharedPageInfo
 from ..generation.prefill_inputs import collate_prompts, encode_prompts, kv_bytes_per_token
 from ..generation.prefix import MultimodalPrefixCache
 from ..generation.prefix.batch import needs_row_forward, visible_row
@@ -140,6 +141,7 @@ class _Waiting:
     request: _Request
     prompt: dict[str, Tensor]
     nbytes: int
+    layout: PageLayout | None = None
 
 
 @dataclass(frozen=True)
@@ -210,12 +212,16 @@ class ContinuousBatcher:
 
     def __init__(self, model, limits: ContinuousLimits, *,
                  decode_backend: Literal["packed", "paged", "paged_cuda"] = "packed",
-                 page_size: int = 16):
+                 page_size: int = 16, share_prefix_pages: bool = False):
         """Select dense replay, PyTorch page reads or explicit native CUDA.
 
         The paged paths allocate all complete pages of the active KV budget
         up front. Each active row holds its rounded maximum horizon. The
         existing packed path allocates only live reservations on demand.
+
+        With share_prefix_pages enabled, the page pool spans max_kv_bytes.
+        resident_bytes then caps reusable idle pages inside that same pool.
+        Only pinned full pages are shared between concurrent decoders.
         """
         if not isinstance(limits, ContinuousLimits):
             raise TypeError("Expected ContinuousLimits")
@@ -223,6 +229,9 @@ class ContinuousBatcher:
             raise ValueError("Select packed, paged or paged_cuda")
         if type(page_size) is not int or not 0 < page_size < 2**30:
             raise ValueError("Invalid page_size")
+        if type(share_prefix_pages) is not bool or share_prefix_pages and decode_backend == "packed":
+            raise ValueError("share_prefix_pages requires a paged backend and a boolean flag")
+        self._shared = share_prefix_pages
         self._backend = decode_backend
         self._page_size = page_size
         self._arena = None
@@ -251,8 +260,17 @@ class ContinuousBatcher:
     def _columns(self, capacity):
         return self._arena.columns(capacity) if self._arena is not None else capacity
 
-    def _retire_pages(self):
-        if self._arena is not None:
+    def page_info(self) -> SharedPageInfo:
+        """Report physical and logical page charges for a shared pool."""
+        with self._exclusive():
+            if not self._shared:
+                raise RuntimeError("Enable share_prefix_pages for page sharing statistics")
+            return self._arena.info()
+
+    def _retire_pages(self, *, discard=False):
+        if self._shared:
+            self._arena.reconcile((row.slot for row in self._active.values()), discard=discard)
+        elif self._arena is not None:
             self._arena.reconcile(row.slot for row in self._active.values())
 
     @property
@@ -270,10 +288,16 @@ class ContinuousBatcher:
     def info(self) -> ContinuousInfo:
         with self._exclusive():
             resident = self._store.info().tensor_bytes if self._store is not None else 0
+            active = sum(a.slot.kv_bytes for a in self._active.values())
+            used = sum(a.slot.length * self._unit for a in self._active.values())
+            if self._shared:
+                pages = self._arena.info()
+                active = pages.active_pages * self._arena.page_bytes
+                used -= pages.borrowed_pages * self._arena.page_bytes
+                resident = pages.idle_pages * self._arena.page_bytes
             return ContinuousInfo(
                 len(self._active), len(self._waiting), self._queued_bytes,
-                sum(a.slot.kv_bytes for a in self._active.values()),
-                sum(a.slot.length * self._unit for a in self._active.values()),
+                active, used,
                 resident, self._completed, self._cancelled, self._steps,
             )
 
@@ -304,8 +328,14 @@ class ContinuousBatcher:
             cfg = self.limits
             store = MultimodalPrefixCache(
                 self.model, max_bytes=cfg.resident_bytes, block_size=cfg.block_size, coalesce_kv=True,
-            ) if cfg.resident_bytes else None
-            if self._backend != "packed":
+            ) if cfg.resident_bytes and not self._shared else None
+            if self._shared:
+                self._arena = SharedPageArena(
+                    self.model, cfg.max_kv_bytes, self._page_size,
+                    backend="cuda" if self._backend == "paged_cuda" else "torch",
+                    resident_bytes=cfg.resident_bytes, previous=self._arena,
+                )
+            elif self._backend != "packed":
                 self._arena = PageArena(
                     self.model, cfg.max_kv_bytes - cfg.resident_bytes, self._page_size,
                     backend="cuda" if self._backend == "paged_cuda" else "torch", previous=self._arena,
@@ -348,14 +378,16 @@ class ContinuousBatcher:
                 raise ValueError("Prompt exceeds max_prefill_tokens")
             if max_new_tokens > 1 and req.capacity > cfg.max_decode_tokens:
                 raise ValueError("Decode history would exceed max_decode_tokens")
-            if self._columns(req.capacity) * self._unit + cfg.resident_bytes > cfg.max_kv_bytes:
+            reserved = 0 if self._shared else cfg.resident_bytes
+            if self._columns(req.capacity) * self._unit + reserved > cfg.max_kv_bytes:
                 raise ValueError("Request cannot fit the active KV budget")
             nbytes = sum(t.numel() * t.element_size() for t in prompt.values())
             if self._queued_bytes + nbytes > cfg.max_waiting_bytes:
                 raise BufferError("Queued CPU tensor budget exceeded")
             owned = {key: value.detach().clone(memory_format=torch.contiguous_format)
                      for key, value in prompt.items()}
-            self._waiting[request_id] = _Waiting(req, owned, nbytes)
+            layout = self._arena.plan(self.model, owned, namespace) if self._shared else None
+            self._waiting[request_id] = _Waiting(req, owned, nbytes, layout)
             self._queued_bytes += nbytes
 
     def _remove(self, name):
@@ -387,12 +419,31 @@ class ContinuousBatcher:
                 self._remove(name)
             if self._store is not None:
                 self._store.clear(namespace=namespace)
+            if self._shared:
+                self._arena.clear_namespace(namespace)
             return len(names)
 
     def _admit(self):
         """Admit one contiguous group, keeping the oldest waiter first."""
         cfg = self.limits
         seats = cfg.max_active - len(self._active)
+        if self._shared:
+            # Independent native suffix calls do not require padding. Count
+            # complete prompt lengths here so a cold miss always fits.
+            group = []
+            seen = set()
+            pages = self._arena.info().active_pages
+            columns = 0
+            for entry in self._waiting.values():
+                req = entry.request
+                if len(group) >= seats or group and req.namespace != group[0].request.namespace:
+                    break
+                pages += self._arena.admission_cost(entry.layout, req.capacity, seen)
+                columns += req.length
+                if pages > self._arena.num_pages or columns > cfg.max_prefill_tokens:
+                    break
+                group.append(entry)
+            return group
         if self._store is None and needs_row_forward(self.model):
             seats = min(seats, 1)
         free = cfg.max_kv_bytes - cfg.resident_bytes - sum(a.slot.kv_bytes for a in self._active.values())
@@ -492,8 +543,31 @@ class ContinuousBatcher:
         self._retire_pages()
         return events, tuple(groups), slots_read
 
+    def _prefill_shared(self, group):
+        """Publish no requests until all group leases and predictions succeed."""
+        events, new = [], {}
+        count = 0
+        for entry in group:
+            req = entry.request
+            slot, (token, score), matched = self._arena.issue(
+                self.model, entry.prompt, entry.layout, req.capacity, self._greedy,
+            )
+            count += req.length - matched
+            event = _Emission(req, 0, token, score, matched, None)
+            events.append(event)
+            if event.reason is None:
+                new[req.name] = _Active(req, slot, token, 1, matched, 0.)
+        for entry in group:
+            del self._waiting[entry.request.name]
+            self._queued_bytes -= entry.nbytes
+        self._active.update(new)
+        self._retire_pages()
+        return events, count, "shared_pages"
+
     def _prefill(self, group):
         """Capture one owned slot for each survivor before consuming queue entries."""
+        if self._shared:
+            return self._prefill_shared(group)
         prompt = collate_prompts(self.model.config, tuple(q.prompt for q in group), device=self._device)
         count = prompt["input_ids"].numel()
         if count > self.limits.max_prefill_tokens:
@@ -561,7 +635,7 @@ class ContinuousBatcher:
                 except Exception as exc:
                     # Discard provisional page leases from any already
                     # captured rows of a failed prefill group.
-                    self._retire_pages()
+                    self._retire_pages(discard=True)
                     committed = self._deliver(events, groups, positions, (), 0, None, started, decoded)
                     raise AdmissionError(admitted, committed) from exc
                 events.extend(initial)

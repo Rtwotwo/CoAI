@@ -4,6 +4,10 @@ The [continuous scheduler](continuous.md) supports three decode paths.
 All use the original model for image encoding and prefill. The selection
 is local to the engine and leaves weights and saved configs unchanged.
 
+This guide covers private leases. For repeated image prompts, see
+[shared prompt pages](shared_pages.md) for the opt-in unified pool,
+its distinct accounting rules and a paired benchmark.
+
 | `decode_backend` | Active KV | Use |
 | --- | --- | --- |
 | `packed` (default) | One reservation per live row, temporary left padding for groups | Existing model decode |

@@ -1,4 +1,4 @@
-"""Read single-token GQA from a disjoint batch of private KV pages.
+"""Read single-token GQA from paged KV histories with optional shared prefixes.
 
 The page table is built from host-owned leases once per group. It is reused
 by every layer. CUDA performs a split reduction over visible history and
@@ -6,6 +6,7 @@ writes K/V directly into the last page. PyTorch provides a per-row reference.
 
 References
 https://arxiv.org/abs/2309.06180
+https://docs.vllm.ai/en/latest/design/prefix_caching/
 https://docs.flashinfer.ai/api/attention.html
 """
 
@@ -22,11 +23,15 @@ class PagedStep:
 
     Storage order is [2 * layers, pages * page_size, kv_heads, head_dim].
     Each row lists exactly the pages covering history and one new token.
-    Requests never share a writable page. The caller owns the stream,
-    the logical cursors and the lifetime of the pages until commit.
+    By default all pages are private. Each readonly_pages count marks that
+    many complete pages at the start of a row as immutable. Only those pages
+    may be shared across rows. The append page is always private, even at a
+    page boundary. The caller owns the stream, the logical cursors and the
+    lifetime of the pages until commit.
     """
 
-    def __init__(self, storage: Tensor, page_size: int, lengths, pages, *, backend="torch"):
+    def __init__(self, storage: Tensor, page_size: int, lengths, pages, *, backend="torch",
+                 readonly_pages=None):
         if backend not in ("torch", "cuda"):
             raise ValueError("Choose torch or cuda for paged attention")
         if (storage.ndim != 4 or not storage.numel() or storage.size(0) % 2
@@ -49,14 +54,31 @@ class PagedStep:
         self._pages = tuple(tuple(row) for row in pages)
         if not self._lengths or len(self._lengths) != len(self._pages):
             raise ValueError("Each request needs a history length and a page row")
-        seen = set()
-        for n, row in zip(self._lengths, self._pages, strict=True):
+        try:
+            counts = (0,) * len(self._lengths) if readonly_pages is None else tuple(readonly_pages)
+        except TypeError as exc:
+            raise ValueError("Expected one readonly_pages count per request") from exc
+        if len(counts) != len(self._lengths):
+            raise ValueError("Expected one readonly_pages count per request")
+
+        readonly = set()
+        writable = set()
+        page_limit = min(self._count, 2**31)  # Physical IDs occupy signed int32 table entries.
+        for n, row, count in zip(self._lengths, self._pages, counts, strict=True):
             if type(n) is not int or not 0 <= n < 2**30 or len(row) != n // page_size + 1:
                 raise ValueError("Page row must cover the history and the new column")
-            for page in row:
-                if type(page) is not int or not 0 <= page < self._count or page in seen:
-                    raise ValueError("Require valid disjoint physical pages for each request")
-                seen.add(page)
+            if type(count) is not int or not 0 <= count <= n // page_size:
+                raise ValueError("readonly_pages must count complete history pages")
+            if any(type(page) is not int or not 0 <= page < page_limit for page in row):
+                raise ValueError("Invalid physical page")
+            if len(set(row)) != len(row):
+                raise ValueError("A request cannot use the same physical page twice")
+            # Check both directions so a writer cannot precede or follow a reader.
+            prefix, suffix = row[:count], row[count:]
+            if not writable.isdisjoint(row) or not readonly.isdisjoint(suffix):
+                raise ValueError("Writable pages must be disjoint across requests")
+            readonly.update(prefix)
+            writable.update(suffix)
         columns = max(map(len, self._pages))
         if len(self._lengths) * (columns + 1) >= 2**31:
             raise ValueError("Page table too large")

@@ -60,6 +60,7 @@ coai-bench image-edits --repeats 1
 coai-bench prefill --family llama4 --repeats 1
 coai-bench continuous --family llama4 --repeats 1
 coai-bench paged-continuous --family llama4 --repeats 1
+coai-bench shared-pages --family llama4 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -82,6 +83,10 @@ KV 预算不含模型权重、图像、激活和临时工作区。可直接运�
 
 [🧩 分页解码](paged_continuous.md) 提供 PyTorch 对照与原生 CUDA 实现。
 运行 [图文请求示例](../examples/paged_continuous.py) 可以核对两条路径的输出。
+
+相同图片和问题并发到达时，可在分页后端开启 `share_prefix_pages=True`。
+[🗂️ 共享前缀示例](../examples/shared_pages.py) 演示了修改问题、取消原请求和中途加入。
+[📊 实测结果](shared_pages.md) 分别列出固定池容量、活跃 KV 占用、首步和整轮耗时。
 分页模式会预先分配完整页池。限制预算时，请同时考虑预填充和视觉编码器的临时显存。
 安装后可在源码目录运行 `python -I tools/verify_catalog.py --max-parameters 0`，
 用 meta 设备检查各模型结构。

@@ -142,6 +142,7 @@ coai-bench image-edits --repeats 1
 coai-bench prefill --family llama4 --repeats 1
 coai-bench continuous --family llama4 --repeats 1
 coai-bench paged-continuous --family llama4 --repeats 1
+coai-bench shared-pages --family llama4 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -166,6 +167,11 @@ and text histories in one step without rebuilding a dense cache. Inspect
 [📈 per-request samples](docs/benchmarks/paged-continuous-3060.json)
 or run the [🔎 offline catalog check](tools/verify_catalog.py) against
 an installed wheel before allocating a large model.
+
+[🗂️ Shared prompt pages](docs/shared_pages.md) let concurrent readers reuse
+the same image and question while keeping generated tokens private.
+Inspect [📊 the paired GPU traces](docs/benchmarks/shared-pages-3060.json)
+for active KV, first-step time and token agreement at a fixed pool size.
 
 [🔀 Read-only KV scoring](docs/prefix_streams.md) compares forked, serial
 and multi-stream answers. [⚙️ Expert decoding](docs/expert_decode.md)

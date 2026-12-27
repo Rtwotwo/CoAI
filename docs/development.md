@@ -68,9 +68,14 @@ recycled pages, compare layer KV and inject failures after writes. Run
 `python -I tools/verify_catalog.py` with an installed wheel to check
 configuration round trips, task imports and backbone parameter shapes.
 
-Next, measure prompt admission with long shared image prefixes. Investigate
-borrowing immutable prompt pages directly from the prefix cache while
-preserving namespace isolation, rollback and bounded eviction.
+[Shared prompt pages](shared_pages.md) now support concurrent readers
+and idle retention in one pool. Ten paired GPU traces record a cancellation,
+a late arrival, first-step timing, per-request scores and unique KV bytes.
+Tests cover changed media, failed admission and reclaiming a nearly full pool.
+
+Next, batch distinct cold prompts under the shared policy and compare
+direct suffix reads against the current contiguous prefix restore. Keep
+the exact-hit path and the full-forward numerical oracle as controls.
 
 ## Recurrent depth and next checks
 

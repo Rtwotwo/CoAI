@@ -88,6 +88,8 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/prefill-bounded-3060.json",
                      "docs/continuous.md", "examples/continuous.py", "docs/benchmarks/continuous-3060.json",
                      "docs/paged_continuous.md", "examples/paged_continuous.py",
+                     "docs/shared_pages.md", "examples/shared_pages.py",
+                     "docs/benchmarks/shared-pages-3060.json",
                      "docs/benchmarks/paged-continuous-3060.json", "tools/verify_catalog.py",
                      "docs/prefix_streams.md", "examples/prefix_streams.py", "docs/expert_decode.md",
                      "examples/prefix_workers.py",
@@ -266,6 +268,9 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'paged-continuous', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed page replay benchmark failed')
+sys.argv = ['coai-bench', 'shared-pages', '--family', 'llama4', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed shared page benchmark failed')
 sys.argv = ['coai-bench', 'prefix-streams', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed prefix scoring benchmark failed')

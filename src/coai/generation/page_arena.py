@@ -97,7 +97,7 @@ class PageArena:
     def columns(self, capacity: int) -> int:
         return ((capacity + self.page_size - 1) // self.page_size) * self.page_size
 
-    def _reserve(self, count):
+    def _allocate_pages(self, count):
         if count > self.num_pages - self.leased_pages:
             raise BufferError("Insufficient free KV pages")
         recycled = min(count, len(self._free))
@@ -105,13 +105,19 @@ class PageArena:
         stop = self._next + count - recycled
         ids.extend(range(self._next, stop))
         self._next = stop
+        return tuple(ids)
+
+    def _return_page(self, page):
+        heapq.heappush(self._free, page)
+
+    def _reserve(self, count):
         lease = object()
-        self._leases[lease] = tuple(ids)
+        self._leases[lease] = self._allocate_pages(count)
         return lease
 
     def _drop(self, lease):
         for page in self._leases.pop(lease):
-            heapq.heappush(self._free, page)
+            self._return_page(page)
 
     def reconcile(self, active):
         """Release provisional or retired requests at a transaction boundary."""
@@ -119,8 +125,7 @@ class PageArena:
         for dead in self._leases.keys() - keep:
             self._drop(dead)
 
-    @torch.inference_mode()
-    def capture(self, cache, *, capacity: int):
+    def _validate(self, cache, capacity):
         planes = _checked_planes(cache, 1)
         n = cache.length
         if cache.kv.owner is not self._owner or not cache.key_mask.all():
@@ -131,22 +136,31 @@ class PageArena:
         if (len(planes) != self._storage.size(0) or ref.device != self._storage.device
                 or ref.dtype != self._storage.dtype or ref.shape[1::2] != self._storage.shape[2:]):
             raise ValueError("Captured KV layout differs from the page arena")
+        return planes
+
+    def _copy_prompt(self, planes, pages, length, indices):
+        """Coalesce consecutive writes, skipping borrowed and unused pages."""
+        i = 0
+        while i < len(indices):
+            start = indices[i]
+            end = start + 1
+            i += 1
+            while i < len(indices) and indices[i] == end and pages[end] == pages[end - 1] + 1:
+                end += 1
+                i += 1
+            lo, hi = start * self.page_size, min(length, end * self.page_size)
+            dest = pages[start] * self.page_size
+            region = self._storage[:, dest:dest + hi - lo].transpose(1, 2).unsqueeze(1)
+            torch.stack([p[:, :, lo:hi] for p in planes], out=region)
+
+    @torch.inference_mode()
+    def capture(self, cache, *, capacity: int):
+        planes = self._validate(cache, capacity)
+        n = cache.length
         count = self.columns(capacity) // self.page_size
         lease = self._reserve(count)
         try:
-            # Coalesce consecutive physical pages. Even a fragmented prompt
-            # needs no second full copy of its history on the device.
-            pages = self._leases[lease]
-            start = 0
-            while start * self.page_size < n:
-                end = start + 1
-                while end < count and pages[end] == pages[end - 1] + 1 and end * self.page_size < n:
-                    end += 1
-                lo, hi = start * self.page_size, min(n, end * self.page_size)
-                dest = pages[start] * self.page_size
-                region = self._storage[:, dest:dest + hi - lo].transpose(1, 2).unsqueeze(1)
-                torch.stack([p[:, :, lo:hi] for p in planes], out=region)
-                start = end
+            self._copy_prompt(planes, self._leases[lease], n, range(self.columns(n) // self.page_size))
             return PagedSlot(lease, n, capacity, count * self.page_bytes, cache.next_position.clone())
         except BaseException:
             self._drop(lease)
