@@ -7,6 +7,7 @@ import torch
 
 from coai import AutoConfig, AutoModelForImageTextToText, MllamaProcessor
 from coai.harness import MllamaBatcher, MultimodalHarness
+from coai.inference import MllamaImageCache
 
 
 def build(compact=True):
@@ -95,3 +96,50 @@ def test_single_request_limit_and_invalid_inputs():
     for options in ({"max_batch_size": True}, {"max_kv_bytes": -4}):
         with pytest.raises(ValueError):
             MllamaBatcher(model, **options)
+
+
+@pytest.mark.parametrize("compact", [False, True])
+@pytest.mark.parametrize("shared", [False, True])
+def test_cross_request_scoring_matches_independent_teacher_forcing(compact, shared):
+    model = build(compact)
+    batcher = MllamaBatcher(model, max_batch_size=2, candidate_chunk_size=2)
+    bank = MllamaImageCache(model, max_bytes=100000)
+    rows = requests()
+    answers = torch.randint(3, 99, (len(rows), 3, 5))
+    lengths = torch.randint(1, 6, answers.shape[:2])
+    answers[torch.arange(5) >= lengths.unsqueeze(-1)] = -100
+    model.train()
+    model.model.vision_model.eval()
+    for step in range(2):
+        expected = batcher.harness.teacher_force(batcher.processor(rows), answers, lengths)
+        out = batcher.score(rows, answers, lengths, shared=shared, image_cache=bank, namespace="eval")
+        torch.testing.assert_close(out.log_probs, expected.log_probs, atol=6e-6, rtol=3e-5)
+        assert torch.equal(out.best(), expected.best())
+        assert torch.equal(out.lengths, lengths)
+        assert model.training and not model.model.vision_model.training
+        assert bank.info().misses == 2 + step
+        if step == 0:
+            # Replace one occurrence, reorder rows and change the final group.
+            a, b = rows[0][1:3]
+            rows[0] = [b, [4, 1], a + 0.25, [6]]
+            rows.reverse()
+    before = bank.info()
+    batcher.score(rows, answers, lengths, image_cache=bank, namespace="eval")
+    assert bank.info().hits - before.hits == 7
+    assert bank.info().misses == before.misses
+
+
+def test_cached_scoring_rejects_wrong_model_or_missing_scope_before_encoding():
+    model = build()
+    batcher = MllamaBatcher(model)
+    bank = MllamaImageCache(model, max_bytes=100000)
+    other = MllamaImageCache(build(), max_bytes=100000)
+    rows = requests()
+    answers = torch.ones(len(rows), 2, 1, dtype=torch.long)
+    for kwargs in (dict(image_cache=other, namespace="team"), dict(image_cache=bank), dict(namespace="team")):
+        with pytest.raises(ValueError, match="namespace|different model"):
+            batcher.score(rows, answers, **kwargs)
+    assert bank.info().misses == other.info().misses == 0
+    with pytest.raises(ValueError, match="requires"):
+        MllamaBatcher(model, max_kv_bytes=1).score(rows, answers, image_cache=bank, namespace="team")
+    assert bank.info().images == 0

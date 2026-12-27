@@ -10,6 +10,7 @@ import pytest
 import torch
 
 from coai import AutoModelForImageTextToText, MllamaConfig, MllamaForConditionalGeneration, MllamaProcessor
+from coai.inference import MllamaImageCache
 
 hf = pytest.importorskip("transformers")
 if hf.__version__ != "4.57.3":
@@ -143,3 +144,35 @@ def test_large_model_geometry_on_meta():
         model = MllamaForConditionalGeneration(config)
     assert all(weight.is_meta for weight in model.parameters())
     assert {k: v.shape for k, v in model.state_dict().items()} == {k: v.shape for k, v in ref.state_dict().items()}
+
+
+@torch.no_grad()
+def test_per_image_reassembly_matches_upstream_after_marker_reordering(pair):
+    model, ref, _, _ = pair
+    processor = MllamaProcessor(model.config)
+    a, b, c = torch.randn(3, 16, 32), torch.randn(3, 16, 16), torch.randn(3, 32, 16)
+    bank = MllamaImageCache(model, max_bytes=100000)
+    bank.prepare([[a, b, [2, 3]]], namespace="test")
+    rows = [[b, [4], a, [3, 7]], [c, b, [2, 3, 4]]]
+    prompt = bank.prepare(rows, namespace="test")
+    assert (bank.info().hits, bank.info().misses) == (3, 3)
+    batch = processor(rows)
+    batch["cross_attention_mask"] = batch["cross_attention_mask"].long()
+    original = ref(**batch, use_cache=True)
+    torch.testing.assert_close(model(**prompt), original.logits, atol=5e-6, rtol=3e-5)
+    mem = prompt["memory"]
+    live = mem.tile_mask.flatten(1).repeat_interleave(mem.patches_per_tile, dim=1)
+    for i in model.config.text_config.cross_attention_layers:
+        layer = original.past_key_values.layers[i]
+        for key, expected in (("key", layer.keys), ("value", layer.values)):
+            projected = mem.layers[i][key].transpose(1, 2)
+            torch.testing.assert_close(projected[live], expected.transpose(1, 2)[live], atol=5e-6, rtol=3e-5)
+    # Build independent full sequences for the suffix. Both the final group
+    # and the visibility of earlier groups contribute to the text states.
+    suffix = torch.tensor([[9, 8], [7, 6]])
+    extended = processor([row + [tokens] for row, tokens in zip(rows, suffix.tolist(), strict=True)])
+    extended["cross_attention_mask"] = extended["cross_attention_mask"].long()
+    expected = ref(**extended, use_cache=False).logits[:, -2:]
+    _, state = model.prefill(**prompt)
+    actual, _ = model.decode(suffix, state)
+    torch.testing.assert_close(actual, expected, atol=5e-6, rtol=3e-5)

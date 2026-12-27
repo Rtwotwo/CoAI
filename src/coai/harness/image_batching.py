@@ -14,8 +14,9 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
+from ..inference.mllama import MllamaImageCache
 from ..models.vision_language.mllama import MllamaConfig, MllamaProcessor, choose_grid
-from .multimodal import ChoiceScores, MultimodalHarness
+from .multimodal import ChoiceScores, MultimodalHarness, _evaluate
 
 
 @dataclass(frozen=True)
@@ -136,20 +137,37 @@ class MllamaBatcher:
     @torch.no_grad()
     def score(
         self, rows: Sequence, answers: Tensor, lengths: Tensor | None = None, *, shared: bool = True,
+        image_cache: MllamaImageCache | None = None, namespace: str | None = None,
     ) -> ChoiceScores:
         """Score each request once and scatter token scores into caller order.
 
         Prefix tensors are released before preparing the next group. Only
         scores and lengths span the full request collection. The attention
         mode and answer conventions match MultimodalHarness.score.
+
+        Pass one trusted namespace for all rows when reusing visual KV.
+        The persistent image budget is independent of the live bucket
+        budget. Text KV and the last visible image group are always fresh.
         """
+        if image_cache is None:
+            if namespace is not None:
+                raise ValueError("A namespace requires an image cache")
+        elif not isinstance(image_cache, MllamaImageCache) or image_cache.model is not self.harness.model:
+            raise ValueError("Image cache belongs to a different model")
+        elif not isinstance(namespace, str) or not namespace.strip():
+            raise ValueError("Image caching requires a nonempty namespace")
         groups = self.plan(rows)
         device = self.harness.model.embedding.weight.device
         _, _, sizes = self.harness._choices(answers, lengths, len(rows), device)
         scores = None
         for group in groups:
             selected = torch.tensor(group.rows, device=device, dtype=torch.long)
-            data = self.processor([rows[i] for i in group.rows], device=device)
+            batch = [rows[i] for i in group.rows]
+            if image_cache is None:
+                data = self.processor(batch, device=device)
+            else:
+                with _evaluate(self.harness.model):
+                    data = image_cache.prepare(batch, namespace=namespace)
             prefix = self.harness.prepare(data)
             del data
             if prefix.statistics.kv_bytes != group.kv_bytes:
