@@ -1,5 +1,9 @@
 # Qwen3-VL image and video reuse
 
+[Replay a retained batch](qwen_batches.md) to compare timestamp edits
+and frame replacements before forking answers. The harness checks
+the three rotary axes and visible KV against fresh video histories.
+
 Set `max_feature_bytes` on `MultimodalPrefixCache` to retain vision outputs across
 questions. The default of zero keeps only the KV tree. Use an evaluation model,
 a separate namespace for each isolation boundary and ordinary processor inputs.

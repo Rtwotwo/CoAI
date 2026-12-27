@@ -170,6 +170,11 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "tests/inference/test_ragged_copy.py", "tests/inference/test_repack_plan.py",
                      "tests/inference/test_llava_transitions.py", "tests/harness/test_llava_repack.py",
                      "tests/docs/test_llava_repack_reports.py",
+                     "docs/qwen_batches.md", "docs/benchmarks/qwen2-5-batches-3060.json",
+                     "docs/benchmarks/qwen3-batches-3060.json", "examples/qwen_batches.py",
+                     "tests/inference/test_qwen_inputs.py", "tests/inference/test_qwen_retained.py",
+                     "tests/reference/test_qwen_retained_parity.py", "tests/harness/test_qwen_batches.py",
+                     "tests/docs/test_qwen_batch_reports.py",
                      "docs/visual_context.md", "docs/benchmarks/ministral3-context-3060.json",
                      "docs/benchmarks/ministral3-256k-3060.json",
                      "docs/patch_positions.md", "docs/video_prefix.md",
@@ -404,6 +409,9 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'llava-repack', '--family', 'llava_next_video', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed LLaVA repack benchmark failed')
+sys.argv = ['coai-bench', 'qwen-batches', '--family', 'qwen3_vl', '--length', '16', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed Qwen batch benchmark failed')
 sys.argv = ['coai-bench', 'prefix-streams', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed prefix scoring benchmark failed')

@@ -154,11 +154,15 @@ directly and one index per distinct suffix serves every layer and fork.
 The benchmark checks compaction, dropping rows and independent branches
 against isolated continuations, including a previously paused text row.
 
-Next, apply the same transition checks to multimodal coordinates in
-[Qwen2.5-VL](qwen2_5_vl.md) and [Qwen3-VL](qwen3_media_cache.md).
-For edited clips and repeated frames, compare physical KV length with
-the logical cursor before and after each fork. Check spatial and temporal
-positions independently of the number of visible tokens.
+[Retained Qwen video batches](qwen_batches.md) now track key count and
+the next rotary coordinate separately. Both native clocks are checked
+against raw histories after a pause, a fork and different continuations.
+The offline Transformers tests use identical tiny weights and compare
+the three axes, scores and all visible KV at each layer.
+
+Next, compare retention across families with different video layouts.
+Measure how often a prefix is actually reused under eviction pressure
+and how cache churn changes the cost of projecting repeated media.
 
 ## Recurrent depth and next checks
 

@@ -237,6 +237,11 @@ compare single requests, length buckets and padding on the same inputs.
 or forking answer candidates. `coai-bench llava-repack` measures the
 extra allocation while both snapshots exist.
 
+[🎞️ Retain Qwen video prompts](docs/qwen_batches.md) and
+[🌿 fork two text answers](examples/qwen_batches.py) without replaying
+the vision encoder. Run `coai-bench qwen-batches` to see which keys and
+image features survive an edited frame or a changed timestamp.
+
 [🖼️ Share image projections](docs/vision_suffix.md) across questions even
 when their language prefixes differ. Compare [🧪 two waves of edits](examples/vision_suffix.py)
 and [📊 released SmolVLM results](docs/benchmarks/smolvlm-vision-3060.json)

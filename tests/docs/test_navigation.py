@@ -78,7 +78,7 @@ def test_navigation_targets_exist():
                  "docs/anyres_budget.md",
                  "docs/anyres_queries.md",
                  "docs/llava_batches.md", "docs/prefill.md",
-                 "docs/llava_repack.md",
+                 "docs/llava_repack.md", "docs/qwen_batches.md",
                  "docs/development.md", "docs/sigreg.md", "docs/router_loss.md", "docs/hybrid_text.md", "docs/attention_lab.md",
                  "docs/distillation.md", "docs/masked_diffusion.md", "examples/README.md", "src/coai/models/jepa/README.md",
                  "src/coai/nn/attention/README.md", "docs/lineages.md", "docs/gpt_jepa.md"):

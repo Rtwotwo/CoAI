@@ -177,6 +177,11 @@ LLaVA、LLaVA-NeXT 和视频版可选择 `attention_backend="sdpa"`。对完全�
 `coai-bench llava-repack` 单独测量切换峰值、旧缓存释放量与续写一致性。
 [📦 分支预算和实测数据](llava_repack.md)
 
+[🎞️ 保留 Qwen 视频请求](qwen_batches.md) 并[🌿 分叉两条文本回答](../examples/qwen_batches.py)。
+`coai-bench qwen-batches --family qwen2_5_vl` 可检查修改帧间隔后的位置变化。
+把模型换成 `qwen3_vl`，可以比较修改时间戳和替换一帧各需重算多少 token。
+两个命令都使用本地随机小模型。
+
 分页模式会预先分配完整页池。限制预算时，请同时考虑预填充和视觉编码器的临时显存。
 安装后可在源码目录运行 `python -I tools/verify_catalog.py --max-parameters 0`，
 用 meta 设备检查各模型结构。

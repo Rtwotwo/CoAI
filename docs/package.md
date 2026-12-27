@@ -46,6 +46,7 @@ coai-bench anyres-budget --max-tiles 2 --repeats 1
 coai-bench anyres-queries --query-chunk-size 32 --repeats 1
 coai-bench llava-batches --family llava_next_video --repeats 1
 coai-bench llava-repack --family llava_next_video --repeats 1
+coai-bench qwen-batches --family qwen3_vl --repeats 1
 coai-bench split-decode --device cpu --lengths 128 512
 ```
 

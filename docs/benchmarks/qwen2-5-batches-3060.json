@@ -1,0 +1,736 @@
+{
+  "schema": "coai.qwen_batches.v1",
+  "family": "qwen2_5_vl",
+  "synthetic": true,
+  "seed": 711,
+  "torch": "2.5.1+cu121",
+  "device": "cuda",
+  "threads": 1,
+  "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "dtype": "torch.float32",
+  "length": 1024,
+  "padding_side": "left",
+  "active_kv_bytes": 2191360,
+  "prefix_kv_limit": 8765440,
+  "feature_limit": 8765440,
+  "video_granularity": "clip",
+  "bytes_per_token": 512,
+  "reserve_tokens": 5,
+  "atol": 3e-05,
+  "rtol": 3e-05,
+  "repeats": 6,
+  "schedule": [
+    [
+      "direct_original",
+      "reuse_original",
+      "direct_retime",
+      "reuse_retime",
+      "direct_frame",
+      "reuse_frame"
+    ],
+    [
+      "reuse_original",
+      "direct_retime",
+      "reuse_retime",
+      "direct_frame",
+      "reuse_frame",
+      "direct_original"
+    ],
+    [
+      "direct_retime",
+      "reuse_retime",
+      "direct_frame",
+      "reuse_frame",
+      "direct_original",
+      "reuse_original"
+    ],
+    [
+      "reuse_retime",
+      "direct_frame",
+      "reuse_frame",
+      "direct_original",
+      "reuse_original",
+      "direct_retime"
+    ],
+    [
+      "direct_frame",
+      "reuse_frame",
+      "direct_original",
+      "reuse_original",
+      "direct_retime",
+      "reuse_retime"
+    ],
+    [
+      "reuse_frame",
+      "direct_original",
+      "reuse_original",
+      "direct_retime",
+      "reuse_retime",
+      "direct_frame"
+    ]
+  ],
+  "variants": {
+    "original": {
+      "lengths": [
+        1065,
+        3,
+        135,
+        12
+      ],
+      "positions": [
+        1054,
+        3,
+        133,
+        9
+      ],
+      "kv_bytes": 1102848,
+      "reserved_kv_bytes": 1113088,
+      "groups": [
+        {
+          "rows": [
+            1,
+            3
+          ],
+          "width": 12
+        },
+        {
+          "rows": [
+            2,
+            0
+          ],
+          "width": 1065
+        }
+      ],
+      "usage": {
+        "matched_tokens": [
+          1065,
+          3,
+          135,
+          12
+        ],
+        "matched_video_groups": [],
+        "computed_tokens": 0,
+        "projected_hits": 0,
+        "projected_misses": 0
+      },
+      "projected_errors": {
+        "kv": 2.384185791015625e-07,
+        "logits": 8.940696716308594e-08
+      },
+      "errors": {
+        "kv": 1.4901161193847656e-07,
+        "logits": 1.1920928955078125e-07
+      },
+      "trace": {
+        "order": [
+          1,
+          0,
+          0,
+          2
+        ],
+        "visible_after_pause": [
+          1067,
+          3,
+          137,
+          14
+        ],
+        "cursor_after_pause": [
+          1056,
+          3,
+          135,
+          11
+        ],
+        "cursor_after_resume": [
+          5,
+          1058,
+          1058,
+          137
+        ],
+        "parent_kv_bytes": 1108992,
+        "child_kv_bytes": 1164288,
+        "resident_bytes": 8765440,
+        "overlap_kv_bytes": 11038720,
+        "errors": {
+          "decode": {
+            "kv": 1.564621925354004e-07,
+            "logits": 1.6391277313232422e-07
+          },
+          "fork": {
+            "kv": 1.564621925354004e-07,
+            "logits": 1.1920928955078125e-07
+          },
+          "resume": {
+            "kv": 1.4901161193847656e-07,
+            "logits": 1.4901161193847656e-07
+          },
+          "source": {
+            "kv": 1.564621925354004e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        }
+      }
+    },
+    "retime": {
+      "lengths": [
+        1065,
+        3,
+        135,
+        12
+      ],
+      "positions": [
+        1046,
+        3,
+        133,
+        9
+      ],
+      "kv_bytes": 1102848,
+      "reserved_kv_bytes": 1113088,
+      "groups": [
+        {
+          "rows": [
+            1,
+            3
+          ],
+          "width": 12
+        },
+        {
+          "rows": [
+            2,
+            0
+          ],
+          "width": 1065
+        }
+      ],
+      "usage": {
+        "matched_tokens": [
+          1043,
+          3,
+          135,
+          12
+        ],
+        "matched_video_groups": [],
+        "computed_tokens": 22,
+        "projected_hits": 3,
+        "projected_misses": 0
+      },
+      "projected_errors": {
+        "kv": 2.384185791015625e-07,
+        "logits": 1.2852251529693604e-07
+      },
+      "errors": {
+        "kv": 1.4901161193847656e-07,
+        "logits": 1.1920928955078125e-07
+      },
+      "trace": {
+        "order": [
+          1,
+          0,
+          0,
+          2
+        ],
+        "visible_after_pause": [
+          1067,
+          3,
+          137,
+          14
+        ],
+        "cursor_after_pause": [
+          1048,
+          3,
+          135,
+          11
+        ],
+        "cursor_after_resume": [
+          5,
+          1050,
+          1050,
+          137
+        ],
+        "parent_kv_bytes": 1108992,
+        "child_kv_bytes": 1164288,
+        "resident_bytes": 8765440,
+        "overlap_kv_bytes": 11038720,
+        "errors": {
+          "decode": {
+            "kv": 1.564621925354004e-07,
+            "logits": 1.6391277313232422e-07
+          },
+          "fork": {
+            "kv": 1.564621925354004e-07,
+            "logits": 1.1920928955078125e-07
+          },
+          "resume": {
+            "kv": 1.4901161193847656e-07,
+            "logits": 1.3224780559539795e-07
+          },
+          "source": {
+            "kv": 1.564621925354004e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        }
+      }
+    },
+    "frame": {
+      "lengths": [
+        1065,
+        3,
+        135,
+        12
+      ],
+      "positions": [
+        1054,
+        3,
+        133,
+        9
+      ],
+      "kv_bytes": 1102848,
+      "reserved_kv_bytes": 1113088,
+      "groups": [
+        {
+          "rows": [
+            1,
+            3
+          ],
+          "width": 12
+        },
+        {
+          "rows": [
+            2,
+            0
+          ],
+          "width": 1065
+        }
+      ],
+      "usage": {
+        "matched_tokens": [
+          1043,
+          3,
+          135,
+          12
+        ],
+        "matched_video_groups": [],
+        "computed_tokens": 22,
+        "projected_hits": 2,
+        "projected_misses": 1
+      },
+      "projected_errors": {
+        "kv": 2.384185791015625e-07,
+        "logits": 8.940696716308594e-08
+      },
+      "errors": {
+        "kv": 1.7881393432617188e-07,
+        "logits": 1.1920928955078125e-07
+      },
+      "trace": {
+        "order": [
+          1,
+          0,
+          0,
+          2
+        ],
+        "visible_after_pause": [
+          1067,
+          3,
+          137,
+          14
+        ],
+        "cursor_after_pause": [
+          1056,
+          3,
+          135,
+          11
+        ],
+        "cursor_after_resume": [
+          5,
+          1058,
+          1058,
+          137
+        ],
+        "parent_kv_bytes": 1108992,
+        "child_kv_bytes": 1164288,
+        "resident_bytes": 8765440,
+        "overlap_kv_bytes": 11038720,
+        "errors": {
+          "decode": {
+            "kv": 1.564621925354004e-07,
+            "logits": 1.6391277313232422e-07
+          },
+          "fork": {
+            "kv": 1.564621925354004e-07,
+            "logits": 1.30385160446167e-07
+          },
+          "resume": {
+            "kv": 1.7881393432617188e-07,
+            "logits": 1.1920928955078125e-07
+          },
+          "source": {
+            "kv": 1.564621925354004e-07,
+            "logits": 1.30385160446167e-07
+          }
+        }
+      }
+    }
+  },
+  "measurements": {
+    "direct_original": {
+      "samples": [
+        {
+          "ms": 43.415999971330166,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 25932288,
+          "errors": {
+            "kv": 2.384185791015625e-07,
+            "logits": 1.0058283805847168e-07
+          }
+        },
+        {
+          "ms": 41.31150001194328,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 25932288,
+          "errors": {
+            "kv": 2.384185791015625e-07,
+            "logits": 1.0058283805847168e-07
+          }
+        },
+        {
+          "ms": 42.4297999124974,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 25932288,
+          "errors": {
+            "kv": 2.384185791015625e-07,
+            "logits": 1.0058283805847168e-07
+          }
+        },
+        {
+          "ms": 39.53339997678995,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 25932288,
+          "errors": {
+            "kv": 2.384185791015625e-07,
+            "logits": 1.0058283805847168e-07
+          }
+        },
+        {
+          "ms": 37.84300002735108,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 25932288,
+          "errors": {
+            "kv": 2.384185791015625e-07,
+            "logits": 1.0058283805847168e-07
+          }
+        },
+        {
+          "ms": 39.53179996460676,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 25932288,
+          "errors": {
+            "kv": 2.384185791015625e-07,
+            "logits": 1.0058283805847168e-07
+          }
+        }
+      ],
+      "median_ms": 40.422449994366616,
+      "extra_peak_bytes": 25932288
+    },
+    "reuse_original": {
+      "samples": [
+        {
+          "ms": 10.917400009930134,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 1819136,
+          "errors": {
+            "kv": 1.4901161193847656e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        },
+        {
+          "ms": 13.14779999665916,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 1819136,
+          "errors": {
+            "kv": 1.4901161193847656e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        },
+        {
+          "ms": 10.175300063565373,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 1819136,
+          "errors": {
+            "kv": 1.4901161193847656e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        },
+        {
+          "ms": 10.268200072459877,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 1819136,
+          "errors": {
+            "kv": 1.4901161193847656e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        },
+        {
+          "ms": 10.842699906788766,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 1819136,
+          "errors": {
+            "kv": 1.4901161193847656e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        },
+        {
+          "ms": 11.180500034242868,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 1819136,
+          "errors": {
+            "kv": 1.4901161193847656e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        }
+      ],
+      "median_ms": 10.88004995835945,
+      "extra_peak_bytes": 1819136
+    },
+    "direct_retime": {
+      "samples": [
+        {
+          "ms": 48.90429996885359,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 25932288,
+          "errors": {
+            "kv": 2.384185791015625e-07,
+            "logits": 1.2852251529693604e-07
+          }
+        },
+        {
+          "ms": 44.47750002145767,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 25932288,
+          "errors": {
+            "kv": 2.384185791015625e-07,
+            "logits": 1.2852251529693604e-07
+          }
+        },
+        {
+          "ms": 39.51009991578758,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 25932288,
+          "errors": {
+            "kv": 2.384185791015625e-07,
+            "logits": 1.2852251529693604e-07
+          }
+        },
+        {
+          "ms": 42.03290003351867,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 25932288,
+          "errors": {
+            "kv": 2.384185791015625e-07,
+            "logits": 1.2852251529693604e-07
+          }
+        },
+        {
+          "ms": 41.128800017759204,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 25932288,
+          "errors": {
+            "kv": 2.384185791015625e-07,
+            "logits": 1.2852251529693604e-07
+          }
+        },
+        {
+          "ms": 41.33419995196164,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 25932288,
+          "errors": {
+            "kv": 2.384185791015625e-07,
+            "logits": 1.2852251529693604e-07
+          }
+        }
+      ],
+      "median_ms": 41.683549992740154,
+      "extra_peak_bytes": 25932288
+    },
+    "reuse_retime": {
+      "samples": [
+        {
+          "ms": 20.217000041157007,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 2064384,
+          "errors": {
+            "kv": 1.4901161193847656e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        },
+        {
+          "ms": 18.342999974265695,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 2064384,
+          "errors": {
+            "kv": 1.4901161193847656e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        },
+        {
+          "ms": 19.26949992775917,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 2064384,
+          "errors": {
+            "kv": 1.4901161193847656e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        },
+        {
+          "ms": 20.4830999718979,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 2064384,
+          "errors": {
+            "kv": 1.4901161193847656e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        },
+        {
+          "ms": 19.652799936011434,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 2064384,
+          "errors": {
+            "kv": 1.4901161193847656e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        },
+        {
+          "ms": 19.404100021347404,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 2064384,
+          "errors": {
+            "kv": 1.4901161193847656e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        }
+      ],
+      "median_ms": 19.52844997867942,
+      "extra_peak_bytes": 2064384
+    },
+    "direct_frame": {
+      "samples": [
+        {
+          "ms": 42.037100065499544,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 25932288,
+          "errors": {
+            "kv": 2.384185791015625e-07,
+            "logits": 1.0058283805847168e-07
+          }
+        },
+        {
+          "ms": 41.30989999976009,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 25932288,
+          "errors": {
+            "kv": 2.384185791015625e-07,
+            "logits": 1.0058283805847168e-07
+          }
+        },
+        {
+          "ms": 39.09860004205257,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 25932288,
+          "errors": {
+            "kv": 2.384185791015625e-07,
+            "logits": 1.0058283805847168e-07
+          }
+        },
+        {
+          "ms": 39.15249998681247,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 25932288,
+          "errors": {
+            "kv": 2.384185791015625e-07,
+            "logits": 1.0058283805847168e-07
+          }
+        },
+        {
+          "ms": 45.06140004377812,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 25932288,
+          "errors": {
+            "kv": 2.384185791015625e-07,
+            "logits": 1.0058283805847168e-07
+          }
+        },
+        {
+          "ms": 41.37829993851483,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 25932288,
+          "errors": {
+            "kv": 2.384185791015625e-07,
+            "logits": 1.0058283805847168e-07
+          }
+        }
+      ],
+      "median_ms": 41.34409996913746,
+      "extra_peak_bytes": 25932288
+    },
+    "reuse_frame": {
+      "samples": [
+        {
+          "ms": 26.408899924717844,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 2065920,
+          "errors": {
+            "kv": 1.7881393432617188e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        },
+        {
+          "ms": 24.29209998808801,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 2065920,
+          "errors": {
+            "kv": 1.7881393432617188e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        },
+        {
+          "ms": 24.963999981991947,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 2065920,
+          "errors": {
+            "kv": 1.7881393432617188e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        },
+        {
+          "ms": 27.805899968370795,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 2065920,
+          "errors": {
+            "kv": 1.7881393432617188e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        },
+        {
+          "ms": 29.303699964657426,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 2065920,
+          "errors": {
+            "kv": 1.7881393432617188e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        },
+        {
+          "ms": 24.433800019323826,
+          "baseline_bytes": 12189184,
+          "extra_peak_bytes": 2065920,
+          "errors": {
+            "kv": 1.7881393432617188e-07,
+            "logits": 1.1920928955078125e-07
+          }
+        }
+      ],
+      "median_ms": 25.686449953354895,
+      "extra_peak_bytes": 2065920
+    }
+  }
+}

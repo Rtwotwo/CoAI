@@ -1,5 +1,9 @@
 # Qwen2.5-VL
 
+[Keep a video batch live](qwen_batches.md) while changing a clip interval
+or branching text answers. Compare decoder key count with the next rotary
+coordinate before reserving more text.
+
 Qwen2.5-VL consumes interleaved images, video and text and generates text.
 The defaults are small random weights for CPU experiments. The
 [offline example](../examples/qwen2_5_vl.py) trains on answer tokens, generates
