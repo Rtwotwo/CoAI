@@ -146,15 +146,21 @@ def test_large_model_geometry_on_meta():
     assert {k: v.shape for k, v in model.state_dict().items()} == {k: v.shape for k, v in ref.state_dict().items()}
 
 
+@pytest.mark.parametrize("prepared", [False, True])
 @torch.no_grad()
-def test_per_image_reassembly_matches_upstream_after_marker_reordering(pair):
+def test_per_image_reassembly_matches_upstream_after_marker_reordering(pair, prepared):
     model, ref, _, _ = pair
     processor = MllamaProcessor(model.config)
     a, b, c = torch.randn(3, 16, 32), torch.randn(3, 16, 16), torch.randn(3, 32, 16)
-    bank = MllamaImageCache(model, max_bytes=100000)
+    bank = MllamaImageCache(model, max_bytes=100000, max_prepared_image_bytes=50000)
     bank.prepare([[a, b, [2, 3]]], namespace="test")
     rows = [[b, [4], a, [3, 7]], [c, b, [2, 3, 4]]]
-    prompt = bank.prepare(rows, namespace="test")
+    if prepared:
+        x, y, z = bank.prepare_images([a, b, c], namespace="test")
+        packed = [[y, [4], x, [3, 7]], [z, y, [2, 3, 4]]]
+    else:
+        packed = rows
+    prompt = bank.prepare(packed, namespace="test")
     assert (bank.info().hits, bank.info().misses) == (3, 3)
     batch = processor(rows)
     batch["cross_attention_mask"] = batch["cross_attention_mask"].long()

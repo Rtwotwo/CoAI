@@ -143,3 +143,48 @@ def test_cached_scoring_rejects_wrong_model_or_missing_scope_before_encoding():
     with pytest.raises(ValueError, match="requires"):
         MllamaBatcher(model, max_kv_bytes=1).score(rows, answers, image_cache=bank, namespace="team")
     assert bank.info().images == 0
+
+
+@pytest.mark.parametrize("compact", [False, True])
+@pytest.mark.parametrize("shared", [False, True])
+def test_prepared_image_planning_and_scoring_do_not_retile(compact, shared, monkeypatch):
+    model = build(compact)
+    bank = MllamaImageCache(model, max_bytes=100000, max_prepared_image_bytes=50000)
+    batcher = MllamaBatcher(model, max_batch_size=2, candidate_chunk_size=1)
+    rows = requests()
+    a, b = rows[0][1:3]
+    x, y = bank.prepare_images([a, b], namespace="test")
+    prepared = [[x if p is a else y if p is b else p for p in row] for row in rows]
+    expected_plan = batcher.plan(rows)
+    options = dict(image_cache=bank, namespace="test")
+    assert batcher.plan(prepared, **options) == expected_plan
+    assert bank.info().images == bank.prepared_image_info().uses == 0
+    assert bank.prepared_tile_counts([x, y, x], namespace="test") == {x: 1, y: 2}
+
+    answers = torch.randint(3, 99, (len(rows), 3, 6))
+    lengths = torch.randint(1, 7, answers.shape[:2])
+    answers[torch.arange(6) >= lengths.unsqueeze(-1)] = -100
+    expected = batcher.harness.teacher_force(batcher.processor(rows), answers, lengths)
+    monkeypatch.setattr("coai.inference.mllama_images.tile_image", lambda *_: pytest.fail("unexpected tile"))
+    monkeypatch.setattr("coai.generation.prefix.features.block_identity", lambda *a, **k: pytest.fail("rehash"))
+    with pytest.raises(ValueError, match="requires"):
+        MllamaBatcher(model, max_kv_bytes=1).score(prepared, answers, lengths, **options)
+    assert bank.prepared_image_info().uses == 0
+    actual = batcher.score(prepared, answers, lengths, shared=shared, **options)
+    assert bank.prepared_image_info().uses == 7 and bank.info().misses == 2
+    torch.testing.assert_close(actual.log_probs, expected.log_probs, atol=6e-6, rtol=3e-5)
+    assert torch.equal(actual.best(), expected.best())
+
+
+def test_late_revoked_handle_rejects_whole_plan_before_any_projection():
+    model = build()
+    bank = MllamaImageCache(model, max_bytes=100000, max_prepared_image_bytes=50000)
+    a, b = bank.prepare_images([torch.randn(3, 16, 16), torch.randn(3, 32, 32)], namespace="user")
+    batcher = MllamaBatcher(model, max_batch_size=1)
+    rows = [[a, [1]], [a, [2]], [b, [3]]]
+    with pytest.raises(ValueError, match="issuing"):
+        batcher.plan(rows)
+    assert bank.release_image(b, namespace="user")
+    with pytest.raises(ValueError, match="Unknown"):
+        batcher.score(rows, torch.ones(3, 2, 2, dtype=torch.long), image_cache=bank, namespace="user")
+    assert bank.info().images == bank.info().misses == bank.prepared_image_info().uses == 0

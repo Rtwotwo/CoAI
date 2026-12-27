@@ -80,6 +80,15 @@ class MllamaImageCache:
             self._store.clear(None)
             self._vision_config = config
 
+    def prepared_tile_counts(
+        self, handles: Sequence[PreparedImage], *, namespace: str,
+    ) -> dict[PreparedImage, int]:
+        """Validate a planning batch without touching KV, pixel data or usage counts."""
+        _validate_namespace(namespace)
+        with self._lock:
+            self._check_geometry()
+            return {handle: self._tiles.resolve(handle, namespace).grid[1] for handle in handles}
+
     def _refresh(self) -> tuple:
         self._check_geometry()
         revision = model_revision(self.model.model)

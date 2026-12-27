@@ -15,6 +15,7 @@ import torch
 from torch import Tensor
 
 from ..inference.mllama import MllamaImageCache
+from ..inference.prepared import PreparedImage
 from ..models.vision_language.mllama import MllamaConfig, MllamaProcessor, choose_grid
 from .multimodal import ChoiceScores, MultimodalHarness, _evaluate
 
@@ -59,12 +60,15 @@ class MllamaBatcher:
         self.max_batch_size = max_batch_size
         self.max_kv_bytes = max_kv_bytes
 
-    def _dimensions(self, row):
+    def _dimensions(self, row, prepared):
         cfg = self.processor.config
         vision = cfg.vision_config
         tokens = tiles = 0
         for part in row:
-            if isinstance(part, Tensor):
+            if isinstance(part, PreparedImage):
+                tokens += 1
+                tiles += prepared[part] if cfg.compact_memory else vision.max_num_tiles
+            elif isinstance(part, Tensor):
                 if (part.ndim != 3 or part.size(0) != vision.num_channels or not part.numel()
                         or not part.is_floating_point()):
                     raise ValueError("Expected a nonempty floating CHW image")
@@ -82,17 +86,36 @@ class MllamaBatcher:
             raise ValueError("Each request needs at least one marker or text token")
         return tokens, tiles
 
-    def plan(self, rows: Sequence) -> tuple[MllamaBucket, ...]:
+    def plan(
+        self, rows: Sequence, *, image_cache: MllamaImageCache | None = None, namespace: str | None = None,
+    ) -> tuple[MllamaBucket, ...]:
         """Minimize call count, then padded KV, over contiguous sorted intervals.
 
         Sort by tile count and then text width, keeping ties stable. Each
         feasible interval contributes its padded byte count to the best
         partition of all earlier rows. The dynamic program scans at most
         max_batch_size predecessors for each endpoint. It is optimal for
-        this fixed order, not for unrestricted permutations.
+        this fixed order. Every prepared handle is checked before the
+        first bucket runs. Planning reads tile counts only and consumes
+        neither a projection hit nor a registered image use.
         """
         if not rows:
             raise ValueError("Expected at least one request")
+        if image_cache is None:
+            if namespace is not None:
+                raise ValueError("A namespace requires an image cache")
+        elif not isinstance(image_cache, MllamaImageCache) or image_cache.model is not self.harness.model:
+            raise ValueError("Image cache belongs to a different model")
+        elif not isinstance(namespace, str) or not namespace.strip():
+            raise ValueError("Image caching requires a nonempty namespace")
+        handles = [part for row in rows for part in row if isinstance(part, PreparedImage)]
+        prepared = {}
+        if handles:
+            if image_cache is None:
+                raise ValueError("Prepared handles require their issuing image cache and namespace")
+            if any(isinstance(part, Tensor) and part.device.type != "cpu" for row in rows for part in row):
+                raise ValueError("Mix prepared images with CPU image tensors only")
+            prepared = image_cache.prepared_tile_counts(handles, namespace=namespace)
         cfg = self.processor.config
         text = cfg.text_config
         elem = self.harness.model.embedding.weight.element_size()
@@ -100,7 +123,7 @@ class MllamaBatcher:
         cross = len(text.cross_attention_layers)
         token_bytes = pair * (text.num_hidden_layers - cross)
         tile_bytes = pair * cross * cfg.vision_config.patches_per_tile
-        sizes = [self._dimensions(row) for row in rows]
+        sizes = [self._dimensions(row, prepared) for row in rows]
         order = sorted(range(len(rows)), key=lambda r: (sizes[r][1], sizes[r][0]))
         costs = [(0, 0)]
         links = []
@@ -149,14 +172,7 @@ class MllamaBatcher:
         The persistent image budget is independent of the live bucket
         budget. Text KV and the last visible image group are always fresh.
         """
-        if image_cache is None:
-            if namespace is not None:
-                raise ValueError("A namespace requires an image cache")
-        elif not isinstance(image_cache, MllamaImageCache) or image_cache.model is not self.harness.model:
-            raise ValueError("Image cache belongs to a different model")
-        elif not isinstance(namespace, str) or not namespace.strip():
-            raise ValueError("Image caching requires a nonempty namespace")
-        groups = self.plan(rows)
+        groups = self.plan(rows, image_cache=image_cache, namespace=namespace)
         device = self.harness.model.embedding.weight.device
         _, _, sizes = self.harness._choices(answers, lengths, len(rows), device)
         scores = None
