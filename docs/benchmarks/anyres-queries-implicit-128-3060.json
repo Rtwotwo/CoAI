@@ -1,0 +1,3054 @@
+{
+  "schema": "coai.anyres_queries.v1",
+  "family": "llava_next",
+  "synthetic": true,
+  "device": "cuda",
+  "dtype": "torch.float32",
+  "torch": "2.5.1+cu121",
+  "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "threads": 1,
+  "seed": 314,
+  "shared_text_tokens": 512,
+  "prompt_tokens": 2611,
+  "first_image_end": 1297,
+  "tile_size": 64,
+  "patch_size": 4,
+  "max_tiles": 2,
+  "query_chunk_size": 128,
+  "block_size": 64,
+  "steps": 4,
+  "repeats": 6,
+  "schedule": [
+    [
+      "eager",
+      "sdpa",
+      "tiled"
+    ],
+    [
+      "sdpa",
+      "tiled",
+      "eager"
+    ],
+    [
+      "tiled",
+      "eager",
+      "sdpa"
+    ],
+    [
+      "eager",
+      "sdpa",
+      "tiled"
+    ],
+    [
+      "sdpa",
+      "tiled",
+      "eager"
+    ],
+    [
+      "tiled",
+      "eager",
+      "sdpa"
+    ]
+  ],
+  "warmup": 1,
+  "kv_budget": 3007872,
+  "bytes_per_token": 256,
+  "text_config": {
+    "model_type": "llama",
+    "vocab_size": 128,
+    "hidden_size": 32,
+    "intermediate_size": 64,
+    "num_hidden_layers": 2,
+    "num_attention_heads": 4,
+    "num_key_value_heads": 2,
+    "head_dim": 8,
+    "hidden_act": "silu",
+    "max_position_embeddings": 2615,
+    "rms_norm_eps": 1e-05,
+    "rope_theta": 10000.0,
+    "rope_scaling": null,
+    "initializer_range": 0.02,
+    "pad_token_id": null,
+    "bos_token_id": 1,
+    "eos_token_id": 2,
+    "tie_word_embeddings": false,
+    "attention_dropout": 0.0,
+    "attention_bias": false,
+    "mlp_bias": false,
+    "sliding_window": null,
+    "use_sliding_window": false,
+    "max_window_layers": 28,
+    "layer_types": [
+      "full_attention",
+      "full_attention"
+    ],
+    "num_local_experts": 0,
+    "num_experts_per_tok": 2,
+    "router_jitter_noise": 0.0,
+    "router_aux_loss_coef": 0.001,
+    "output_router_logits": false,
+    "attention_backend": "eager",
+    "gradient_checkpointing": false,
+    "num_labels": 2,
+    "classifier_dropout": 0.1
+  },
+  "atol": 3e-05,
+  "rtol": 3e-05,
+  "measurements": {
+    "eager": {
+      "attention_backend": "eager",
+      "text_query_chunk_size": null,
+      "max_full_logit_error": {
+        "cold": 1.4901161193847656e-07,
+        "text_edit": 1.6391277313232422e-07,
+        "pixel_edit": 1.4901161193847656e-07
+      },
+      "summary": {
+        "projected": {
+          "median_ms": 84.27875000052154,
+          "incremental_peak_bytes": 363790848,
+          "max_logit_error": 5.960464477539063e-08,
+          "max_kv_error": 2.086162567138672e-07
+        },
+        "cold": {
+          "median_ms": 88.0430499673821,
+          "incremental_peak_bytes": 364348928,
+          "max_logit_error": 5.960464477539063e-08,
+          "max_kv_error": 2.086162567138672e-07
+        },
+        "text_edit": {
+          "median_ms": 25.01764998305589,
+          "incremental_peak_bytes": 174352896,
+          "max_logit_error": 7.450580596923828e-08,
+          "max_kv_error": 2.086162567138672e-07
+        },
+        "pixel_edit": {
+          "median_ms": 35.79744993476197,
+          "incremental_peak_bytes": 174455296,
+          "max_logit_error": 5.960464477539063e-08,
+          "max_kv_error": 1.7881393432617188e-07
+        },
+        "restore": {
+          "median_ms": 5.237499950453639,
+          "incremental_peak_bytes": 694272,
+          "max_logit_error": 5.960464477539063e-08,
+          "max_kv_error": 2.086162567138672e-07
+        }
+      },
+      "trials": [
+        {
+          "projected": {
+            "elapsed_ms": 23.76949996687472,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 363790848,
+            "usage": null,
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 2.086162567138672e-07
+          },
+          "cold": {
+            "elapsed_ms": 59.54749998636544,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 364348928,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                0
+              ],
+              "matched_images": [
+                0
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 2,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 8,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 2.086162567138672e-07
+          },
+          "text_edit": {
+            "elapsed_ms": 24.537599994800985,
+            "baseline_bytes": 26485760,
+            "incremental_peak_bytes": 174352896,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1297
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 1,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 7.450580596923828e-08,
+            "max_kv_error": 2.086162567138672e-07
+          },
+          "pixel_edit": {
+            "elapsed_ms": 36.153199966065586,
+            "baseline_bytes": 26822656,
+            "incremental_peak_bytes": 174455296,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1298
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 1,
+              "coalesced_images": 0,
+              "tile_hits": 3,
+              "tile_misses": 2,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 1.7881393432617188e-07
+          },
+          "restore": {
+            "elapsed_ms": 5.3174999775364995,
+            "baseline_bytes": 27393024,
+            "incremental_peak_bytes": 694272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                2611
+              ],
+              "matched_images": [
+                2
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 2.086162567138672e-07
+          }
+        },
+        {
+          "projected": {
+            "elapsed_ms": 85.47399996314198,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 363790848,
+            "usage": null,
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 2.086162567138672e-07
+          },
+          "cold": {
+            "elapsed_ms": 125.8013000478968,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 364348928,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                0
+              ],
+              "matched_images": [
+                0
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 2,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 8,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 2.086162567138672e-07
+          },
+          "text_edit": {
+            "elapsed_ms": 71.49769994430244,
+            "baseline_bytes": 26485760,
+            "incremental_peak_bytes": 174352896,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1297
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 1,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 7.450580596923828e-08,
+            "max_kv_error": 2.086162567138672e-07
+          },
+          "pixel_edit": {
+            "elapsed_ms": 78.14320002216846,
+            "baseline_bytes": 26822656,
+            "incremental_peak_bytes": 174455296,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1298
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 1,
+              "coalesced_images": 0,
+              "tile_hits": 3,
+              "tile_misses": 2,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 1.7881393432617188e-07
+          },
+          "restore": {
+            "elapsed_ms": 5.571200046688318,
+            "baseline_bytes": 27393024,
+            "incremental_peak_bytes": 694272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                2611
+              ],
+              "matched_images": [
+                2
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 2.086162567138672e-07
+          }
+        },
+        {
+          "projected": {
+            "elapsed_ms": 86.83520008344203,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 363790848,
+            "usage": null,
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 2.086162567138672e-07
+          },
+          "cold": {
+            "elapsed_ms": 121.37569999322295,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 364348928,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                0
+              ],
+              "matched_images": [
+                0
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 2,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 8,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 2.086162567138672e-07
+          },
+          "text_edit": {
+            "elapsed_ms": 23.65980006288737,
+            "baseline_bytes": 26485760,
+            "incremental_peak_bytes": 174352896,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1297
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 1,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 7.450580596923828e-08,
+            "max_kv_error": 2.086162567138672e-07
+          },
+          "pixel_edit": {
+            "elapsed_ms": 33.306899946182966,
+            "baseline_bytes": 26822656,
+            "incremental_peak_bytes": 174455296,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1298
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 1,
+              "coalesced_images": 0,
+              "tile_hits": 3,
+              "tile_misses": 2,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 1.7881393432617188e-07
+          },
+          "restore": {
+            "elapsed_ms": 4.968099994584918,
+            "baseline_bytes": 27393024,
+            "incremental_peak_bytes": 694272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                2611
+              ],
+              "matched_images": [
+                2
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 2.086162567138672e-07
+          }
+        },
+        {
+          "projected": {
+            "elapsed_ms": 22.19719998538494,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 363790848,
+            "usage": null,
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 2.086162567138672e-07
+          },
+          "cold": {
+            "elapsed_ms": 55.63900002744049,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 364348928,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                0
+              ],
+              "matched_images": [
+                0
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 2,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 8,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 2.086162567138672e-07
+          },
+          "text_edit": {
+            "elapsed_ms": 25.497699971310794,
+            "baseline_bytes": 26485760,
+            "incremental_peak_bytes": 174352896,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1297
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 1,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 7.450580596923828e-08,
+            "max_kv_error": 2.086162567138672e-07
+          },
+          "pixel_edit": {
+            "elapsed_ms": 26.597199961543083,
+            "baseline_bytes": 26822656,
+            "incremental_peak_bytes": 174455296,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1298
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 1,
+              "coalesced_images": 0,
+              "tile_hits": 3,
+              "tile_misses": 2,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 1.7881393432617188e-07
+          },
+          "restore": {
+            "elapsed_ms": 6.226000026799738,
+            "baseline_bytes": 27393024,
+            "incremental_peak_bytes": 694272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                2611
+              ],
+              "matched_images": [
+                2
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 2.086162567138672e-07
+          }
+        },
+        {
+          "projected": {
+            "elapsed_ms": 83.81869993172586,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 363790848,
+            "usage": null,
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 2.086162567138672e-07
+          },
+          "cold": {
+            "elapsed_ms": 116.53859994839877,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 364348928,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                0
+              ],
+              "matched_images": [
+                0
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 2,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 8,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 2.086162567138672e-07
+          },
+          "text_edit": {
+            "elapsed_ms": 69.4475999334827,
+            "baseline_bytes": 26485760,
+            "incremental_peak_bytes": 174352896,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1297
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 1,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 7.450580596923828e-08,
+            "max_kv_error": 2.086162567138672e-07
+          },
+          "pixel_edit": {
+            "elapsed_ms": 78.37569992989302,
+            "baseline_bytes": 26822656,
+            "incremental_peak_bytes": 174455296,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1298
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 1,
+              "coalesced_images": 0,
+              "tile_hits": 3,
+              "tile_misses": 2,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 1.7881393432617188e-07
+          },
+          "restore": {
+            "elapsed_ms": 5.157499923370779,
+            "baseline_bytes": 27393024,
+            "incremental_peak_bytes": 694272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                2611
+              ],
+              "matched_images": [
+                2
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 2.086162567138672e-07
+          }
+        },
+        {
+          "projected": {
+            "elapsed_ms": 84.73880006931722,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 363790848,
+            "usage": null,
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 2.086162567138672e-07
+          },
+          "cold": {
+            "elapsed_ms": 52.2738000145182,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 364348928,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                0
+              ],
+              "matched_images": [
+                0
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 2,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 8,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 2.086162567138672e-07
+          },
+          "text_edit": {
+            "elapsed_ms": 22.341500036418438,
+            "baseline_bytes": 26485760,
+            "incremental_peak_bytes": 174352896,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1297
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 1,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 7.450580596923828e-08,
+            "max_kv_error": 2.086162567138672e-07
+          },
+          "pixel_edit": {
+            "elapsed_ms": 35.44169990345836,
+            "baseline_bytes": 26822656,
+            "incremental_peak_bytes": 174455296,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1298
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 1,
+              "coalesced_images": 0,
+              "tile_hits": 3,
+              "tile_misses": 2,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 1.7881393432617188e-07
+          },
+          "restore": {
+            "elapsed_ms": 5.072299973107874,
+            "baseline_bytes": 27393024,
+            "incremental_peak_bytes": 694272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                2611
+              ],
+              "matched_images": [
+                2
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 5.960464477539063e-08,
+            "max_kv_error": 2.086162567138672e-07
+          }
+        }
+      ]
+    },
+    "sdpa": {
+      "attention_backend": "sdpa",
+      "text_query_chunk_size": null,
+      "max_full_logit_error": {
+        "cold": 4.4051557779312134e-07,
+        "text_edit": 4.470348358154297e-07,
+        "pixel_edit": 4.5821070671081543e-07
+      },
+      "summary": {
+        "projected": {
+          "median_ms": 13.322150043677539,
+          "incremental_peak_bytes": 4811264,
+          "max_logit_error": 1.6391277313232422e-07,
+          "max_kv_error": 3.725290298461914e-07
+        },
+        "cold": {
+          "median_ms": 45.48199998680502,
+          "incremental_peak_bytes": 5369344,
+          "max_logit_error": 2.2351741790771484e-07,
+          "max_kv_error": 3.7997961044311523e-07
+        },
+        "text_edit": {
+          "median_ms": 19.894200027920306,
+          "incremental_peak_bytes": 3148800,
+          "max_logit_error": 2.682209014892578e-07,
+          "max_kv_error": 4.0605664253234863e-07
+        },
+        "pixel_edit": {
+          "median_ms": 26.697799970861524,
+          "incremental_peak_bytes": 3382272,
+          "max_logit_error": 2.2351741790771484e-07,
+          "max_kv_error": 3.725290298461914e-07
+        },
+        "restore": {
+          "median_ms": 5.672049941495061,
+          "incremental_peak_bytes": 694272,
+          "max_logit_error": 2.2351741790771484e-07,
+          "max_kv_error": 3.7997961044311523e-07
+        }
+      },
+      "trials": [
+        {
+          "projected": {
+            "elapsed_ms": 13.361200108192861,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 4811264,
+            "usage": null,
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 1.6391277313232422e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "cold": {
+            "elapsed_ms": 45.515500009059906,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 5369344,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                0
+              ],
+              "matched_images": [
+                0
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 2,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 8,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          },
+          "text_edit": {
+            "elapsed_ms": 19.200999988242984,
+            "baseline_bytes": 26485760,
+            "incremental_peak_bytes": 3148800,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1297
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 1,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.682209014892578e-07,
+            "max_kv_error": 4.0605664253234863e-07
+          },
+          "pixel_edit": {
+            "elapsed_ms": 30.20430007018149,
+            "baseline_bytes": 26822656,
+            "incremental_peak_bytes": 3382272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1298
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 1,
+              "coalesced_images": 0,
+              "tile_hits": 3,
+              "tile_misses": 2,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "restore": {
+            "elapsed_ms": 5.620699957944453,
+            "baseline_bytes": 27393024,
+            "incremental_peak_bytes": 694272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                2611
+              ],
+              "matched_images": [
+                2
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          }
+        },
+        {
+          "projected": {
+            "elapsed_ms": 14.620000030845404,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 4811264,
+            "usage": null,
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 1.6391277313232422e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "cold": {
+            "elapsed_ms": 48.93610009457916,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 5369344,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                0
+              ],
+              "matched_images": [
+                0
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 2,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 8,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          },
+          "text_edit": {
+            "elapsed_ms": 25.28780000284314,
+            "baseline_bytes": 26485760,
+            "incremental_peak_bytes": 3148800,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1297
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 1,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.682209014892578e-07,
+            "max_kv_error": 4.0605664253234863e-07
+          },
+          "pixel_edit": {
+            "elapsed_ms": 33.02640002220869,
+            "baseline_bytes": 26822656,
+            "incremental_peak_bytes": 3382272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1298
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 1,
+              "coalesced_images": 0,
+              "tile_hits": 3,
+              "tile_misses": 2,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "restore": {
+            "elapsed_ms": 6.168199935927987,
+            "baseline_bytes": 27393024,
+            "incremental_peak_bytes": 694272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                2611
+              ],
+              "matched_images": [
+                2
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          }
+        },
+        {
+          "projected": {
+            "elapsed_ms": 11.705400072969496,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 4811264,
+            "usage": null,
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 1.6391277313232422e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "cold": {
+            "elapsed_ms": 40.64899997320026,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 5369344,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                0
+              ],
+              "matched_images": [
+                0
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 2,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 8,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          },
+          "text_edit": {
+            "elapsed_ms": 20.587400067597628,
+            "baseline_bytes": 26485760,
+            "incremental_peak_bytes": 3148800,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1297
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 1,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.682209014892578e-07,
+            "max_kv_error": 4.0605664253234863e-07
+          },
+          "pixel_edit": {
+            "elapsed_ms": 25.404499960131943,
+            "baseline_bytes": 26822656,
+            "incremental_peak_bytes": 3382272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1298
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 1,
+              "coalesced_images": 0,
+              "tile_hits": 3,
+              "tile_misses": 2,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "restore": {
+            "elapsed_ms": 6.356399971991777,
+            "baseline_bytes": 27393024,
+            "incremental_peak_bytes": 694272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                2611
+              ],
+              "matched_images": [
+                2
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          }
+        },
+        {
+          "projected": {
+            "elapsed_ms": 13.243100023828447,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 4811264,
+            "usage": null,
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 1.6391277313232422e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "cold": {
+            "elapsed_ms": 45.44849996455014,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 5369344,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                0
+              ],
+              "matched_images": [
+                0
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 2,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 8,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          },
+          "text_edit": {
+            "elapsed_ms": 17.021299921907485,
+            "baseline_bytes": 26485760,
+            "incremental_peak_bytes": 3148800,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1297
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 1,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.682209014892578e-07,
+            "max_kv_error": 4.0605664253234863e-07
+          },
+          "pixel_edit": {
+            "elapsed_ms": 24.95039999485016,
+            "baseline_bytes": 26822656,
+            "incremental_peak_bytes": 3382272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1298
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 1,
+              "coalesced_images": 0,
+              "tile_hits": 3,
+              "tile_misses": 2,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "restore": {
+            "elapsed_ms": 5.723399925045669,
+            "baseline_bytes": 27393024,
+            "incremental_peak_bytes": 694272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                2611
+              ],
+              "matched_images": [
+                2
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          }
+        },
+        {
+          "projected": {
+            "elapsed_ms": 14.254899928346276,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 4811264,
+            "usage": null,
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 1.6391277313232422e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "cold": {
+            "elapsed_ms": 45.59579992201179,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 5369344,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                0
+              ],
+              "matched_images": [
+                0
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 2,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 8,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          },
+          "text_edit": {
+            "elapsed_ms": 21.263400092720985,
+            "baseline_bytes": 26485760,
+            "incremental_peak_bytes": 3148800,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1297
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 1,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.682209014892578e-07,
+            "max_kv_error": 4.0605664253234863e-07
+          },
+          "pixel_edit": {
+            "elapsed_ms": 27.70159998908639,
+            "baseline_bytes": 26822656,
+            "incremental_peak_bytes": 3382272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1298
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 1,
+              "coalesced_images": 0,
+              "tile_hits": 3,
+              "tile_misses": 2,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "restore": {
+            "elapsed_ms": 5.003300029784441,
+            "baseline_bytes": 27393024,
+            "incremental_peak_bytes": 694272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                2611
+              ],
+              "matched_images": [
+                2
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          }
+        },
+        {
+          "projected": {
+            "elapsed_ms": 13.283099979162216,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 4811264,
+            "usage": null,
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 1.6391277313232422e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "cold": {
+            "elapsed_ms": 39.62669998873025,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 5369344,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                0
+              ],
+              "matched_images": [
+                0
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 2,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 8,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          },
+          "text_edit": {
+            "elapsed_ms": 16.987000009976327,
+            "baseline_bytes": 26485760,
+            "incremental_peak_bytes": 3148800,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1297
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 1,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.682209014892578e-07,
+            "max_kv_error": 4.0605664253234863e-07
+          },
+          "pixel_edit": {
+            "elapsed_ms": 25.69399995263666,
+            "baseline_bytes": 26822656,
+            "incremental_peak_bytes": 3382272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1298
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 1,
+              "coalesced_images": 0,
+              "tile_hits": 3,
+              "tile_misses": 2,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "restore": {
+            "elapsed_ms": 4.594000056385994,
+            "baseline_bytes": 27393024,
+            "incremental_peak_bytes": 694272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                2611
+              ],
+              "matched_images": [
+                2
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          }
+        }
+      ]
+    },
+    "tiled": {
+      "attention_backend": "sdpa",
+      "text_query_chunk_size": 128,
+      "max_full_logit_error": {
+        "cold": 4.4051557779312134e-07,
+        "text_edit": 4.470348358154297e-07,
+        "pixel_edit": 4.5821070671081543e-07
+      },
+      "summary": {
+        "projected": {
+          "median_ms": 35.44430003967136,
+          "incremental_peak_bytes": 4811264,
+          "max_logit_error": 1.6391277313232422e-07,
+          "max_kv_error": 3.725290298461914e-07
+        },
+        "cold": {
+          "median_ms": 68.83680005557835,
+          "incremental_peak_bytes": 5369344,
+          "max_logit_error": 2.2351741790771484e-07,
+          "max_kv_error": 3.7997961044311523e-07
+        },
+        "text_edit": {
+          "median_ms": 35.685850016307086,
+          "incremental_peak_bytes": 3148800,
+          "max_logit_error": 2.682209014892578e-07,
+          "max_kv_error": 4.0605664253234863e-07
+        },
+        "pixel_edit": {
+          "median_ms": 42.52820002147928,
+          "incremental_peak_bytes": 3382272,
+          "max_logit_error": 2.2351741790771484e-07,
+          "max_kv_error": 3.725290298461914e-07
+        },
+        "restore": {
+          "median_ms": 5.40715001989156,
+          "incremental_peak_bytes": 694272,
+          "max_logit_error": 2.2351741790771484e-07,
+          "max_kv_error": 3.7997961044311523e-07
+        }
+      },
+      "trials": [
+        {
+          "projected": {
+            "elapsed_ms": 32.08080003969371,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 4811264,
+            "usage": null,
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 1.6391277313232422e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "cold": {
+            "elapsed_ms": 66.53430010192096,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 5369344,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                0
+              ],
+              "matched_images": [
+                0
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 2,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 8,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          },
+          "text_edit": {
+            "elapsed_ms": 35.368400043807924,
+            "baseline_bytes": 26485760,
+            "incremental_peak_bytes": 3148800,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1297
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 1,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.682209014892578e-07,
+            "max_kv_error": 4.0605664253234863e-07
+          },
+          "pixel_edit": {
+            "elapsed_ms": 41.66170000098646,
+            "baseline_bytes": 26822656,
+            "incremental_peak_bytes": 3382272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1298
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 1,
+              "coalesced_images": 0,
+              "tile_hits": 3,
+              "tile_misses": 2,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "restore": {
+            "elapsed_ms": 8.274899912066758,
+            "baseline_bytes": 27393024,
+            "incremental_peak_bytes": 694272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                2611
+              ],
+              "matched_images": [
+                2
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          }
+        },
+        {
+          "projected": {
+            "elapsed_ms": 38.80780003964901,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 4811264,
+            "usage": null,
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 1.6391277313232422e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "cold": {
+            "elapsed_ms": 71.538099902682,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 5369344,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                0
+              ],
+              "matched_images": [
+                0
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 2,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 8,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          },
+          "text_edit": {
+            "elapsed_ms": 52.74009995628148,
+            "baseline_bytes": 26485760,
+            "incremental_peak_bytes": 3148800,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1297
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 1,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.682209014892578e-07,
+            "max_kv_error": 4.0605664253234863e-07
+          },
+          "pixel_edit": {
+            "elapsed_ms": 43.732100049965084,
+            "baseline_bytes": 26822656,
+            "incremental_peak_bytes": 3382272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1298
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 1,
+              "coalesced_images": 0,
+              "tile_hits": 3,
+              "tile_misses": 2,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "restore": {
+            "elapsed_ms": 6.002599955536425,
+            "baseline_bytes": 27393024,
+            "incremental_peak_bytes": 694272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                2611
+              ],
+              "matched_images": [
+                2
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          }
+        },
+        {
+          "projected": {
+            "elapsed_ms": 29.022100032307208,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 4811264,
+            "usage": null,
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 1.6391277313232422e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "cold": {
+            "elapsed_ms": 63.941000029444695,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 5369344,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                0
+              ],
+              "matched_images": [
+                0
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 2,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 8,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          },
+          "text_edit": {
+            "elapsed_ms": 30.24519991595298,
+            "baseline_bytes": 26485760,
+            "incremental_peak_bytes": 3148800,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1297
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 1,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.682209014892578e-07,
+            "max_kv_error": 4.0605664253234863e-07
+          },
+          "pixel_edit": {
+            "elapsed_ms": 41.80760006420314,
+            "baseline_bytes": 26822656,
+            "incremental_peak_bytes": 3382272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1298
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 1,
+              "coalesced_images": 0,
+              "tile_hits": 3,
+              "tile_misses": 2,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "restore": {
+            "elapsed_ms": 5.2553999703377485,
+            "baseline_bytes": 27393024,
+            "incremental_peak_bytes": 694272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                2611
+              ],
+              "matched_images": [
+                2
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          }
+        },
+        {
+          "projected": {
+            "elapsed_ms": 42.90130001027137,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 4811264,
+            "usage": null,
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 1.6391277313232422e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "cold": {
+            "elapsed_ms": 81.43249992281199,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 5369344,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                0
+              ],
+              "matched_images": [
+                0
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 2,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 8,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          },
+          "text_edit": {
+            "elapsed_ms": 36.00329998880625,
+            "baseline_bytes": 26485760,
+            "incremental_peak_bytes": 3148800,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1297
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 1,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.682209014892578e-07,
+            "max_kv_error": 4.0605664253234863e-07
+          },
+          "pixel_edit": {
+            "elapsed_ms": 45.4545000102371,
+            "baseline_bytes": 26822656,
+            "incremental_peak_bytes": 3382272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1298
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 1,
+              "coalesced_images": 0,
+              "tile_hits": 3,
+              "tile_misses": 2,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "restore": {
+            "elapsed_ms": 5.473800003528595,
+            "baseline_bytes": 27393024,
+            "incremental_peak_bytes": 694272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                2611
+              ],
+              "matched_images": [
+                2
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          }
+        },
+        {
+          "projected": {
+            "elapsed_ms": 40.03340005874634,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 4811264,
+            "usage": null,
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 1.6391277313232422e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "cold": {
+            "elapsed_ms": 71.13930000923574,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 5369344,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                0
+              ],
+              "matched_images": [
+                0
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 2,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 8,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          },
+          "text_edit": {
+            "elapsed_ms": 38.266300107352436,
+            "baseline_bytes": 26485760,
+            "incremental_peak_bytes": 3148800,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1297
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 1,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.682209014892578e-07,
+            "max_kv_error": 4.0605664253234863e-07
+          },
+          "pixel_edit": {
+            "elapsed_ms": 43.248799978755414,
+            "baseline_bytes": 26822656,
+            "incremental_peak_bytes": 3382272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1298
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 1,
+              "coalesced_images": 0,
+              "tile_hits": 3,
+              "tile_misses": 2,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "restore": {
+            "elapsed_ms": 5.17809996381402,
+            "baseline_bytes": 27393024,
+            "incremental_peak_bytes": 694272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                2611
+              ],
+              "matched_images": [
+                2
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          }
+        },
+        {
+          "projected": {
+            "elapsed_ms": 25.42409999296069,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 4811264,
+            "usage": null,
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 1.6391277313232422e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "cold": {
+            "elapsed_ms": 59.079600032418966,
+            "baseline_bytes": 25284608,
+            "incremental_peak_bytes": 5369344,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                0
+              ],
+              "matched_images": [
+                0
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 2,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 8,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          },
+          "text_edit": {
+            "elapsed_ms": 27.564299991354346,
+            "baseline_bytes": 26485760,
+            "incremental_peak_bytes": 3148800,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1297
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 1,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.682209014892578e-07,
+            "max_kv_error": 4.0605664253234863e-07
+          },
+          "pixel_edit": {
+            "elapsed_ms": 31.95510001387447,
+            "baseline_bytes": 26822656,
+            "incremental_peak_bytes": 3382272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                1298
+              ],
+              "matched_images": [
+                1
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 1,
+              "coalesced_images": 0,
+              "tile_hits": 3,
+              "tile_misses": 2,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.725290298461914e-07
+          },
+          "restore": {
+            "elapsed_ms": 5.340500036254525,
+            "baseline_bytes": 27393024,
+            "incremental_peak_bytes": 694272,
+            "usage": {
+              "valid_tokens": [
+                2611
+              ],
+              "matched_tokens": [
+                2611
+              ],
+              "matched_images": [
+                2
+              ],
+              "matched_videos": [
+                0
+              ],
+              "projected_hits": 0,
+              "projected_misses": 0,
+              "coalesced_images": 0,
+              "tile_hits": 0,
+              "tile_misses": 0,
+              "coalesced_tiles": 0,
+              "matched_video_groups": []
+            },
+            "tokens": [
+              38,
+              40,
+              102,
+              102,
+              102
+            ],
+            "max_logit_error": 2.2351741790771484e-07,
+            "max_kv_error": 3.7997961044311523e-07
+          }
+        }
+      ]
+    }
+  }
+}

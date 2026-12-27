@@ -132,10 +132,18 @@ can limit real CLIP views per call. The isolated CLIP-L replay reduced
 the temporary peak. The paired small-model decoder replay showed no
 first-token peak reduction.
 
-Next, measure the language prefill peak on those same prompts. Compare
-query tiling and SDPA with the existing eager path on mixed image spans,
-checking visibility, every KV plane, logits and the first decoded token.
-Include a long shared prefix and an edit before the last image.
+[LLaVA query replay](anyres_queries.md) compares identical projected
+features with separate cold, inter-image text edit, local pixel edit and
+full-hit requests. The three LLaVA families now omit redundant SDPA masks
+only when every physical key is visible. CUDA inference can use a lower-right
+causal bias on multi-token suffixes. Explicit tiles bound the general padded
+case. The ten generated rotary families and PaliGemma also avoid materializing
+a pairwise integer distance matrix.
+
+Next, measure right-padded batches with different visible lengths and image
+counts. Compare independent rows, length buckets and tiled masks at matched
+KV capacity. Include left padding, a previously cached hole and at least one
+edited video frame when validating the restored positions.
 
 ## Recurrent depth and next checks
 

@@ -55,6 +55,9 @@ Direct inputs use `input_ids[batch,time]`, a binary `attention_mask` and `pixel_
 
 ## Prefix and cache semantics
 
+For [query tiling and implicit SDPA](anyres_queries.md), set `attention_backend="sdpa"` on
+`LlavaConfig`. A positive `text_query_chunk_size` bounds query rows per call.
+
 - Both padding sides are supported. Physical KV length includes masked slots. Logical rotary positions count visible tokens, including all image features. For a padded reference run, pass the same explicit position IDs to Transformers using `(mask.long().cumsum(1) - 1).masked_fill(~mask.bool(), 1)`.
 - `prefill` returns one vocabulary vector per row at its last visible token. `decode` appends a text suffix and returns a fresh snapshot. A full attention mask must preserve prefix visibility. `cache.select(rows)` can duplicate or reorder rows. `branch_logits` and `branch_prefill` share the fused prefix across text candidates shaped `[batch,choices,time]`.
 - `MultimodalPrefixCache` supports complete image boundaries and an independent projection budget. Assign a namespace per isolation domain. Only planned prompt suffixes can introduce more images after a cache hit. Text generation suppresses the image marker and returns the original padded prompt followed by new IDs.

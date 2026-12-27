@@ -7,6 +7,8 @@ The native `llava_next` family combines a CLIP overview with a grid of higher-re
 To process a high-resolution image in smaller CLIP calls, see
 [bounded AnyRes projection](anyres_budget.md). It covers training,
 incremental generation and cross-request reuse.
+For the language decoder, see [query tiling and implicit SDPA](anyres_queries.md).
+The two limits can be set independently.
 
 Run [the CPU example](../examples/llava_next.py) with `src` on `PYTHONPATH`. It trains on three synthetic prompts, compares direct and cached generation, and replaces the second image of a request. The example uses random tiny weights and token IDs throughout.
 

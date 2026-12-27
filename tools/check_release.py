@@ -151,6 +151,14 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "tests/inference/test_anyres_scheduler.py", "tests/generation/test_projected_tiles.py",
                      "tests/harness/test_anyres_benchmark.py", "tests/docs/test_anyres_budget_reports.py",
                      "tests/tools/test_verify_anyres_projection.py",
+                     "docs/anyres_queries.md", "examples/anyres_queries.py",
+                     "tests/nn/test_mask_workspace.py", "tests/models/test_llava_query_tiling.py",
+                     "tests/generation/test_llava_query_cache.py", "tests/harness/test_anyres_queries.py",
+                     "tests/docs/test_anyres_query_reports.py",
+                     "docs/benchmarks/anyres-queries-128-3060.json",
+                     "docs/benchmarks/anyres-queries-512-3060.json",
+                     "docs/benchmarks/anyres-queries-implicit-128-3060.json",
+                     "docs/benchmarks/anyres-queries-implicit-512-3060.json",
                      "docs/visual_context.md", "docs/benchmarks/ministral3-context-3060.json",
                      "docs/benchmarks/ministral3-256k-3060.json",
                      "docs/patch_positions.md", "docs/video_prefix.md",
@@ -376,6 +384,9 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'anyres-budget', '--max-tiles', '2', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed AnyRes budget benchmark failed')
+sys.argv = ['coai-bench', 'anyres-queries', '--query-chunk-size', '32', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed AnyRes query benchmark failed')
 sys.argv = ['coai-bench', 'prefix-streams', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed prefix scoring benchmark failed')

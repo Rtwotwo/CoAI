@@ -225,6 +225,10 @@ For LLaVA-NeXT, [🧩 split one large image across CLIP calls](docs/anyres_budge
 and [🧪 reuse unchanged crops after an edit](examples/anyres_budget.py).
 The guide reports vision-only and end-to-end memory separately.
 
+[🔎 Compare text attention after an image edit](docs/anyres_queries.md) with
+`coai-bench anyres-queries`. The [🧪 two-image example](examples/anyres_queries.py)
+checks every KV layer against a fresh forward pass.
+
 [🖼️ Share image projections](docs/vision_suffix.md) across questions even
 when their language prefixes differ. Compare [🧪 two waves of edits](examples/vision_suffix.py)
 and [📊 released SmolVLM results](docs/benchmarks/smolvlm-vision-3060.json)

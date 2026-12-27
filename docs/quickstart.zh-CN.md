@@ -161,6 +161,12 @@ LLaVA-NeXT 可在单张图内部按裁剪块分批。直接调用模型或构建
 开启独立图块缓存可复用其余三个局部视图，解码器仍会重算变更位置后的内容。
 [🧩 图块预算与实测](anyres_budget.md) · [🧪 调用示例](../examples/anyres_budget.py)
 
+LLaVA、LLaVA-NeXT 和视频版可选择 `attention_backend="sdpa"`。对完全可见的
+输入，解码器会省去冗余的填充掩码。有填充或需要限定单次计算规模时，可再设
+`text_query_chunk_size=128`。该参数控制每次计算的查询行数，保留完整的可见历史。
+用 `coai-bench anyres-queries` 对照预填充、改字、改图与原请求恢复。
+[📊 显存与耗时](anyres_queries.md) · [🧪 双图示例](../examples/anyres_queries.py)
+
 分页模式会预先分配完整页池。限制预算时，请同时考虑预填充和视觉编码器的临时显存。
 安装后可在源码目录运行 `python -I tools/verify_catalog.py --max-parameters 0`，
 用 meta 设备检查各模型结构。

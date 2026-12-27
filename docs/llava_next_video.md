@@ -2,6 +2,9 @@
 
 CoAI's native `llava_next_video` family combines a CLIP vision tower, a shared two-layer projector and a Vicuna/Llama decoder. A prompt can interleave text, AnyRes still images and multiple clips. The [offline example](../examples/llava_next_video.py) uses tiny random weights to verify frame reuse and incremental decoding.
 
+The same [query tiling and implicit SDPA](anyres_queries.md) options apply to fused still,
+clip and text positions. They leave temporal ordering and spatial pooling intact.
+
 ## Run a mixed prompt
 
 ```python
