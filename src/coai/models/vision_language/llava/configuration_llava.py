@@ -75,6 +75,9 @@ class LlavaConfig(PretrainedConfig):
     tie_word_embeddings: bool = False
     attention_backend: str = "eager"
     gradient_checkpointing: bool = False
+    # Query tiling controls the fused text stream after media placement.
+    # Preserve positional construction of the image and video subclasses.
+    text_query_chunk_size: int | None = field(default=None, kw_only=True)
 
     def __post_init__(self):
         vision, text = self.vision_config, self.text_config
@@ -86,6 +89,11 @@ class LlavaConfig(PretrainedConfig):
             raise TypeError("LLaVA 1.5 requires CLIP vision and Llama text configs")
         if self.attention_backend not in ("eager", "sdpa", "cuda"):
             raise ValueError("Choose eager, sdpa or cuda decoder attention")
+        if self.text_query_chunk_size is not None:
+            if type(self.text_query_chunk_size) is not int or self.text_query_chunk_size <= 0:
+                raise ValueError("text_query_chunk_size must be a positive integer or None")
+            if self.attention_backend != "sdpa":
+                raise ValueError("text_query_chunk_size requires attention_backend='sdpa'")
         if self.projector_hidden_act not in ("gelu", "silu", "relu"):
             raise ValueError("Unsupported projector activation")
         if self.vision_feature_select_strategy not in ("default", "full"):

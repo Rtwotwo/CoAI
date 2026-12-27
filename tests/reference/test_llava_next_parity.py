@@ -2,6 +2,7 @@
 
 https://github.com/huggingface/transformers/blob/47b0e478f324b54f177ea7998a0791870fdd0324/src/transformers/models/llava_next/modeling_llava_next.py
 https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/llava_next/image_processing_llava_next.py
+https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/llama/modeling_llama.py
 """
 
 import pytest
@@ -17,7 +18,7 @@ pytestmark = pytest.mark.skipif(hf.__version__ != "4.57.3", reason="Reference ta
 GRID = [[8, 16], [16, 8], [16, 16], [24, 8], [8, 24]]
 
 
-def pair(selection=-2):
+def pair(selection=-2, *, text_query_chunk_size=None):
     torch.manual_seed(13)
     config = hf.LlavaNextConfig(
         vision_config=dict(model_type="clip_vision_model", image_size=8, patch_size=2, hidden_size=16,
@@ -30,7 +31,10 @@ def pair(selection=-2):
     )
     config._attn_implementation = "eager"
     reference = hf.LlavaNextForConditionalGeneration(config).eval()
-    native = LlavaNextForConditionalGeneration(LlavaNextConfig.from_dict(config.to_dict())).eval()
+    native_config = config.to_dict()
+    if text_query_chunk_size is not None:
+        native_config.update(attention_backend="sdpa", text_query_chunk_size=text_query_chunk_size)
+    native = LlavaNextForConditionalGeneration(LlavaNextConfig.from_dict(native_config)).eval()
     assert native.state_dict().keys() == reference.state_dict().keys()
     native.load_state_dict(reference.state_dict(), strict=True)
     return native, reference
@@ -121,3 +125,43 @@ def test_cached_suffix_logits_and_every_key_value(padding_side, limit):
         logits, cache = native.decode(tokens, cache, attention_mask=mask, cache_position=slots)
         close(logits, expected.logits)
         check_kv(cache, expected.past_key_values)
+
+
+def test_tiled_sdpa_multi_image_gradients_and_cached_suffix():
+    """Compare tiled text attention with eager LLaVA-NeXT across a padded AnyRes batch."""
+    native, reference = pair(text_query_chunk_size=3)
+    a, b = torch.randn(3, 7, 14), torch.randn(3, 14, 7)
+    batch = LlavaNextProcessor(native.config)(
+        [[[1], a, [7], b, [4]], [[1, 6], b, [3]]], answers=[[6, 2], [4, 5]], padding_side="left",
+    )
+    mask = batch["attention_mask"]
+    positions = (mask.long().cumsum(1) - 1).masked_fill(~mask, 1)
+    tokens = torch.tensor([[8, 5, 3, 9, 2], [4, 3, 7, 6, 2]])
+    assert native.config.text_query_chunk_size < min(mask.size(1), tokens.size(1))
+
+    expected = reference.train()(**batch, position_ids=positions, use_cache=False)
+    actual = native.train().inspect(**batch)
+    # Eager attention and SDPA can differ on fully masked left-padding queries.
+    close(actual.logits[mask], expected.logits[mask])
+    close(actual.loss, expected.loss)
+    actual.loss.backward()
+    expected.loss.backward()
+    for name in ("model.multi_modal_projector.linear_1.weight",
+                 "model.language_model.layers.0.self_attn.k_proj.weight", "model.image_newline"):
+        grad = native.get_parameter(name).grad
+        assert grad is not None and grad.count_nonzero(), name
+        close(grad, reference.get_parameter(name).grad)
+
+    with torch.no_grad():
+        batch.pop("labels")
+        expected = reference.eval()(**batch, position_ids=positions, use_cache=True)
+        first, cache = native.eval().prefill(**batch)
+        close(first, expected.logits[:, -1])
+
+        slots = torch.arange(mask.size(1), mask.size(1) + tokens.size(1))
+        mask = torch.cat((mask, torch.ones_like(tokens, dtype=torch.bool)), 1)
+        positions = mask.long().cumsum(1)[:, -tokens.size(1):] - 1
+        expected = reference(input_ids=tokens, attention_mask=mask, position_ids=positions,
+                             cache_position=slots, past_key_values=expected.past_key_values, use_cache=True)
+        logits, _ = native.decode(tokens, cache, attention_mask=mask, cache_position=slots)
+        close(logits, expected.logits)

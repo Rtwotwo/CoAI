@@ -15,6 +15,7 @@ from ....generation.multimodal import MultimodalCache
 from ....generation.rotary_branches import RotaryBranchMixin
 from ....generation.sampling import sample_next
 from ....modeling_utils import PreTrainedModel
+from ....nn.attention.autoregressive import tiled_causal_attention
 from ...language.hrm_text.modeling_hrm_text import last_valid, shifted_loss
 from ...language.llama import LlamaAttention, LlamaDecoderLayer, LlamaMLP, LlamaModel, LlamaRMSNorm
 from ...language.llama.modeling_llama import AttentionResult, decoder_mask
@@ -43,9 +44,36 @@ class LlavaCausalLMOutput(NamedTuple):
 
 
 class _PromptAttention(LlamaAttention):
-    """Match the reference's finite additive bias at fully masked left-padding queries."""
+    """Attend over the fused text and visual positions in physical slot order.
+
+    Query tiling bounds the SDPA mask independently of CLIP microbatching.
+    The complete attention map requested by diagnostics still uses the
+    reference decoder. The eager padding convention is preserved below.
+
+    https://github.com/pytorch/pytorch/blob/v2.5.1/torch/nn/functional.py
+    https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/llava_next/modeling_llava_next.py
+    """
+
+    query_chunk_size: int | None = None
 
     def _read(self, q, k, v, *, offset, prefix, attention_mask, use_cache, output_attentions):
+        if (self.query_chunk_size is not None and self.backend == "sdpa"
+                and not output_attentions and q.size(2) > self.query_chunk_size):
+            # Append once, even when a tile boundary falls inside a visual span.
+            # The cache retains grouped heads and the original projection dtypes.
+            if offset:
+                if prefix is None:
+                    raise ValueError("Missing prefix at a nonzero decoder offset")
+                k, v = self._append(k, v, prefix, offset)
+            cache = self._snapshot(k, v) if use_cache else {}
+            # Autocast can leave RoPE in FP32 and V in BF16 or FP16. Match
+            # SDPA's input conversion without narrowing the saved keys.
+            heads = tiled_causal_attention(
+                q.to(v.dtype), k.to(v.dtype), v, tile_size=self.query_chunk_size,
+                key_mask=None if attention_mask is None else attention_mask.bool(),
+                scale=self.scaling, dropout_p=self.dropout if self.training else 0.,
+            )
+            return AttentionResult(self.o_proj(heads.transpose(1, 2).flatten(2)), cache, None)
         if offset or attention_mask is None or self.backend != "eager":
             return super()._read(
                 q, k, v, offset=offset, prefix=prefix, attention_mask=attention_mask,
@@ -168,6 +196,8 @@ class LlavaModel(_LlavaPreTrainedModel):
         self.vision_tower = LlavaVisionTower(config)
         self.multi_modal_projector = LlavaMultiModalProjector(config)
         self.language_model = _LanguageModel(config.text_config)
+        for layer in self.language_model.layers:
+            layer.self_attn.query_chunk_size = config.text_query_chunk_size
 
     def _check_pixels(self, pixels, *, device=None):
         if device is None:
