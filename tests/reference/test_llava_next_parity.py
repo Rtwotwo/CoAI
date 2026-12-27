@@ -60,7 +60,8 @@ def test_rgb_tiles_and_marker_counts_against_upstream():
 
 
 @pytest.mark.parametrize("selection", [-2, [0, -1, -2]])
-def test_merged_image_logits_and_gradients(selection):
+@pytest.mark.parametrize("limit", [None, 1, 4])
+def test_merged_image_logits_and_gradients(selection, limit):
     native, reference = pair(selection)
     a, b, c = torch.randn(3, 7, 14), torch.randn(3, 17, 11), torch.randn(3, 24, 7)
     rows = [[[1], a, b, [4]], [[1, 8], c, [7]], [[1, 3]]]
@@ -70,7 +71,7 @@ def test_merged_image_logits_and_gradients(selection):
     mask = batch["attention_mask"]
     positions = (mask.long().cumsum(1) - 1).masked_fill(~mask, 1)
     expected = reference(**batch, pixel_values=y, position_ids=positions, use_cache=False)
-    actual = native.inspect(**batch, pixel_values=x)
+    actual = native.inspect(**batch, pixel_values=x, max_tiles_per_call=limit)
     close(actual.image_hidden_states, expected.image_hidden_states)
     close(actual.logits, expected.logits)
     close(actual.loss, expected.loss)
@@ -90,7 +91,8 @@ def test_merged_image_logits_and_gradients(selection):
 
 @pytest.mark.parametrize("padding_side", ["left", "right"])
 @torch.no_grad()
-def test_cached_suffix_logits_and_every_key_value(padding_side):
+@pytest.mark.parametrize("limit", [None, 2, 5])
+def test_cached_suffix_logits_and_every_key_value(padding_side, limit):
     native, reference = pair()
     a, b = torch.randn(3, 19, 32), torch.randn(3, 28, 9)
     batch = LlavaNextProcessor(native.config)(
@@ -99,7 +101,7 @@ def test_cached_suffix_logits_and_every_key_value(padding_side):
     mask = batch["attention_mask"]
     positions = (mask.long().cumsum(1) - 1).masked_fill(~mask, 1)
     expected = reference(**batch, position_ids=positions, use_cache=True)
-    first, cache = native.prefill(**batch)
+    first, cache = native.prefill(**batch, max_tiles_per_call=limit)
     last = torch.arange(mask.size(1)).masked_fill(~mask, -1).amax(1)
     close(first, expected.logits[torch.arange(len(mask)), last])
 

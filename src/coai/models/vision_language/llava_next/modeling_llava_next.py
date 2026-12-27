@@ -14,6 +14,7 @@ from ..llava.modeling_llava import _visibility
 from . import prefix_llava_next
 from .anyres import ImageLayout, batch_layouts, validate_spans
 from .configuration_llava_next import LlavaNextConfig
+from .tile_projection import TileLimits, project_anyres
 
 
 def merge_features(tiles: Tensor, layout: ImageLayout, newline: Tensor) -> Tensor:
@@ -72,14 +73,28 @@ class LlavaNextModel(LlavaModel):
         return [merge_features(tiles, layout, self.image_newline)
                 for tiles, layout in zip(blocks, layouts, strict=True)]
 
-    def _encode(self, pixels, layouts):
+    def _encode(self, pixels, layouts, *, max_tiles_per_call=None):
+        if max_tiles_per_call is not None:
+            limits = TileLimits(max_tiles_per_call)
+            # A CPU source may stay host-resident until its own call. Preserve
+            # the original device contract when no limit was requested.
+            host = isinstance(pixels, Tensor) and pixels.device.type == "cpu"
+            groups = self.tile_groups(pixels, layouts, device=torch.device("cpu") if host else None)
+            return project_anyres(self, groups, layouts, limits)
         groups = self.tile_groups(pixels, layouts)
         flat = pixels if pixels.ndim == 4 else torch.cat(groups, dim=0)
         return self.merge_tiles(self.project_tiles(flat), layouts)
 
-    def get_image_features(self, pixel_values, image_sizes):
-        """Return one [packed tokens, text width] matrix per image in occurrence order."""
-        return self._encode(pixel_values, batch_layouts(self.config, image_sizes))
+    def get_image_features(self, pixel_values, image_sizes, *, max_tiles_per_call=None):
+        """Return one [packed tokens, text width] matrix per image in occurrence order.
+
+        Set max_tiles_per_call to a positive integer to project at most
+        that many real CLIP views at a time. The overview counts as one
+        view. The input may be flat or padded and may stay on CPU when
+        using the bounded path. The default uses the one-call native merge.
+        """
+        return self._encode(pixel_values, batch_layouts(self.config, image_sizes),
+                            max_tiles_per_call=max_tiles_per_call)
 
     def validate_media(self, ids, valid, pixels, features):
         """Validate the packed input at the inherited Llama scatter boundary."""
@@ -91,8 +106,11 @@ class LlavaNextModel(LlavaModel):
         return markers
 
     def inspect(self, input_ids, pixel_values=None, *, image_sizes=None, image_hidden_states=None,
-                attention_mask=None, past_key_values=None, _planned_suffix=False, **options):
+                attention_mask=None, past_key_values=None, max_tiles_per_call=None,
+                _planned_suffix=False, **options):
         """Unpack geometry before delegating positions, visibility and KV to the text path."""
+        if max_tiles_per_call is not None and pixel_values is None:
+            raise ValueError("max_tiles_per_call requires pixel_values")
         features = image_hidden_states
         if pixel_values is not None or features is not None or image_sizes is not None:
             if past_key_values is not None and not _planned_suffix:
@@ -105,7 +123,7 @@ class LlavaNextModel(LlavaModel):
             valid = _visibility(input_ids, attention_mask, past_key_values)
             validate_spans(input_ids, valid, self.config.image_token_id, layouts)
             if pixel_values is not None:
-                features = self._encode(pixel_values, layouts)
+                features = self._encode(pixel_values, layouts, max_tiles_per_call=max_tiles_per_call)
             dim = self.config.text_config.hidden_size
             if isinstance(features, (tuple, list)):
                 if len(features) != len(layouts) or any(
@@ -149,8 +167,9 @@ class LlavaNextForConditionalGeneration(LlavaForConditionalGeneration):
             weights["model.image_newline"] = weights.pop("image_newline")
         return super().from_state_dict(config, weights, device=device)
 
-    def get_image_features(self, pixel_values, image_sizes):
-        return self.model.get_image_features(pixel_values, image_sizes)
+    def get_image_features(self, pixel_values, image_sizes, *, max_tiles_per_call=None):
+        """Project AnyRes images with an optional hard limit on views per CLIP call."""
+        return self.model.get_image_features(pixel_values, image_sizes, max_tiles_per_call=max_tiles_per_call)
 
     def _plan_cpu_prefix(self, prompt, block_size, *, image_hints=None):
         """Validate an owned CPU prompt without moving the tower or the input."""
