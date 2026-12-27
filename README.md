@@ -3,12 +3,8 @@
 </h1>
 
 <p align="center">
-  <strong>Co</strong>-Author <strong>AI</strong>
-</p>
-
-<p align="center">
-  <strong>Learn AI together. Build frontier models in the open.</strong><br>
-  读论文的人，也可以成为模型的共同作者。
+  <strong>Co-create AI. Connect Tasks.</strong><br>
+  开发者共创，AI 跨任务协同。
 </p>
 
 <p align="center">
@@ -38,11 +34,24 @@
 
 ---
 
-**The “Co” in CoAI comes from “co-author.”** We learn how AI models work
-by building them together in PyTorch.
-Pick a [📄 paper](docs/lineages.md), trace its [🔍 implementation](docs/modeling.md#implementation-map)
-and try a change. A small CPU experiment, a clearer explanation of a layer
-or a faster kernel can all be your [🤝 first contribution](.github/CONTRIBUTING.md).
+**The “Co” in CoAI means together.** We bring developers together to build AI
+and connect AI capabilities to solve problems that span multiple tasks.
+
+**Co-create AI.** CoAI is an open-source PyTorch library where people learn
+from one another by building models, algorithms and tools together.
+Follow a [📄 paper](docs/lineages.md) into its [🔍 implementation](docs/modeling.md#implementation-map),
+run an experiment or [🤝 contribute](.github/CONTRIBUTING.md) a test someone else can build on.
+
+**Connect tasks.** Our goal is to make AI capabilities work together on
+one problem. Imagine an assistant that reads a diagram, checks its claims
+against a document and revises its explanation when you point to a new detail.
+You can already experiment with [📷 multimodal inputs](docs/vision_language.md),
+[🛠️ tool use](docs/agentic_generation.md) and [🎙️ live corrections](docs/live.md).
+
+**Try it on CPU.** In the [📦 parcel sorter](examples/connected_tasks.py),
+a tiny model answers two questions about one image. What color is the parcel?
+Which belt is it on? A rule turns both answers into one instruction.
+Change the routing rule without retraining the model.
 
 **Can a model change its answer mid-sentence?** The [🎙️ Skydive harness](docs/skydive.md)
 accepts new frames, text and speech transcripts while a local decoder is
@@ -53,6 +62,7 @@ needed after installation.
 git clone https://github.com/Rtwotwo/CoAI.git
 cd CoAI
 python -m pip install -e .
+python examples/connected_tasks.py
 coai-bench live --family internvl --family mistral3 --tokens 4 --repeats 1
 ```
 

@@ -124,6 +124,7 @@ multi-process requirements.
 | How do I train and check seven attention schedules? | [🔬 attention_families.py](attention_families.py) |
 | Does cached decoding agree with full causal attention? | [📐 compare_attention.py](compare_attention.py) |
 | How much state do four different mixers retain after 37 tokens? | [🌠 mixer_families.py](mixer_families.py) |
+| How can two predictions guide a single action? | [📦 connected_tasks.py](connected_tasks.py) |
 | Which caches grow with the prefix? | [📏 streaming_decoder.py](streaming_decoder.py) |
 | Can two requests branch from the same partial KV page? | [📄 paged_decode.py](paged_decode.py) |
 | How does load correction affect router utilization? | [⚖️ train_moe.py](train_moe.py) |

@@ -30,7 +30,7 @@ from ..generation.prefill_inputs import collate_prompts, encode_prompts, kv_byte
 from ..generation.prefix import MultimodalPrefixCache
 from ..generation.prefix.batch import needs_row_forward, visible_row
 from ..generation.prefix.store import active_autocast_dtype, model_revision
-from .prepared import PreparedImage, PreparedImageInfo, _ImageBank
+from .prepared import PreparedImage, PreparedImageInfo, QueuedImageInfo, _ImageBank
 
 
 @dataclass(frozen=True)
@@ -42,7 +42,8 @@ class ContinuousLimits:
     per-layer workspace, metadata and weights require separate headroom.
     max_decode_tokens bounds one group including the appended column.
     Packed groups count padding. Paged groups count actual positions.
-    max_waiting_bytes counts queued CPU tensors after native processing.
+    max_waiting_bytes counts private queued CPU tensors after processing.
+    Shared registered images stay charged to their original registry.
     """
 
     max_kv_bytes: int
@@ -145,6 +146,8 @@ class _Waiting:
     prompt: dict[str, Tensor]
     nbytes: int
     layout: PageLayout | None = None
+    handles: tuple[PreparedImage, ...] = ()
+    avoided: int = 0
 
 
 @dataclass(frozen=True)
@@ -222,7 +225,7 @@ class ContinuousBatcher:
                  vision_cache_bytes: int = 0, max_namespace_vision_bytes: int | None = None,
                  plan_on_cpu: bool = False, max_prepared_image_bytes: int = 0,
                  max_namespace_prepared_image_bytes: int | None = None,
-                 reuse_image_spans: bool = False):
+                 reuse_image_spans: bool = False, share_queued_images: bool = False):
         """Select dense replay, PyTorch page reads or explicit native CUDA.
 
         The paged paths allocate all complete pages of the active KV budget
@@ -255,13 +258,18 @@ class ContinuousBatcher:
 
         max_prepared_image_bytes enables explicit CPU image registration.
         A namespace may use up to max_namespace_prepared_image_bytes or
-        the entire registry if unspecified. Queued requests are separately
-        charged to max_waiting_bytes, including their own copies of images.
+        the entire registry if unspecified. By default, max_waiting_bytes
+        includes a private image copy for each queued request.
 
         With plan_on_cpu, enable reuse_image_spans to validate each image
         at registration and retain its native projection identities. The
         scheduler resolves token positions and page boundaries per request.
         Images converted to another dtype during batching are hashed again.
+
+        share_queued_images keeps registered media under the image budget
+        until its last waiting request leaves. It requires span reuse and
+        vision batching. Prompts mixing raw images or dtypes retain private
+        snapshots. Shared rows still own their token IDs and token masks.
         """
         if not isinstance(limits, ContinuousLimits):
             raise TypeError("Expected ContinuousLimits")
@@ -282,6 +290,11 @@ class ContinuousBatcher:
         ):
             raise ValueError("reuse_image_spans requires plan_on_cpu and a prepared image budget")
         self._reuse_image_spans = reuse_image_spans
+        if type(share_queued_images) is not bool or share_queued_images and (
+            not reuse_image_spans or not batch_vision
+        ):
+            raise ValueError("share_queued_images requires reuse_image_spans and batch_vision")
+        self._share_queued_images = share_queued_images
         if type(batch_shared_prefill) is not bool or batch_shared_prefill and not share_prefix_pages:
             raise ValueError("batch_shared_prefill requires share_prefix_pages and a boolean flag")
         if type(direct_suffix) is not bool or direct_suffix and not share_prefix_pages:
@@ -375,6 +388,11 @@ class ContinuousBatcher:
         with self._exclusive():
             return self._images.info()
 
+    def queued_image_info(self) -> QueuedImageInfo:
+        """Inspect waiting readers, retired storage and avoided copies."""
+        with self._exclusive():
+            return self._images.queued_info()
+
     def _retire_pages(self, *, discard=False):
         if self._shared:
             self._arena.reconcile((row.slot for row in self._active.values()), discard=discard)
@@ -436,6 +454,7 @@ class ContinuousBatcher:
             images = _ImageBank(
                 *self._image_limits, fingerprint=self._shared,
                 span_size=self._page_size if self._reuse_image_spans else None,
+                share_queue=self._share_queued_images,
             )
             cfg = self.limits
             store = MultimodalPrefixCache(
@@ -488,8 +507,9 @@ class ContinuousBatcher:
                 raise BufferError("Waiting queue is full")
             stops = _stops(self.model.config, stop_token_ids)
             uses, fingerprints, image_hints = 0, None, None
+            queued, handles = None, ()
             if isinstance(row, (list, tuple)) and any(type(p) is PreparedImage for p in row):
-                prompt, uses, fingerprints, image_hints = self._images.assemble(
+                prompt, uses, fingerprints, image_hints, queued, handles = self._images.assemble(
                     self.model.config, row, namespace, cfg.max_waiting_bytes - self._queued_bytes,
                     cfg.max_prefill_tokens,
                 )
@@ -506,26 +526,37 @@ class ContinuousBatcher:
             reserved = 0 if self._shared else cfg.resident_bytes
             if self._columns(req.capacity) * self._unit + reserved > cfg.max_kv_bytes:
                 raise ValueError("Request cannot fit the active KV budget")
-            nbytes = sum(t.numel() * t.element_size() for t in prompt.values())
+            full = sum(t.numel() * t.element_size() for t in prompt.values())
+            nbytes = full if queued is None else sum(t.numel() * t.element_size() for t in queued.values())
             if self._queued_bytes + nbytes > cfg.max_waiting_bytes:
                 raise BufferError("Queued CPU tensor budget exceeded")
-            owned = {key: value.detach().clone(memory_format=torch.contiguous_format)
-                     for key, value in prompt.items()}
+            owned = prompt if queued is not None else {
+                key: value.detach().clone(memory_format=torch.contiguous_format)
+                for key, value in prompt.items()
+            }
             layout = None
             if self._shared:
                 if fingerprints is None:
                     layout = self._arena.plan(self.model, owned, namespace)
                 else:
                     layout = self._arena._plan(self.model, owned, namespace, fingerprints, image_hints)
-            self._waiting[request_id] = _Waiting(req, owned, nbytes, layout)
+            entry = _Waiting(req, owned if queued is None else queued, nbytes, layout, handles, full - nbytes)
+            self._waiting[request_id] = entry
+            if handles:
+                self._images.retain(handles, entry.avoided)
             self._queued_bytes += nbytes
             if uses:
                 self._images.record_uses(uses)
 
+    def _dequeue(self, name):
+        entry = self._waiting.pop(name)
+        self._queued_bytes -= entry.nbytes
+        if entry.handles:
+            self._images.retire(entry.handles, entry.avoided)
+
     def _remove(self, name):
-        waiting = self._waiting.pop(name, None)
-        if waiting is not None:
-            self._queued_bytes -= waiting.nbytes
+        if name in self._waiting:
+            self._dequeue(name)
         elif self._active.pop(name, None) is None:
             return False
         else:
@@ -705,8 +736,7 @@ class ContinuousBatcher:
             if event.reason is None:
                 new[req.name] = _Active(req, slot, token, 1, matched, 0.)
         for entry in group:
-            del self._waiting[entry.request.name]
-            self._queued_bytes -= entry.nbytes
+            self._dequeue(entry.request.name)
         self._active.update(new)
         self._retire_pages()
         strategy = "shared_prefill" if self._batch_shared else "shared_pages"
@@ -745,8 +775,7 @@ class ContinuousBatcher:
                     raise RuntimeError("Reserved KV differs from the admitted cost")
                 new[req.name] = _Active(req, slot, token, 1, matched[i], 0.)
         for entry in group:
-            del self._waiting[entry.request.name]
-            self._queued_bytes -= entry.nbytes
+            self._dequeue(entry.request.name)
         self._active.update(new)
         return events, count, strategy
 

@@ -1,14 +1,18 @@
-# CoAI｜一起学 AI，共写前沿模型
+# CoAI｜开发者共创，AI 跨任务协同
 
-**Co**-Author **AI** · 读论文的人，也可以成为模型的共同作者。
+**Co-create AI. Connect Tasks.**
 
 [🏠 项目首页](../README.md) · [🗂️ 源码结构](architecture.md) · [🧪 评测格式](harness.md)
 
-CoAI 的「Co」取自 Co-Author，意思是共同作者。我们希望和开源社区一起，把前沿论文里的想法写成能运行、能训练、能验证的 PyTorch 代码。
-从一篇[📄 感兴趣的论文](lineages.md)出发，沿着[🗂️ 模型源码](modeling.md#implementation-map)读懂前向计算，再动手改一层注意力、试一种训练方法，看看结果有什么变化。
+**CoAI 中的 Co 取自英文前缀 co-，意为「共同、联合」。** 我们希望让开发者一起学习、构建 AI，也让 AI 的多种能力协同完成一件事。
 
-第一次参与，可以补一个 CPU 上能跑的例子、讲清一段难懂的代码，或分享一次复现实验。
-也欢迎你带着自己的模型设计来[🤝 一起开发](../.github/CONTRIBUTING.md)。
+**开发者共创。** 我们在开源社区一起学习 AI，用 PyTorch 把[📄 论文](lineages.md)里的想法写成[🗂️ 能运行的代码](modeling.md#implementation-map)。
+有人实现新算法，有人验证结果，也有人把复杂的原理讲清楚。你可以从一个 CPU 示例开始，和大家[🤝 一起开发](../.github/CONTRIBUTING.md)。
+
+**AI 跨任务协同。** 我们希望把多种能力连接起来，共同解决一个问题。比如，让 AI 先读懂一张图，再查阅文档核对图中数据，最后根据你指出的新细节修正解释。
+目前可以分别体验[📷 多模态理解](vision_language.md)、[🛠️ 工具调用](agentic_generation.md)和[🎙️ 实时纠正](live.md)。
+
+从一个能在 CPU 上跑的[📦 包裹分拣示例](../examples/connected_tasks.py)开始。模型看同一张图，分别判断包裹的颜色和所在的传送带。分拣规则把两个答案合成一条指令。你可以改进识别模型，也可以只改分拣规则，无需重新训练。
 
 ## 安装与查找
 
@@ -16,6 +20,7 @@ CoAI 的「Co」取自 Co-Author，意思是共同作者。我们希望和开源
 
 ```powershell
 python -m pip install -e .
+python examples/connected_tasks.py
 coai-models --list-domains
 coai-models --domain computer_vision --task image_classification
 coai-models --modality video --json

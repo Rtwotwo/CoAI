@@ -110,10 +110,14 @@ edits. Tests compare the page keys, pixel offsets, position cursors and
 every populated KV plane after image reordering. The checkpoint replay
 separates payload counters from timings and includes registration cost.
 
-Next, measure CPU copies in the waiting queue. Compare private snapshots
-with retaining immutable image storage through cancellation and explicit
-release. Require a hard bound on all live storage, distinct namespace
-ownership and equality for every position and decode step.
+[Shared queue storage](prepared_images.md#share-images-between-waiting-tasks)
+keeps registered images alive through retries and charges revoked handles
+to their original namespace until the last reader leaves. Regression tests
+compare private and shared layouts, cursors, KV planes and decoded tokens.
+
+Next, profile temporary native canvases during multi-image planning. Include
+opposing aspect ratios and repeated patch grids, and separate transient
+allocations from retained queue bytes.
 
 ## Recurrent depth and next checks
 

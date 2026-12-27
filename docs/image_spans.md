@@ -95,7 +95,8 @@ and converted images receive new native identities.
 - Native validation can reject invalid media earlier, during registration.
   In particular, a masked encoder treats an image that becomes all zeros
   at the tower precision as a padding slot.
-- Each queued prompt still owns an independent tensor copy.
+- By default queued prompts own independent copies. You can also
+  [share registered media](prepared_images.md#share-images-between-waiting-tasks).
   `max_prepared_image_bytes` and `max_waiting_bytes` charge tensor payloads.
   Python metadata and temporary buffers need separate headroom.
 - `profile_prefix("cpu")` reports the logical tensor bytes passed to

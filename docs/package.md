@@ -1,12 +1,18 @@
-# CoAI — Co-Author AI
+# CoAI — Co-create AI. Connect Tasks.
 
-**Learn AI together. Build frontier models in the open.**
+**“Co” means together.** CoAI is an open-source PyTorch library for
+people who want to learn and build AI together. Start with a model,
+change one layer, train it and compare the results. Share a reproducible
+experiment or [🤝 contribute an implementation](https://github.com/Rtwotwo/CoAI/blob/main/.github/CONTRIBUTING.md).
 
-CoAI brings model architectures, training recipes and evaluation tools
-together in PyTorch. Start with a working model, change one layer and
-measure the result. You can also import a policy estimator, attention
-layer or optimizer into an existing training loop. Share your experiment
-or [🤝 contribute an implementation](https://github.com/Rtwotwo/CoAI/blob/main/.github/CONTRIBUTING.md).
+Our goal is to connect AI capabilities across tasks. For example, a system
+could read a diagram, check it against a document and explain the differences.
+Today you can explore multimodal models, generation, tool use and evaluation
+through the same package, or reuse individual components in your own projects.
+
+Try the [📦 offline parcel sorter](https://github.com/Rtwotwo/CoAI/blob/main/examples/connected_tasks.py).
+It trains a tiny vision-language model on CPU, asks two questions about one
+image and combines both answers with a routing rule you can change.
 
 [🗺️ Models](https://github.com/Rtwotwo/CoAI/blob/main/docs/modeling.md#implementation-map) · [🧬 Research index](https://github.com/Rtwotwo/CoAI/blob/main/docs/lineages.md) · [🧪 Examples](https://github.com/Rtwotwo/CoAI/blob/main/examples/README.md) · [🇨🇳 中文指南](https://github.com/Rtwotwo/CoAI/blob/main/docs/quickstart.zh-CN.md)
 

@@ -15,8 +15,16 @@ cold and warm entries cover submissions only, with totals by tensor kind
 and media bytes per request. Counts exclude token lists, hash headers
 and storage padding.
 
+With --compare-queue both policies reuse image spans. The private queue
+copies media and the shared queue retains registered images. Separate
+untimed runs record queue_bytes.cold and queue_bytes.warm after all four
+submissions and before the first step. total_bytes adds waiting_bytes and
+prepared_bytes once per snapshot. queued_images reports live references
+and avoided copies, which are already excluded from waiting_bytes.
+
 https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct/tree/d039ab0d4b9311b617e8ffec1d06c8464364aeb3
 https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/idefics3/modeling_idefics3.py
+https://docs.pytorch.org/docs/stable/generated/torch.Tensor.element_size.html
 https://docs.pytorch.org/docs/stable/generated/torch.cuda.synchronize.html
 """
 
@@ -43,16 +51,20 @@ else:
 _POLICIES = {"raw": dict(prepared=False), "prepared": dict(prepared=True)}
 _SPAN_POLICIES = {"registered": dict(prepared=True, reuse_image_spans=False),
                   "spans": dict(prepared=True, reuse_image_spans=True)}
+_QUEUE_POLICIES = {"private": dict(prepared=True, reuse_image_spans=True, share_queued_images=False),
+                   "shared": dict(prepared=True, reuse_image_spans=True, share_queued_images=True)}
 _MEDIA_KINDS = ("image", "projection", "pixel_mask", "pixel_values", "pixel_attention_mask")
 
 
-def _options(device, prepared, *, reuse_image_spans=None):
+def _options(device, prepared, *, reuse_image_spans=None, share_queued_images=None):
     options = dict(page_size=vision._PAGE_SIZE, decode_backend="paged_cuda" if device.type == "cuda" else "paged",
                    share_prefix_pages=True, plan_on_cpu=True, direct_suffix=True, batch_suffix=True,
                    batch_vision=True, max_vision_batch_images=8, vision_cache_bytes=vision._CACHE_BYTES,
                    max_prepared_image_bytes=32 << 20 if prepared else 0)
     if reuse_image_spans is not None:
         options["reuse_image_spans"] = reuse_image_spans
+    if share_queued_images is not None:
+        options["share_queued_images"] = share_queued_images
     return options
 
 
@@ -64,12 +76,14 @@ def _prepare(engine, pixels):
     return {color: engine.prepare_image(image, namespace="colors") for color, image in pixels.items()}
 
 
-def _rows(engine, cases, device, prepared, *, audit=None):
+def _rows(engine, cases, device, prepared, *, audit=None, queue_probe=False):
     """Build the same two CPU inputs outside the preparation timer or trace."""
     pixels = {color: vision._pixels(color) for color in ("red", "blue")}
     images = pixels
     prepare_ms = 0.
-    if audit is not None:
+    if queue_probe:
+        images = _prepare(engine, pixels)
+    elif audit is not None:
         with profile_prefix("cpu") as trace:
             images = _prepare(engine, pixels)
         counts = trace.fingerprint_bytes
@@ -99,6 +113,24 @@ def _audit_submissions(engine, rows, names, reuse_image_spans):
         if (reuse_image_spans and size != 0) or (not reuse_image_spans and size <= 0):
             raise AssertionError(f"Unexpected media fingerprint bytes for {name}: {size}, {reuse_image_spans=}")
     return dict(by_kind=dict(counts), media_bytes=sum(by_request.values()), media_bytes_by_request=by_request)
+
+
+def _audit_queue(engine, cases, names, prepared_bytes, shared):
+    """Read the complete waiting wave before execution consumes its tensors."""
+    info = engine.info()
+    registry = engine.prepared_image_info().tensor_bytes
+    queued = asdict(engine.queued_image_info())
+    readers = len(names) if shared else 0
+    # Each prompt owns an int64 input ID and a boolean mask per token.
+    token_bytes = 9 * sum(cases[name]["prompt_tokens"] for name in names)
+    if (info.waiting != len(names) or registry != prepared_bytes
+            or queued["requests"] != readers or queued["references"] != readers
+            or queued["images"] != (2 if shared else 0) or queued["retired_images"] or queued["retired_bytes"]
+            or (info.waiting_bytes != token_bytes if shared else info.waiting_bytes <= token_bytes)
+            or (queued["avoided_bytes"] <= 0 if shared else queued["avoided_bytes"] != 0)):
+        raise AssertionError(f"Unexpected queue accounting for {names}: {info}, {registry=}, {queued}")
+    return dict(waiting_bytes=info.waiting_bytes, prepared_bytes=registry,
+                total_bytes=info.waiting_bytes + registry, queued_images=queued)
 
 
 def _collect(events, names, steps):
@@ -134,16 +166,17 @@ def _prepared_info(engine, prepared, uses, *, cleared=False):
     return asdict(info)
 
 
-def _run(model, cases, prepared, *, reuse_image_spans=None, probe=False):
+def _run(model, cases, prepared, *, reuse_image_spans=None, share_queued_images=None, probe=False):
     device = model.embedding.weight.device
-    options = _options(device, prepared, reuse_image_spans=reuse_image_spans)
+    options = _options(device, prepared, reuse_image_spans=reuse_image_spans, share_queued_images=share_queued_images)
     engine = ContinuousBatcher(model, ContinuousLimits(64 << 20, max_active=5), **options)
     sample = dict(pool_bytes=engine.pool_bytes)
     audit = {} if probe else None
+    queue_probe = probe and share_queued_images is not None
     try:
-        rows, prepare_ms = _rows(engine, cases, device, prepared, audit=audit)
+        rows, prepare_ms = _rows(engine, cases, device, prepared, audit=audit, queue_probe=queue_probe)
         if probe:
-            sample["fingerprint_bytes"] = audit
+            sample["queue_bytes" if queue_probe else "fingerprint_bytes"] = audit
         else:
             sample["prepare_ms"] = prepare_ms
         sample["initial_prepared"] = _prepared_info(engine, prepared, 0)
@@ -159,7 +192,12 @@ def _run(model, cases, prepared, *, reuse_image_spans=None, probe=False):
         columns = edits = 0
         for index, (phase, names) in enumerate(vision._WAVES.items(), 1):
             if probe:
-                audit[phase] = _audit_submissions(engine, rows, names, reuse_image_spans)
+                if queue_probe:
+                    planning._submit(engine, rows, names)
+                    audit[phase] = _audit_queue(engine, cases, names, sample["initial_prepared"]["tensor_bytes"],
+                                                share_queued_images)
+                else:
+                    audit[phase] = _audit_submissions(engine, rows, names, reuse_image_spans)
                 _collect(events, names, [engine.step() for _ in range(vision._STEPS)])
                 wave = {}
             else:
@@ -199,6 +237,8 @@ def _run(model, cases, prepared, *, reuse_image_spans=None, probe=False):
         raise AssertionError(f"Unexpected request lifecycle or outstanding pages: {info}, {pages}")
     if asdict(cleared) != dict(sample["vision"], images=0, tensor_bytes=0):
         raise AssertionError(f"Unexpected vision accounting after cleanup: {cleared}")
+    if queue_probe and any(asdict(engine.queued_image_info()).values()):
+        raise AssertionError("Unexpected queued image accounting after cleanup")
     sample.update(released=asdict(info), cleared_vision=asdict(cleared),
                   cleared_prepared=_prepared_info(engine, prepared, edits, cleared=True))
     return sample
@@ -241,15 +281,22 @@ def _check_pair(baseline, candidate):
 
 
 @torch.no_grad()
-def replay(directory, reference, device, repeats, *, compare_spans=False):
+def replay(directory, reference, device, repeats, *, compare_spans=False, compare_queue=False):
     """Verify one local FP32 checkpoint, warm both paths and alternate the measured pairs."""
     if repeats < 1:
         raise ValueError("Use positive repeats")
+    if compare_spans and compare_queue:
+        raise ValueError("compare_spans and compare_queue are mutually exclusive")
     vision._validate_reference(reference)
     vision.verify_files(directory)
     model = SmolVLMForConditionalGeneration.from_pretrained(directory, device=device).float().eval()
     cases = reference["cases"]
-    policies = _SPAN_POLICIES if compare_spans else _POLICIES
+    if compare_queue:
+        policies, schema, audit_key = _QUEUE_POLICIES, "coai.smolvlm_prepared_queue.v1", "queue_bytes"
+    elif compare_spans:
+        policies, schema, audit_key = _SPAN_POLICIES, "coai.smolvlm_prepared_spans.v1", "fingerprint_bytes"
+    else:
+        policies, schema, audit_key = _POLICIES, "coai.smolvlm_prepared.v1", None
     logits = _warmup(model, cases, policies)
     results = {name: [] for name in policies}
     baseline, candidate = results.values()
@@ -267,12 +314,17 @@ def replay(directory, reference, device, repeats, *, compare_spans=False):
                        median_total_ms=median(s["total_ms"] for s in samples))
         for phase in vision._WAVES:
             summary[phase] = {"median_" + key: median(s[phase][key] for s in samples) for key in planning._TIMINGS}
-        if compare_spans:
+        if audit_key:
             probe = _run(model, cases, **policies[name], probe=True)
             _check_pair(samples[0], probe)
-            summary["fingerprint_bytes"] = probe["fingerprint_bytes"]
+            summary[audit_key] = probe[audit_key]
         measurements[name] = summary
-    schema = "coai.smolvlm_prepared_spans.v1" if compare_spans else "coai.smolvlm_prepared.v1"
+    if compare_queue:
+        for phase in vision._WAVES:
+            private = measurements["private"]["queue_bytes"][phase]
+            shared = measurements["shared"]["queue_bytes"][phase]
+            if private["waiting_bytes"] - shared["waiting_bytes"] != shared["queued_images"]["avoided_bytes"]:
+                raise AssertionError(f"Unexpected avoided queue bytes for {phase}")
     return dict(schema=schema, revision=vision.REVISION, sha256=vision.DIGESTS, dtype="float32",
                 torch=str(torch.__version__), device=str(device), parameters=sum(p.numel() for p in model.parameters()),
                 gpu=torch.cuda.get_device_name(device) if model.embedding.weight.is_cuda else None,
@@ -287,15 +339,18 @@ def main(argv=None):
     parser.add_argument("--reference", required=True, type=Path)
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     parser.add_argument("--repeats", type=int, default=5)
-    parser.add_argument("--compare-spans", action="store_true",
-                        help="Register both images in both policies and audit image span reuse")
+    comparison = parser.add_mutually_exclusive_group()
+    comparison.add_argument("--compare-spans", action="store_true",
+                            help="Register both images in both policies and audit image span reuse")
+    comparison.add_argument("--compare-queue", action="store_true",
+                            help="Reuse image spans in both policies and audit queued image sharing")
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args(argv)
     if args.repeats < 1 or args.output.exists():
         parser.error("Use positive repeats and a new output path")
     torch.set_num_threads(1)
     reference = json.loads(args.reference.read_text(encoding="utf-8"))
-    options = dict(compare_spans=True) if args.compare_spans else {}
+    options = {key: True for key in ("compare_spans", "compare_queue") if getattr(args, key)}
     report = replay(args.checkpoint, reference, args.device, args.repeats, **options)
     data = json.dumps(report, indent=2, allow_nan=False)
     with args.output.open("x", encoding="utf-8") as stream:

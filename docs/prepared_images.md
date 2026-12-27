@@ -50,7 +50,7 @@ a mixed row and release before the final forward.
   overhead are additional. Set `max_namespace_prepared_image_bytes` to limit
   one tenant. Both caps fail with `BufferError` before publication. Release
   an unused handle before retrying. There is no implicit eviction.
-- Every queued request owns a contiguous copy charged to
+- By default each queued request owns a contiguous copy charged to
   `ContinuousLimits.max_waiting_bytes`. Padded Pixtral canvases and
   LLaVA-NeXT tile slots count at their final size. The use counter increases
   once per occurrence after successful submission. Cancelling one question
@@ -61,6 +61,36 @@ a mixed row and release before the final forward.
   and drops all three types of reusable state for that namespace. Its return
   value counts cancelled requests. `reset` also clears counters and rebinds
   the model. Reset after replacing weights, configuration or compute policy.
+
+## Share images between waiting tasks
+
+The [parcel sorter](../examples/connected_tasks.py) asks two questions about
+one photo. Run `python examples/connected_tasks.py` on CPU. Both requests
+read the same registered pixels, with separate token IDs and masks.
+The model predicts color and position. A local rule combines the answers.
+
+To enable this in a paged batcher, set `share_queued_images=True` with
+`share_prefix_pages=True`, `plan_on_cpu=True`, `reuse_image_spans=True`,
+`direct_suffix=True`, `batch_vision=True` and a positive image budget.
+Only rows composed entirely of registered media with the same pixel dtype
+qualify. A raw image or mixed pixel dtypes cause the whole row to use a
+private snapshot. The default is unchanged.
+
+- `info().waiting_bytes` charges private tensors, including each question's
+  token IDs and mask. `prepared_image_info().tensor_bytes` charges each
+  registration once. Sum these counters to compare retained CPU payloads.
+- `queued_image_info()` counts waiting requests, image occurrences and
+  distinct registrations they read. Its `avoided_bytes` is the current
+  difference from private queue payloads. No extra budget is granted.
+- Releasing a handle revokes new reads immediately. A queued reader pins
+  the registration across a failed prefill. The registry continues to charge
+  it to the same namespace until the last admission or cancellation.
+  `retired_images` and `retired_bytes` expose this part of the registry.
+- Planning can still materialize a temporary padded canvas. For shared
+  rows the scratch tensor limit is the larger of the remaining queue
+  allowance after tokens and the per-namespace registration limit.
+  Repeated singleton fields can use a read-only expanded view.
+  Projection batches and device transfers also need working memory.
 
 ## What is reused
 
@@ -125,6 +155,28 @@ across 49,280 vocabulary entries. The generated IDs also matched the
 [Transformers reference](benchmarks/smolvlm-vision-reference.json).
 The largest absolute difference in selected-token log probability against
 that reference was 0.00002188.
+
+### Shared queue replay
+
+Both configurations reuse image spans with the same SmolVLM-256M checkpoint.
+The [FP32 replay on an RTX 3060 Laptop GPU](benchmarks/smolvlm-queue-3060.json)
+compares all 49,280 logits at 41 positions in warmup. The largest absolute
+difference between the two policies was zero. Both waves had the same
+retained CPU tensor counts just before admission, measured separately
+from six timed trials per policy.
+
+| Payload for four requests and two images | Private queue | Shared queue |
+| --- | ---: | ---: |
+| Registered CPU tensors | 6,816,896 B | 6,816,896 B |
+| Waiting CPU tensors | 13,639,012 B | 7,524 B |
+| Combined | 20,455,908 B | 6,824,420 B |
+
+These counters exclude transient packing, Python objects, GPU memory
+and allocator overhead. Reproduce the comparison with a local checkpoint.
+
+```sh
+python tools/verify_smolvlm_prepared.py CHECKPOINT --reference docs/benchmarks/smolvlm-vision-reference.json --device cuda --repeats 6 --compare-queue --output queue.json
+```
 
 ### Random small models
 

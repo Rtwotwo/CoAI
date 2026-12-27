@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "coai-core"
 version = "0.16.0"
-description = "Reusable PyTorch models and algorithms for language, vision, generation and reinforcement learning"
+description = "An open-source PyTorch library for building AI together across language, vision, generation and reinforcement learning"
 readme = "docs/package.md"
 license = "MIT"
 license-files = ["LICENSE"]

@@ -23,7 +23,7 @@ from ..generation.prefill_inputs import (
     _MASKED, _PROCESSORS, _media_keys, _pack_pixels, encode_prompts, validate_host_prompt,
 )
 from ..generation.prefix.plan import block_identity
-from ..generation.vision_suffix import ImageSpan, image_spans
+from ..generation.vision_suffix import ImageSpan, SharedImagePrompt, image_spans
 
 
 class PreparedImage:
@@ -46,8 +46,9 @@ class PreparedImageInfo:
 
     Each occurrence in a successfully queued prompt counts as one use.
     Explicit release and namespace cleanup both count as releases. Reset
-    clears the registry and counters together. Python metadata, scratch
-    buffers and the queue's own snapshots have separate lifetimes.
+    clears the registry and counters together. The image count tracks usable
+    handles. Tensor bytes include revoked storage while any queued
+    reader still needs it. Python metadata and scratch are separate.
     """
 
     images: int
@@ -56,6 +57,25 @@ class PreparedImageInfo:
     prepared: int
     uses: int
     released: int
+
+
+@dataclass(frozen=True)
+class QueuedImageInfo:
+    """Current sharing and lifetime counters for CPU media.
+
+    references counts image occurrences, including repeated handles.
+    images counts distinct referenced registrations. retired_bytes is
+    the portion of the registry still charged after explicit revocation.
+    avoided_bytes counts the queued media tensors that a private copy
+    would have required, including native padding.
+    """
+
+    requests: int
+    references: int
+    images: int
+    retired_images: int
+    retired_bytes: int
+    avoided_bytes: int
 
 
 @dataclass(frozen=True)
@@ -113,7 +133,7 @@ def _size(prompt):
     return sum(value.numel() * value.element_size() for value in prompt.values())
 
 
-def _merge_media(family, images, remaining):
+def _merge_media(family, images, remaining, *, share=False):
     """Reproduce each family's singleton layout for an ordered image list.
 
     Account for padding before allocating the result. Two orthogonal
@@ -125,6 +145,14 @@ def _merge_media(family, images, remaining):
     for key in sorted(_media_keys(family)):
         values = [image[key] for image in images]
         axis = 1 if family in _MASKED else 0
+        if share and values[0].size(axis) == 1 and all(v is values[0] for v in values[1:]):
+            # The planner only reads this field. A repeated singleton can
+            # use a zero-stride view even at the namespace's payload limit.
+            # A multi-patch image must preserve its complete patch order.
+            shape = list(values[0].shape)
+            shape[axis] = len(values)
+            media[key] = values[0].expand(*shape)
+            continue
         ragged_tiles = family == "llava_next" and key == "pixel_values"
         dtype = values[0].dtype
         # Native AnyRes pad_sequence follows the first image's dtype.
@@ -137,7 +165,7 @@ def _merge_media(family, images, remaining):
         if remaining < 0:
             raise BufferError("Queued CPU tensor budget exceeded")
         if len(values) == 1:
-            # The scheduler takes its own copy before publishing the request.
+            # The scheduler either copies the field or pins its registration.
             media[key] = values[0]
         elif ragged_tiles:
             media[key] = pad_sequence([v[0] for v in values], batch_first=True)
@@ -151,7 +179,7 @@ def _merge_media(family, images, remaining):
 class _ImageBank:
     """Explicit ownership avoids silent eviction while a client holds a handle."""
 
-    def __init__(self, maximum, per_namespace, *, fingerprint, span_size=None):
+    def __init__(self, maximum, per_namespace, *, fingerprint, span_size=None, share_queue=False):
         if type(maximum) is not int or maximum < 0:
             raise ValueError("max_prepared_image_bytes must be a nonnegative integer")
         if per_namespace is None:
@@ -162,13 +190,23 @@ class _ImageBank:
         self._per_namespace = per_namespace
         self._fingerprint = fingerprint
         self._span_size = span_size
+        self._share_queue = share_queue
         self._entries: dict[PreparedImage, _Snapshot] = {}
+        self._retired: dict[PreparedImage, _Snapshot] = {}
+        self._readers: dict[PreparedImage, int] = {}
+        self._queued = self._avoided = 0
         self._charges: dict[str, int] = {}
         self._bytes = self._prepared = self._released = self._uses = 0
 
     def info(self):
         return PreparedImageInfo(
             len(self._entries), self._bytes, self._maximum, self._prepared, self._uses, self._released,
+        )
+
+    def queued_info(self):
+        return QueuedImageInfo(
+            self._queued, sum(self._readers.values()), len(self._readers),
+            len(self._retired), sum(record.nbytes for record in self._retired.values()), self._avoided,
         )
 
     def prepare(self, model, image, namespace):
@@ -209,12 +247,40 @@ class _ImageBank:
         if record is None or record.namespace != namespace:
             return False
         del self._entries[handle]
+        self._released += 1
+        if handle in self._readers:
+            # Revocation is immediate. Ownership lasts through admission,
+            # cancellation or a retry, under the original tenant's cap.
+            self._retired[handle] = record
+        else:
+            self._uncharge(record)
+        return True
+
+    def _uncharge(self, record):
+        namespace = record.namespace
         self._bytes -= record.nbytes
         self._charges[namespace] -= record.nbytes
         if not self._charges[namespace]:
             del self._charges[namespace]
-        self._released += 1
-        return True
+
+    def retain(self, handles, avoided):
+        """Commit references only after all validation and planning succeed."""
+        for handle in handles:
+            self._readers[handle] = self._readers.get(handle, 0) + 1
+        self._queued += 1
+        self._avoided += avoided
+
+    def retire(self, handles, avoided):
+        """Drop one waiting row and reclaim revoked images on the last use."""
+        for handle in handles:
+            self._readers[handle] -= 1
+            if not self._readers[handle]:
+                del self._readers[handle]
+                record = self._retired.pop(handle, None)
+                if record is not None:
+                    self._uncharge(record)
+        self._queued -= 1
+        self._avoided -= avoided
 
     def clear(self, namespace):
         if namespace in self._charges:
@@ -235,7 +301,7 @@ class _ImageBank:
         family = config.model_type
         processor = _PROCESSORS[family](config)
         text = processor._tokens if family == "qwen3_vl" else processor._text
-        segments, images, sources = [], [], []
+        segments, images, sources, handles = [], [], [], []
         count = length = 0
         for part in row:
             if type(part) is PreparedImage:
@@ -244,6 +310,7 @@ class _ImageBank:
                     raise ValueError("Invalid prepared image for this batcher and namespace")
                 images.append(snapshot.prompt)
                 sources.append((length, snapshot))
+                handles.append(part)
                 count += 1
                 ids = snapshot.prompt["input_ids"]
             elif isinstance(part, Tensor):
@@ -265,9 +332,18 @@ class _ImageBank:
 
         ids = torch.cat(segments, dim=1)
         prompt = dict(input_ids=ids, attention_mask=torch.ones_like(ids, dtype=torch.bool))
-        prompt.update(_merge_media(family, images, remaining - _size(prompt)))
+        # A temporary native canvas may be needed to validate a multi-image
+        # layout. Its payload cannot grow without bound with repetition or
+        # opposing aspect ratios. No canvas is retained in the shared row.
+        share = (self._share_queue and len(handles) == len(images)
+                 and len({item["pixel_values"].dtype for item in images}) == 1)
+        allowance = remaining - _size(prompt)
+        if share:
+            allowance = max(allowance, self._per_namespace)
+        prompt.update(_merge_media(family, images, allowance, share=share))
+        queued = SharedImagePrompt(family, prompt, sources) if share else None
         if self._span_size is not None:
             fields, hints = _relocate(family, prompt, images, sources)
-            return prompt, count, fields, hints
+            return prompt, count, fields, hints, queued, tuple(handles) if share else ()
         fields = sources[0][1].fingerprints if len(images) == 1 else None
-        return prompt, count, fields, None
+        return prompt, count, fields, None, None, ()

@@ -103,7 +103,33 @@ class _Source(ProjectedInput):
     mask: Tensor | None = None
 
 
+class SharedImagePrompt(dict):
+    """Private text tensors and read-only views of registered image units.
+
+    Only the host-planned vision path consumes this representation. Each
+    view addresses its original singleton, never a padded batch canvas.
+    The tower receives a newly packed batch from _encode on a cache miss.
+    Keys by physical start keep repeated images and moved tiles distinct.
+    """
+
+    __slots__ = ("sources", "pixel_dtype")
+
+    def __init__(self, family, prompt, sources):
+        super().__init__(input_ids=prompt["input_ids"], attention_mask=prompt["attention_mask"])
+        self.pixel_dtype = prompt["pixel_values"].dtype
+        self.sources = {
+            start + span.start: _source(family, record.prompt, span)
+            for start, record in sources for span in record.spans
+        }
+
+
 def _source(family, prompt, item):
+    if isinstance(prompt, SharedImagePrompt):
+        source = prompt.sources[item.start]
+        if (source.identity != item.identity or source.grid != item.grid
+                or source.tokens != item.tokens or source.pixels.dtype != prompt.pixel_dtype):
+            raise ValueError("Queued image view disagrees with the validated prefix")
+        return source
     pixels = prompt["pixel_values"]
     i = item.offset
     mask = None

@@ -21,6 +21,7 @@ from torch import Tensor
 from .decode_slots import _checked_planes
 from .prefix.batch import needs_row_forward
 from .prefill_inputs import collate_prompts
+from .vision_suffix import SharedImagePrompt
 
 if TYPE_CHECKING:
     from .shared_pages import PageLayout
@@ -81,10 +82,12 @@ def select_group(model, requests, start, index, *, extra_columns, max_columns):
         if not can_pad and width and width != layout.length:
             break
         pixels = row.prompt.get("pixel_values")
-        if pixels is not None:
-            if pixels_dtype is not None and pixels_dtype != pixels.dtype:
+        dtype = (row.prompt.pixel_dtype if isinstance(row.prompt, SharedImagePrompt)
+                 else pixels.dtype if pixels is not None else None)
+        if dtype is not None:
+            if pixels_dtype is not None and pixels_dtype != dtype:
                 break
-            pixels_dtype = pixels.dtype
+            pixels_dtype = dtype
         candidate = max(width, layout.length) * (len(indices) + 1)
         # Leave enough room for every later row to miss the cache. A
         # duplicate in this group costs zero physical forward columns.

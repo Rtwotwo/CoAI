@@ -1,5 +1,11 @@
 # Contributing to CoAI
 
+**Co-create AI. Connect Tasks.** You can help someone understand a model,
+improve an existing component or connect two tasks in a runnable example.
+When combining tasks, show what passes between them and how to check
+the result of each step. A small example makes it easier for the next
+contributor to replace a component or reproduce a failure.
+
 Start with a small experiment you can repeat. A result from a CPU-only
 machine can be just as useful as a new CUDA measurement.
 

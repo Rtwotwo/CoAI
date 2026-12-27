@@ -71,6 +71,7 @@ def test_offline_replay_changes_only_image_registration(monkeypatch):
         prepared = name == "prepared"
         assert method["prepared_images"] is prepared and "transfers" not in method
         assert "reuse_image_spans" not in method and "fingerprint_bytes" not in method
+        assert "share_queued_images" not in method and "queue_bytes" not in method
         assert method["max_prepared_image_bytes"] == (32 << 20 if prepared else 0)
         samples = method["samples"]
         assert len(samples) == 2 and method["max_logprob_error"] < 5e-4
@@ -159,6 +160,7 @@ def test_span_replay_changes_only_reuse_and_audits_after_timing(monkeypatch):
     for name, method in report["measurements"].items():
         spans = name == "spans"
         assert method["prepared_images"] and method["reuse_image_spans"] is spans
+        assert "share_queued_images" not in method and "queue_bytes" not in method
         assert method["max_prepared_image_bytes"] == 32 << 20
         assert method["median_prepare_ms"] == 1000 and method["median_total_ms"] == 7000
         assert len(method["samples"]) == 2 and method["max_logprob_error"] < 5e-4
@@ -190,6 +192,65 @@ def test_span_replay_changes_only_reuse_and_audits_after_timing(monkeypatch):
                 assert sample["requests"][key]["logprobs"] == pytest.approx(expected["logprobs"], abs=5e-4)
     # The deterministic clock makes even the timing fields identical.
     assert report["measurements"]["registered"]["samples"] == report["measurements"]["spans"]["samples"]
+
+
+def test_queue_replay_audits_complete_waiting_waves_outside_timing(monkeypatch):
+    model, reference = _small_checkpoint(monkeypatch)
+    engines, clocks, snapshots = [], [], []
+    monkeypatch.setattr(tool.vision, "verify_files", lambda directory: None)
+    monkeypatch.setattr(SmolVLMForConditionalGeneration, "from_pretrained", lambda directory, device: model)
+    monkeypatch.setattr(tool, "profile_prefix", lambda device: pytest.fail("unexpected fingerprint probe"))
+
+    class Observed(tool.ContinuousBatcher):
+        def __init__(self, source, limits, **options):
+            engines.append((limits, options))
+            super().__init__(source, limits, **options)
+
+        def info(self):
+            info = super().info()
+            if info.waiting:
+                snapshots.append((len(engines), info.steps, info.waiting))
+            return info
+
+    def clock(device):
+        clocks.append(len(engines))
+        return len(clocks)
+
+    monkeypatch.setattr(tool, "ContinuousBatcher", Observed)
+    monkeypatch.setattr(tool.vision, "_clock", clock)
+    report = tool.replay(Path("offline"), reference, "cpu", 2, compare_queue=True)
+    sharing = [options.pop("share_queued_images") for _, options in engines]
+    assert sharing == [True, False, False, True, True, False, False, True]
+    assert engines == [engines[0]] * 8
+    assert engines[0][1] == tool._options(torch.device("cpu"), True, reuse_image_spans=True)
+    assert clocks == [index for index in range(1, 7) for _ in range(10)]
+    assert snapshots == [(7, 1, 4), (7, 5, 4), (8, 1, 4), (8, 5, 4)]
+    assert report["schema"] == "coai.smolvlm_prepared_queue.v1"
+    assert report["warmup_logits"] == dict(rows=41, vocab_size=model.config.vocab_size, max_abs_error=0.)
+    methods = report["measurements"]
+    assert set(methods) == {"private", "shared"}
+    assert methods["private"]["samples"] == methods["shared"]["samples"]
+    json.dumps(report, allow_nan=False)
+
+    # Registration includes the image's 64 token IDs and mask as well as its RGB data and pixel mask.
+    media = 32 * 32 * (3 * 4 + 1)
+    registry = 2 * (media + 64 * 9)
+    for name, method in methods.items():
+        shared = name == "shared"
+        assert method["prepared_images"] and method["reuse_image_spans"] and method["share_queued_images"] is shared
+        assert method["median_prepare_ms"] == 1000 and method["median_total_ms"] == 7000
+        assert "fingerprint_bytes" not in method and set(method["queue_bytes"]) == {"cold", "warm"}
+        for phase, names in report["waves"].items():
+            tokens = sum(reference["cases"][key]["prompt_tokens"] for key in names)
+            waiting = 9 * tokens + (0 if shared else 4 * media)
+            queued = dict(requests=4 if shared else 0, references=4 if shared else 0, images=2 if shared else 0,
+                          retired_images=0, retired_bytes=0, avoided_bytes=4 * media if shared else 0)
+            assert method["queue_bytes"][phase] == dict(waiting_bytes=waiting, prepared_bytes=registry,
+                                                       total_bytes=waiting + registry, queued_images=queued)
+        for sample in method["samples"]:
+            assert "queue_bytes" not in sample and sample["total_ms"] == 7000
+            assert sample["released"]["waiting_bytes"] == sample["cleared_prepared"]["tensor_bytes"] == 0
+            assert sample["cleared_vision"]["tensor_bytes"] == sample["released"]["active_kv_bytes"] == 0
 
 
 @pytest.mark.parametrize("reuse,first,last", [(False, {"image": 1}, {}), (True, {}, {"projection": 1})])
@@ -258,13 +319,13 @@ def test_only_preparation_and_engine_work_are_timed(monkeypatch):
     assert ms == 0 and calls == ["input", "input"] and raw["H"][1] == "red"
 
 
-@pytest.mark.parametrize("policies", [tool._POLICIES, tool._SPAN_POLICIES])
+@pytest.mark.parametrize("policies", [tool._POLICIES, tool._SPAN_POLICIES, tool._QUEUE_POLICIES])
 def test_warmup_detects_a_changed_nonwinning_logit_and_removes_hook(monkeypatch, policies):
     head = torch.nn.Identity()
     model = SimpleNamespace(lm_head=head, config=SimpleNamespace(vocab_size=3))
 
-    def run(source, cases, prepared, *, reuse_image_spans=None):
-        changed = prepared if reuse_image_spans is None else reuse_image_spans
+    def run(source, cases, prepared, **options):
+        changed = options.get("share_queued_images", options.get("reuse_image_spans", prepared))
         source.lm_head(torch.tensor([[3., 1., float(changed)]]))
 
     monkeypatch.setattr(tool, "_run", run)
@@ -306,16 +367,20 @@ def test_reject_invalid_reference_and_repeats_before_loading(monkeypatch):
         tool.replay(Path("offline"), reference, "cpu", 1, True)
     with pytest.raises(ValueError, match="positive repeats"):
         tool.replay(Path("offline"), reference, "cpu", 0)
+    with pytest.raises(ValueError, match="mutually exclusive"):
+        tool.replay(Path("offline"), reference, "cpu", 1, compare_spans=True, compare_queue=True)
     reference["cases"]["H"]["left"][127] += 1
     with pytest.raises(ValueError, match="Invalid reference case H"):
         tool.replay(Path("offline"), reference, "cpu", 1)
 
 
-@pytest.mark.parametrize("flags,options", [([], {}), (["--compare-spans"], {"compare_spans": True})])
+@pytest.mark.parametrize("flags,options", [([], {}), (["--compare-spans"], {"compare_spans": True}),
+                                          (["--compare-queue"], {"compare_queue": True})])
 def test_cli_requires_valid_arguments_and_exclusive_output(monkeypatch, flags, options):
     args = ["offline", "--reference", str(_REFERENCE)]
     output = Path("offline") / "fresh.json"
     for invalid in (["offline", "--output", str(output)], [*args, "--output", str(output), "--repeats", "0"],
+                    [*args, "--output", str(output), "--compare-spans", "--compare-queue"],
                     [*args, "--output", str(_REFERENCE)]):
         with pytest.raises(SystemExit) as error:
             tool.main([*invalid, *flags])
