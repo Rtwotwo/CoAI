@@ -79,6 +79,7 @@ coai-bench vision-suffix --family llama4 --repeats 1
 coai-bench host-planning --family llama4 --repeats 1
 coai-bench prepared-images --family llama4 --repeats 1
 coai-bench image-spans --family qwen3_vl --repeats 1
+coai-bench image-planning --family mistral3 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -139,6 +140,11 @@ KV 预算不含模型权重、图像、激活和临时工作区。可直接运�
 登记时会先验证图像布局。后续提交复用图像标识，并按新的文字和图像顺序计算语言模型的位置及缓存键。
 单次使用可能不划算，可用 `coai-bench image-spans` 单独比较首次登记和后续提交的成本。
 [🧩 图像位置与缓存](image_spans.md) · [🧪 Qwen3-VL 换图示例](../examples/image_spans.py)
+
+同一个请求里既有横图又有竖图时，按最大宽高补齐会占用额外空间。
+启用共享队列后，已登记且像素类型一致的图片可以直接按分块规划。文字位置和缓存键仍按本次请求计算。
+[🖼️ 多图规划](image_planning.md) · [🧪 Mistral 3 示例](../examples/image_planning.py)
+`coai-bench image-planning` 会分别记录提交时的拼接字节和等待期间保留的 CPU 张量。
 
 分页模式会预先分配完整页池。限制预算时，请同时考虑预填充和视觉编码器的临时显存。
 安装后可在源码目录运行 `python -I tools/verify_catalog.py --max-parameters 0`，

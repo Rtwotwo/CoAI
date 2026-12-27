@@ -270,6 +270,8 @@ class ContinuousBatcher:
         until its last waiting request leaves. It requires span reuse and
         vision batching. Prompts mixing raw images or dtypes retain private
         snapshots. Shared rows still own their token IDs and token masks.
+        They plan pages directly from validated image blocks, without a
+        padded media canvas. Vision execution can allocate a batch later.
         """
         if not isinstance(limits, ContinuousLimits):
             raise TypeError("Expected ContinuousLimits")
@@ -507,12 +509,15 @@ class ContinuousBatcher:
                 raise BufferError("Waiting queue is full")
             stops = _stops(self.model.config, stop_token_ids)
             uses, fingerprints, image_hints = 0, None, None
-            queued, handles = None, ()
+            handles, avoided = (), 0
             if isinstance(row, (list, tuple)) and any(type(p) is PreparedImage for p in row):
-                prompt, uses, fingerprints, image_hints, queued, handles = self._images.assemble(
+                assembly = self._images.assemble(
                     self.model.config, row, namespace, cfg.max_waiting_bytes - self._queued_bytes,
                     cfg.max_prefill_tokens,
                 )
+                prompt, uses = assembly.prompt, assembly.uses
+                fingerprints, image_hints = assembly.fingerprints, assembly.hints
+                handles, avoided = assembly.handles, assembly.avoided
             else:
                 prompt, = encode_prompts(self.model.config, [row])
             length = prompt["input_ids"].size(1)
@@ -526,11 +531,10 @@ class ContinuousBatcher:
             reserved = 0 if self._shared else cfg.resident_bytes
             if self._columns(req.capacity) * self._unit + reserved > cfg.max_kv_bytes:
                 raise ValueError("Request cannot fit the active KV budget")
-            full = sum(t.numel() * t.element_size() for t in prompt.values())
-            nbytes = full if queued is None else sum(t.numel() * t.element_size() for t in queued.values())
+            nbytes = sum(t.numel() * t.element_size() for t in prompt.values())
             if self._queued_bytes + nbytes > cfg.max_waiting_bytes:
                 raise BufferError("Queued CPU tensor budget exceeded")
-            owned = prompt if queued is not None else {
+            owned = prompt if handles else {
                 key: value.detach().clone(memory_format=torch.contiguous_format)
                 for key, value in prompt.items()
             }
@@ -540,7 +544,7 @@ class ContinuousBatcher:
                     layout = self._arena.plan(self.model, owned, namespace)
                 else:
                     layout = self._arena._plan(self.model, owned, namespace, fingerprints, image_hints)
-            entry = _Waiting(req, owned if queued is None else queued, nbytes, layout, handles, full - nbytes)
+            entry = _Waiting(req, owned, nbytes, layout, handles, avoided)
             self._waiting[request_id] = entry
             if handles:
                 self._images.retain(handles, entry.avoided)

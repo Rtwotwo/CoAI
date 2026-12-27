@@ -35,6 +35,10 @@ class PrefixTrace:
     # Logical tensor payloads consumed by block_identity, grouped by kind.
     # This excludes token lists, small hash headers and storage padding.
     fingerprint_bytes: dict[str, int] = field(default_factory=dict, init=False)
+    # New merge outputs at submission, counted separately from snapshots,
+    # per-request text, model inputs and the allocator's reserved memory.
+    media_assembly_bytes: int = field(default=0, init=False)
+    media_assembly_peak: int = field(default=0, init=False)
     _current: str | None = field(default=None, init=False)
     _start: int = field(default=0, init=False)
 
@@ -101,6 +105,18 @@ def record_fingerprint(kind, tensor):
     if trace is not None:
         size = tensor.numel() * tensor.element_size()
         trace.fingerprint_bytes[kind] = trace.fingerprint_bytes.get(kind, 0) + size
+
+
+def record_media_assembly(nbytes: int):
+    """Record one completed native media join in the current trace.
+
+    The high-water mark is the largest individual join, not process RSS.
+    Keeping only counters ensures tracing does not pin a queue entry.
+    """
+    trace = _ACTIVE.get()
+    if trace is not None:
+        trace.media_assembly_bytes += nbytes
+        trace.media_assembly_peak = max(trace.media_assembly_peak, nbytes)
 
 
 def phase(name):

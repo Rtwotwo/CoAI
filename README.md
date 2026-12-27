@@ -211,6 +211,11 @@ When the same images move between questions, [🧩 reuse their validated spans](
 Run the [🧪 Qwen3-VL example](examples/image_spans.py) to see which text
 pages and image projections survive after swapping two images.
 
+For prompts with mixed aspect ratios, [🖼️ plan from registered images](docs/image_planning.md)
+without padding them to a common canvas at submission. The
+[🧪 Mistral 3 example](examples/image_planning.py) fits both image orders
+into a 2 KiB waiting queue, with registered images budgeted separately.
+
 [🖼️ Share image projections](docs/vision_suffix.md) across questions even
 when their language prefixes differ. Compare [🧪 two waves of edits](examples/vision_suffix.py)
 and [📊 released SmolVLM results](docs/benchmarks/smolvlm-vision-3060.json)

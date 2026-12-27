@@ -143,7 +143,8 @@ def validate_host_prompt(config, prompt):
     _check_prompt(config, prompt, _media_keys(_family(config)))
 
 
-def _check_prompt(config, prompt, media_keys):
+def validate_host_tokens(config, prompt):
+    """Validate one unpadded row independently of its media representation."""
     if (not isinstance(prompt, dict) or not {"input_ids", "attention_mask"} <= prompt.keys()
             or any(not isinstance(x, Tensor) or x.device.type != "cpu" or x.layout != torch.strided
                    for x in prompt.values())):
@@ -155,6 +156,11 @@ def _check_prompt(config, prompt, media_keys):
         raise ValueError("Expected one unpadded prompt with valid token IDs")
     if config.model_type in _QWEN and (ids == config.video_token_id).any():
         raise ValueError("Video inputs are unsupported")
+    return ids
+
+
+def _check_prompt(config, prompt, media_keys):
+    ids = validate_host_tokens(config, prompt)
     extra = prompt.keys() - {"input_ids", "attention_mask"}
     if extra and extra != media_keys:
         raise ValueError(f"Expected media fields {sorted(media_keys)}, got {sorted(extra)}")

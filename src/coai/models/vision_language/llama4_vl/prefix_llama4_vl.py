@@ -52,6 +52,17 @@ class _PhysicalRow(PrefixRow):
         return inputs
 
 
+def tile_identity(content: bytes, columns) -> bytes:
+    """Bind one tile projection to the decoder's physical token positions.
+
+    Native batch planning passes the valid column subset, whereas a
+    registered, unpadded prompt supplies a range at its relocated offset.
+    """
+    key = sha256(b"llama4_tile" + content)
+    key.update(array("q", columns))
+    return key.digest()
+
+
 def plan_prefix(model, prompt, block_size, *, device=None, image_hints=None):
     """Create indivisible tile blocks and bounded text segments for every row."""
     if "input_ids" not in prompt or prompt.keys() - {"input_ids", "pixel_values", "attention_mask"}:
@@ -80,16 +91,12 @@ def plan_prefix(model, prompt, block_size, *, device=None, image_hints=None):
                 content = prepared_identity(image_hints, start, end)
                 projection = (ProjectedInput.image(image, grid) if content is None
                               else ProjectedInput(image, grid, content))
-                # Bind the fixed-size content digest to every physical column
-                # using block_identity's integer encoding. Only the decoder
-                # sees this layout, and neither lookup needs to reread pixels.
-                key = sha256(b"llama4_tile" + projection.identity)
-                key.update(array("q", columns[start:end]))
+                key = tile_identity(projection.identity, columns[start:end])
                 # Count one image on its overview. A bare patch run with
                 # no processor separators is itself treated as one image.
                 detail = end < len(tokens) and tokens[end] in (cfg.tile_x_separator_id, cfg.tile_y_separator_id)
                 blocks.append(_TileBlock(
-                    end, key.digest(), "image", pixels=image,
+                    end, key, "image", pixels=image,
                     media_count=int(not detail), projection=projection,
                 ))
                 tile += 1

@@ -70,6 +70,9 @@ def __getattr__(name):
     if name == "benchmark_prepared_images":
         from .prepared_images import benchmark_prepared_images
         return benchmark_prepared_images
+    if name == "benchmark_image_planning":
+        from .image_planning import benchmark_image_planning
+        return benchmark_image_planning
     if name == "benchmark_image_spans":
         from .image_spans import benchmark_image_spans
         return benchmark_image_spans
@@ -112,6 +115,7 @@ __all__ = [
     "benchmark_vision_suffix",
     "benchmark_host_planning",
     "benchmark_prepared_images",
+    "benchmark_image_planning",
     "benchmark_image_spans",
     "LossBenchmarkConfig", "benchmark_loss",
     "MLABenchmarkConfig", "benchmark_mla",

@@ -106,6 +106,15 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/image-spans-3060.json",
                      "docs/benchmarks/smolvlm-spans-3060.json",
                      "docs/benchmarks/smolvlm-queue-3060.json",
+                     "docs/image_planning.md", "examples/image_planning.py",
+                     "docs/benchmarks/image-planning-3060.json",
+                     "docs/benchmarks/image-planning-precision-3060.json",
+                     "docs/benchmarks/smolvlm-multi-image-reference.json",
+                     "docs/benchmarks/smolvlm-multi-image-3060.json",
+                     "tools/verify_smolvlm_multi_image.py",
+                     "tests/tools/test_verify_smolvlm_multi_image.py",
+                     "tests/docs/test_image_planning_reports.py",
+                     "tests/inference/test_image_planning.py", "tests/harness/test_image_planning_benchmark.py",
                      "tools/verify_smolvlm_prepared.py",
                      "docs/benchmarks/prepared-images-3060.json",
                      "docs/benchmarks/smolvlm-prepared-3060.json",
@@ -331,6 +340,9 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'image-spans', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed image span benchmark failed')
+sys.argv = ['coai-bench', 'image-planning', '--family', 'mistral3', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed image planning benchmark failed')
 sys.argv = ['coai-bench', 'prefix-streams', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed prefix scoring benchmark failed')

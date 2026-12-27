@@ -9,6 +9,9 @@ from .benchmark import BenchmarkConfig, KernelHarness, compare_latency
 
 
 def main():
+    if sys.argv[1:2] == ["image-planning"]:
+        from .image_planning import main as image_planning_main
+        return image_planning_main(sys.argv[2:])
     if sys.argv[1:2] == ["image-spans"]:
         from .image_spans import main as image_spans_main
         return image_spans_main(sys.argv[2:])
@@ -137,7 +140,7 @@ def main():
         return loss_main(sys.argv[2:])
     parser = argparse.ArgumentParser(
         description=__doc__,
-        epilog="Run coai-bench COMMAND --help for image-spans, prepared-images, host-planning, "
+        epilog="Run coai-bench COMMAND --help for image-planning, image-spans, prepared-images, host-planning, "
                "vision-suffix, packed-suffix, "
                "paged-suffix, shared-prefill, "
                "shared-pages, paged-continuous, "

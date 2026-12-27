@@ -62,9 +62,11 @@ geometry, number of projected tokens and the native content identity.
 No KV pages or model outputs are stored in that metadata.
 
 At submission the engine shifts the spans by the current token and pixel
-offsets. Each native parser still resolves text boundaries and media
-placement. The [page arena](../src/coai/generation/shared_pages.py) checks
-the parsed spans against the expected geometry before publishing a layout.
+offsets. Private rows pass through the full native parser. With
+[shared queue storage](image_planning.md), the planner can compose
+previously validated image blocks and resegment the intervening text.
+The [page arena](../src/coai/generation/shared_pages.py) binds the ordered
+media fingerprints and text before publishing a layout.
 A shared projection alone cannot authorize an attention cache hit.
 The page chain includes the parent, exact boundaries and each block's
 native identity, following the design of
@@ -75,7 +77,7 @@ native identity, following the design of
 | Llama 4 | Each independent tile, including the overview | Bind every tile to its physical columns and rebuild separator blocks |
 | Qwen2.5-VL and Qwen3-VL | Packed patches for one image grid | Parse delimiters, grid order and rotary cursor for the new text placement |
 | InternVL and LLaVA | Normalized tiles or image slots | Validate contiguous runs and preserve occurrence order |
-| Mistral 3 and Ministral 3 | The unpadded rectangle | Validate sizes, row breaks and the new canvas |
+| Mistral 3 and Ministral 3 | The unpadded rectangle | Preserve image sizes and row breaks when moving each block |
 | LLaVA-NeXT | The live AnyRes tile group | Validate the layout and keep the original image size in the projection key |
 | Idefics3 and SmolVLM | Pixels and the boolean pixel mask | Check marker runs and validate any raw slots at the model's tower dtype |
 

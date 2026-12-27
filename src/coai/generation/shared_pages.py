@@ -29,7 +29,7 @@ from .prefix.plan import block_identity
 from .prefix.store import _layer_views
 from .prefill_inputs import collate_prompts, validate_host_prompt
 from .shared_prefill import cold_forward, evaluate_group, select_group
-from .vision_suffix import ImageSpan, host_suffix, image_spans
+from .vision_suffix import ImageSpan, SharedImagePrompt, host_suffix, image_spans, registered_prefix
 
 
 _Key = tuple[str, bytes]
@@ -186,16 +186,28 @@ class SharedPageArena(PageArena):
 
         The public plan entry point always hashes all fields. Interleaved
         text and its mask must be hashed for every request, even when the
-        same handle is submitted twice. Keep the native block planner and
-        its independent page identities unchanged on every plan miss.
+        same handle is submitted twice. In the shared representation the
+        media fields exist only as fingerprints. Include all of them even
+        though the mapping itself contains just the two text tensors.
         """
+        shared = isinstance(prompt, SharedImagePrompt)
+        if shared and not (self._plan_on_cpu and image_hints and media_fingerprints):
+            raise ValueError("Shared media requires registered host metadata")
         key = namespace, tuple(
             media_fingerprints[name] if name in media_fingerprints
-            else block_identity([], kind=name, pixels=tensor)
-            for name, tensor in sorted(prompt.items())
+            else block_identity([], kind=name, pixels=prompt[name])
+            for name in sorted(prompt.keys() | media_fingerprints.keys())
         )
         layout = self._plans.get(key)
         if layout is not None:
+            if shared and layout.images != tuple(image_hints.values()):
+                raise ValueError("Registered media disagrees with the cached layout")
+            return layout
+        if shared:
+            images = tuple(image_hints.values())
+            row = registered_prefix(model.config, prompt, images, self.page_size)
+            layout = _layout(row, namespace, self.page_size, images)
+            self._plans[key] = layout
             return layout
         if self._plan_on_cpu:
             # The resulting row and all pixel views are transient. Publish

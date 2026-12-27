@@ -86,11 +86,9 @@ private snapshot. The default is unchanged.
   the registration across a failed prefill. The registry continues to charge
   it to the same namespace until the last admission or cancellation.
   `retired_images` and `retired_bytes` expose this part of the registry.
-- Planning can still materialize a temporary padded canvas. For shared
-  rows the scratch tensor limit is the larger of the remaining queue
-  allowance after tokens and the per-namespace registration limit.
-  Repeated singleton fields can use a read-only expanded view.
-  Projection batches and device transfers also need working memory.
+- [Planning from registered images](image_planning.md) avoids a temporary
+  media join for shared rows. Private fallbacks still budget the full native
+  layout. Projection batches and device transfers need working memory.
 
 ## What is reused
 
@@ -104,8 +102,9 @@ A handle by itself never establishes a prefix match.
 By default, for a single registered image, the scheduler can reuse fingerprints for the
 unchanged media fields in the plan lookup. It hashes the current text and mask.
 For multiple images it joins native media fields in prompt order and hashes the
-assembled row. All plan misses still run the native block planner. Edited text
-can change positions and attention even if the projected pixels match.
+assembled row. With this default policy every miss runs the native block
+planner. Edited text can change positions and attention even if the
+projected pixels match.
 
 With host planning, [reuse validated image spans](image_spans.md) to avoid
 rehashing unchanged media after text edits or image reordering. This optional

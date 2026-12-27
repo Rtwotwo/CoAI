@@ -115,9 +115,14 @@ keeps registered images alive through retries and charges revoked handles
 to their original namespace until the last reader leaves. Regression tests
 compare private and shared layouts, cursors, KV planes and decoded tokens.
 
-Next, profile temporary native canvases during multi-image planning. Include
-opposing aspect ratios and repeated patch grids, and separate transient
-allocations from retained queue bytes.
+[Multi-image planning](image_planning.md) composes verified native blocks
+and rebinds physical positions before KV lookup. Its paired replay separates
+media assembly from retained queue payloads and checks every prediction.
+
+Next, budget the projection stage for ragged batches. With a mix of small
+images and extreme aspect ratios, measure the actual packed pixel and patch
+counts per tower call. Compare splitting by that cost with the existing
+image-count limit under concurrent requests.
 
 ## Recurrent depth and next checks
 

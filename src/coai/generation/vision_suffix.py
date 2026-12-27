@@ -20,7 +20,8 @@ import torch
 from torch import Tensor
 from torch.nn.utils.rnn import pad_sequence
 
-from .prefill_inputs import _MASKED, _PIXTRAL, _QWEN
+from .prefill_inputs import _MASKED, _PIXTRAL, _QWEN, validate_host_tokens
+from .prefix.plan import PrefixBlock, PrefixRow, block_identity
 from .prefix.batch import needs_row_forward
 from .prefix.features import FeatureCacheInfo, ProjectedInput, ProjectionStore
 
@@ -112,11 +113,12 @@ class SharedImagePrompt(dict):
     Keys by physical start keep repeated images and moved tiles distinct.
     """
 
-    __slots__ = ("sources", "pixel_dtype")
+    __slots__ = ("sources", "pixel_dtype", "decoder_keys")
 
     def __init__(self, family, prompt, sources):
         super().__init__(input_ids=prompt["input_ids"], attention_mask=prompt["attention_mask"])
-        self.pixel_dtype = prompt["pixel_values"].dtype
+        self.pixel_dtype = sources[0][1].prompt["pixel_values"].dtype
+        self.decoder_keys = tuple(key for _, record in sources for key in record.decoder_keys)
         self.sources = {
             start + span.start: _source(family, record.prompt, span)
             for start, record in sources for span in record.spans
@@ -144,6 +146,63 @@ def _source(family, prompt, item):
     else:
         data = pixels[i:i + item.count]
     return _Source(data, item.grid, item.identity, item.tokens, mask)
+
+
+def registered_prefix(config, prompt: SharedImagePrompt, images: tuple[ImageSpan, ...], size: int):
+    """Compose a native page plan without assembling a media tensor.
+
+    Each image was parsed and frozen at registration. The interleaved
+    text was checked by the same processor, excluding media control IDs.
+    These families have no row-level prompt rewrites. Consequently every
+    visual span is unchanged except for its start, stop and pixel offset.
+    Text between successive spans must be segmented afresh, including
+    any native separators or wrappers that lie outside a tile.
+
+    This row is for _layout only. It has no payload for PrefixRow.suffix.
+    Misses gather actual pixels through the vision batcher's source map.
+    """
+    family = config.model_type
+    if family not in (*_MASKED, *_PIXTRAL, *_QWEN, "llava", "llava_next", "llama4", "internvl"):
+        raise ValueError("No registered page composition rule for this family")
+    ids = validate_host_tokens(config, prompt)[0]
+    tokens = ids.tolist()
+    if not images or len(images) != len(prompt.sources) or len(images) != len(prompt.decoder_keys):
+        raise ValueError("Expected one native decoder key and projection per image span")
+    if tokens.count(config.image_token_id) != sum(span.tokens for span in images):
+        raise ValueError("Image token count disagrees with registered media")
+
+    physical = family == "llama4"
+    if physical:
+        from ..models.vision_language.llama4_vl.prefix_llama4_vl import tile_identity
+
+    blocks = []
+    cursor = offset = 0
+
+    def add_text(first, end):
+        for start in range(first, end, size):
+            stop = min(start + size, end)
+            columns = tuple(range(start, stop)) if physical else ()
+            blocks.append(PrefixBlock(stop, block_identity(tokens[start:stop], grid=columns)))
+
+    for span, key in zip(images, prompt.decoder_keys, strict=True):
+        if (not cursor <= span.start < span.stop <= len(tokens) or span.offset != offset
+                or span.start not in prompt.sources or span.count < 1
+                or tokens[span.start:span.stop].count(config.image_token_id) != span.tokens):
+            raise ValueError("Invalid registered image boundaries or pixel offsets")
+        source = _source(family, prompt, span)
+        if family in _QWEN or family == "llava_next":
+            if len(source.pixels) != span.count:
+                raise ValueError("Registered patch or tile count changed")
+        elif span.count != 1:
+            raise ValueError("Expected a single registered visual unit")
+        add_text(cursor, span.start)
+        if physical:
+            key = tile_identity(source.identity, range(span.start, span.stop))
+        blocks.append(PrefixBlock(span.stop, key, "image"))
+        cursor = span.stop
+        offset += span.count if family in _QWEN else 1
+    add_text(cursor, len(tokens))
+    return PrefixRow(ids, tuple(blocks))
 
 
 def host_suffix(config, prompt, layout, start, device):

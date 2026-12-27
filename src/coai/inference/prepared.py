@@ -23,6 +23,7 @@ from ..generation.prefill_inputs import (
     _MASKED, _PROCESSORS, _media_keys, _pack_pixels, encode_prompts, validate_host_prompt,
 )
 from ..generation.prefix.plan import block_identity
+from ..generation.prefix.profiling import record_media_assembly
 from ..generation.vision_suffix import ImageSpan, SharedImagePrompt, image_spans
 
 
@@ -85,13 +86,26 @@ class _Snapshot:
     nbytes: int
     fingerprints: dict[str, bytes] | None
     spans: tuple[ImageSpan, ...]
+    decoder_keys: tuple[bytes, ...]
+
+
+@dataclass(frozen=True)
+class _Assembly:
+    """One validated submission before it becomes visible to the queue."""
+
+    prompt: dict[str, Tensor]
+    uses: int
+    fingerprints: dict[str, bytes | tuple[bytes, ...]] | None
+    hints: dict[int, ImageSpan] | None = None
+    handles: tuple[PreparedImage, ...] = ()
+    avoided: int = 0
 
 
 def _field_keys(family, prompt):
     return {key: block_identity([], kind=key, pixels=prompt[key]) for key in _media_keys(family)}
 
 
-def _relocate(family, prompt, images, sources):
+def _relocate(family, dtype, images, sources):
     """Map validated projections to the assembled request without reading pixels.
 
     The singleton planner can emit several spans per source, for instance
@@ -102,9 +116,8 @@ def _relocate(family, prompt, images, sources):
     The plan index uses ordered per-field keys in a separate tuple domain
     for multi-image prompts. Each field already binds its name, original
     shape, dtype and bytes. The deterministic assembly adds only padding.
-    Individual page and tower keys are still built by the native planner.
+    The scheduler still derives page keys from the complete native blocks.
     """
-    dtype = prompt["pixel_values"].dtype
     axis = 1 if family in _MASKED else 0
     hints = {}
     fields = []
@@ -133,46 +146,43 @@ def _size(prompt):
     return sum(value.numel() * value.element_size() for value in prompt.values())
 
 
-def _merge_media(family, images, remaining, *, share=False):
-    """Reproduce each family's singleton layout for an ordered image list.
+def _media_size(family, images):
+    """Compute the exact native payload without allocating a padded canvas.
 
-    Account for padding before allocating the result. Two orthogonal
-    Pixtral aspect ratios can produce a much larger rectangular canvas
-    than the sum of their unpadded payloads. AnyRes pads the tile count.
-    Masked encoders retain the leading singleton batch dimension.
+    The per-axis maxima are independent. A portrait and landscape pair can
+    require much more padding than either input. AnyRes pad_sequence uses
+    the first operand's dtype, whereas the other joins promote operands.
     """
+    axis = 1 if family in _MASKED else 0
+    size = 0
+    for key in _media_keys(family):
+        values = [image[key] for image in images]
+        shape = list(map(max, zip(*(v.shape for v in values), strict=True)))
+        shape[axis] = sum(v.size(axis) for v in values)
+        dtype = values[0].dtype
+        if family != "llava_next" or key != "pixel_values":
+            for value in values[1:]:
+                dtype = torch.promote_types(dtype, value.dtype)
+        width = (values[0].element_size() if dtype == values[0].dtype
+                 else torch.empty((), device="cpu", dtype=dtype).element_size())
+        size += prod(shape) * width
+    return size
+
+
+def _merge_media(family, images):
+    """Join a private prompt after checking the entire row's allocation."""
+    if len(images) == 1:
+        return {key: images[0][key] for key in _media_keys(family)}
     media = {}
     for key in sorted(_media_keys(family)):
         values = [image[key] for image in images]
-        axis = 1 if family in _MASKED else 0
-        if share and values[0].size(axis) == 1 and all(v is values[0] for v in values[1:]):
-            # The planner only reads this field. A repeated singleton can
-            # use a zero-stride view even at the namespace's payload limit.
-            # A multi-patch image must preserve its complete patch order.
-            shape = list(values[0].shape)
-            shape[axis] = len(values)
-            media[key] = values[0].expand(*shape)
-            continue
-        ragged_tiles = family == "llava_next" and key == "pixel_values"
-        dtype = values[0].dtype
-        # Native AnyRes pad_sequence follows the first image's dtype.
-        if not ragged_tiles:
-            for value in values[1:]:
-                dtype = torch.promote_types(dtype, value.dtype)
-        shape = list(map(max, zip(*(v.shape for v in values), strict=True)))
-        shape[axis] = sum(v.size(axis) for v in values)
-        remaining -= prod(shape) * torch.empty((), device="cpu", dtype=dtype).element_size()
-        if remaining < 0:
-            raise BufferError("Queued CPU tensor budget exceeded")
-        if len(values) == 1:
-            # The scheduler either copies the field or pins its registration.
-            media[key] = values[0]
-        elif ragged_tiles:
+        if family == "llava_next" and key == "pixel_values":
             media[key] = pad_sequence([v[0] for v in values], batch_first=True)
-        elif key == "pixel_values" and axis == 0:
+        elif key == "pixel_values" and family not in _MASKED:
             media[key] = _pack_pixels(values)
         else:
-            media[key] = torch.cat(values, dim=axis)
+            media[key] = torch.cat(values, dim=1 if family in _MASKED else 0)
+    record_media_assembly(_size(media))
     return media
 
 
@@ -223,7 +233,7 @@ class _ImageBank:
         if charge > self._per_namespace or self._bytes + size > self._maximum:
             raise BufferError("Prepared image tensor budget exceeded")
         owned = {k: v.detach().clone(memory_format=torch.contiguous_format) for k, v in prompt.items()}
-        spans = ()
+        spans = keys = ()
         if self._span_size is not None:
             # Validate masks, geometry and native marker runs once, using
             # the same tower dtype as future submissions. Retain no model
@@ -232,9 +242,13 @@ class _ImageBank:
             spans = image_spans(config, row)
             if not spans:
                 raise ValueError("Expected a native image span for the prepared input")
+            if self._share_queue:
+                # Qwen keys include the delimiter tokens and grid. Keep the
+                # native block digests, never the planner's tensor views.
+                keys = tuple(b.identity for b in row.blocks if b.kind == "image")
         fingerprints = _field_keys(config.model_type, owned) if self._fingerprint else None
         handle = PreparedImage()
-        self._entries[handle] = _Snapshot(namespace, owned, size, fingerprints, spans)
+        self._entries[handle] = _Snapshot(namespace, owned, size, fingerprints, spans, keys)
         self._charges[namespace] = charge
         self._bytes += size
         self._prepared += 1
@@ -294,9 +308,10 @@ class _ImageBank:
         """Join native text IDs, raw images and already expanded images.
 
         No family adds a row-level BOS in encode_prompts. Keep every native
-        image delimiter, thumbnail and patch in its original position. The
-        native planner still derives positions and checks block boundaries
-        in the context of the complete row.
+        image delimiter, thumbnail and patch in its original position.
+        Only a concatenation of trusted singletons and processor-validated
+        text can bypass merging. The scheduler checks context capacity
+        and rebuilds position-sensitive keys before admitting the row.
         """
         family = config.model_type
         processor = _PROCESSORS[family](config)
@@ -332,18 +347,19 @@ class _ImageBank:
 
         ids = torch.cat(segments, dim=1)
         prompt = dict(input_ids=ids, attention_mask=torch.ones_like(ids, dtype=torch.bool))
-        # A temporary native canvas may be needed to validate a multi-image
-        # layout. Its payload cannot grow without bound with repetition or
-        # opposing aspect ratios. No canvas is retained in the shared row.
-        share = (self._share_queue and len(handles) == len(images)
-                 and len({item["pixel_values"].dtype for item in images}) == 1)
-        allowance = remaining - _size(prompt)
-        if share:
-            allowance = max(allowance, self._per_namespace)
-        prompt.update(_merge_media(family, images, allowance, share=share))
-        queued = SharedImagePrompt(family, prompt, sources) if share else None
+        media_bytes = _media_size(family, images)
+        dtype = images[0]["pixel_values"].dtype
+        if (self._share_queue and len(handles) == len(images)
+                and all(image["pixel_values"].dtype == dtype for image in images)):
+            fields, hints = _relocate(family, dtype, images, sources)
+            queued = SharedImagePrompt(family, prompt, sources)
+            return _Assembly(queued, count, fields, hints, tuple(handles), media_bytes)
+
+        if media_bytes > remaining - _size(prompt):
+            raise BufferError("Queued CPU tensor budget exceeded")
+        prompt.update(_merge_media(family, images))
         if self._span_size is not None:
-            fields, hints = _relocate(family, prompt, images, sources)
-            return prompt, count, fields, hints, queued, tuple(handles) if share else ()
+            fields, hints = _relocate(family, prompt["pixel_values"].dtype, images, sources)
+            return _Assembly(prompt, count, fields, hints)
         fields = sources[0][1].fingerprints if len(images) == 1 else None
-        return prompt, count, fields, None, None, ()
+        return _Assembly(prompt, count, fields)
