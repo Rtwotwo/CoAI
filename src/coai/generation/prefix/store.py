@@ -10,7 +10,6 @@ reference to input media or the complete parent allocation. Each caller
 receives independent tensors.
 """
 
-from collections import OrderedDict
 from dataclasses import dataclass
 from threading import RLock
 
@@ -20,6 +19,7 @@ from torch import Tensor
 from ...cache_utils import DecoderCache
 from ..multimodal import MultimodalCache
 from .budget import NamespaceBudget, NamespaceInfo
+from .eviction import Access, EvictionPolicy, LeafPolicy
 from .features import FeatureCacheInfo, ProjectionStore, TileCacheInfo
 from .hybrid import CheckpointIndex, HybridCacheInfo, HybridPolicy, checkpoint_ends, split_prefill
 from .plan import PrefixRow
@@ -187,6 +187,7 @@ class _Node:
     span: PackedSpan | None = None
     ordinal: int = 0
     ready: Publication | None = None
+    access: Access | None = None
 
     @property
     def hidden(self) -> Tensor:
@@ -301,7 +302,15 @@ class MultimodalPrefixCache:
     residency. max_namespace_feature_bytes and max_namespace_tile_bytes
     apply independently to their respective stores. A ceiling can be zero
     to serve requests without retaining their outputs in that store. The
-    global LRU still applies when the sum exceeds the physical budget.
+    global eviction policy applies when the sum exceeds the physical budget.
+
+    eviction_policy controls decoder leaves at both levels. Default "lru"
+    preserves the original recency path. "fifo" uses creation order and
+    "lfu" ranks by reuse count, then recency. "tlru" evicts eligible tails
+    before older protected prefixes. It requires tail_threshold_tokens,
+    the desired upper bound on next-turn recomputation in fused tokens.
+    next_prompt_tokens estimates the upcoming input length. Neither is a
+    timing guarantee. Every policy pins the current insertion path.
 
     Set max_feature_bytes to enable a separate projected-media LRU on
     models that implement cached_suffix. On compatible models, max_tile_bytes
@@ -357,7 +366,9 @@ class MultimodalPrefixCache:
                  media_staging_bytes: int = 0, max_tile_bytes: int = 0,
                  max_tiles_per_call: int | None = None,
                  video_granularity: str = "clip", max_namespace_bytes: int | None = None,
-                 max_namespace_feature_bytes: int | None = None, max_namespace_tile_bytes: int | None = None):
+                 max_namespace_feature_bytes: int | None = None, max_namespace_tile_bytes: int | None = None,
+                 eviction_policy: EvictionPolicy = "lru", tail_threshold_tokens: int | None = None,
+                 next_prompt_tokens: int = 0):
         if video_granularity not in ("clip", "group"):
             raise ValueError("Expected video_granularity to be clip or group")
         self._video_groups = video_granularity == "group"
@@ -422,7 +433,10 @@ class MultimodalPrefixCache:
         self._max_prefill_tokens = max_prefill_tokens
         self._index = CheckpointIndex() if hybrid_policy != "all" else None
         self._promotions = self._replayed_tokens = self._decoder_calls = 0
-        self._budget = NamespaceBudget(max_bytes, max_namespace_bytes, "max_namespace_bytes")
+        self._policy = LeafPolicy(eviction_policy, tail_threshold_tokens, next_prompt_tokens)
+        self._budget = NamespaceBudget(
+            max_bytes, max_namespace_bytes, "max_namespace_bytes", queue_type=self._policy.queue_type,
+        )
         self._features = ProjectionStore(max_feature_bytes, max_namespace_feature_bytes)
         tile_store = ProjectionStore(max_tile_bytes, max_namespace_tile_bytes, label="max_namespace_tile_bytes")
         self._tiles = tile_store if max_tile_bytes else None
@@ -430,7 +444,7 @@ class MultimodalPrefixCache:
         self._limit = max_bytes
         self._block_size = block_size
         self._nodes = {}
-        self._leaves = OrderedDict()
+        self._leaves = self._policy.queue_type()
         self._lock = RLock()
         self._revision = None
         self._bytes = self._evictions = self._invalidations = 0
@@ -439,6 +453,11 @@ class MultimodalPrefixCache:
     @property
     def model(self):
         return self._model
+
+    @property
+    def eviction_policy(self) -> EvictionPolicy:
+        """Return the immutable choice used by the two decoder queues."""
+        return self._policy.name
 
     def info(self) -> CacheInfo:
         """Report current residency and cumulative request-row counters."""
@@ -504,16 +523,16 @@ class MultimodalPrefixCache:
                     node = self._nodes.pop(key)
                     if self._index is not None:
                         self._index.discard(node)
-                    self._leaves.pop(node, None)
+                    self._leaves.discard(node)
                     self._bytes -= node.size
 
     def _touch_leaf(self, node):
-        self._leaves[node] = None
-        self._leaves.move_to_end(node)
-        self._budget.touch(node.key[0], node)
+        rank = self._policy.rank(node)
+        self._leaves.touch(node, rank)
+        self._budget.touch(node.key[0], node, rank)
 
     def _remove_leaf(self, node):
-        self._leaves.pop(node, None)
+        self._leaves.discard(node)
         self._budget.discard_candidate(node.key[0], node)
 
     def _reserve(self, namespace, parent, size):
@@ -528,7 +547,7 @@ class MultimodalPrefixCache:
             if victim is None:
                 if self._bytes + size <= self._limit:
                     break
-                victim = next(iter(self._leaves))
+                victim = self._leaves.first()
             self._remove_leaf(victim)
             self._budget.release(victim.key[0], victim.size)
             del self._nodes[victim.key]
@@ -567,7 +586,7 @@ class MultimodalPrefixCache:
         start = parent.stop if parent else 0
         remaining = self._budget.limit - (parent.path_size if parent else 0)
         for first, end, size in span_groups(missing, start, per_token, per_hidden, remaining):
-            # Build the independent copies before disturbing LRU order. The
+            # Build the independent copies before disturbing eviction order. The
             # persistent payload is charged only when the nodes are installed.
             span = PackedSpan.capture(planes, hidden, start, missing[end - 1].stop, ends[first:end])
             if not self._reserve(namespace, parent, size):
@@ -577,7 +596,8 @@ class MultimodalPrefixCache:
                 charge = (block.stop - start) * per_token + per_hidden
                 key = (namespace, parent, block.identity)
                 node = _Node(key, parent, kv.owner, (), None, cursors[i], block.stop, charge,
-                             charge + (parent.path_size if parent else 0), span=span, ordinal=i - first)
+                             charge + (parent.path_size if parent else 0), span=span, ordinal=i - first,
+                             access=self._policy.insert(missing[-1].stop))
                 if parent is not None:
                     parent.children += 1
                 self._nodes[key] = node
@@ -588,8 +608,10 @@ class MultimodalPrefixCache:
         return parent if parent is not None and parent.stop == missing[-1].stop else None
 
     @measured("insert")
-    def _insert(self, missing, namespace, parent, result, *, edge=None):
+    def _insert(self, missing, namespace, parent, result, *, edge=None, history_tokens=None):
         """Own new attention columns and the full state of each recurrent boundary."""
+        if history_tokens is None:
+            history_tokens = missing[-1].stop
         offset = parent.stop if parent else 0
         kv = result.past_key_values.kv
         hidden = result.last_hidden_state[0]
@@ -638,7 +660,8 @@ class MultimodalPrefixCache:
                             for layer in kv.layers
                         )
                     node = _Node(key, parent, kv.owner, layers, hidden[end].clone(), cursor,
-                                 item.stop, size, size + (parent.path_size if parent else 0), packed=packed, ready=ready)
+                                 item.stop, size, size + (parent.path_size if parent else 0),
+                                 packed=packed, ready=ready, access=self._policy.insert(history_tokens))
                 except BaseException:
                     if parent is not None and not parent.children:
                         self._touch_leaf(parent)
@@ -664,6 +687,7 @@ class MultimodalPrefixCache:
                 break
             path.append(found)
             parent = found
+        self._policy.visit(path, row.ids.numel())
         if parent is not None and not parent.children:
             self._touch_leaf(parent)
         return path
@@ -686,6 +710,7 @@ class MultimodalPrefixCache:
     @measured("lookup", host_only=True)
     def _lookup_sparse(self, row, namespace):
         path, matched, common = self._index.lookup(namespace, row.blocks)
+        self._policy.visit(path, row.ids.numel())
         if path and not path[-1].children:
             self._touch_leaf(path[-1])
         return path, matched, common
@@ -711,7 +736,8 @@ class MultimodalPrefixCache:
                 edge = None
                 if self._index is not None:
                     edge = tuple(b.identity for b in row.blocks[first:end])
-                parent = self._insert((row.blocks[end - 1],), namespace, parent, result, edge=edge)
+                parent = self._insert((row.blocks[end - 1],), namespace, parent, result,
+                                      edge=edge, history_tokens=row.ids.numel())
                 retain = parent is not None
                 if retain and end == common and self._hybrid_policy == "adaptive":
                     self._promotions += 1
