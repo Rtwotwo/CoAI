@@ -1,19 +1,25 @@
 # Build and check a CoAI release
 
 The distribution name is `coai-core`, the module is `coai` and the installed
-console commands are `coai-bench`, `coai-eval` and `coai-models`. The checkout and wheel work
+console commands are `coai-attention`, `coai-bench`, `coai-eval`, `coai-models`
+and `coai-train`. The checkout and wheel work
 without a package-index release. The project currently requires Python
 3.10+ and PyTorch 2.2+. Use a Python version supported by the selected
 PyTorch wheel.
 
 ## Reproduce the checks
 
+The repository workflow in `.github/workflows/wheel.yml` checks the installed
+package on Windows and Linux. It grants read access to repository contents
+and has no publication job. Run the steps below locally before distributing
+an archive. Keep device-specific benchmarks separate from CPU CI.
+
 Run these commands from a clean checkout in a virtual environment with the
 intended PyTorch build. Select the archives for the exact version being
 checked. Keep old files in `dist/` out of release commands.
 
 ```sh
-python -m pip install -e ".[test,release]"
+python -m pip install -e ".[test,release,vision,weights]"
 python tools/expand_models.py --check
 python tools/update_model_index.py --check
 python -m pytest -q
@@ -31,15 +37,22 @@ entry point. It reuses the interpreter's existing PyTorch installation.
 A release test matrix should separately cover dependency resolution, the
 minimum supported versions and each supported device.
 
-For local use with standard dependency resolution, install one wheel.
+Use a separate environment to check the wheel with standard dependency
+resolution. After installation, run the commands from a folder outside
+the checkout to avoid importing a local copy.
 
 ```sh
 python -m pip install dist/coai_core-0.16.0-py3-none-any.whl
-python -m coai.harness
+python -m pip check
+coai-train verify-llama4
+coai-bench split-decode --device cpu --lengths 17 513 --repeats 1
+coai-bench long-context --family llama4_text --chunk-size 8 --lengths 7 8 9
 ```
 
 For the separate upstream compatibility suite, install the reference extra
-in a clean environment and check that all reference cases run.
+in a clean environment. Review skipped tests against the intended version
+and accelerator matrix. Some model families require a different upstream
+release, as documented in their individual guides.
 
 ```sh
 python -m pip install -e ".[reference]"

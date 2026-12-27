@@ -154,6 +154,8 @@ families work with `AutoModel`. A task factory narrows the valid inputs.
 | `qwen3_vl` | [Token IDs with optional images and video](vision_language.md) | ImageTextToText |
 | `llava`, `llava_next`, `smolvlm`, `internvl`, `mistral3`, `ministral3_vl` | [Images and text during live decoding](live.md) | ImageTextToText |
 | `llava_next_video` | [AnyRes images, spatially pooled video and text](llava_next_video.md) | ImageTextToText |
+| `llama4_text` | [Llama 4 grouped attention and shared experts](llama4_text.md) | CausalLM |
+| `llama4` | [Scout and Maverick early image fusion](llama4.md) | ImageTextToText |
 | `wan` | [Text features and video latents](wan.md) | VideoGeneration |
 | `qwen3_5` | [Images, videos and text with hybrid recurrent state and KV](qwen3_5_vl.md) | ImageTextToText |
 | `qwen3_5_moe` | [Interleaved media, routed and shared FFNs, MoE draft head](qwen3_5_moe_vl.md) | ImageTextToText |

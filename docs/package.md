@@ -15,6 +15,20 @@ The distribution is `coai-core`. Import it as `coai`. It requires Python 3.10+
 and PyTorch 2.2+. From a checkout, run `python -m pip install .`. To install
 a local wheel, pass its path to `python -m pip install`.
 
+The wheel includes the training planner, evaluation commands and CUDA
+sources. These commands run offline on CPU after installation.
+
+```sh
+coai-train verify-llama4
+coai-train plan --model llama4-scout-17b-16e
+coai-bench long-context --family llama4_text --lengths 7 8 9 --chunk-size 8
+coai-bench split-decode --device cpu --lengths 128 512
+```
+
+Use the [Llama 4 guide](https://github.com/Rtwotwo/CoAI/blob/main/docs/llama4.md)
+for image prompt packing and the [CUDA benchmark](https://github.com/Rtwotwo/CoAI/blob/main/docs/split_decode.md)
+for backend requirements.
+
 ## Discover models and algorithms
 
 ```sh

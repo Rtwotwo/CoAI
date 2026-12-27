@@ -60,6 +60,7 @@ def test_navigation_targets_exist():
                  "docs/visual_data.md", "docs/llava_next.md", "docs/llava_next_video.md", "docs/video_storage.md",
                  "docs/video_groups.md",
                  "docs/session_pressure.md",
+                 "docs/llama4.md", "docs/llama4_text.md", "docs/split_decode.md",
                  "docs/anyres.md", "docs/connector_training.md", "docs/ministral3.md", "docs/visual_context.md",
                  "docs/vjepa2_ac_planning.md", "docs/privileged_distillation.md", "docs/idefics3.md",
                  "docs/branch_decode.md", "docs/branch_pages.md", "docs/qwen2_5_vl_weights.md",

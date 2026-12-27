@@ -32,9 +32,12 @@ python examples/recipe_moe_video.py
 coai-train plan --recipe examples/recipes/qwen35_397b_plan.json --world-size 8
 ```
 
-已提供 35 个公开尺寸和 15 个小型配置。千亿参数档按实际模块统计参数，
+已提供 39 个公开模型配置和 17 个小型配置。千亿参数档按实际模块统计参数，
 多进程训练采用 DDP，每个进程保留完整副本。增加进程数不会降低单卡的模型存储需求。
 图文训练可直接向 `RecipeTrainer.step` 传入带答案标签的处理器输出。
+[Llama 4](llama4.md) 提供 Scout 和 Maverick 的基础版与指令版。
+安装后运行 `coai-train verify-llama4` 即可离线核验结构，默认不读取或下载权重。
+[训练示例](../examples/recipe_llama4.py) 演示冻结两个主干、训练投影层和断点恢复。
 [LLaVA 1.5](llava.md) 和 [LLaVA-NeXT](llava_next.md) 均提供 7B 和 13B。
 [LLaVA-NeXT-Video](llava_next_video.md) 支持 7B 规格和图文、视频混合训练。[SmolVLM2](smolvlm_video.md)
 提供 256M、500M 和 2.2B。Qwen3.5 MoE 提供 35B、122B 和 397B。
@@ -51,6 +54,8 @@ coai-train plan --model ministral-3-14b
 coai-train plan --recipe examples/recipes/llava_next_connector.json
 coai-bench anyres
 coai-bench video-groups --family llava_next_video
+coai-bench session-pressure --family qwen3_vl
+coai-bench split-decode --device cpu --lengths 512 2048
 coai-bench video-groups --family qwen3_5_moe --hybrid-policy adaptive
 coai-bench vision-context --family ministral3_vl --boundaries 127 128 129
 ```

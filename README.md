@@ -96,12 +96,14 @@ The examples below run on CPU with synthetic inputs and require no weight downlo
 
 ### Choose a model size
 
-Use one training loop across [35 public model sizes](docs/recipes.md) and
-15 small fixtures. Inspect Llama 3.1 at 405B parameters on the meta device
+Use one training loop across [39 published model configurations](docs/recipes.md) and
+17 small fixtures. Inspect Llama 3.1 at 405B parameters on the meta device
 without allocating its weights. Run a two-update training example on CPU.
 
 ```sh
 coai-train list --family llama
+coai-train verify-llama4
+coai-train plan --model llama4-maverick-17b-128e
 coai-train plan --model llama-3.1-405b
 coai-train plan --recipe examples/recipes/qwen35_397b_plan.json --world-size 8
 python examples/recipe_moe_video.py
@@ -110,7 +112,7 @@ coai-train run --recipe examples/recipes/llama_debug.json --data examples/recipe
 
 [📐 Size catalog](src/coai/training/scales) · [🧠 Train and resume](docs/recipes.md) · [🖼️ Tune the visual connector](examples/recipe_smolvlm.py)
 
-Train [LLaVA 1.5](docs/llava.md), [LLaVA-NeXT](docs/llava_next.md),
+Train [Llama 4 Scout and Maverick](docs/llama4.md), [LLaVA 1.5](docs/llava.md), [LLaVA-NeXT](docs/llava_next.md),
 [LLaVA-NeXT-Video](docs/llava_next_video.md),
 [SmolVLM2](docs/smolvlm_video.md) or
 [Qwen3.5 MoE](docs/recipes.md#train-two-text-horizons) on visual prompts
@@ -135,7 +137,13 @@ coai-train plan --recipe examples/recipes/llava_next_connector.json
 coai-bench vision-context --family ministral3_vl --boundaries 127 128 129
 coai-bench anyres
 coai-bench video-groups --family llava_next_video
+coai-bench session-pressure --family llava_next_video
+coai-bench split-decode --device cpu --lengths 512 2048
 ```
+
+[📊 Split decoding](docs/split_decode.md) compares contiguous and paged CUDA
+attention against a single pass. [🧭 Session pressure](docs/session_pressure.md)
+checks whether an interrupted video stream displaces another user's KV.
 
 One JSONL file can interleave images, frame sequences and token IDs. The
 recipe selects the processor, supervises answer tokens and verifies the
@@ -348,7 +356,7 @@ python examples/world_action.py
 | --- | --- | --- |
 | [📝 GPT](docs/lineages.md#gpt-implementations-and-evaluation) | [GPT-1](src/coai/models/language/gpt1), [GPT-2](src/coai/models/language/gpt2), [GPT-3](src/coai/models/language/gpt3), [GPT-oss](src/coai/models/language/gpt_oss) | Post-norm, pre-norm, alternating local layers, routed experts and attention sinks |
 | [🇨🇳 Chinese LLMs](docs/lineages.md#chinese-language-model-families) | [MiniMax-M2](docs/minimax_m2.md), [GLM loop study](docs/glm_loop.md), [Qwen2](src/coai/models/language/qwen2), [Qwen3](src/coai/models/language/qwen3), [Qwen3 MoE](docs/qwen3_moe.md), [Qwen2.5-VL](docs/qwen2_5_vl.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 multimodal](docs/qwen3_5_vl.md), [Qwen3.5 MoE multimodal](docs/qwen3_5_moe_vl.md), [Qwen3.5 dense and MoE text](docs/hybrid_text.md), [DeepSeek-V3](src/coai/models/language/deepseek_v3), [GLM-4-0414](src/coai/models/language/glm4), [Kimi K2](src/coai/models/language/kimi_k2) | GQA, Gated DeltaNet, latent attention, partial RoPE and expert routing |
-| [📚 More language models](src/coai/models/language) | BERT, ModernBERT, T5, Llama, Gemma, Gemma 2, [Gemma 3 text](docs/gemma3.md), Mistral, Mixtral, CoAI | Encoder, encoder-decoder, sliding windows and configurable decoder layers |
+| [📚 More language models](src/coai/models/language) | BERT, ModernBERT, T5, Llama, [Llama 4 text](docs/llama4_text.md), Gemma, Gemma 2, [Gemma 3 text](docs/gemma3.md), Mistral, Mixtral, CoAI | Encoder, encoder-decoder, sliding windows and configurable decoder layers |
 
 `--family` lists models you can build locally. `--series` adds individual
 mechanisms and hosted APIs where available. For example, MiniMax Lightning
@@ -387,7 +395,7 @@ checks losses and all parameter gradients with and without activation checkpoint
 | --- | --- | --- |
 | [🎧 Audio and language](src/coai/models/audio_language) | [Moshi](docs/moshi.md), [Mimi adapter](docs/moshi_codec.md) | Overlapping speech streams, text and codec prediction, [interruption replay](docs/duplex.md) |
 | [🖼️ Computer vision](src/coai/models/computer_vision) | ResNet, ViT, MoonViT | Image classification and visual tokenization |
-| [📷 Vision and language](src/coai/models/vision_language) | [LLaVA 1.5](docs/llava.md), [LLaVA-NeXT](docs/llava_next.md), [LLaVA-NeXT-Video](docs/llava_next_video.md), [SmolVLM2](docs/smolvlm_video.md), [SmolVLM](docs/smolvlm.md), [InternVL](docs/internvl.md), [Mistral Small](docs/mistral3.md), [Ministral 3](docs/ministral3.md), [Qwen2.5-VL](docs/qwen2_5_vl.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 multimodal](docs/qwen3_5_vl.md), [Qwen3.5 MoE multimodal](docs/qwen3_5_moe_vl.md), [PaliGemma and PaliGemma 2](docs/paligemma.md), [Llama 3.2 Vision](docs/mllama.md), [LoopVL](docs/recurrent_depth.md), [Gemma 3](docs/gemma3.md), [Idefics3](docs/idefics3.md) | Causal, bidirectional and cross-attention, answer training and KV reuse |
+| [📷 Vision and language](src/coai/models/vision_language) | [LLaVA 1.5](docs/llava.md), [LLaVA-NeXT](docs/llava_next.md), [LLaVA-NeXT-Video](docs/llava_next_video.md), [SmolVLM2](docs/smolvlm_video.md), [SmolVLM](docs/smolvlm.md), [InternVL](docs/internvl.md), [Mistral Small](docs/mistral3.md), [Ministral 3](docs/ministral3.md), [Qwen2.5-VL](docs/qwen2_5_vl.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 multimodal](docs/qwen3_5_vl.md), [Qwen3.5 MoE multimodal](docs/qwen3_5_moe_vl.md), [PaliGemma and PaliGemma 2](docs/paligemma.md), [Llama 4](docs/llama4.md), [Llama 3.2 Vision](docs/mllama.md), [LoopVL](docs/recurrent_depth.md), [Gemma 3](docs/gemma3.md), [Idefics3](docs/idefics3.md) | Causal, bidirectional and cross-attention, answer training and KV reuse |
 | [🌊 Sequence modeling](src/coai/models/sequence_modeling) | Encoder, Mamba-2, Jamba | Feature encoding, state-space recurrence and hybrid MoE |
 | [🎨 Diffusion and flow](src/coai/models/diffusion_models) | LLaDA, BD3-LM, DiT, JiT | Text infilling, image denoising and flow integration |
 | [🎞️ Video generation](src/coai/models/video_generation) | [Wan2.1](docs/wan.md) | Causal video VAE, 3D attention and flow matching with precomputed text features |

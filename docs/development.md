@@ -21,7 +21,7 @@ the canvas and crop between requests. [Visual recipes](visual_data.md)
 bind local image and frame contents to the resume checkpoint. The
 [edit replay](anyres.md) reduced the encoded view count from 23 to 11
 under the same projection budget. The [connector recipe](connector_training.md)
-supports all eight visual training families. The [position replay](visual_context.md)
+supports all nine visual training families. The [position replay](visual_context.md)
 places an image across actual Ministral query scaling boundaries and checks
 every KV layer, including the four-token continuation.
 
@@ -39,8 +39,14 @@ can resume from ragged batches containing both AnyRes stills and clips.
 The [Skydive regression](../tests/harness/test_skydive_video.py) interrupts
 each family inside its first visual forward. Two replacement clips arrive
 before decoding resumes. Only the newest clip may emit tokens, and each
-token is compared with a complete raw prompt. Next, repeat this trace with
-shared visual memory under eviction pressure and distinct request namespaces.
+token is compared with a complete raw prompt. The [two-session trace](session_pressure.md)
+checks these streams under real eviction pressure and per-namespace byte limits.
+
+[Llama 4](llama4.md) shares the physical prefix store across tile layouts.
+The [split decoding benchmark](split_decode.md) checks both contiguous
+and paged storage. Next, measure live image edits with changing padding and
+per-session quotas. Compare total response latency and transient memory
+with isolated sessions before drawing service-level conclusions.
 
 ## Recurrent depth and next checks
 

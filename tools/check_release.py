@@ -77,6 +77,9 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/llava.md", "examples/llava.py", "docs/smolvlm_video.md", "examples/smolvlm_video.py",
                      "docs/llava_next.md", "examples/llava_next.py",
                      "docs/llava_next_video.md", "examples/llava_next_video.py",
+                     "docs/llama4.md", "docs/llama4_text.md", "tools/verify_llama4.py",
+                     "examples/llama4.py", "examples/recipe_llama4.py", "examples/recipes/llama4_connector.json",
+                     "docs/split_decode.md", "docs/benchmarks/split-decode-3060.json",
                      "docs/video_groups.md", "docs/benchmarks/video-groups-3060.json", "tools/check_llava_video.py",
                      "docs/session_pressure.md", "examples/session_pressure.py",
                      "docs/benchmarks/session-pressure-3060.json",
@@ -220,7 +223,7 @@ families = {item.model_type for item in list_architectures(checkpoint_format='sa
 if not {'coai_gpt2', 'deepseek_v3', 'glm4', 'kimi_k2', 'gemma', 'gemma2', 'llama', 'mistral',
         'mixtral', 'qwen2', 'qwen3', 'qwen3_moe', 'qwen2_5_vl', 'qwen3_vl', 'qwen3_5', 'qwen3_5_moe', 'paligemma', 'mllama',
         'huginn_raven', 'ouro', 'hrm_text', 'loopvl', 'gemma3_text', 'gemma3', 'idefics3',
-        'llava', 'llava_next', 'llava_next_video', 'smolvlm', 'internvl', 'mistral3', 'ministral3_vl', 'minimax_m2', 'coai_glm_loop'} <= families:
+        'llama4', 'llama4_text', 'llava', 'llava_next', 'llava_next_video', 'smolvlm', 'internvl', 'mistral3', 'ministral3_vl', 'minimax_m2', 'coai_glm_loop'} <= families:
     raise RuntimeError('A required checkpoint family is missing')
 cfg = AutoConfig.for_model(
     'qwen3', vocab_size=32, hidden_size=16, intermediate_size=32, num_hidden_layers=1,
@@ -233,7 +236,12 @@ torch.testing.assert_close(decoder(tokens), torch.cat((initial, suffix), dim=1))
 train, = [item for item in dist.entry_points if item.name == 'coai-train']
 if train.load()(['plan', '--model', 'llama-debug']) != 0:
     raise RuntimeError('Installed training planner failed')
+if train.load()(['verify-llama4', '--profile', 'llama4-maverick-17b-128e']) != 0:
+    raise RuntimeError('Installed Llama 4 geometry verification failed')
 benchmark, = [item for item in dist.entry_points if item.name == 'coai-bench']
+sys.argv = ['coai-bench', 'split-decode', '--lengths', '17', '39', '--repeats', '1', '--warmup', '0']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed split decode benchmark failed')
 sys.argv = ['coai-bench', '--length', '8', '--width', '8', '--warmup', '0', '--repeats', '2']
 if benchmark.load()() != 0:
     raise RuntimeError('Benchmark CLI failed')
