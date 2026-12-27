@@ -5,7 +5,8 @@ from .continuous import (
 )
 from .paged import PagedDecoder
 from .ragged_plan import RaggedGroup, RaggedPlan, RepackPlan, plan_ragged, plan_repack
-from .ragged import LlavaBatch, LlavaBatcher, LlavaPrepared
+from .ragged import LlavaBatch, LlavaBatcher, LlavaPrepared, PreparedBatch, RetainedBatch
+from .qwen import QwenVLBatch, QwenVLBatcher, QwenVLPrepared
 from .prepared import PreparedImage, PreparedImageInfo, QueuedImageInfo
 from ..generation.shared_pages import SharedPageInfo
 from ..generation.vision_budget import AnyResWorkInfo, VisionWorkInfo
@@ -14,6 +15,7 @@ from ..generation.vision_suffix import VisionInfo
 __all__ = [
     "AdmissionError", "ContinuousBatcher", "ContinuousInfo", "ContinuousLimits", "Iteration",
     "LlavaBatch", "LlavaBatcher", "LlavaPrepared", "RaggedGroup", "RaggedPlan", "RepackPlan",
+    "PreparedBatch", "RetainedBatch", "QwenVLBatch", "QwenVLBatcher", "QwenVLPrepared",
     "plan_ragged", "plan_repack",
     "PagedDecoder", "PreparedImage", "PreparedImageInfo", "QueuedImageInfo",
     "SharedPageInfo", "TokenEvent", "VisionInfo", "VisionWorkInfo", "AnyResWorkInfo",
