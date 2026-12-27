@@ -25,6 +25,7 @@ from ..inference import QwenVLBatcher, QwenVLCacheGeometry
 from ..models import AutoConfig, AutoModelForImageTextToText
 from ..models.vision_language.qwen3_5_vl import Qwen3_5Processor, Video
 from ..models.vision_language.qwen3_5_moe_vl import Qwen3_5MoeProcessor
+from .hybrid_edits import add_edits, burst_offsets, edit_turns, measure_state_copies
 from .paged_suffix import _reading, _start
 from .prefix_pressure import _VisionWork
 from .qwen_batches import _reference
@@ -33,6 +34,8 @@ from .retained import _TOL, _check
 
 _PROCESSORS = {"qwen3_5": Qwen3_5Processor, "qwen3_5_moe": Qwen3_5MoeProcessor}
 _CHECKPOINTS = ("all", "media", "adaptive", "terminal")
+_BOUNDED = ("bounded", "budgeted")
+_COPY_FIELDS = ("written_recurrent_bytes", "restored_recurrent_bytes", "relaxed_rows", "unretained_rows")
 _EVICTIONS = ("lru", "fifo", "lfu", "tlru")
 _TURNS = (
     ("a", "original"), ("a", "original"), ("a", "frame"), ("b", "original"),
@@ -74,7 +77,7 @@ def _validate(family, device, length, max_bytes, max_feature_bytes, max_prefill_
     return target
 
 
-def _fixture(family, device, length, seed):
+def _fixture(family, device, length, seed, *, offsets=None):
     """Prepare native full-clip eager oracles and an independent SDPA model."""
     cfg = AutoConfig.for_model(family, attention_backend="sdpa")
     context = max(cfg.text_config.max_position_embeddings, length + 256)
@@ -99,6 +102,8 @@ def _fixture(family, device, length, seed):
         stamps = [[5], [6, 8] if name == "retime" else [6], [7]]
         tail = [8, 9] + (list(range(60, 60 + _EXTRA)) if name == "extend" else [])
         rows[name] = [[text, image, [32], Video(clip, stamps), tail], [[0, 2, 3]]]
+    if offsets:
+        add_edits(rows, offsets)
     gold = {key: _reference(eager, proc, group, device) for key, group in rows.items()}
 
     # A second row pauses while the first has a hole in its text suffix.
@@ -154,7 +159,7 @@ class _DecoderWork:
         self.calls.append(states.size(0) * states.size(1))
 
 
-def _turn(engine, store, prepared, target, tenant, seen, timed):
+def _turn(engine, store, prepared, target, tenant, seen, timed, *, copies=False):
     """Read store counters outside the synchronized prefill interval."""
     before = store.hybrid_info()
     evicted = store.info().evictions
@@ -198,6 +203,15 @@ def _turn(engine, store, prepared, target, tenant, seen, timed):
     }
     if not 0 <= record["replayed"] <= computed:
         raise AssertionError("Replayed tokens are a subset of computed tokens")
+    if copies:
+        record.update({k: getattr(after, k) - getattr(before, k) for k in _COPY_FIELDS})
+        # Conservation of live checkpoints independently gives the number
+        # of publications, including leaves evicted later in the same batch.
+        writes = after.checkpoints - before.checkpoints + record["evictions"]
+        reads = sum(n > 0 for n in batch.matched_tokens)
+        if (record["written_recurrent_bytes"] != writes * engine.bytes_per_row
+                or record["restored_recurrent_bytes"] != reads * engine.bytes_per_row):
+            raise AssertionError("Recurrent copy traffic disagrees with the observed cache mutations")
     if timed:
         return batch, record, (elapsed, peak)
     if sum(trace.calls) != computed or len(trace.calls) != record["decoder_calls"]:
@@ -206,19 +220,26 @@ def _turn(engine, store, prepared, target, tenant, seen, timed):
     return batch, record, None
 
 
-def _replay(workload, options, checkpoint, policy, threshold, *, audit=None):
+def _replay(workload, options, checkpoint, policy, threshold, *, turns=_TURNS, copies=False,
+            max_replay_tokens=None, audit=None):
     """Construct independent stores for an untimed trace and each timed replay."""
     model, rows, gold, active, branch = workload
     tail = (dict(tail_threshold_tokens=threshold, next_prompt_tokens=_EXTRA) if policy == "tlru" else {})
+    if checkpoint in _BOUNDED:
+        tail["max_replay_tokens"] = max_replay_tokens
     store = MultimodalPrefixCache(model, hybrid_policy=checkpoint, eviction_policy=policy, **tail, **options)
     engine = QwenVLBatcher(model, prefix_cache=store, max_kv_bytes=active + options["max_bytes"])
     prepared = {key: engine.prepare(group, reserve_tokens=5) for key, group in rows.items()}
     seen = set()
     retained = None
     records, times, peaks = [], [], []
-    for index, (tenant, name) in enumerate(_TURNS):
+    for index, (tenant, name) in enumerate(turns):
         batch, record, measured = _turn(engine, store, prepared[name], gold[name], tenant, seen,
-                                        timed=audit is not None)
+                                        timed=audit is not None, copies=copies)
+        # The short companion has only one block, so all replay in this
+        # workload belongs to the long row. A missing edge is a cold miss.
+        if checkpoint == "bounded" and record["replayed"] > max_replay_tokens:
+            raise AssertionError("Resident block replay exceeded the strict bound")
         if audit is None:
             records.append(record)
             if retained is None:
@@ -239,6 +260,9 @@ def _replay(workload, options, checkpoint, policy, threshold, *, audit=None):
         "computed", "replayed", "promotions", "evictions", "decoder_calls", "vision_patches",
         "projected_hits", "projected_misses",
     )}
+    if copies:
+        summary.update({key: sum(turn[key] for turn in records) for key in _COPY_FIELDS})
+        summary["max_replayed"] = max(turn["replayed"] for turn in records)
     summary["peak_resident_bytes"] = max(sum(turn[k] for k in _FIELDS) for turn in records)
     summary["peak_recurrent_bytes"] = max(t["recurrent_bytes"] for t in records)
     return {
@@ -252,14 +276,18 @@ def benchmark_hybrid_pressure(
     *, family="qwen3_5", device="cpu", length=64, seed=711, repeats=1,
     max_bytes=131072, max_feature_bytes=16384, max_prefill_tokens=64,
     eviction_policies=("lru",), threshold_tokens=32,
+    checkpoint_policies=None, max_replay_tokens=None, edit_burst=False,
 ):
     """Compare checkpoint placement and eviction with one hybrid video workload.
 
     A single decoder byte cap includes K/V, normalized hidden vectors,
     convolution history and FP32 matrices. Projected features and live
-    caller snapshots have independent allowances. All four checkpoint
-    policies see identical frames and timing edits. The eight turns
-    include cold visits from two distinct tenants.
+    caller snapshots have independent allowances. The default eight turns
+    include two cold namespaces. Set edit_burst to insert middle and tail
+    edits, including a pair straddling a block boundary. A replay limit
+    adds bounded and budgeted schedules. Select checkpoint_policies to
+    benchmark only specific placements. Extended comparisons use v2 and
+    include a separate one-row state copy probe.
 
     Estimated tail cost uses fused tokens. Actual elapsed time is measured
     with synchronized prefill calls, excluding the independent oracle,
@@ -269,22 +297,38 @@ def benchmark_hybrid_pressure(
     """
     device = _validate(family, device, length, max_bytes, max_feature_bytes, max_prefill_tokens, seed,
                        repeats, eviction_policies, threshold_tokens)
-    workload = _fixture(family, device, length, seed)
+    if type(edit_burst) is not bool or (edit_burst and length < 4 * _BLOCK):
+        raise ValueError("edit_burst must be boolean and requires at least 64 text tokens when enabled")
+    if max_replay_tokens is not None and (type(max_replay_tokens) is not int or max_replay_tokens < 0):
+        raise ValueError("max_replay_tokens must be a nonnegative integer or None")
+    extended = edit_burst or max_replay_tokens is not None or checkpoint_policies is not None
+    if checkpoint_policies is None:
+        checkpoint_policies = _CHECKPOINTS + (_BOUNDED if max_replay_tokens is not None else ())
+    if not isinstance(checkpoint_policies, (list, tuple)) or not checkpoint_policies or any(
+        p not in _CHECKPOINTS + _BOUNDED for p in checkpoint_policies
+    ) or len(set(checkpoint_policies)) != len(checkpoint_policies):
+        raise ValueError("Select distinct checkpoint policies in a nonempty list")
+    if any(p in _BOUNDED for p in checkpoint_policies) != (max_replay_tokens is not None):
+        raise ValueError("Use max_replay_tokens together with bounded or budgeted policies")
+    turns = edit_turns(_TURNS) if edit_burst else _TURNS
+    offsets = burst_offsets(length, _BLOCK) if edit_burst else {}
+    workload = _fixture(family, device, length, seed, offsets=offsets)
+    replay_args = dict(turns=turns, copies=extended, max_replay_tokens=max_replay_tokens)
     model, _, gold, active, _ = workload
     options = {
         "max_bytes": max_bytes, "max_feature_bytes": max_feature_bytes, "max_prefill_tokens": max_prefill_tokens,
         "block_size": _BLOCK, "video_granularity": "group",
     }
     cases = {}
-    for eviction in eviction_policies:
-        for checkpoint in _CHECKPOINTS:
+    for eviction in eviction_policies:  # Use a new store per placement.
+        for checkpoint in checkpoint_policies:
             key = f"{eviction}_{checkpoint}"
-            cases[key] = _replay(workload, options, checkpoint, eviction, threshold_tokens)
+            cases[key] = _replay(workload, options, checkpoint, eviction, threshold_tokens, **replay_args)
 
     # Rotate both the outer policy loop and the checkpoint order within
-    # it. Four passes balance all four placements within each policy.
+    # it. One full cycle balances each placement across execution slots.
     order = list(eviction_policies)
-    layouts = list(_CHECKPOINTS)
+    layouts = list(checkpoint_policies)
     schedule = []
     for _ in range(repeats):
         run = []
@@ -292,7 +336,7 @@ def benchmark_hybrid_pressure(
             for placement in layouts:
                 key = f"{policy}_{placement}"
                 case = cases[key]
-                trial = _replay(workload, options, placement, policy, threshold_tokens, audit=case)
+                trial = _replay(workload, options, placement, policy, threshold_tokens, audit=case, **replay_args)
                 case["samples"].append(trial)
                 run.append(key)
         schedule.append(run)
@@ -300,15 +344,23 @@ def benchmark_hybrid_pressure(
         layouts = layouts[1:] + layouts[:1]
     for case in cases.values():
         case["median_ms"] = median(sample["total_ms"] for sample in case["samples"])
+    extra = {}
+    if extended:
+        probe = measure_state_copies(gold["original"][0][1])
+        if probe["bytes_per_copy"] != QwenVLCacheGeometry.from_config(model.config).bytes_per_row:
+            raise AssertionError("The eager state has a different size from the decoder layout")
+        extra = dict(copy_probe=probe, edit_offsets=offsets, max_replay_tokens=max_replay_tokens,
+                     checkpoint_policies=list(checkpoint_policies))
     return {
-        "schema": "coai.hybrid_pressure.v1", "synthetic": True, "family": family,
+        "schema": "coai.hybrid_pressure.v2" if extended else "coai.hybrid_pressure.v1",
+        "synthetic": True, "family": family, **extra,
         "torch": str(torch.__version__), "threads": torch.get_num_threads(), "device": str(device),
         "gpu": torch.cuda.get_device_name(device) if device.type == "cuda" else None,
         "dtype": str(model.embedding.weight.dtype), "seed": seed, "length": length,
         "repeats": repeats, "threshold_tokens": threshold_tokens, "next_prompt_tokens": _EXTRA,
         "geometry": asdict(QwenVLCacheGeometry.from_config(model.config)), "active_bytes": active,
         "turns": [{"namespace": ns, "variant": key, "lengths": [c.length for _, c in gold[key]]}
-                  for ns, key in _TURNS],
+                  for ns, key in turns],
         "schedule": schedule, "atol": _TOL, "rtol": _TOL, "cases": cases, **options,
     }
 
@@ -319,9 +371,12 @@ def main(argv=None):
     parser.add_argument("--family", choices=tuple(_PROCESSORS), default="qwen3_5")
     parser.add_argument("--device", default="cpu")
     for name in ("length", "seed", "repeats", "max-bytes", "max-feature-bytes",
-                 "max-prefill-tokens", "threshold-tokens"):
+                 "max-prefill-tokens", "threshold-tokens", "max-replay-tokens"):
         parser.add_argument("--" + name, type=int, default=argparse.SUPPRESS)
     parser.add_argument("--eviction-policies", choices=_EVICTIONS, nargs="+", default=argparse.SUPPRESS)
+    parser.add_argument("--checkpoint-policies", choices=_CHECKPOINTS + _BOUNDED, nargs="+",
+                        default=argparse.SUPPRESS)
+    parser.add_argument("--edit-burst", action="store_true")
     parser.add_argument("--output", type=Path)
     options = vars(parser.parse_args(argv))
     path = options.pop("output")
