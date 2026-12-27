@@ -29,6 +29,7 @@ _CONNECTORS = {
     "llava": "model.multi_modal_projector",
     "llava_next": "model.multi_modal_projector",
     "llava_next_video": "model.multi_modal_projector",
+    "llama4": "multi_modal_projector",
     "internvl": "model.multi_modal_projector",
     "mistral3": "model.multi_modal_projector",
     "ministral3_vl": "model.multi_modal_projector",

@@ -1,0 +1,14 @@
+{
+  "model": "llama4-debug",
+  "trainable_scope": "connector",
+  "sequence_length": 256,
+  "micro_batch_size": 1,
+  "accumulation_steps": 1,
+  "total_steps": 2,
+  "warmup_steps": 1,
+  "learning_rate": 0.0003,
+  "optimizer": "adamw",
+  "activation_checkpointing": true,
+  "loss": "tiled",
+  "seed": 17
+}

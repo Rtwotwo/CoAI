@@ -24,6 +24,7 @@ from ..models.vision_language.internvl import InternVLProcessor
 from ..models.vision_language.llava import LlavaProcessor
 from ..models.vision_language.llava_next import LlavaNextProcessor
 from ..models.vision_language.llava_next_video import LlavaNextVideoProcessor
+from ..models.vision_language.llama4_vl import Llama4Processor
 from ..models.vision_language.llava_next.anyres import image_layout
 from ..models.vision_language.mistral3 import Mistral3Processor
 from ..models.vision_language.ministral3 import Ministral3Processor
@@ -36,6 +37,7 @@ from .scales import get_scale
 _PROCESSORS = {
     "internvl": InternVLProcessor, "llava": LlavaProcessor, "llava_next": LlavaNextProcessor,
     "llava_next_video": LlavaNextVideoProcessor,
+    "llama4": Llama4Processor,
     "mistral3": Mistral3Processor, "smolvlm": SmolVLMProcessor, "qwen3_5_moe": Qwen3_5MoeProcessor,
     "ministral3_vl": Ministral3Processor,
 }
@@ -282,7 +284,14 @@ def _still_frames(processor, pixels, video):
     """Expand frames into individual images for processors with a CHW contract."""
     config = processor.config
     for image in pixels if video else (pixels,):
-        if config.model_type == "internvl":
+        if config.model_type == "llama4":
+            # One X/Y marker per detail tile. The overview always has
+            # BOI, the image separator and EOI even on a single-tile grid.
+            rows, columns = processor.tile_grid(*image.shape[-2:])
+            tiles = rows * columns
+            detail = tiles * (config.image_seq_length + 1) if tiles > 1 else 0
+            yield image, 3 + config.image_seq_length + detail
+        elif config.model_type == "internvl":
             # InternVL normalizes after tiling, including a final thumbnail.
             cols, rows = processor.grid(*image.shape[-2:])
             tiles = cols * rows
@@ -313,7 +322,7 @@ def _prepare(row: _Row, root: Path, processor, limit: int):
                 raise ValueError(f"Too many frames for sequence_length {limit}")
             pixels, count = _load(part, root, config, remaining)
             remaining -= count
-            if config.model_type in ("internvl", "mistral3", "ministral3_vl"):
+            if config.model_type in ("internvl", "mistral3", "ministral3_vl", "llama4"):
                 if part.timestamps is not None:
                     raise ValueError("Timestamp token lists are supported only by Qwen video")
                 for image, size in _still_frames(processor, pixels, part.video):

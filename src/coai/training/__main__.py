@@ -133,6 +133,12 @@ def _run(args, recipe):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
+    from . import verify_llama4
+
+    verify_llama4.add_arguments(sub.add_parser(
+        "verify-llama4", help="Validate Scout and Maverick tensor geometry without loading weights",
+        description=verify_llama4.__doc__, allow_abbrev=False,
+    ))
     register = sub.add_parser("list", help="List offline size names and sources")
     register.add_argument("--family")
     plan = sub.add_parser("plan", help="Inspect the native architecture on the meta device")
@@ -154,6 +160,8 @@ def main(argv=None):
     start.add_argument("--initial-weights", type=Path, help="Start a fresh run from a local native model")
     run.add_argument("--export", type=Path)
     args = parser.parse_args(argv)
+    if args.command == "verify-llama4":
+        return verify_llama4.run(args)
     if args.command == "list":
         print(json.dumps([dict(name=s.name, family=s.model_type, task=s.task, source=s.source)
                           for s in list_scales(args.family)], indent=2))

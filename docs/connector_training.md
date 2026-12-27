@@ -9,6 +9,7 @@ The feature alignment stage in [Visual Instruction Tuning](https://arxiv.org/htm
 | [LLaVA](https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/llava/modeling_llava.py) | `model.multi_modal_projector` | 2,112 |
 | [LLaVA-NeXT](https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/llava_next/modeling_llava_next.py) | `model.multi_modal_projector` | 2,112 |
 | [LLaVA-NeXT-Video](https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/llava_next_video/modeling_llava_next_video.py) | `model.multi_modal_projector` | 2,112 |
+| [Llama 4](llama4.md) | `multi_modal_projector` | 1,024 |
 | [SmolVLM and SmolVLM2](https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/smolvlm/modeling_smolvlm.py) | `model.connector` | 8,192 |
 | [InternVL](https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/internvl/modeling_internvl.py) | `model.multi_modal_projector` | 12,672 |
 | [Mistral3](https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/mistral3/modeling_mistral3.py) | `model.multi_modal_projector` | 10,272 |

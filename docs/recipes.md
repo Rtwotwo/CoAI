@@ -59,6 +59,8 @@ The counts below include all experts, even when only a few are selected per toke
 | [LLaVA 1.5](llava.md) | `llava-1.5-7b`, `llava-1.5-13b` | 13,351,494,656 |
 | [LLaVA-NeXT](llava_next.md) | `llava-next-vicuna-7b`, `llava-next-vicuna-13b` | 13,351,499,776 |
 | [LLaVA-NeXT-Video](llava_next_video.md) | `llava-next-video-7b` | 7,063,431,168 |
+| [Llama 4 Scout](llama4.md) | `llama4-scout-17b-16e`, `llama4-scout-17b-16e-instruct` | 108,641,793,536 |
+| [Llama 4 Maverick](llama4.md) | `llama4-maverick-17b-128e`, `llama4-maverick-17b-128e-instruct` | 401,583,781,376 |
 | [Ministral 3](ministral3.md) | `ministral-3-3b`, `ministral-3-8b`, `ministral-3-14b` | 13,945,031,680 |
 | [Mistral Small 3.1 and 3.2](mistral3.md) | `mistral-small-24b` | 24,011,361,280 |
 | [SmolVLM2](smolvlm_video.md) | `smolvlm2-256m`, `smolvlm2-500m`, `smolvlm2-2.2b` | 2,246,784,880 |
@@ -154,6 +156,11 @@ and the [PyTorch DDP reduction contract](https://docs.pytorch.org/docs/stable/ge
 
 ## Use visual inputs with text supervision
 
+The [Llama 4 example](../examples/recipe_llama4.py) builds a local manifest,
+trains two updates, checks a resumed run and reloads exported weights.
+Use `coai-train verify-llama4` to check the four release layouts offline.
+Base and instruction-tuned configurations differ in context and rotary settings.
+
 ```sh
 python examples/recipe_smolvlm.py
 python examples/recipe_smolvlm.py --device cuda --checkpoint /local/SmolVLM-256M-Instruct
@@ -163,7 +170,7 @@ The [projection example](../examples/recipe_smolvlm.py) accepts a local
 SmolVLM checkpoint with SafeTensors and a tokenizer. Install `tokenizers`
 and the `weights` extra for that path. It freezes both towers and updates
 the visual connector. Use `RecipeTrainer.step([processor_output])` for
-image-text batches from LLaVA 1.5, LLaVA-NeXT, LLaVA-NeXT-Video, SmolVLM, InternVL, Mistral3, Ministral 3
+image-text batches from Llama 4, LLaVA 1.5, LLaVA-NeXT, LLaVA-NeXT-Video, SmolVLM, InternVL, Mistral3, Ministral 3
 or Qwen3.5 MoE. Pass unshifted labels and use -100 for prompt and media slots.
 
 For image-to-text recipes, `coai-train run` accepts [visual JSONL](visual_data.md)

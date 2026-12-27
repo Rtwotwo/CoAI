@@ -9,6 +9,7 @@ from functools import partial
 from ...models.vision_language.llava import LlavaConfig
 from ...models.vision_language.llava_next import LlavaNextConfig
 from ...models.vision_language.llava_next_video import LlavaNextVideoConfig
+from ...models.vision_language.llama4_vl import Llama4Config
 from ...models.vision_language.ministral3 import Ministral3Config
 from ...models.vision_language.mistral3 import Mistral3Config
 from ...models.vision_language.qwen3_5_moe_vl import Qwen3_5MoeConfig
@@ -18,6 +19,10 @@ from ...models.vision_language.smolvlm import SmolVLMConfig, smolvlm2_config
 # Pin configuration metadata independently of generation and weight files.
 # A subsequent repository update must not change the meaning of a recipe.
 _REVISIONS = {
+    "unsloth/Llama-4-Scout-17B-16E": "62d69dc0a79bb9251fe44d1397ddf34fc23e1068",
+    "unsloth/Llama-4-Scout-17B-16E-Instruct": "afd8e498c87bda51c7ea8ec68ea2f7c066e6340b",
+    "unsloth/Llama-4-Maverick-17B-128E": "764d2884ed58223ffc67f6904a32d3dc9a6267d7",
+    "unsloth/Llama-4-Maverick-17B-128E-Instruct": "86c5ecb6f2fbddf604c60120125fb202e09f2556",
     "mistralai/Mistral-Small-3.1-24B-Instruct-2503": "6422280d08bb8453a133c022ef110d6fdef41559",
     "mistralai/Ministral-3-3B-Base-2512": "6f9c4b12a95b139af68670a6713616b757923735",
     "mistralai/Ministral-3-8B-Base-2512": "d4883f9b36aa2e5d775730d3fdba3d30de51a8ef",
@@ -43,6 +48,20 @@ def _profile(factory, size, repo):
 
 
 PROFILES = {
+    # These public mirrors expose the original floating-point shapes.
+    # The base and instruction-tuned releases use different context limits.
+    "llama4-scout-17b-16e": _profile(
+        Llama4Config.released, "scout-base", "unsloth/Llama-4-Scout-17B-16E",
+    ),
+    "llama4-scout-17b-16e-instruct": _profile(
+        Llama4Config.released, "scout", "unsloth/Llama-4-Scout-17B-16E-Instruct",
+    ),
+    "llama4-maverick-17b-128e": _profile(
+        Llama4Config.released, "maverick-base", "unsloth/Llama-4-Maverick-17B-128E",
+    ),
+    "llama4-maverick-17b-128e-instruct": _profile(
+        Llama4Config.released, "maverick", "unsloth/Llama-4-Maverick-17B-128E-Instruct",
+    ),
     "llava-next-video-7b": _profile(
         LlavaNextVideoConfig.released, "7b", "llava-hf/LLaVA-NeXT-Video-7B-hf",
     ),

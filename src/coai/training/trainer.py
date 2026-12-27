@@ -79,6 +79,10 @@ class _Objective(nn.Module):
             if inputs:
                 raise ValueError("GPT-OSS requires a text-only batch")
             hidden = self.model.model.run(input_ids, 0, None)
+        elif config.model_type == "llama4":
+            # The published hierarchy keeps the head under language_model.
+            # Ask for hidden states to avoid projecting unsupervised tiles.
+            hidden = self.model.forward_features(input_ids, attention_mask=attention_mask, **inputs).last_hidden_state
         elif recipe.router_aux_weight:
             output = self.model.model.inspect(
                 input_ids, attention_mask=attention_mask, output_router_logits=True, **inputs,
