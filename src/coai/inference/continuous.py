@@ -25,7 +25,7 @@ from ..generation.decode_slots import DecodeSlot, append_slots, pack_slots
 from ..generation.page_arena import PageArena, PagedSlot
 from ..generation.shared_pages import PageLayout, SharedPageArena, SharedPageInfo
 from ..generation.shared_prefill import PromptRequest
-from ..generation.vision_budget import VisionBudget, VisionWorkInfo
+from ..generation.vision_budget import AnyResWorkInfo, VisionBudget, VisionWorkInfo
 from ..generation.vision_suffix import VisionBatch, VisionInfo
 from ..generation.prefill_inputs import collate_prompts, encode_prompts, kv_bytes_per_token
 from ..generation.prefix import MultimodalPrefixCache
@@ -225,6 +225,7 @@ class ContinuousBatcher:
                  batch_vision: bool = False, max_vision_batch_images: int = 8,
                  max_vision_batch_bytes: int | None = None,
                  max_vision_batch_patches: int | None = None,
+                 max_vision_batch_tiles: int | None = None,
                  vision_cache_bytes: int = 0, max_namespace_vision_bytes: int | None = None,
                  plan_on_cpu: bool = False, max_prepared_image_bytes: int = 0,
                  max_namespace_prepared_image_bytes: int | None = None,
@@ -257,6 +258,11 @@ class ContinuousBatcher:
         include inter-image canvas padding. An indivisible projection that
         cannot fit raises BufferError during submit, even for a potential hit.
         Model activations, weights and feature storage have separate costs.
+        On LLaVA-NeXT, set max_vision_batch_tiles to a positive integer
+        to split the overview and detail views across CLIP invocations.
+        Byte and patch limits then apply per tile group. The cache and KV
+        planner always see complete images. The default keeps a whole
+        image indivisible and preserves the original projection order.
         vision_cache_bytes is an additional, optional LRU payload budget.
         It is independent of both max_kv_bytes and the idle page allowance.
 
@@ -293,11 +299,20 @@ class ContinuousBatcher:
         if type(plan_on_cpu) is not bool or plan_on_cpu and not share_prefix_pages:
             raise ValueError("plan_on_cpu requires share_prefix_pages and a boolean flag")
         budget = VisionBudget(max_vision_batch_images, max_vision_batch_bytes, max_vision_batch_patches)
+        if max_vision_batch_tiles is not None:
+            if type(max_vision_batch_tiles) is not int or max_vision_batch_tiles <= 0:
+                raise ValueError("max_vision_batch_tiles must be a positive integer or None")
+            if not batch_vision:
+                raise ValueError("Enable batch_vision to set max_vision_batch_tiles")
+            if getattr(getattr(model, "config", None), "model_type", None) != "llava_next":
+                raise ValueError("max_vision_batch_tiles requires LLaVA-NeXT (llava_next)")
+            if not callable(getattr(getattr(model, "model", None), "project_tiles", None)):
+                raise TypeError("The model has no native project_tiles implementation")
         if budget.bounded and not batch_vision:
             raise ValueError("Enable batch_vision to configure projection limits")
         # Avoid an unbounded device staging pass before the vision scheduler
         # gets to split the actual tower work.
-        plan_on_cpu = plan_on_cpu or budget.bounded
+        plan_on_cpu = plan_on_cpu or budget.bounded or max_vision_batch_tiles is not None
         if plan_on_cpu and not callable(getattr(model, "_plan_cpu_prefix", None)):
             raise TypeError("The requested model has no native CPU prefix planner")
         self._plan_on_cpu = plan_on_cpu
@@ -332,7 +347,8 @@ class ContinuousBatcher:
             raise ValueError("Enable batch_vision to configure projection limits")
         self._vision_policy = (
             (max_vision_batch_images, vision_cache_bytes, max_namespace_vision_bytes,
-             max_vision_batch_bytes, max_vision_batch_patches) if batch_vision else None
+             max_vision_batch_bytes, max_vision_batch_patches, max_vision_batch_tiles)
+            if batch_vision else None
         )
         self._batch_suffix = batch_suffix
         self._direct_suffix = direct_suffix
@@ -386,6 +402,13 @@ class ContinuousBatcher:
             if self._vision_policy is None:
                 raise RuntimeError("Enable batch_vision for projection statistics")
             return self._arena.vision.work
+
+    def anyres_work_info(self) -> AnyResWorkInfo:
+        """Return immutable view counts since reset, including partial work."""
+        with self._exclusive():
+            if self._vision_policy is None or self._arena.vision.tile_limits is None:
+                raise RuntimeError("Set max_vision_batch_tiles for AnyRes statistics")
+            return self._arena.vision.tile_work
 
     @torch.no_grad()
     def prepare_image(self, image: Tensor, *, namespace: str) -> PreparedImage:

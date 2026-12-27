@@ -26,7 +26,9 @@ class VisionWorkInfo:
     """Cumulative physical work since the last engine reset.
 
     Images count the units passed to the encoder, including individual
-    Llama 4 and InternVL tiles. A complete AnyRes group counts once.
+    Llama 4 and InternVL tiles. A complete AnyRes group counts once
+    upon completion. peak_images counts the distinct images touched by
+    one call, including partially projected AnyRes images.
     Input bytes include processed pixels and any pixel visibility masks
     before model-internal casts. Small CPU grid and size tables are excluded.
     Patches count pre-merge grid positions, including inter-image padding.
@@ -44,12 +46,12 @@ class VisionWorkInfo:
     peak_patches: int = 0
     peak_images: int = 0
 
-    def record(self, call):
-        """Return a new snapshot so old observations remain stable."""
+    def record(self, call, *, completed=None):
+        """Count touched units separately from completed multi-call images."""
         count = len(call.indices)
         return VisionWorkInfo(
             batches=self.batches + 1,
-            images=self.images + count,
+            images=self.images + (count if completed is None else completed),
             input_bytes=self.input_bytes + call.input_bytes,
             padding_bytes=self.padding_bytes + call.padding_bytes,
             patches=self.patches + call.patches,
@@ -57,6 +59,28 @@ class VisionWorkInfo:
             peak_input_bytes=max(self.peak_input_bytes, call.input_bytes),
             peak_patches=max(self.peak_patches, call.patches),
             peak_images=max(self.peak_images, count),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class AnyResWorkInfo:
+    """Physical CLIP view counters for opt-in LLaVA-NeXT splitting.
+
+    Count real views including overviews, never padded slots. A repeated
+    image coalesced by the projection cache contributes only once. A split
+    image is counted on its final successful call. Statistics survive
+    namespace cleanup and are cleared by engine reset.
+    """
+
+    tiles: int = 0
+    peak_tiles: int = 0
+    split_images: int = 0
+
+    def record(self, call):
+        return AnyResWorkInfo(
+            tiles=self.tiles + call.tiles,
+            peak_tiles=max(self.peak_tiles, call.tiles),
+            split_images=self.split_images + call.split_images,
         )
 
 

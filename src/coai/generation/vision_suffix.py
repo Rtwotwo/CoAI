@@ -23,7 +23,7 @@ from .prefill_inputs import _MASKED, _PIXTRAL, _QWEN, _pack_pixels, validate_hos
 from .prefix.plan import PrefixBlock, PrefixRow, block_identity
 from .prefix.batch import needs_row_forward
 from .prefix.features import FeatureCacheInfo, ProjectedInput, ProjectionStore
-from .vision_budget import VisionBudget, VisionWorkInfo
+from .vision_budget import AnyResWorkInfo, VisionBudget, VisionCall, VisionWorkInfo
 
 
 @dataclass(frozen=True, slots=True)
@@ -320,8 +320,15 @@ class VisionBatch:
     forward, since they do not include text, position or decoder state.
     """
 
-    def __init__(self, max_images, max_bytes, namespace_bytes, batch_bytes=None, batch_patches=None):
+    def __init__(self, max_images, max_bytes, namespace_bytes, batch_bytes=None, batch_patches=None,
+                 batch_tiles=None):
         self._budget = VisionBudget(max_images, batch_bytes, batch_patches)
+        self.tile_limits = None
+        if batch_tiles is not None:
+            from ..models.vision_language.llava_next.tile_projection import TileLimits
+
+            self.tile_limits = TileLimits(batch_tiles, max_images, batch_bytes, batch_patches)
+        self.tile_work = AnyResWorkInfo()
         self._store = ProjectionStore(max_bytes, namespace_bytes, label="max_namespace_vision_bytes")
         self.work = VisionWorkInfo()
 
@@ -336,9 +343,33 @@ class VisionBatch:
         """Reject impossible misses before a request can block the FIFO."""
         if self._budget.bounded:
             for i, span in enumerate(layout.images):
-                self._budget.check(config, _source(config.model_type, prompt, span), i)
+                source = _source(config.model_type, prompt, span)
+                if self.tile_limits is None:
+                    self._budget.check(config, source, i)
+                else:
+                    vision = config.vision_config
+                    self.tile_limits.capacity(source.pixels[0].nbytes,
+                                              (vision.image_size // vision.patch_size) ** 2)
 
-    def _misses(self, model, items):
+    def _record_tiles(self, call):
+        """Retain physical work on retry without publishing incomplete images."""
+        images = tuple(r.image for r in call.parts)
+        work = VisionCall(images, call.input_bytes, call.patches, 0, 0)
+        self.work = self.work.record(work, completed=call.completed)
+        self.tile_work = self.tile_work.record(call)
+
+    def _tile_misses(self, model, items):
+        """Reassemble actual views directly into complete feature cache entries."""
+        from ..models.vision_language.llava_next.anyres import image_layout
+        from ..models.vision_language.llava_next.tile_projection import project_anyres
+
+        layouts = [image_layout(model.config, *item.grid) for item in items]
+        if any(layout.tokens != item.tokens for layout, item in zip(layouts, items, strict=True)):
+            raise ValueError("AnyRes token count disagrees with the validated media layout")
+        return project_anyres(model.model, [item.pixels for item in items], layouts,
+                              self.tile_limits, on_call=self._record_tiles)
+
+    def _whole_misses(self, model, items):
         """Group before staging. Scatter the results back to first-seen order."""
         calls = self._budget.plan(model.config, items, serial=needs_row_forward(model))
         levels = _levels(model.config)
@@ -353,6 +384,13 @@ class VisionBatch:
                     raise ValueError("Vision projection disagrees with the validated media layout")
                 results[i] = value
             self.work = self.work.record(call)
+        return results
+
+    def _misses(self, model, items):
+        if self.tile_limits is not None:
+            results = self._tile_misses(model, items)
+        else:
+            results = self._whole_misses(model, items)
         # Check the entire group before publishing its first entry. A
         # failed encoder must not poison subsequent requests. Keep this
         # to one device synchronization and skip it for stateless batches.
