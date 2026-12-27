@@ -183,7 +183,8 @@ class LlavaNextVideoModel(LlavaNextModel):
             if features is not None:
                 states = states.masked_scatter((input_ids == marker).unsqueeze(-1), features)
         result = self.language_model.inspect(
-            inputs_embeds=states, position_ids=positions, attention_mask=keys,
+            inputs_embeds=states, position_ids=positions,
+            attention_mask=self.language_model.decoder_key_mask(keys, input_ids.size(1)),
             past_key_values=None if past is None else past.kv, use_cache=use_cache,
             output_attentions=output_attentions, output_hidden_states=output_hidden_states,
         )

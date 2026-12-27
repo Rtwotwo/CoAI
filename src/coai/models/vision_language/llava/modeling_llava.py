@@ -57,8 +57,12 @@ class _PromptAttention(LlamaAttention):
     query_chunk_size: int | None = None
 
     def _read(self, q, k, v, *, offset, prefix, attention_mask, use_cache, output_attentions):
-        if (self.query_chunk_size is not None and self.backend == "sdpa"
-                and not output_attentions and q.size(2) > self.query_chunk_size):
+        rows = q.size(2)
+        tiled = self.query_chunk_size is not None and rows > self.query_chunk_size
+        # Even without tiling a rectangular CUDA read can request the
+        # lower-right bias directly, provided every retained key is live.
+        rectangular = offset > 0 and rows > 1 and attention_mask is None and q.is_cuda
+        if self.backend == "sdpa" and not output_attentions and (tiled or rectangular):
             # Append once, even when a tile boundary falls inside a visual span.
             # The cache retains grouped heads and the original projection dtypes.
             if offset:
@@ -69,7 +73,7 @@ class _PromptAttention(LlamaAttention):
             # Autocast can leave RoPE in FP32 and V in BF16 or FP16. Match
             # SDPA's input conversion without narrowing the saved keys.
             heads = tiled_causal_attention(
-                q.to(v.dtype), k.to(v.dtype), v, tile_size=self.query_chunk_size,
+                q.to(v.dtype), k.to(v.dtype), v, tile_size=self.query_chunk_size or rows,
                 key_mask=None if attention_mask is None else attention_mask.bool(),
                 scale=self.scaling, dropout_p=self.dropout if self.training else 0.,
             )
@@ -103,6 +107,17 @@ class _LanguageLayer(LlamaDecoderLayer):
 
 class _LanguageModel(LlamaModel):
     layer_class = _LanguageLayer
+
+    def decoder_key_mask(self, keys: Tensor, query_length: int) -> Tensor | None:
+        """Elide redundant SDPA masks while preserving the caller's KV metadata.
+
+        Check the entire physical history once per multi-token forward.
+        A fully valid suffix can still follow padding. Keep the original
+        per-key mask on single-token calls to avoid an extra device sync.
+        """
+        if self.config.attention_backend == "sdpa" and query_length > 1 and keys.all():
+            return None
+        return keys
 
     @property
     def owner(self):
@@ -288,7 +303,8 @@ class LlavaModel(_LlavaPreTrainedModel):
         if features is not None:
             states = states.masked_scatter(markers[..., None], features.to(states.dtype))
         result = self.language_model.inspect(
-            inputs_embeds=states, position_ids=positions, attention_mask=keys,
+            inputs_embeds=states, position_ids=positions,
+            attention_mask=self.language_model.decoder_key_mask(keys, input_ids.size(1)),
             past_key_values=None if past is None else past.kv, use_cache=use_cache,
             output_attentions=output_attentions, output_hidden_states=output_hidden_states,
         )

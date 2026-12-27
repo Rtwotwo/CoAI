@@ -147,3 +147,33 @@ def test_rotary_autocast_preserves_cache_dtypes(device):
     assert torch.isfinite(logits).all()
     torch.testing.assert_close(logits, gold, atol=0.005, rtol=0.02)
     torch.testing.assert_close(state.kv.layers, expected.kv.layers, atol=0.005, rtol=0.02)
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+@torch.no_grad()
+def test_all_live_prefill_skips_bias_but_cached_padding_is_retained(family, monkeypatch):
+    dense, _ = pair(family)
+    ids = torch.arange(3, 15).repeat(2, 1)
+    valid = torch.ones_like(ids, dtype=torch.bool)
+    raw = F.scaled_dot_product_attention
+    seen = []
+
+    def record(q, k, v, **kwargs):
+        seen.append((kwargs["attn_mask"], kwargs["is_causal"]))
+        return raw(q, k, v, **kwargs)
+
+    monkeypatch.setattr(F, "scaled_dot_product_attention", record)
+    _, state = dense.prefill(ids, attention_mask=valid)
+    assert torch.equal(state.key_mask, valid)
+    assert seen == [(None, True)] * dense.config.text_config.num_hidden_layers
+    valid[0, 2] = False
+    _, state = dense.prefill(ids, attention_mask=valid)
+    seen.clear()
+    _, continued = dense.decode(ids[:, :4], state)
+    assert torch.equal(continued.key_mask[:, :12], valid)
+    assert seen
+    for mask, causal in seen:
+        assert not causal and mask.shape == (2, 1, 4, 16)
+        assert not mask[0, 0, :, 2].any()
+        assert mask[1, 0, :, :12].all()
+        assert torch.equal(mask[1, 0, :, 12:], torch.ones(4, 4, dtype=torch.bool).tril())

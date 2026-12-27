@@ -68,26 +68,47 @@ def tiled_causal_attention(
         key = key.repeat_interleave(groups, dim=1)
         value = value.repeat_interleave(groups, dim=1)
     offset = columns - rows
-    positions = torch.arange(columns, device=query.device)
+    # PyTorch 2.2 lacks the public lower-right bias. Newer CUDA releases
+    # can lower it to Flash or efficient attention without a dense mask.
+    # Retain explicit comparisons for autograd and older installations.
+    # https://github.com/pytorch/pytorch/blob/v2.5.1/torch/nn/attention/bias.py
+    lower_right = None
+    if key_mask is None and query.is_cuda and not torch.is_grad_enabled() and (offset or tile_size < rows):
+        try:
+            from torch.nn.attention.bias import causal_lower_right as lower_right
+        except ImportError:
+            pass
+    positions = None
     chunks = []
     for start in range(0, rows, tile_size):
         end = min(rows, start + tile_size)
         stop = offset + end
         # Skip all future columns. The causal comparison uses physical
         # history offsets even when padding leaves holes in the RoPE IDs.
-        allowed = positions[:stop] <= positions[offset + start:stop, None]
-        allowed = allowed[None, None]
-        if key_mask is not None:
-            allowed = allowed & key_mask[:, None, None, :stop]
-            # Older SDPA implementations can return NaNs for empty rows.
-            # Give each such row one temporary key and clear its output.
-            active = allowed.any(-1, keepdim=True)
-            allowed[..., :1] |= ~active
+        count = end - start
+        # A one-row tile ends at the last retained key. A square tile
+        # starts at physical slot zero. No other case can use a bare
+        # upper-left triangle when a prefix has already been consumed.
+        square = key_mask is None and count == stop
+        allowed = None
+        if key_mask is None and count > 1 and not square and lower_right is not None:
+            allowed = lower_right(count, stop)
+        elif key_mask is not None or (count > 1 and not square):
+            if positions is None:
+                positions = torch.arange(columns, device=query.device)
+            allowed = positions[:stop] <= positions[offset + start:stop, None]
+            allowed = allowed[None, None]
+            if key_mask is not None:
+                allowed = allowed & key_mask[:, None, None, :stop]
+                # Older SDPA implementations can return NaNs for empty rows.
+                # Give each such row one temporary key and clear its output.
+                active = allowed.any(-1, keepdim=True)
+                allowed[..., :1] |= ~active
         mixed = F.scaled_dot_product_attention(
             query[:, :, start:end], key[:, :, :stop], value[:, :, :stop],
-            attn_mask=allowed, dropout_p=dropout_p, scale=scale,
+            attn_mask=allowed, is_causal=square, dropout_p=dropout_p, scale=scale,
         )
         if key_mask is not None:
             mixed = mixed.masked_fill(~active, 0.)
         chunks.append(mixed)
-    return torch.cat(chunks, dim=2)
+    return chunks[0] if len(chunks) == 1 else torch.cat(chunks, dim=2)

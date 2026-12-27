@@ -72,3 +72,42 @@ def test_reject_invalid_options(options):
     x = torch.randn(1, 2, 3, 4)
     with pytest.raises(ValueError):
         tiled_causal_attention(x, x, x, **{"tile_size": 2, **options})
+
+
+@torch.no_grad()
+@pytest.mark.parametrize("device,dtype", [
+    (dev, kind) for dev in DEVICES for kind in (torch.float32, torch.float16, torch.bfloat16)
+    if dev == "cuda" or kind == torch.float32
+])
+@pytest.mark.parametrize("history,tile", [(0, 5), (3, 4), (7, 1), (21, 20)])
+def test_no_padding_matches_absolute_suffix_on_every_inference_tile(device, history, tile, dtype):
+    if dtype == torch.bfloat16 and not torch.cuda.is_bf16_supported():
+        pytest.skip("BF16 is unavailable on this device")
+    torch.manual_seed(150)
+    rows = 11
+    columns = history + rows
+    q = torch.randn(2, 4, rows, 16, device=device, dtype=dtype)
+    k, v = torch.randn(2, 2, 2, columns, 16, device=device, dtype=dtype)
+    actual = tiled_causal_attention(q, k, v, tile_size=tile, scale=0.17)
+    # Use the original grouped tensors and FP32 accumulation in the oracle.
+    scores = q.float() @ k.float().repeat_interleave(2, dim=1).transpose(-2, -1)
+    visible = torch.ones(rows, columns, dtype=torch.bool, device=device).tril(history)
+    weights = (scores * 0.17).masked_fill(~visible, -torch.inf).softmax(-1)
+    expected = weights @ v.float().repeat_interleave(2, dim=1)
+    tolerance = {torch.float32: 3e-5, torch.float16: 2e-3, torch.bfloat16: 2e-2}[dtype]
+    torch.testing.assert_close(actual.float(), expected, atol=tolerance, rtol=tolerance)
+
+
+def test_bare_causal_flag_only_used_for_square_tiles(monkeypatch):
+    calls = []
+    raw = torch.nn.functional.scaled_dot_product_attention
+
+    def record(q, k, v, **options):
+        mask = options["attn_mask"]
+        calls.append((q.size(2), k.size(2), options["is_causal"], mask is None))
+        return raw(q, k, v, **options)
+
+    monkeypatch.setattr(torch.nn.functional, "scaled_dot_product_attention", record)
+    x = torch.randn(1, 2, 9, 8)
+    tiled_causal_attention(x, x, x, tile_size=4)
+    assert calls == [(4, 4, True, True), (4, 8, False, False), (1, 9, False, True)]
