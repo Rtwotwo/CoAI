@@ -1,4 +1,4 @@
-"""Offline rectangular prompt groups sharing one live KV byte limit.
+"""Plan rectangular prompt groups and the KV needed to repack them.
 
 Related designs
 ---------------
@@ -11,7 +11,7 @@ https://arxiv.org/abs/2408.00227
 from bisect import bisect_right
 from collections import deque
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import pairwise
 from numbers import Integral
 
@@ -38,6 +38,25 @@ class RaggedPlan:
     valid_tokens: int
     kv_bytes: int
     reserved_kv_bytes: int
+
+
+@dataclass(frozen=True)
+class RepackPlan:
+    """KV totals during the copy and after the parent can be released.
+
+    overlap_kv_bytes counts the full parent and the new rectangles.
+    reserved_kv_bytes counts the new rectangles and their future tokens.
+    Both include resident storage once. The minimum overlap assumes no
+    destination padding, even if the chosen policy requires some.
+    """
+
+    destination: RaggedPlan
+    parent_kv_bytes: int
+    resident_bytes: int
+    max_overlap_kv_bytes: int | None
+    overlap_kv_bytes: int
+    reserved_kv_bytes: int
+    minimum_overlap_kv_bytes: int
 
 
 def _integer(name: str, value: int, *, allow_zero: bool = False) -> int:
@@ -195,4 +214,64 @@ def plan_ragged(
         max_kv_bytes=max_kv_bytes, reserve_tokens=reserve_tokens, policy=policy,
         padded_tokens=padded, valid_tokens=valid, kv_bytes=padded * bytes_per_token,
         reserved_kv_bytes=(padded + reserve) * bytes_per_token,
+    )
+
+
+def plan_repack(
+    lengths: Sequence[int], *, parent_kv_bytes: int, bytes_per_token: int, max_kv_bytes: int,
+    max_overlap_kv_bytes: int | None = None, resident_bytes: int = 0,
+    reserve_tokens: int = 0, max_batch_size: int = 8, policy: str = "bucket",
+) -> RepackPlan:
+    """Plan a copy from a live parent into new rectangular groups.
+
+    Supply visible lengths in destination order, repeating a length for
+    each copy of a row. The parent size includes all physical KV, including
+    padding and dropped rows. Report resident storage separately.
+
+    The parent and the destination must each fit alongside resident storage
+    under max_kv_bytes. Only the destination reserves future tokens. The
+    optional overlap limit covers both sets of rectangles and resident KV
+    during the copy, before any future tokens are allocated.
+
+    Bucket minimizes group count, then padded tokens, subject to both limits.
+    Individual and padded keep their fixed layouts.
+    """
+    parent_kv_bytes = _integer("parent_kv_bytes", parent_kv_bytes)
+    bytes_per_token = _integer("bytes_per_token", bytes_per_token)
+    max_kv_bytes = _integer("max_kv_bytes", max_kv_bytes)
+    resident_bytes = _integer("resident_bytes", resident_bytes, allow_zero=True)
+    if max_overlap_kv_bytes is not None:
+        max_overlap_kv_bytes = _integer("max_overlap_kv_bytes", max_overlap_kv_bytes)
+    if parent_kv_bytes % bytes_per_token:
+        raise ValueError("parent_kv_bytes must be a multiple of bytes_per_token")
+    live = parent_kv_bytes + resident_bytes
+    if live > max_kv_bytes:
+        raise ValueError("parent_kv_bytes and resident_bytes together exceed max_kv_bytes")
+
+    active = max_kv_bytes - resident_bytes
+    destination = plan_ragged(
+        lengths, bytes_per_token=bytes_per_token, max_kv_bytes=active,
+        reserve_tokens=reserve_tokens, max_batch_size=max_batch_size, policy=policy,
+    )
+    minimum_overlap = live + destination.valid_tokens * bytes_per_token
+    if max_overlap_kv_bytes is not None and live + destination.kv_bytes > max_overlap_kv_bytes:
+        if policy != "bucket" or minimum_overlap > max_overlap_kv_bytes:
+            raise ValueError("Parent, destination and resident KV exceed max_overlap_kv_bytes")
+
+        # The first plan fits after the copy, so the copy limit is tighter.
+        # Add back the future bytes that plan_ragged deducts before grouping.
+        future = destination.reserved_kv_bytes - destination.kv_bytes
+        tighter = plan_ragged(
+            destination.lengths, bytes_per_token=bytes_per_token,
+            max_kv_bytes=max_overlap_kv_bytes - live + future,
+            reserve_tokens=destination.reserve_tokens, max_batch_size=max_batch_size, policy=policy,
+        )
+        # Once the parent is released, the full active allowance applies.
+        destination = replace(tighter, max_kv_bytes=active)
+
+    return RepackPlan(
+        destination=destination, parent_kv_bytes=parent_kv_bytes, resident_bytes=resident_bytes,
+        max_overlap_kv_bytes=max_overlap_kv_bytes, overlap_kv_bytes=live + destination.kv_bytes,
+        reserved_kv_bytes=resident_bytes + destination.reserved_kv_bytes,
+        minimum_overlap_kv_bytes=minimum_overlap,
     )
