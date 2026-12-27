@@ -183,6 +183,12 @@ class LlavaNextForConditionalGeneration(LlavaForConditionalGeneration):
     def cached_suffix(self, row, matched, features, namespace):
         return prefix_llava_next.cached_suffix(self.model, row, matched, features, namespace)
 
+    def cached_bounded_suffix(self, row, matched, features, tiles, namespace, max_tiles_per_call):
+        """Apply the view ceiling after both optional projection cache lookups."""
+        return prefix_llava_next.cached_tile_suffix(
+            self.model, row, matched, features, tiles, namespace, max_tiles_per_call=max_tiles_per_call,
+        )
+
     def plan_tiled_prefix(self, prompt, block_size):
         """Fingerprint each real input view when independent tile caching is enabled."""
         return prefix_llava_next.plan_prefix(self.model, prompt, block_size, index_tiles=True)

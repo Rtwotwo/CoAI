@@ -14,6 +14,7 @@ from ....generation.prefix.plan import (
 )
 from ....generation.prefix.profiling import measured, phase
 from .anyres import batch_layouts, image_layout, validate_spans
+from .tile_projection import TileLimits, merge_resolved_tiles, project_anyres
 
 
 @dataclass(frozen=True)
@@ -122,13 +123,13 @@ def cached_suffix(model, row, matched, features, namespace):
     return inputs
 
 
-def cached_tile_suffix(model, row, matched, features, tiles, namespace):
+def cached_tile_suffix(model, row, matched, features, tiles, namespace, *, max_tiles_per_call=None):
     """Reuse projections under image edits without reusing stale decoder state.
 
     The parent trie has already removed the fully matched causal prefix.
     An optional whole-image hit bypasses the finer index. Otherwise gather
-    the unique tile misses from all suffix images together, in one CLIP
-    batch. Restore tile order before applying each image's *current* crop.
+    the unique tile misses from all suffix images before partitioning
+    the CLIP calls. Restore tile order before applying the current crop.
     The same tensor can serve multiple tile locations, including the
     overview, because positional encoding is local to one CLIP view.
     """
@@ -137,23 +138,59 @@ def cached_tile_suffix(model, row, matched, features, tiles, namespace):
         return inputs
 
     def encode_tiles(missing):
-        pixels = torch.stack([item.pixels for item in missing])
-        return model.project_tiles(pixels).unbind(dim=0)
+        if max_tiles_per_call is None:
+            pixels = torch.stack([item.pixels for item in missing])
+            return model.project_tiles(pixels).unbind(dim=0)
+
+        # The store publishes only after its callback succeeds. Validate
+        # every projected tile before publishing any, including hidden
+        # patches that may be visible under another crop on a future hit.
+        result, finite = [], []
+        shape = (model.config.image_seq_length, model.config.text_config.hidden_size)
+        for start in range(0, len(missing), max_tiles_per_call):
+            chunk = missing[start:start + max_tiles_per_call]
+            pixels = torch.stack([item.pixels for item in chunk])
+            projected = model.project_tiles(pixels)
+            if (not isinstance(projected, torch.Tensor) or projected.device != pixels.device
+                    or not projected.is_floating_point() or projected.shape != (len(chunk), *shape)):
+                raise ValueError("Unexpected projected CLIP tile shape, dtype or device")
+            result.extend(projected.unbind(0))
+            finite.append(projected.isfinite().all())
+        if not torch.stack(finite).all():
+            raise FloatingPointError("Cannot cache non-finite CLIP tile projections")
+        return result
 
     def assemble(missing_images):
         layouts = [image_layout(model.config, *image.grid) for image in missing_images]
+        if tiles is None:
+            # The same path supports KV-only and whole-image caches.
+            # No tile hashing or full batch copy is needed in these modes.
+            return project_anyres(model, [item.pixels for item in missing_images], layouts,
+                                  TileLimits(max_tiles_per_call))
         requests = [
             ProjectedInput(tile, (), key)
             for image in missing_images
             for tile, key in zip(image.pixels.unbind(0), image.tile_keys, strict=True)
         ]
+        if max_tiles_per_call is not None:
+            # Borrow immutable tile matrices until the final raster copy.
+            # Do not concatenate a full spatial batch just to split it again.
+            views = tiles._resolve(namespace, requests, encode_tiles)
+            with phase("tile_merge"):
+                return merge_resolved_tiles(views, layouts, model.image_newline)
         flat = tiles.project(namespace, requests, encode_tiles)
         projected = flat.view(len(requests), -1, flat.size(-1))
         with phase("tile_merge"):
             return model.merge_tiles(projected, layouts)
 
     if features.info().max_bytes:
-        merged = features.project(namespace, images, assemble, phase_name="tile_lookup")
+        def checked_assemble(missing_images):
+            values = assemble(missing_images)
+            if max_tiles_per_call is not None and not torch.stack([v.isfinite().all() for v in values]).all():
+                raise FloatingPointError("Cannot cache non-finite AnyRes image features")
+            return values
+
+        merged = features.project(namespace, images, checked_assemble, phase_name="tile_lookup")
     else:
         merged = torch.cat(assemble(images))
     inputs["image_hidden_states"] = merged

@@ -145,6 +145,29 @@ def _write_views(output: Tensor, views: Tensor, first: int, layout: ImageLayout,
             raster[top:bottom, left:right].copy_(block[top - y:bottom - y, left - x:right - x])
 
 
+def merge_resolved_tiles(views: Sequence[Tensor], layouts: Sequence[ImageLayout], newline: Tensor):
+    """Copy cached tile matrices into private image buffers in occurrence order.
+
+    A matrix may be reused for multiple images, multiple spatial positions
+    and even both the overview and a detail tile. Apply geometry only
+    during this copy. Never return an alias of the resident allocation.
+    """
+    if len(views) != sum(layout.tiles for layout in layouts):
+        raise ValueError("Tile lookup did not return a complete image sequence")
+    outputs = []
+    cursor = 0
+    for layout in layouts:
+        target = views[cursor].new_empty((layout.tokens, newline.numel()))
+        for offset in range(layout.tiles):
+            tile = views[cursor + offset]
+            if tile.dtype != target.dtype or tile.shape != (layout.patches ** 2, newline.numel()):
+                raise ValueError("Cached tile disagrees with the current image layout")
+            _write_views(target, tile[None], offset, layout, newline)
+        cursor += layout.tiles
+        outputs.append(target)
+    return outputs
+
+
 def _project_call(model, groups, layouts, outputs, call):
     """Keep temporary native inputs and projected views local to one call."""
     slices = [groups[p.image][p.first:p.stop] for p in call.parts]

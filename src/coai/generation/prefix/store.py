@@ -309,6 +309,9 @@ class MultimodalPrefixCache:
     Either level can be enabled alone. An image hit skips the tile LRU and
     a complete KV hit skips both. Sum the three budgets for an upper bound
     on persistent tensor payload. The input tiles themselves are never kept.
+    For LLaVA-NeXT, max_tiles_per_call bounds each CLIP batch after image
+    and tile reuse. It is independent of the retained projection budgets
+    and the number of text tokens restored from the causal prefix.
     With packed_kv=True, each homogeneous edge uses one K/V allocation.
     Mixed shapes and dtypes always retain independent storage. Select
     packed_kv=False to compare with per-layer copies.
@@ -352,6 +355,7 @@ class MultimodalPrefixCache:
                  packed_kv: bool = True, hybrid_policy: HybridPolicy = "all",
                  max_prefill_tokens: int | None = None, coalesce_kv: bool = False,
                  media_staging_bytes: int = 0, max_tile_bytes: int = 0,
+                 max_tiles_per_call: int | None = None,
                  video_granularity: str = "clip", max_namespace_bytes: int | None = None,
                  max_namespace_feature_bytes: int | None = None, max_namespace_tile_bytes: int | None = None):
         if video_granularity not in ("clip", "group"):
@@ -384,6 +388,13 @@ class MultimodalPrefixCache:
         if media_staging_bytes and not callable(getattr(model, "plan_staged_prefix", None)):
             raise ValueError("This model does not support staged media fingerprints")
         self._staging_bytes = media_staging_bytes
+        if max_tiles_per_call is not None:
+            if type(max_tiles_per_call) is not int or max_tiles_per_call < 1:
+                raise ValueError("max_tiles_per_call must be a positive integer or None")
+            if (getattr(getattr(model, "config", None), "model_type", None) != "llava_next"
+                    or not callable(getattr(model, "cached_bounded_suffix", None))):
+                raise TypeError("max_tiles_per_call requires a native LLaVA-NeXT image model")
+        self._max_tiles_per_call = max_tiles_per_call
         if type(max_tile_bytes) is not int or max_tile_bytes < 0:
             raise ValueError("max_tile_bytes must be a nonnegative integer")
         if max_tile_bytes and not all(callable(getattr(model, name, None))
@@ -659,7 +670,11 @@ class MultimodalPrefixCache:
 
     def _suffix(self, row, matched, namespace, previous):
         with phase("projection_lookup"):
-            if self._tiles is not None:
+            if self._max_tiles_per_call is not None:
+                inputs = self.model.cached_bounded_suffix(
+                    row, matched, self._features, self._tiles, namespace, self._max_tiles_per_call,
+                )
+            elif self._tiles is not None:
                 inputs = self.model.cached_tile_suffix(row, matched, self._features, self._tiles, namespace)
             elif self._features.info().max_bytes:
                 inputs = self.model.cached_suffix(row, matched, self._features, namespace)

@@ -53,6 +53,10 @@ def _cold(store, rows, lengths, prompt, namespace, strategy):
             # Here we keep physical columns until each row is published.
             output = store.model.forward_features(**prompt, use_cache=True)
         else:
+            # A dense cold batch bypasses the per-row projection adapter.
+            # Preserve its limit without mutating the caller's prompt.
+            if store._max_tiles_per_call is not None and prompt.get("pixel_values") is not None:
+                prompt = dict(prompt, max_tiles_per_call=store._max_tiles_per_call)
             output = store.model.prefill_suffix(prompt, None)
     cache = output.past_key_values
     if type(cache) is not MultimodalCache or _planes(cache.kv) is None:

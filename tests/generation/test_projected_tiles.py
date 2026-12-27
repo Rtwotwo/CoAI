@@ -91,9 +91,11 @@ def test_real_pixel_edit_changes_overview_and_one_detail(device, image_budget, c
 
 @pytest.mark.parametrize("device", DEVICES)
 @pytest.mark.parametrize("grid", ["transpose", "permute", "crop"])
-def test_layout_is_applied_after_tile_lookup(device, grid):
+@pytest.mark.parametrize("limit", [None, 1])
+def test_layout_is_applied_after_tile_lookup(device, grid, limit):
     model, processor = _build(device, vision_feature_layer=(-2, -1))
-    store = MultimodalPrefixCache(model, max_bytes=2 << 20, max_tile_bytes=1 << 18, max_feature_bytes=1 << 18)
+    store = MultimodalPrefixCache(model, max_bytes=2 << 20, max_tile_bytes=1 << 18, max_feature_bytes=1 << 18,
+                                  max_tiles_per_call=limit)
     start = processor([[[1], torch.randn(3, 11, 28), [2]]], device=device)
     height, width = {"transpose": (28, 11), "permute": (11, 28), "crop": (16, 16)}[grid]
     changed = processor([[[1], torch.randn(3, height, width), [2]]], device=device)
@@ -188,3 +190,106 @@ def test_identity_compatibility_and_unsupported_inputs():
     basic = AutoModelForImageTextToText.from_config(AutoConfig.for_model("llava")).eval()
     with pytest.raises(TypeError, match="independent tile"):
         MultimodalPrefixCache(basic, max_bytes=1, max_tile_bytes=1)
+
+
+@pytest.mark.parametrize("device", DEVICES)
+@pytest.mark.parametrize("features,tiles", [(0, 0), (1 << 18, 0), (0, 1 << 18), (1 << 18, 1 << 18)])
+def test_view_limit_applies_after_reuse_and_before_transfer(device, features, tiles):
+    model, processor = _build(device)
+    store = MultimodalPrefixCache(model, max_bytes=4 << 20, max_feature_bytes=features,
+                                  max_tile_bytes=tiles, max_tiles_per_call=2)
+    a = torch.rand(3, 32, 32)
+    b = a.clone()
+    b[:, 1:4, 1:4].neg_()
+    prompts = [processor([[[token], image, [61]]], device=device)
+               for token, image in ((41, a), (41, b), (42, b))]
+    calls = []
+    with model.vision_tower.register_forward_pre_hook(lambda m, args: calls.append(len(args[0]))):
+        cold = store.prefill(prompts[0], namespace="a")
+        exact = store.prefill(prompts[0], namespace="a")
+        assert calls == [2, 2, 1] and exact.usage.matched_images == (1,)
+        calls.clear()
+        edited = store.prefill(prompts[1], namespace="a")
+        assert calls == ([2] if tiles else [2, 2, 1])
+        assert edited.usage.matched_tokens == (1,)
+        assert edited.usage.tile_hits == (3 if tiles else 0)
+        calls.clear()
+        moved = store.prefill(prompts[2], namespace="a")
+        assert calls == ([] if features or tiles else [2, 2, 1])
+        assert moved.usage.matched_images == (0,)
+        calls.clear()
+        store.prefill(prompts[2], namespace="b")
+        assert calls == [2, 2, 1]
+    for prompt, result in zip(prompts, (cold, edited, moved), strict=True):
+        logits, reference = model.prefill(**prompt)
+        torch.testing.assert_close(result.logits, logits, atol=2e-5, rtol=3e-5)
+        _same_kv(result.cache, reference)
+        _compare(store, prompt)
+
+
+@pytest.mark.parametrize("bounded", [False, True])
+def test_dense_cold_and_partial_rows_obey_view_limit(bounded):
+    model, processor = _build()
+    store = MultimodalPrefixCache(model, max_bytes=4 << 20, max_tiles_per_call=2, coalesce_kv=True)
+    a, b = torch.randn(3, 16, 32), torch.randn(3, 32, 32)
+    visits = []
+    for head in (41, 42):
+        prompt = processor([[[31], a, [61]], [[head], b, [61]], [[32, 33]]], padding_side="right")
+        width = prompt["input_ids"].size(1)
+        visits.clear()
+        with model.vision_tower.register_forward_pre_hook(lambda m, args: visits.append(len(args[0]))):
+            result = store.prefill(prompt, namespace="a", batch_dense=True,
+                                   max_forward_tokens=width if bounded else None)
+        assert "max_tiles_per_call" not in prompt
+        expected = [2, 1, 2, 2, 1] if bounded else [2, 2, 2, 2]
+        assert visits == (expected if head == 41 else [2, 2, 1])
+        logits, reference = model.prefill(**prompt)
+        torch.testing.assert_close(result.logits, logits, atol=2e-5, rtol=3e-5)
+        if not bounded and head == 41:
+            # A collective cold forward retains the projected (masked) pad
+            # slots. Compare all columns with a native padded forward.
+            assert torch.equal(result.cache.key_mask, reference.key_mask)
+            assert torch.equal(result.cache.next_position, reference.next_position)
+            torch.testing.assert_close(result.cache.kv.layers, reference.kv.layers, atol=2e-5, rtol=3e-5)
+        else:
+            _same_kv(result.cache, reference)
+
+
+@pytest.mark.parametrize("failure", ["raise", "shape", "nan"])
+def test_late_tile_failure_does_not_publish_early_chunks(failure, monkeypatch):
+    model, processor = _build()
+    prompt = processor([[[30], torch.rand(3, 32, 32), [61]]])
+    store = MultimodalPrefixCache(model, max_bytes=4 << 20, max_feature_bytes=1 << 18,
+                                  max_tile_bytes=1 << 18, max_tiles_per_call=2)
+    visits = []
+    native = model.model.project_tiles
+
+    def interrupted(x):
+        visits.append(len(x))
+        value = native(x)
+        if len(visits) == 2:
+            if failure == "raise":
+                raise RuntimeError("second call failed")
+            if failure == "shape":
+                return value[:, :-1]
+            value[0, 0, 0] = torch.nan
+        return value
+
+    error = {"shape": ValueError, "nan": FloatingPointError, "raise": RuntimeError}[failure]
+    with monkeypatch.context() as patch:
+        patch.setattr(model.model, "project_tiles", interrupted)
+        with pytest.raises(error):
+            store.prefill(prompt, namespace="a")
+    assert visits[:2] == [2, 2]
+    assert store.tile_info().tiles == store.info().blocks == store.feature_info().images == 0
+    assert _compare(store, prompt).usage.tile_misses == 5
+
+
+def test_view_limit_validation():
+    model, _ = _build()
+    for value in (True, 2.5, 0, -1):
+        with pytest.raises(ValueError, match="max_tiles_per_call"):
+            MultimodalPrefixCache(model, max_bytes=1024, max_tiles_per_call=value)
+    unsupported = AutoModelForImageTextToText.from_config(AutoConfig.for_model("llava")).eval()
+    with pytest.raises(TypeError, match="LLaVA-NeXT"):
+        MultimodalPrefixCache(unsupported, max_bytes=1024, max_tiles_per_call=1)
