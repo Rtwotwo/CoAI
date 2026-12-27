@@ -161,13 +161,13 @@ class MllamaProcessor:
         routes = image_routes(batch["input_ids"], batch["attention_mask"], active, marker)
         return dict(**batch, memory=memory, cross_attention_mask=routes)
 
-    def split_rows(self, rows):
+    def split_rows(self, rows, *, image_types=(Tensor,)):
         """Resolve image markers without allocating any rectangular canvases."""
         tokens, images = [], []
         for row in rows:
             parts, media = [], []
             for part in row:
-                if isinstance(part, Tensor):
+                if isinstance(part, image_types):
                     media.append(part)
                     parts.append(self.config.image_token_id)
                 else:

@@ -18,8 +18,10 @@ from torch import Tensor
 from ..generation.prefix.features import FeatureCacheInfo, ProjectedInput, ProjectionStore
 from ..generation.prefix.store import model_revision
 from ..models.vision_language.mllama import (
-    MllamaForConditionalGeneration, MllamaProcessor, MllamaVisionMemory, image_routes, tile_image,
+    MllamaForConditionalGeneration, MllamaProcessor, MllamaVisionMemory, image_routes,
 )
+from .mllama_images import TileSnapshots
+from .prepared import PreparedImage, PreparedImageInfo
 
 
 def _validate_namespace(namespace: str) -> None:
@@ -53,6 +55,8 @@ class MllamaImageCache:
         max_bytes: int,
         max_namespace_bytes: int | None = None,
         max_encode_batch: int = 8,
+        max_prepared_image_bytes: int = 0,
+        max_namespace_prepared_image_bytes: int | None = None,
     ):
         if not isinstance(model, MllamaForConditionalGeneration):
             raise TypeError("Expected an Mllama conditional generation model")
@@ -63,10 +67,21 @@ class MllamaImageCache:
         self.model = model
         self.max_encode_batch = max_encode_batch
         self._store = ProjectionStore(max_bytes, max_namespace_bytes, label="max_namespace_bytes")
+        self._tiles = TileSnapshots(max_prepared_image_bytes, max_namespace_prepared_image_bytes)
+        self._vision_config = model.config.vision_config
         self._lock = RLock()
         self._revision = None
 
+    def _check_geometry(self):
+        """Weight updates can reuse tiles. A changed tiling policy cannot."""
+        config = self.model.config.vision_config
+        if config != self._vision_config:
+            self._tiles.clear(None)
+            self._store.clear(None)
+            self._vision_config = config
+
     def _refresh(self) -> tuple:
+        self._check_geometry()
         revision = model_revision(self.model.model)
         if revision != self._revision:
             self._store.clear(None)
@@ -86,12 +101,54 @@ class MllamaImageCache:
             self._refresh()
             return self._store.namespace_usage(namespace)
 
-    def clear(self, namespace: str | None = None) -> None:
-        """Drop resident entries without invalidating issued prompts or counters."""
+    def prepared_image_info(self) -> PreparedImageInfo:
+        """Report owned CPU payload and cumulative handle registration and use counts."""
+        with self._lock:
+            self._check_geometry()
+            return self._tiles.info()
+
+    def prepared_image_bytes(self, namespace: str) -> int:
+        """Read one namespace's CPU occupancy, excluding projected device KV."""
+        _validate_namespace(namespace)
+        with self._lock:
+            self._check_geometry()
+            return self._tiles.charges.get(namespace, 0)
+
+    @torch.no_grad()
+    def prepare_images(self, images: Sequence[Tensor], *, namespace: str) -> tuple[PreparedImage, ...]:
+        """Atomically register CPU CHW images and return local opaque handles.
+
+        Use the same handles in any order in prepare() or prefill(). The
+        registry holds a private tile copy until explicit release, clear()
+        or a change in vision configuration. No model execution is required.
+        """
+        _validate_namespace(namespace)
+        with self._lock:
+            self._check_geometry()
+            return self._tiles.register(images, self._vision_config, namespace)
+
+    def prepare_image(self, image: Tensor, *, namespace: str) -> PreparedImage:
+        """Register a single CPU image and compute its content key once."""
+        return self.prepare_images([image], namespace=namespace)[0]
+
+    def release_image(self, handle: PreparedImage, *, namespace: str) -> bool:
+        """Revoke one handle, leaving independently cached projections available."""
+        _validate_namespace(namespace)
+        with self._lock:
+            return self._tiles.release(handle, namespace)
+
+    def clear_projections(self, namespace: str | None = None) -> None:
+        """Drop visual KV while keeping reusable CPU images and issued prompts."""
         if namespace is not None:
             _validate_namespace(namespace)
         with self._lock:
             self._store.clear(namespace)
+
+    def clear(self, namespace: str | None = None) -> None:
+        """Revoke handles and drop projections without changing issued prompts."""
+        with self._lock:
+            self.clear_projections(namespace)
+            self._tiles.clear(namespace)
 
     def _encode(self, images: list[ProjectedInput]) -> list[Tensor]:
         """Encode unique misses on full canvases and retain only active columns.
@@ -188,6 +245,8 @@ class MllamaImageCache:
         as for MllamaProcessor. Preprocessing uses the device and dtype of
         the first image for the packed tiles. CPU inputs transfer only miss
         canvases to the model device. CUDA input hashing reads tiles on CPU.
+        PreparedImage handles may be combined with other handles and CPU
+        tensors. Registering images is optional and disabled by default.
         """
         _validate_namespace(namespace)
         with self._lock:
@@ -196,23 +255,12 @@ class MllamaImageCache:
             revision = self._refresh()
             config = self.model.config
             processor = MllamaProcessor(config)
-            tokens, media = processor.split_rows(rows)
+            tokens, media = processor.split_rows(rows, image_types=(Tensor, PreparedImage))
             prompt = processor._pack(tokens, None, self.model.embedding.weight.device)
             if not any(media):
                 return prompt
 
-            # Rectangular pixel batches are only needed on misses. Retain
-            # the processed tiles until resolution so edits to the source
-            # tensor between requests cannot silently reuse a pointer key.
-            first = next(image for row in media for image in row)
-            images, counts = [], []
-            for row in media:
-                sizes = []
-                for image in row:
-                    tiles, ratio = tile_image(image.to(first.device), config.vision_config)
-                    sizes.append(len(tiles))
-                    images.append(ProjectedInput.image(tiles.to(first.dtype), (ratio, len(tiles))))
-                counts.append(sizes)
+            images, counts, uses = self._tiles.operands(media, config.vision_config, namespace)
 
             # Resolve under one lock. The store waits for producer events
             # and records readers before an entry can be evicted on CUDA.
@@ -222,6 +270,7 @@ class MllamaImageCache:
             prompt["cross_attention_mask"] = image_routes(
                 prompt["input_ids"], prompt["attention_mask"], memory.tile_mask, config.image_token_id,
             )
+            self._tiles.uses += uses
             return prompt
 
     @torch.no_grad()
