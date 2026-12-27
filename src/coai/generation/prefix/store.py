@@ -23,6 +23,7 @@ from .checkpoint_plan import CheckpointBatch, plan_hybrid_checkpoints
 from .eviction import Access, EvictionPolicy, LeafPolicy
 from .features import FeatureCacheInfo, ProjectionStore, TileCacheInfo
 from .hybrid import CheckpointIndex, HybridCacheInfo, HybridPolicy, checkpoint_ends, split_prefill
+from .hybrid_pages import AttentionPage, HybridPagePool, restore_page_layers
 from .plan import PrefixRow
 from .profiling import measured, phase
 from .spans import PackedSpan, issue_spans, span_groups
@@ -189,6 +190,7 @@ class _Node:
     ordinal: int = 0
     ready: Publication | None = None
     access: Access | None = None
+    pages: tuple[AttentionPage, ...] = ()
 
     @property
     def hidden(self) -> Tensor:
@@ -254,7 +256,9 @@ def _materialize(path: list[_Node], separate_layers: bool) -> MultimodalCache:
     tail = path[-1]
     if tail.ready is not None:
         _acquire_edges(path)
-    if tail.span is not None:
+    if tail.pages:
+        layers = restore_page_layers(path)
+    elif tail.span is not None:
         layers = _layer_views(issue_spans(path))
     elif not separate_layers and all(node.packed is not None for node in path):
         # Every issue owns a copy, even when the complete prefix is one
@@ -369,6 +373,12 @@ class MultimodalPrefixCache:
     policies keep only the admissible prefix. Evicted or changed blocks
     are misses, outside the replay bound.
 
+    With share_hybrid_kv=True, attention blocks may have several owners
+    even if their physical recurrent boundaries differ. Byte comparisons
+    on overlapping writes require a host decision on CUDA. Reads still
+    return private storage. All checkpoint policies default to private
+    edges and therefore do not pay for page comparisons.
+
     CUDA writes publish an event per group of copies. Reads on other
     streams wait only for matching groups, including projections and
     compacted spans. Use result.handoff() when passing a private snapshot
@@ -383,7 +393,7 @@ class MultimodalPrefixCache:
     def __init__(self, model, *, max_bytes: int, block_size: int = 64, max_feature_bytes: int = 0,
                  packed_kv: bool = True, hybrid_policy: HybridPolicy = "all",
                  max_prefill_tokens: int | None = None, coalesce_kv: bool = False,
-                 max_replay_tokens: int | None = None,
+                 max_replay_tokens: int | None = None, share_hybrid_kv: bool = False,
                  media_staging_bytes: int = 0, max_tile_bytes: int = 0,
                  max_tiles_per_call: int | None = None,
                  video_granularity: str = "clip", max_namespace_bytes: int | None = None,
@@ -402,6 +412,9 @@ class MultimodalPrefixCache:
             raise ValueError("packed_kv must be a boolean")
         self._packed = packed_kv
         self._hybrid = getattr(model, "hybrid_prefix", False)
+        if type(share_hybrid_kv) is not bool or (share_hybrid_kv and not self._hybrid):
+            raise ValueError("share_hybrid_kv requires a boolean and a hybrid decoder when enabled")
+        self._pages = HybridPagePool() if share_hybrid_kv else None
         text = getattr(getattr(model, "config", None), "text_config", None)
         # Some local attention layers restrict visibility while keeping
         # every slot. Only physical eviction requires independent storage.
@@ -522,12 +535,21 @@ class MultimodalPrefixCache:
                         recurrent += size
                     else:
                         attention += size
+            counters = {}
+            if self._pages is not None:
+                physical, saved, pages, refs = self._pages.audit(self._nodes.values())
+                attention += physical
+                counters = dict(
+                    shared_attention_bytes=saved, attention_pages=pages, page_references=refs,
+                    compared_pages=self._pages.compared, mismatched_pages=self._pages.mismatched,
+                    allocated_page_bytes=self._pages.allocated_bytes, reused_page_bytes=self._pages.reused_bytes,
+                )
             if attention + recurrent + hidden != self._bytes:
                 raise RuntimeError("Mismatched hybrid checkpoint byte accounting")
             return HybridCacheInfo(len(self._nodes), attention, recurrent, hidden,
                                    self._promotions, self._replayed_tokens, self._decoder_calls,
                                    self._written_recurrent_bytes, self._restored_recurrent_bytes,
-                                   self._relaxed_rows, self._unretained_rows)
+                                   self._relaxed_rows, self._unretained_rows, **counters)
 
     def feature_info(self) -> FeatureCacheInfo:
         """Inspect the independent image budget and per-image work counters."""
@@ -552,6 +574,9 @@ class MultimodalPrefixCache:
                     # have parent links and may otherwise survive until GC.
                     for node in self._nodes.values():
                         self._index.discard(node)
+                if self._pages is not None:
+                    for node in self._nodes.values():
+                        self._pages.release(node.pages)
                 self._nodes.clear()
                 self._leaves.clear()
                 self._hybrid_charge = None
@@ -562,7 +587,7 @@ class MultimodalPrefixCache:
                     if self._index is not None:
                         self._index.discard(node)
                     self._leaves.discard(node)
-                    self._bytes -= node.size
+                    self._bytes -= self._release_size(node)
 
     def _touch_leaf(self, node):
         rank = self._policy.rank(node)
@@ -573,7 +598,13 @@ class MultimodalPrefixCache:
         self._leaves.discard(node)
         self._budget.discard_candidate(node.key[0], node)
 
-    def _reserve(self, namespace, parent, size):
+    def _release_size(self, node, pending=None):
+        """Subtract only storage that has lost its last resident owner."""
+        if not node.pages:
+            return node.size
+        return node.size - self._pages.release(node.pages, pending)
+
+    def _reserve(self, namespace, parent, size, pending=None):
         """Protect the path and satisfy the namespace cap before the global cap."""
         if size + (parent.path_size if parent else 0) > self._budget.limit:
             return False
@@ -581,17 +612,21 @@ class MultimodalPrefixCache:
             self._remove_leaf(parent)
         trim = {}
         while True:
-            victim = self._budget.local_victim(namespace, size)
+            # A victim may have supplied the last copy of a page that
+            # the incoming edge plans to reuse. Recompute its discount.
+            incoming = size - pending.credit if pending is not None else size
+            victim = self._budget.local_victim(namespace, incoming)
             if victim is None:
-                if self._bytes + size <= self._limit:
+                if self._bytes + incoming <= self._limit:
                     break
                 victim = self._leaves.first()
             self._remove_leaf(victim)
-            self._budget.release(victim.key[0], victim.size)
+            released = self._release_size(victim, pending)
+            self._budget.release(victim.key[0], released)
             del self._nodes[victim.key]
             if self._index is not None:
                 self._index.discard(victim)
-            self._bytes -= victim.size
+            self._bytes -= released
             self._evictions += 1
             ancestor = victim.parent
             if victim.span is not None:
@@ -646,7 +681,8 @@ class MultimodalPrefixCache:
         return parent if parent is not None and parent.stop == missing[-1].stop else None
 
     @measured("insert")
-    def _insert(self, missing, namespace, parent, result, *, edge=None, history_tokens=None):
+    def _insert(self, missing, namespace, parent, result, *, edge=None, history_tokens=None,
+                page_blocks=None):
         """Own new attention columns and the full state of each recurrent boundary."""
         if history_tokens is None:
             history_tokens = missing[-1].stop
@@ -678,11 +714,22 @@ class MultimodalPrefixCache:
             start = offset
             for item, end, cursor in zip(missing, ends, cursors, strict=True):
                 size = (item.stop - start) * bytes_per_token + fixed_bytes + hidden_bytes
-                if not self._reserve(namespace, parent, size):
+                pending = None
+                if self._pages is not None and bytes_per_token:
+                    pending = self._pages.prepare(namespace, parent, page_blocks, kv)
+                if not self._reserve(namespace, parent, size, pending):
                     return None
                 key = (namespace, parent, item.identity if edge is None else edge)
+                pages = ()
                 try:
-                    if planes is not None:
+                    if pending is not None:
+                        packed = None
+                        pages = self._pages.allocate(pending, kv, ready)
+                        layers = tuple(
+                            {k: v.clone(memory_format=torch.contiguous_format) for k, v in layer.items()}
+                            if "memory" in layer else {} for layer in kv.layers
+                        )
+                    elif planes is not None:
                         # Stack only this edge, never a view of all prompt slots.
                         packed = torch.stack([x[:, :, start:item.stop] for x in planes])
                         layers = _layer_views(packed)
@@ -696,7 +743,7 @@ class MultimodalPrefixCache:
                         )
                     node = _Node(key, parent, kv.owner, layers, hidden[end].clone(), cursor,
                                  item.stop, size, size + (parent.path_size if parent else 0),
-                                 packed=packed, ready=ready, access=self._policy.insert(history_tokens))
+                                 packed=packed, pages=pages, ready=ready, access=self._policy.insert(history_tokens))
                 except BaseException:
                     if parent is not None and not parent.children:
                         self._touch_leaf(parent)
@@ -705,10 +752,13 @@ class MultimodalPrefixCache:
                     parent.children += 1
                 if edge is not None:
                     self._index.register(node, edge)
+                if pending is not None:
+                    self._pages.commit(pending, pages)
                 self._nodes[key] = node
                 self._touch_leaf(node)
-                self._budget.charge(namespace, size)
-                self._bytes += size
+                charged = size - pending.credit if pending is not None else size
+                self._budget.charge(namespace, charged)
+                self._bytes += charged
                 if self._hybrid:
                     self._written_recurrent_bytes += fixed_bytes
                 parent, start = node, item.stop
@@ -816,7 +866,8 @@ class MultimodalPrefixCache:
                 if self._index is not None:
                     edge = tuple(b.identity for b in row.blocks[first:end])
                 parent = self._insert((row.blocks[end - 1],), namespace, parent, result,
-                                      edge=edge, history_tokens=row.ids.numel())
+                                      edge=edge, history_tokens=row.ids.numel(),
+                                      page_blocks=row.blocks[first:end] if self._pages is not None else None)
                 retain = parent is not None
                 if not retain:
                     self._unretained_rows += 1

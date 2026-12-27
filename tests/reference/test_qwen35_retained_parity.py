@@ -183,3 +183,41 @@ def test_dense_edited_history(tiny_pair, policy):
 def test_moe_edited_history(hf, moe, policy):
     model, ref, _ = make_pair(hf, moe, tied=True)
     check_replay(model, ref, moe.Qwen3_5MoeProcessor(model.config), policy)
+
+
+@torch.no_grad()
+def check_shared_pages(model, ref, processor):
+    """Reconstruct both numerical histories from shared blocks, then continue privately."""
+    from coai.generation import MultimodalPrefixCache
+
+    prefix = [list(range(32, 56)), *prompts()[0][1:-1]]
+    rows = [[*prefix, [13, final]] for final in (14, 16)]
+    gold = singletons(ref, processor, rows)
+    store = MultimodalPrefixCache(
+        model, max_bytes=1 << 20, block_size=4, hybrid_policy="terminal",
+        max_prefill_tokens=12, share_hybrid_kv=True, video_granularity="group",
+    )
+    engine = QwenVLBatcher(model, max_kv_bytes=2 << 20, prefix_cache=store)
+    issued = engine.prefill(rows, namespace="answers", reserve_tokens=4)
+    check_batch(issued, gold)
+    assert store.hybrid_info().shared_attention_bytes > 0
+    restored = engine.prefill(rows, namespace="answers", reserve_tokens=4)
+    assert restored.matched_tokens == issued.plan.lengths
+    check_batch(restored, gold)
+    store.clear()
+    tail = torch.tensor([[24, 25], [26, 27]])
+    scores, continued = engine.decode(restored, tail)
+    answers = [[*row, ids] for row, ids in zip(rows, tail.tolist(), strict=True)]
+    check_batch(continued, singletons(ref, processor, answers),
+                mask=torch.ones_like(tail, dtype=torch.bool), scores=scores)
+    check_batch(issued, gold)
+
+
+def test_shared_dense_answers(tiny_pair):
+    model, ref, _ = tiny_pair
+    check_shared_pages(model, ref, Qwen3_5Processor(model.config))
+
+
+def test_shared_moe_answers(hf, moe):
+    model, ref, _ = make_pair(hf, moe, tied=True)
+    check_shared_pages(model, ref, moe.Qwen3_5MoeProcessor(model.config))

@@ -37,6 +37,11 @@ class HybridCacheInfo:
     internal decoder operations, assembling a padded batch and allocator
     overhead. Relaxed rows required a wider schedule to fit their terminal
     state. Unretained rows ran to completion after a failed reservation.
+
+    attention_bytes counts unique resident tensor payloads. With optional
+    page sharing, adding shared_attention_bytes reconstructs the cost of
+    storing independent physical edges. Comparisons, nonidentical pairs,
+    newly allocated and reused page bytes are lifetime counters.
     """
 
     checkpoints: int
@@ -50,6 +55,13 @@ class HybridCacheInfo:
     restored_recurrent_bytes: int = 0
     relaxed_rows: int = 0
     unretained_rows: int = 0
+    shared_attention_bytes: int = 0
+    attention_pages: int = 0
+    page_references: int = 0
+    compared_pages: int = 0
+    mismatched_pages: int = 0
+    allocated_page_bytes: int = 0
+    reused_page_bytes: int = 0
 
 
 @dataclass(eq=False)
@@ -69,8 +81,8 @@ class CheckpointIndex:
     saving ABCD, discovering AB through ABE, then matching ABCD again must
     restore the original ABCD in one piece. The second pass never splices
     its recomputed AB into a previously stored history. Only newly created
-    descendants reference the promoted endpoint. Redundant K/V across such
-    independent paths is deliberately included in the store's byte limit.
+    descendants reference the promoted endpoint. Optional page sharing
+    can reuse identical bytes without changing the checkpoint ancestry.
 
     The owning cache serializes these methods under its request lock.
     Neither input tokens nor image tensors are retained here.
