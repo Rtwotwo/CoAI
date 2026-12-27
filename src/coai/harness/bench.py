@@ -21,6 +21,9 @@ def main():
     if sys.argv[1:2] == ["host-planning"]:
         from .host_planning import main as host_planning_main
         return host_planning_main(sys.argv[2:])
+    if sys.argv[1:2] == ["llava-repack"]:
+        from .llava_repack import main as llava_repack_main
+        return llava_repack_main(sys.argv[2:])
     if sys.argv[1:2] == ["llava-batches"]:
         from .llava_batches import main as llava_batches_main
         return llava_batches_main(sys.argv[2:])
@@ -153,7 +156,8 @@ def main():
     parser = argparse.ArgumentParser(
         description=__doc__,
         epilog="Run coai-bench COMMAND --help for image-planning, image-spans, prepared-images, host-planning, "
-               "llava-batches, anyres-queries, anyres-budget, vision-budget, vision-suffix, packed-suffix, "
+               "llava-repack, llava-batches, anyres-queries, anyres-budget, vision-budget, "
+               "vision-suffix, packed-suffix, "
                "paged-suffix, shared-prefill, "
                "shared-pages, paged-continuous, "
                "continuous, prefill, prefix-streams, expert-decode, "

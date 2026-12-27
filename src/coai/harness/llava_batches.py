@@ -191,18 +191,8 @@ def _cache_replay(model, oracle, processor, rows, edit, gold, capacity, device):
             "changed_hits": hits, "restored_hits": restored.matched_tokens, "work": work}
 
 
-@torch.no_grad()
-def benchmark_llava_batches(
-    *, family="llava_next", device="cpu", length=64, tile_size=16, steps=5,
-    query_chunk_size=16, seed=314, repeats=6,
-):
-    """Measure all-live prompt prefill at one total KV capacity.
-
-    length counts the leading text tokens. tile_size is the CLIP side in
-    pixels. Each group reserves steps positions per row. Wall times exclude
-    processor, projection, reference checks and subsequent text decoding.
-    Compare policies within one capture, with a dedicated CUDA process.
-    """
+def _validate_workload(family, device, length, tile_size, steps, query_chunk_size, seed, repeats):
+    """Keep the prefill and migration fixtures on the same validated device."""
     if family not in _PROCESSORS:
         raise ValueError("Choose llava, llava_next or llava_next_video")
     if type(length) is not int or length < 2 or type(steps) is not int or steps < 3:
@@ -220,6 +210,22 @@ def benchmark_llava_batches(
     if device.type != "cpu" and (device.type != "cuda" or not torch.cuda.is_available()
                                  or device.index is not None and device.index >= torch.cuda.device_count()):
         raise ValueError("Select CPU or available CUDA")
+    return device
+
+
+@torch.no_grad()
+def benchmark_llava_batches(
+    *, family="llava_next", device="cpu", length=64, tile_size=16, steps=5,
+    query_chunk_size=16, seed=314, repeats=6,
+):
+    """Measure all-live prompt prefill at one total KV capacity.
+
+    length counts the leading text tokens. tile_size is the CLIP side in
+    pixels. Each group reserves steps positions per row. Wall times exclude
+    processor, projection, reference checks and subsequent text decoding.
+    Compare policies within one capture, with a dedicated CUDA process.
+    """
+    device = _validate_workload(family, device, length, tile_size, steps, query_chunk_size, seed, repeats)
     models, processor, rows, edit, lengths = _fixture(family, length, tile_size, steps, seed, query_chunk_size, device)
     oracle = models["reference"]
     gold = [oracle.prefill(**processor([row], device=device)) for row in rows]
@@ -288,9 +294,9 @@ def benchmark_llava_batches(
     }
 
 
-def main(argv=None):
-    """Print one strict JSON report and optionally create an exclusive output file."""
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+def _run_cli(argv, benchmark, description):
+    """Run an offline LLaVA benchmark and optionally create an exclusive JSON file."""
+    parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
     parser.add_argument("--family", choices=tuple(_PROCESSORS), default="llava_next")
     parser.add_argument("--device", default="cpu")
     for name in ("length", "tile-size", "query-chunk-size", "seed", "steps", "repeats"):
@@ -303,7 +309,7 @@ def main(argv=None):
     threads = torch.get_num_threads()
     try:
         torch.set_num_threads(1)
-        data = json.dumps(benchmark_llava_batches(**options), indent=2, allow_nan=False)
+        data = json.dumps(benchmark(**options), indent=2, allow_nan=False)
         if path:
             with path.open("x", encoding="utf-8") as stream:
                 stream.write(data + "\n")
@@ -313,6 +319,11 @@ def main(argv=None):
         torch.set_num_threads(threads)
     print(data)
     return 0
+
+
+def main(argv=None):
+    """Compare retained LLaVA batches."""
+    return _run_cli(argv, benchmark_llava_batches, __doc__)
 
 
 if __name__ == "__main__":
