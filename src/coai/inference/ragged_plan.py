@@ -6,6 +6,8 @@ Length bucketing to reduce padding
 https://www.tensorflow.org/api_docs/python/tf/data/Dataset#bucket_by_sequence_length
 Monge shortest paths, path swapping and parametric search (sections 3-4)
 https://arxiv.org/abs/2408.00227
+Separate token history from recurrent state in hybrid decoders
+https://docs.vllm.ai/en/stable/design/hybrid_kv_cache_manager/
 """
 
 from bisect import bisect_right
@@ -38,6 +40,17 @@ class RaggedPlan:
     valid_tokens: int
     kv_bytes: int
     reserved_kv_bytes: int
+    bytes_per_row: int = 0
+
+    @property
+    def recurrent_bytes(self) -> int:
+        """Return fixed state for every live request, including each fork."""
+        return self.bytes_per_row * len(self.lengths)
+
+    @property
+    def attention_bytes(self) -> int:
+        """Return physical attention payload, excluding future slots."""
+        return self.padded_tokens * self.bytes_per_token
 
 
 @dataclass(frozen=True)
@@ -158,12 +171,16 @@ def _bucket_cuts(widths: tuple[int, ...], limit: int, capacity: int) -> list[int
 def plan_ragged(
     lengths: Sequence[int], *, bytes_per_token: int, max_kv_bytes: int,
     reserve_tokens: int = 0, max_batch_size: int = 8, policy: str = "bucket",
+    bytes_per_row: int = 0,
 ) -> RaggedPlan:
     """Plan a nonempty set of prompts under one cumulative KV allowance.
 
     Individual and padded preserve input order in singleton groups and one
     rectangle respectively. Bucket minimizes (group count, padded tokens).
     Every row reserves the same suffix, independent of its group.
+    bytes_per_row covers the fixed recurrent matrix and convolution
+    history once per row. Padding and future positions add attention
+    bytes only. A recurrent-only model can use zero bytes_per_token.
 
     Contiguous groups suffice after stable length sorting. Order any feasible
     groups by maximum length and keep their sizes. At every cumulative size
@@ -179,7 +196,8 @@ def plan_ragged(
     lengths = tuple(_integer(f"lengths[{i}]", value) for i, value in enumerate(lengths))
     if not lengths:
         raise ValueError("lengths must be nonempty")
-    bytes_per_token = _integer("bytes_per_token", bytes_per_token)
+    bytes_per_row = _integer("bytes_per_row", bytes_per_row, allow_zero=True)
+    bytes_per_token = _integer("bytes_per_token", bytes_per_token, allow_zero=bytes_per_row > 0)
     max_kv_bytes = _integer("max_kv_bytes", max_kv_bytes)
     reserve_tokens = _integer("reserve_tokens", reserve_tokens, allow_zero=True)
     max_batch_size = _integer("max_batch_size", max_batch_size)
@@ -189,7 +207,13 @@ def plan_ragged(
     n = len(lengths)
     valid = sum(lengths)
     reserve = n * reserve_tokens
-    capacity = max_kv_bytes // bytes_per_token - reserve
+    fixed = n * bytes_per_row
+    if fixed > max_kv_bytes:
+        raise ValueError("Recurrent states alone exceed max_kv_bytes")
+    # The fixed charge is invariant under regrouping. For a purely
+    # recurrent stack, every padding choice has identical payload.
+    capacity = ((max_kv_bytes - fixed) // bytes_per_token - reserve
+                if bytes_per_token else n * max(lengths))
     if valid > capacity:
         raise ValueError("Combined prompts and continuation reserve exceed max_kv_bytes")
 
@@ -212,8 +236,8 @@ def plan_ragged(
     return RaggedPlan(
         lengths=lengths, groups=groups, bytes_per_token=bytes_per_token,
         max_kv_bytes=max_kv_bytes, reserve_tokens=reserve_tokens, policy=policy,
-        padded_tokens=padded, valid_tokens=valid, kv_bytes=padded * bytes_per_token,
-        reserved_kv_bytes=(padded + reserve) * bytes_per_token,
+        padded_tokens=padded, valid_tokens=valid, kv_bytes=fixed + padded * bytes_per_token,
+        reserved_kv_bytes=fixed + (padded + reserve) * bytes_per_token, bytes_per_row=bytes_per_row,
     )
 
 
@@ -221,12 +245,15 @@ def plan_repack(
     lengths: Sequence[int], *, parent_kv_bytes: int, bytes_per_token: int, max_kv_bytes: int,
     max_overlap_kv_bytes: int | None = None, resident_bytes: int = 0,
     reserve_tokens: int = 0, max_batch_size: int = 8, policy: str = "bucket",
+    bytes_per_row: int = 0, parent_rows: int | None = None,
 ) -> RepackPlan:
     """Plan a copy from a live parent into new rectangular groups.
 
     Supply visible lengths in destination order, repeating a length for
     each copy of a row. The parent size includes all physical KV, including
     padding and dropped rows. Report resident storage separately.
+    With fixed recurrent state, supply the original parent_rows count
+    before drops or forks. Each destination row receives a private copy.
 
     The parent and the destination must each fit alongside resident storage
     under max_kv_bytes. Only the destination reserves future tokens. The
@@ -237,23 +264,32 @@ def plan_repack(
     Individual and padded keep their fixed layouts.
     """
     parent_kv_bytes = _integer("parent_kv_bytes", parent_kv_bytes)
-    bytes_per_token = _integer("bytes_per_token", bytes_per_token)
+    bytes_per_row = _integer("bytes_per_row", bytes_per_row, allow_zero=True)
+    bytes_per_token = _integer("bytes_per_token", bytes_per_token, allow_zero=bytes_per_row > 0)
+    if bytes_per_row and parent_rows is None:
+        raise ValueError("Supply parent_rows when the parent includes recurrent state")
+    if parent_rows is not None:
+        parent_rows = _integer("parent_rows", parent_rows)
     max_kv_bytes = _integer("max_kv_bytes", max_kv_bytes)
     resident_bytes = _integer("resident_bytes", resident_bytes, allow_zero=True)
     if max_overlap_kv_bytes is not None:
         max_overlap_kv_bytes = _integer("max_overlap_kv_bytes", max_overlap_kv_bytes)
-    if parent_kv_bytes % bytes_per_token:
-        raise ValueError("parent_kv_bytes must be a multiple of bytes_per_token")
+    columns = parent_kv_bytes - (parent_rows or 0) * bytes_per_row
+    if bytes_per_token:
+        if columns < (parent_rows or 1) * bytes_per_token or columns % bytes_per_token:
+            raise ValueError("parent_kv_bytes must cover fixed state and complete bytes_per_token slots")
+    elif columns:
+        raise ValueError("parent_kv_bytes must equal parent_rows * bytes_per_row for recurrent-only state")
     live = parent_kv_bytes + resident_bytes
     if live > max_kv_bytes:
         raise ValueError("parent_kv_bytes and resident_bytes together exceed max_kv_bytes")
 
     active = max_kv_bytes - resident_bytes
     destination = plan_ragged(
-        lengths, bytes_per_token=bytes_per_token, max_kv_bytes=active,
+        lengths, bytes_per_token=bytes_per_token, bytes_per_row=bytes_per_row, max_kv_bytes=active,
         reserve_tokens=reserve_tokens, max_batch_size=max_batch_size, policy=policy,
     )
-    minimum_overlap = live + destination.valid_tokens * bytes_per_token
+    minimum_overlap = live + destination.recurrent_bytes + destination.valid_tokens * bytes_per_token
     if max_overlap_kv_bytes is not None and live + destination.kv_bytes > max_overlap_kv_bytes:
         if policy != "bucket" or minimum_overlap > max_overlap_kv_bytes:
             raise ValueError("Parent, destination and resident KV exceed max_overlap_kv_bytes")
@@ -262,7 +298,7 @@ def plan_repack(
         # Add back the future bytes that plan_ragged deducts before grouping.
         future = destination.reserved_kv_bytes - destination.kv_bytes
         tighter = plan_ragged(
-            destination.lengths, bytes_per_token=bytes_per_token,
+            destination.lengths, bytes_per_token=bytes_per_token, bytes_per_row=bytes_per_row,
             max_kv_bytes=max_overlap_kv_bytes - live + future,
             reserve_tokens=destination.reserve_tokens, max_batch_size=max_batch_size, policy=policy,
         )
