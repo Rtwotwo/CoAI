@@ -161,7 +161,8 @@ class MllamaProcessor:
         routes = image_routes(batch["input_ids"], batch["attention_mask"], active, marker)
         return dict(**batch, memory=memory, cross_attention_mask=routes)
 
-    def __call__(self, rows, *, answers=None, device=None):
+    def split_rows(self, rows):
+        """Resolve image markers without allocating any rectangular canvases."""
         tokens, images = [], []
         for row in rows:
             parts, media = [], []
@@ -173,6 +174,10 @@ class MllamaProcessor:
                     parts.extend(self._text(part))
             tokens.append(parts)
             images.append(media)
+        return tokens, images
+
+    def __call__(self, rows, *, answers=None, device=None):
+        tokens, images = self.split_rows(rows)
         visual = self.images(images, device=device) if any(images) else {}
         if visual:
             device = visual["pixel_values"].device

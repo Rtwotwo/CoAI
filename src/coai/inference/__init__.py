@@ -3,6 +3,7 @@
 from .continuous import (
     AdmissionError, ContinuousBatcher, ContinuousInfo, ContinuousLimits, Iteration, TokenEvent,
 )
+from .mllama import MllamaImageCache
 from .paged import PagedDecoder
 from .ragged_plan import RaggedGroup, RaggedPlan, RepackPlan, plan_ragged, plan_repack
 from .ragged import LlavaBatch, LlavaBatcher, LlavaPrepared, PreparedBatch, RetainedBatch
@@ -17,6 +18,6 @@ __all__ = [
     "LlavaBatch", "LlavaBatcher", "LlavaPrepared", "RaggedGroup", "RaggedPlan", "RepackPlan",
     "PreparedBatch", "RetainedBatch", "QwenVLBatch", "QwenVLBatcher", "QwenVLPrepared",
     "QwenVLCacheGeometry", "plan_ragged", "plan_repack",
-    "PagedDecoder", "PreparedImage", "PreparedImageInfo", "QueuedImageInfo",
+    "MllamaImageCache", "PagedDecoder", "PreparedImage", "PreparedImageInfo", "QueuedImageInfo",
     "SharedPageInfo", "TokenEvent", "VisionInfo", "VisionWorkInfo", "AnyResWorkInfo",
 ]
