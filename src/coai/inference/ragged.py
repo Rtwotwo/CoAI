@@ -1,7 +1,7 @@
-"""Keep variable-length LLaVA prompts live across text-only decoder calls.
+"""Keep variable-length visual prompts live across text-only decoder calls.
 
-The native backbones implement LLaVA, LLaVA-NeXT and LLaVA-NeXT-Video.
-This scheduler accounts for every rectangle retained by a batch, including
+Family adapters own the native media format and projection. The shared
+scheduler accounts for every rectangle retained by a batch, including
 its continuation allowance. It can also repack completed prefixes without
 projecting media or rotating an already rotated key a second time.
 
@@ -10,8 +10,10 @@ https://huggingface.co/docs/transformers/en/main_classes/pipelines#pipeline-batc
 https://docs.vllm.ai/en/latest/design/prefix_caching/
 """
 
+from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import Generic, TypeVar
 
 import torch
 from torch import Tensor
@@ -25,8 +27,8 @@ from .ragged_plan import RaggedPlan, RepackPlan, plan_ragged, plan_repack
 
 
 @dataclass(frozen=True, eq=False)
-class LlavaPrepared:
-    """Bound host inputs or reusable device projections to one inspected model.
+class PreparedBatch:
+    """Host inputs or reusable device projections bound to one inspected model.
 
     Treat all contained tensors as read-only. Projected inputs retain device
     memory outside the KV allowance. Raw inputs are transferred one group at
@@ -42,12 +44,12 @@ class LlavaPrepared:
 
 
 @dataclass(frozen=True, eq=False)
-class LlavaBatch:
+class RetainedBatch:
     """Next-token logits in caller order with one full-history cache per group.
 
     The plan records the original physical widths. A masked suffix position
     occupies storage but does not advance a row's logical cursor. Call
-    LlavaBatcher.repack to recover such positions and to remove finished rows.
+    repack to recover such positions and to remove finished rows.
     Snapshots can be branched. Retaining older snapshots costs additional KV.
     """
 
@@ -77,6 +79,26 @@ class LlavaBatch:
                     counts[row] = matched
         return tuple(counts)
 
+    def _ordered(self, values) -> Tensor:
+        result = self.logits.new_empty(len(self.plan.lengths), dtype=torch.long)
+        for index, part in zip(self._indices, values, strict=True):
+            result.index_copy_(0, index, part)
+        return result
+
+    @property
+    def next_positions(self) -> Tensor:
+        """First available text coordinate per request in original order.
+
+        Multimodal rotary positions can advance by a grid extent or elapsed
+        video time. They need not equal a token count or a padded width.
+        """
+        return self._ordered(c.next_position for c in self.caches)
+
+    @property
+    def visible_lengths(self) -> Tensor:
+        """Count physical keys that can be read, excluding padding and holes."""
+        return self._ordered(c.key_mask.sum(1) for c in self.caches)
+
     def greedy(self) -> Tensor:
         """Choose one text token per row without changing the saved vocabulary scores."""
         scores = self.logits.clone()
@@ -84,7 +106,11 @@ class LlavaBatch:
         return scores.argmax(-1, keepdim=True)
 
 
-class LlavaBatcher:
+_Prepared = TypeVar("_Prepared", bound=PreparedBatch)
+_Batch = TypeVar("_Batch", bound=RetainedBatch)
+
+
+class _RetainedBatcher(ABC, Generic[_Prepared, _Batch]):
     """Serve a fixed group of requests under a shared KV ceiling.
 
     Use an evaluation-mode native CoAI model on one CPU or CUDA device.
@@ -97,12 +123,14 @@ class LlavaBatcher:
     The active allowance covers all groups of one returned snapshot at once.
     """
 
+    _prepared_type: type[_Prepared]
+    _batch_type: type[_Batch]
+    _default_side: str
+
     def __init__(self, model, *, max_kv_bytes: int, max_batch_size: int = 8,
-                 prefix_cache: MultimodalPrefixCache | None = None, max_tiles_per_call: int | None = None):
-        config = getattr(model, "config", None)
-        if getattr(config, "model_type", None) not in ("llava", "llava_next", "llava_next_video"):
-            raise TypeError("Expected a native LLaVA family")
-        if not all(callable(getattr(model, fn, None)) for fn in ("prefill", "decode", "get_image_features")):
+                 prefix_cache: MultimodalPrefixCache | None = None):
+        config = model.config
+        if not all(callable(getattr(model, fn, None)) for fn in ("prefill", "decode")):
             raise TypeError("Use a conditional generation model with a language head")
         if type(max_batch_size) is not int or max_batch_size <= 0:
             raise ValueError("max_batch_size must be a positive integer")
@@ -110,11 +138,6 @@ class LlavaBatcher:
             not isinstance(prefix_cache, MultimodalPrefixCache) or prefix_cache.model is not model
         ):
             raise ValueError("The prefix cache must belong to this model")
-        if max_tiles_per_call is not None:
-            if type(max_tiles_per_call) is not int or max_tiles_per_call < 1 or config.model_type != "llava_next":
-                raise ValueError("max_tiles_per_call requires a positive limit and LLaVA-NeXT still images")
-            if prefix_cache is not None:
-                raise ValueError("Set max_tiles_per_call on the prefix cache when using shared prefixes")
         resident = prefix_cache.info().max_bytes if prefix_cache else 0
         if type(max_kv_bytes) is not int or max_kv_bytes <= resident:
             raise ValueError("max_kv_bytes must leave room after the resident prefix reservation")
@@ -123,14 +146,13 @@ class LlavaBatcher:
         self.max_kv_bytes = max_kv_bytes
         self.active_bytes = max_kv_bytes - resident
         self.max_batch_size = max_batch_size
-        self.max_tiles_per_call = max_tiles_per_call
         self._owner = object()
         self.device = model.embedding.weight.device
         if self.device.type not in ("cpu", "cuda"):
             raise ValueError("Use a CPU or CUDA model")
         self._stream = torch.cuda.current_stream(self.device) if self.device.type == "cuda" else None
         text = config.text_config
-        if "sliding_attention" in text.layer_types:
+        if "sliding_attention" in (getattr(text, "layer_types", None) or ()):
             raise ValueError("The retained batch requires full-history attention")
         self._context = getattr(config, "recipe_context_length", text.max_position_embeddings)
         self._validate()
@@ -176,36 +198,41 @@ class LlavaBatcher:
             raise ValueError("padding_side must be left or right")
         if max(plan.lengths) + plan.reserve_tokens > self._context:
             raise ValueError("Prompt and continuation exceed the model context")
-        if self.model.config.pad_token_id is None and any(
-            plan.lengths[i] != group.width for group in plan.groups for i in group.rows
-        ):
-            raise ValueError("Set pad_token_id or use individual requests for unequal lengths")
+
+    @abstractmethod
+    def _encode(self, rows):
+        """Bind raw requests to immutable host prompt data."""
+
+    @abstractmethod
+    def _pack(self, selected, side):
+        """Collate selected host prompts on the model device."""
+
+    @abstractmethod
+    def _project(self, data):
+        """Project the admitted media with the model's own vision tower."""
+
+    @abstractmethod
+    def _forward_prompt(self, data, projected):
+        """Return last-visible scores and a cache for one rectangle."""
+
+    def _check_prompt_positions(self, prompts, plan):
+        """Check any logical coordinate limits beyond the physical token bound."""
+
+    def _check_suffix_positions(self, batch, steps, attention_mask):
+        """Check model-specific logical time before the first decoder call."""
+
+    def _check_repack_positions(self, batch, rows, plan):
+        """Validate logical time for surviving requests before allocating KV."""
 
     def _collate(self, prompts, group, side):
-        data = collate_llava_rows(self.model.config, [prompts[i] for i in group.rows],
-                                  device=self.device, padding_side=side)
+        data = self._pack([prompts[i] for i in group.rows], side)
         if data["input_ids"].shape != (len(group.rows), group.width):
             raise RuntimeError("Processor output differs from the admitted geometry")
         return data
 
-    def _project(self, data):
-        """Replace pixels with their model-native blocks after admission."""
-        pixels = data.pop("pixel_values", None)
-        if pixels is not None:
-            if self.model.config.model_type == "llava":
-                features = self.model.get_image_features(pixels)
-            else:
-                options = {} if self.max_tiles_per_call is None else {"max_tiles_per_call": self.max_tiles_per_call}
-                features = self.model.get_image_features(pixels, data["image_sizes"], **options)
-            data["image_hidden_states"] = features
-        clips = data.pop("pixel_values_videos", None)
-        if clips is not None:
-            data["video_hidden_states"] = self.model.get_video_features(clips, data.get("video_frame_counts"))
-        return data
-
     @torch.no_grad()
-    def prepare(self, rows, *, reserve_tokens=0, policy="bucket", padding_side="right",
-                project=False) -> LlavaPrepared:
+    def prepare(self, rows, *, reserve_tokens=0, policy="bucket", padding_side=None,
+                project=False) -> _Prepared:
         """Encode singleton rows and admit the entire burst before the first tower call.
 
         project=True precomputes device-ready inputs for repeated language-only
@@ -216,35 +243,38 @@ class LlavaBatcher:
         if project and self.prefix_cache is not None:
             raise ValueError("Use raw inputs for the prefix cache")
         revision = self._validate()
-        prompts = encode_llava_rows(self.model.config, rows)
+        if padding_side is None:
+            padding_side = self._default_side
+        prompts = self._encode(rows)
         lengths = tuple(p["input_ids"].size(1) for p in prompts)
         plan = self._plan(lengths, reserve_tokens, policy, padding_side)
+        self._check_prompt_positions(prompts, plan)
         if project:
             prompts = tuple(self._project(self._collate(prompts, g, padding_side)) for g in plan.groups)
-        return LlavaPrepared(plan, padding_side, project, prompts, self._owner, revision)
+        return self._prepared_type(plan, padding_side, project, prompts, self._owner, revision)
 
     def _indices(self, plan):
         return tuple(torch.tensor(g.rows, device=self.device, dtype=torch.long) for g in plan.groups)
 
     def _issue(self, plan, side, appended, scores, caches, usage, revision, indices):
-        batch = LlavaBatch(plan, side, appended, scores, tuple(caches), tuple(usage), self._owner,
-                           revision, indices, tuple(self.model.config.media_ids))
+        batch = self._batch_type(plan, side, appended, scores, tuple(caches), tuple(usage), self._owner,
+                                 revision, indices, tuple(self.model.config.media_ids))
         expected = plan.kv_bytes + appended * len(plan.lengths) * plan.bytes_per_token
         if batch.kv_bytes != expected or expected > self.active_bytes:
             raise RuntimeError("Issued KV differs from the admitted geometry")
         return batch
 
-    def prefill(self, rows, *, reserve_tokens=0, policy="bucket", padding_side="right",
-                namespace=None) -> LlavaBatch:
+    def prefill(self, rows, *, reserve_tokens=0, policy="bucket", padding_side=None,
+                namespace=None) -> _Batch:
         """Prepare and issue raw interleaved prompts, optionally reusing cached prefixes."""
         prepared = self.prepare(rows, reserve_tokens=reserve_tokens, policy=policy, padding_side=padding_side)
         return self.prefill_prepared(prepared, namespace=namespace)
 
     @torch.no_grad()
-    def prefill_prepared(self, prepared: LlavaPrepared, *, namespace=None) -> LlavaBatch:
+    def prefill_prepared(self, prepared: _Prepared, *, namespace=None) -> _Batch:
         """Return all live KV and original-order logits after processing each bucket."""
-        if not isinstance(prepared, LlavaPrepared):
-            raise TypeError("Expected LlavaPrepared inputs")
+        if not isinstance(prepared, self._prepared_type):
+            raise TypeError(f"Expected {self._prepared_type.__name__} inputs")
         revision = self._validate(prepared)
         if self.prefix_cache is not None and (not isinstance(namespace, str) or not namespace.strip()):
             raise ValueError("Specify an isolation namespace for prefix reuse")
@@ -261,10 +291,7 @@ class LlavaBatcher:
                 logits, cache = result.logits, result.cache
                 usage.append(result.usage)
             else:
-                options = {}
-                if self.max_tiles_per_call is not None and "pixel_values" in data:
-                    options["max_tiles_per_call"] = self.max_tiles_per_call
-                logits, cache = self.model.prefill(**data, **options)
+                logits, cache = self._forward_prompt(data, prepared.projected)
             if scores is None:
                 scores = logits.new_empty(len(plan.lengths), logits.size(-1))
             scores.index_copy_(0, indices[i], logits)
@@ -273,7 +300,7 @@ class LlavaBatcher:
         return self._issue(plan, prepared.padding_side, 0, scores, caches, usage, revision, indices)
 
     @torch.no_grad()
-    def decode(self, batch: LlavaBatch, tokens: Tensor, *, attention_mask: Tensor | None = None):
+    def decode(self, batch: _Batch, tokens: Tensor, *, attention_mask: Tensor | None = None):
         """Append a rectangular text suffix and return (all scores, new state).
 
         tokens and optional boolean validity have shape [requests, steps] in
@@ -282,8 +309,8 @@ class LlavaBatcher:
         Reservations guarantee room for that many physical steps. Additional
         steps are accepted only if the original ceiling and context permit.
         """
-        if not isinstance(batch, LlavaBatch):
-            raise TypeError("Expected a live LlavaBatch")
+        if not isinstance(batch, self._batch_type):
+            raise TypeError(f"Expected a live {self._batch_type.__name__}")
         revision = self._validate(batch)
         count = len(batch.plan.lengths)
         if (not isinstance(tokens, Tensor) or tokens.ndim != 2 or tokens.size(0) != count
@@ -307,6 +334,7 @@ class LlavaBatcher:
             invalid |= tokens == marker
         if invalid.any():
             raise ValueError("Cached decoding requires in-vocabulary text tokens only")
+        self._check_suffix_positions(batch, steps, attention_mask)
 
         caches = []
         output = None
@@ -330,8 +358,8 @@ class LlavaBatcher:
 
     def _transition(self, batch, rows, reserve_tokens, policy, padding_side, max_overlap_kv_bytes):
         """Inspect once and solve both budgets before materializing any destination KV."""
-        if not isinstance(batch, LlavaBatch):
-            raise TypeError("Expected a live LlavaBatch")
+        if not isinstance(batch, self._batch_type):
+            raise TypeError(f"Expected a live {self._batch_type.__name__}")
         revision = self._validate(batch)
         size = len(batch.plan.lengths)
         if rows is None:
@@ -355,10 +383,11 @@ class LlavaBatcher:
             max_batch_size=self.max_batch_size, policy=policy,
         )
         self._check_plan(transition.destination, padding_side)
+        self._check_repack_positions(batch, rows, transition.destination)
         return transition, sources, rows, padding_side, revision
 
     @torch.no_grad()
-    def plan_repack(self, batch: LlavaBatch, rows: Sequence[int] | None = None, *,
+    def plan_repack(self, batch: _Batch, rows: Sequence[int] | None = None, *,
                     reserve_tokens=None, policy="bucket", padding_side=None,
                     max_overlap_kv_bytes: int | None = None) -> RepackPlan:
         """Inspect a migration without allocating output KV or retaining the source.
@@ -374,9 +403,9 @@ class LlavaBatcher:
         return transition
 
     @torch.no_grad()
-    def repack(self, batch: LlavaBatch, rows: Sequence[int] | None = None, *,
+    def repack(self, batch: _Batch, rows: Sequence[int] | None = None, *,
                reserve_tokens=None, policy="bucket", padding_side=None,
-               max_overlap_kv_bytes: int | None = None) -> LlavaBatch:
+               max_overlap_kv_bytes: int | None = None) -> _Batch:
         """Compact visible histories, reorder requests or fork independent rows.
 
         The output order follows rows, including duplicates. Each row keeps
@@ -397,3 +426,77 @@ class LlavaBatcher:
         index = torch.tensor(rows, dtype=torch.long, device=self.device)
         scores = batch.logits.index_select(0, index)
         return self._issue(plan, side, 0, scores, caches, (), revision, self._indices(plan))
+
+
+@dataclass(frozen=True, eq=False)
+class LlavaPrepared(PreparedBatch):
+    """Reusable native LLaVA inputs, optionally with projected media."""
+
+
+@dataclass(frozen=True, eq=False)
+class LlavaBatch(RetainedBatch):
+    """Live native LLaVA histories in caller order."""
+
+
+class LlavaBatcher(_RetainedBatcher[LlavaPrepared, LlavaBatch]):
+    """Retain LLaVA, LLaVA-NeXT and LLaVA-NeXT-Video requests for text decoding.
+
+    max_kv_bytes covers one complete snapshot and the optional decoder
+    prefix store reservation. Bound simultaneous snapshots at repack time
+    with max_overlap_kv_bytes. Vision features and temporary tensors need
+    separate space. Use one evaluation-mode model on one CPU or CUDA stream.
+    """
+
+    _prepared_type = LlavaPrepared
+    _batch_type = LlavaBatch
+    _default_side = "right"
+
+    def __init__(self, model, *, max_kv_bytes: int, max_batch_size: int = 8,
+                 prefix_cache: MultimodalPrefixCache | None = None, max_tiles_per_call: int | None = None):
+        config = getattr(model, "config", None)
+        if getattr(config, "model_type", None) not in ("llava", "llava_next", "llava_next_video"):
+            raise TypeError("Expected a native LLaVA family")
+        if not all(callable(getattr(model, fn, None)) for fn in ("prefill", "decode", "get_image_features")):
+            raise TypeError("Use a conditional generation model with a language head")
+        if max_tiles_per_call is not None:
+            if type(max_tiles_per_call) is not int or max_tiles_per_call < 1 or config.model_type != "llava_next":
+                raise ValueError("max_tiles_per_call requires a positive limit and LLaVA-NeXT still images")
+            if prefix_cache is not None:
+                raise ValueError("Set max_tiles_per_call on the prefix cache when using shared prefixes")
+        super().__init__(model, max_kv_bytes=max_kv_bytes, max_batch_size=max_batch_size,
+                         prefix_cache=prefix_cache)
+        self.max_tiles_per_call = max_tiles_per_call
+
+    def _check_plan(self, plan, padding_side):
+        super()._check_plan(plan, padding_side)
+        if self.model.config.pad_token_id is None and any(
+            plan.lengths[i] != group.width for group in plan.groups for i in group.rows
+        ):
+            raise ValueError("Set pad_token_id or use individual requests for unequal lengths")
+
+    def _encode(self, rows):
+        return encode_llava_rows(self.model.config, rows)
+
+    def _pack(self, selected, side):
+        return collate_llava_rows(self.model.config, selected, device=self.device, padding_side=side)
+
+    def _project(self, data):
+        """Replace pixels with their model-native blocks after admission."""
+        pixels = data.pop("pixel_values", None)
+        if pixels is not None:
+            if self.model.config.model_type == "llava":
+                features = self.model.get_image_features(pixels)
+            else:
+                options = {} if self.max_tiles_per_call is None else {"max_tiles_per_call": self.max_tiles_per_call}
+                features = self.model.get_image_features(pixels, data["image_sizes"], **options)
+            data["image_hidden_states"] = features
+        clips = data.pop("pixel_values_videos", None)
+        if clips is not None:
+            data["video_hidden_states"] = self.model.get_video_features(clips, data.get("video_frame_counts"))
+        return data
+
+    def _forward_prompt(self, data, projected):
+        options = {}
+        if self.max_tiles_per_call is not None and "pixel_values" in data:
+            options["max_tiles_per_call"] = self.max_tiles_per_call
+        return self.model.prefill(**data, **options)

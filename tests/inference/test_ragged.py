@@ -13,7 +13,7 @@ from coai import (
     AutoConfig, AutoModelForImageTextToText, LlavaProcessor, LlavaNextProcessor, LlavaNextVideoProcessor,
 )
 from coai.generation import MultimodalPrefixCache
-from coai.inference import LlavaBatcher
+from coai.inference import LlavaBatch, LlavaBatcher, LlavaPrepared
 
 
 FAMILIES = {"llava": LlavaProcessor, "llava_next": LlavaNextProcessor, "llava_next_video": LlavaNextVideoProcessor}
@@ -42,6 +42,9 @@ def close(actual, expected):
 
 
 def check(batch, gold):
+    assert isinstance(batch, LlavaBatch)
+    assert torch.equal(batch.next_positions, torch.cat([cache.next_position for _, cache in gold]))
+    assert batch.visible_lengths.tolist() == [cache.length for _, cache in gold]
     visited = set()
     for group, cache in zip(batch.plan.groups, batch.caches, strict=True):
         assert cache.length == group.width + batch.appended
@@ -67,6 +70,7 @@ def test_holes_repacking_and_duplicated_forks(family, device, side):
     gold = [ref.prefill(**process([r], device=device)) for r in rows]
     options = dict(reserve_tokens=13, padding_side=side)
     projected = engine.prepare(rows, project=True, **options)
+    assert isinstance(projected, LlavaPrepared) and projected.padding_side == side
     batch = engine.prefill_prepared(projected)
     assert len(batch.plan.groups) == 2 and batch.plan.padded_tokens > batch.plan.valid_tokens
     check(batch, gold)
