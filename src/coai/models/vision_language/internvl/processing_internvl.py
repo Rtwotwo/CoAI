@@ -13,6 +13,31 @@ from torch.nn import functional as F
 from .configuration_internvl import InternVLConfig
 
 
+def _resizer(image: Tensor):
+    """Resize the canvas and thumbnail independently from the same RGB source."""
+    def torch_resize(height, width):
+        return F.interpolate(image[None], size=(height, width), mode="bicubic",
+                             align_corners=False, antialias=True)
+
+    if image.dtype != torch.uint8 or image.device.type != "cpu":
+        return torch_resize
+    try:
+        import numpy as np
+        from PIL import Image
+    except ImportError:
+        return torch_resize
+
+    # HF uses Pillow's bicubic filter. Its pass order affects intermediate uint8 rounding.
+    # https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/image_transforms.py
+    source = Image.fromarray(image.permute(1, 2, 0).contiguous().numpy())
+
+    def pillow_resize(height, width):
+        resized = source.resize((width, height), Image.Resampling.BICUBIC)
+        return torch.from_numpy(np.array(resized)).permute(2, 0, 1).contiguous()[None]
+
+    return pillow_resize
+
+
 class InternVLProcessor:
     """Pack ID sequences and CHW tensors, optionally encoding strings with a local tokenizer."""
 
@@ -77,10 +102,7 @@ class InternVLProcessor:
         cols, rows = self.grid(*image.shape[1:])
         side = self.side
 
-        def resize(height, width):
-            return F.interpolate(image[None], size=(height, width), mode="bicubic",
-                                 align_corners=False, antialias=True)
-
+        resize = _resizer(image)
         canvas = resize(rows * side, cols * side)
         tiles = canvas.view(3, rows, side, cols, side).permute(1, 3, 0, 2, 4).flatten(0, 1)
         if self.use_thumbnail and len(tiles) > 1:

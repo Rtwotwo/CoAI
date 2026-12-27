@@ -4,6 +4,8 @@ https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models
 https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/got_ocr2/image_processing_got_ocr2.py
 """
 
+import sys
+
 import pytest
 import torch
 
@@ -167,6 +169,40 @@ def test_sharded_checkpoint_interchange(hf, family, tmp_path):
     close(upstream(**prompt, use_cache=False).logits, native(**prompt))
 
 
+def _normalize_rgb(pixels):
+    mean = torch.tensor([0.485, 0.456, 0.406])[:, None, None]
+    std = torch.tensor([0.229, 0.224, 0.225])[:, None, None]
+    return (pixels.float() / 255 - mean) / std
+
+
+@pytest.mark.parametrize("height,width,rows", [(41, 17, 5), (111, 37, 6)])
+def test_uint8_portrait_canvas_and_thumbnail_match_pillow(height, width, rows):
+    np = pytest.importorskip("numpy")
+    Image = pytest.importorskip("PIL.Image")
+    rgb = torch.randint(256, (height, width, 3), dtype=torch.uint8, generator=torch.Generator().manual_seed(12))
+    actual = InternVLProcessor(InternVLConfig()).tiles(rgb.permute(2, 0, 1))
+
+    # Pillow can filter tall images vertically first, changing intermediate byte rounding.
+    # https://github.com/python-pillow/Pillow/blob/13.0.0/src/libImaging/Resample.c#L822-L825
+    source = Image.fromarray(rgb.numpy())
+    canvas = source.resize((32, 16 * rows), Image.Resampling.BICUBIC)
+    views = [canvas.crop((x, y, x + 16, y + 16)) for y in range(0, canvas.height, 16) for x in (0, 16)]
+    views.append(source.resize((16, 16), Image.Resampling.BICUBIC))
+    pixels = torch.from_numpy(np.stack(views)).permute(0, 3, 1, 2)
+    torch.testing.assert_close(actual, _normalize_rgb(pixels), atol=0, rtol=0)
+
+
+@pytest.mark.parametrize("missing", ["PIL", "numpy"])
+def test_uint8_tiling_torch_fallback(monkeypatch, missing):
+    monkeypatch.setitem(sys.modules, missing, None)
+    image = torch.arange(3 * 41 * 17, dtype=torch.uint8).view(3, 41, 17)
+    tiles = InternVLProcessor(InternVLConfig()).tiles(image)
+    assert tiles.shape == (11, 3, 16, 16)
+    thumbnail = torch.nn.functional.interpolate(image[None], (16, 16), mode="bicubic",
+                                                align_corners=False, antialias=True)
+    torch.testing.assert_close(tiles[-1:], _normalize_rgb(thumbnail), atol=0, rtol=0)
+
+
 def test_reference_tiling_and_thumbnails(hf):
     pytest.importorskip("PIL")
     from transformers.models.got_ocr2.image_processing_got_ocr2 import (
@@ -184,5 +220,5 @@ def test_reference_tiling_and_thumbnails(hf):
     expected = ref(images=images, return_tensors="pt", input_data_format="channels_first")
     actual = [native.tiles(x) for x in images]
     assert list(map(len, actual)) == expected.num_patches.tolist()
-    # Antialiased torch bicubic and the slow HF Pillow backend can round one byte apart.
+    # One byte in the channel with the smallest standard deviation sets the normalized bound.
     torch.testing.assert_close(torch.cat(actual), expected.pixel_values, atol=1 / (255 * 0.224) + 1e-6, rtol=0)
