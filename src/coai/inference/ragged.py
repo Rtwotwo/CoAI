@@ -66,8 +66,22 @@ class RetainedBatch:
 
     @property
     def kv_bytes(self) -> int:
-        """Count live grouped K and V, including holes and padding, across all calls."""
+        """Count physical K/V and per-row recurrent payloads across all groups."""
         return sum(cache.kv.nbytes for cache in self.caches)
+
+    @property
+    def recurrent_bytes(self) -> int:
+        """Measure matrix and convolution state independently of attention slots."""
+        return sum(
+            value.numel() * value.element_size()
+            for cache in self.caches for layer in cache.kv.layers if "memory" in layer
+            for value in layer.values()
+        )
+
+    @property
+    def attention_bytes(self) -> int:
+        """Count key and value slots, including padding and inactive steps."""
+        return self.kv_bytes - self.recurrent_bytes
 
     @property
     def matched_tokens(self) -> tuple[int, ...]:
@@ -164,6 +178,11 @@ class _RetainedBatcher(ABC, Generic[_Prepared, _Batch]):
         return (2 * text.num_hidden_layers * text.num_key_value_heads * text.head_dim
                 * self.model.embedding.weight.element_size())
 
+    @property
+    def bytes_per_row(self) -> int:
+        """Fixed decoder state in addition to the per-token KV. Zero for pure attention."""
+        return 0
+
     def _validate(self, previous=None):
         if previous is not None and previous._owner is not self._owner:
             raise ValueError("Snapshot belongs to another batcher")
@@ -189,6 +208,7 @@ class _RetainedBatcher(ABC, Generic[_Prepared, _Batch]):
 
     def _plan(self, lengths, reserve_tokens, policy, padding_side):
         plan = plan_ragged(lengths, max_kv_bytes=self.active_bytes, bytes_per_token=self.bytes_per_token,
+                           bytes_per_row=self.bytes_per_row,
                            reserve_tokens=reserve_tokens, max_batch_size=self.max_batch_size, policy=policy)
         self._check_plan(plan, padding_side)
         return plan
@@ -260,6 +280,8 @@ class _RetainedBatcher(ABC, Generic[_Prepared, _Batch]):
         batch = self._batch_type(plan, side, appended, scores, tuple(caches), tuple(usage), self._owner,
                                  revision, indices, tuple(self.model.config.media_ids))
         expected = plan.kv_bytes + appended * len(plan.lengths) * plan.bytes_per_token
+        if plan.bytes_per_row and batch.recurrent_bytes != plan.recurrent_bytes:
+            raise RuntimeError("Recurrent payload differs from the admitted row budget")
         if batch.kv_bytes != expected or expected > self.active_bytes:
             raise RuntimeError("Issued KV differs from the admitted geometry")
         return batch
@@ -378,6 +400,7 @@ class _RetainedBatcher(ABC, Generic[_Prepared, _Batch]):
         transition = plan_repack(
             visible_lengths(sources), parent_kv_bytes=batch.kv_bytes,
             bytes_per_token=self.bytes_per_token, max_kv_bytes=self.max_kv_bytes,
+            bytes_per_row=self.bytes_per_row, parent_rows=size,
             resident_bytes=self.max_kv_bytes - self.active_bytes,
             max_overlap_kv_bytes=max_overlap_kv_bytes, reserve_tokens=reserve_tokens,
             max_batch_size=self.max_batch_size, policy=policy,
@@ -411,6 +434,8 @@ class _RetainedBatcher(ABC, Generic[_Prepared, _Batch]):
         The output order follows rows, including duplicates. Each row keeps
         the unused part of its original continuation reservation by default.
         Keys retain their existing phases and every cursor is copied verbatim.
+        A hybrid row also owns an independent FP32 matrix and any convolution
+        history. These summarize all visible tokens, regardless of padding.
 
         Set max_overlap_kv_bytes to enforce a separate ceiling during the
         copy. The bucket policy can split groups to fit this limit. Omitting

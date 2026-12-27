@@ -1,8 +1,9 @@
-"""Copy dense full-history KV into a new set of retained rectangles.
+"""Copy full-history attention and recurrent state into retained rectangles.
 
 Related primitives
 ------------------
 https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/cache_utils.py
+https://github.com/huggingface/transformers/blob/v5.5.4/src/transformers/models/qwen3_5/modeling_qwen3_5.py
 https://docs.pytorch.org/docs/2.8/generated/torch.gather.html
 https://docs.pytorch.org/docs/2.8/generated/torch.nonzero.html
 https://docs.pytorch.org/docs/2.8/generated/torch.searchsorted.html
@@ -135,6 +136,18 @@ def _rectangle(sources, lengths, width, padding_side, segments):
     layers = []
     for depth, layer in enumerate(first.kv.layers):
         planes = {}
+        if "memory" in layer:
+            # A delta matrix has head and channel axes but no position
+            # axis. The convolution halo likewise advances only on visible
+            # tokens. Copy directly into final storage, never coalesce
+            # siblings as views of the same mutable input.
+            for name, sample in layer.items():
+                plane = sample.new_empty((len(lanes), *sample.shape[1:]))
+                for dest, (row, _, _) in enumerate(lanes):
+                    plane[dest].copy_(row.cache.kv.layers[depth][name][row.lane])
+                planes[name] = plane
+            layers.append(planes)
+            continue
         for name, sample in layer.items():
             plane = sample.new_zeros(len(lanes), sample.size(1), width, sample.size(3))
             for dest, (row, span, parts) in enumerate(lanes):
