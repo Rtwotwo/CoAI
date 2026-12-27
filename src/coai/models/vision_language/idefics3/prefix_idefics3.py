@@ -13,7 +13,9 @@ from torch import Tensor
 
 from ....generation.prefix.features import ProjectedInput, ProjectionStore
 from ....generation.prefix.media import image_identities
-from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity, prompt_metadata
+from ....generation.prefix.plan import (
+    PrefixBlock, PrefixRow, block_identity, prepared_identity, prompt_metadata,
+)
 
 
 @dataclass(frozen=True)
@@ -46,7 +48,7 @@ class _Row(PrefixRow):
         return inputs
 
 
-def _image_slots(model, pixels, mask, counts, device):
+def _image_slots(model, pixels, mask, counts, device, image_hints=None):
     """Mirror the tower's zero-padding rule before looking up any cached row."""
     if pixels is None:
         if mask is not None:
@@ -61,6 +63,15 @@ def _image_slots(model, pixels, mask, counts, device):
             or len(pixels) != len(counts) or pixels.size(2) != vision.num_channels):
         raise ValueError("Expected pixel_values [batch, images, channels, height, width]")
     width = model.config.image_tokens_for_size(*pixels.shape[-2:])
+    # Every registered singleton has already passed the cast-to-tower
+    # zero-padding test and mask validation for this model revision.
+    # Only the exact, fully covered row can skip the two canvas scans.
+    # Mixed raw/registered rows still follow the complete checks below.
+    if (image_hints and len(counts) == 1 and len(image_hints) == pixels.size(1)
+            and counts.item() == width * pixels.size(1) and mask is not None
+            and mask.dtype == torch.bool and mask.device == pixels.device
+            and mask.shape == pixels.shape[:2] + pixels.shape[3:]):
+        return width, [list(range(pixels.size(1)))]
     if mask is not None and (
         not isinstance(mask, Tensor) or mask.shape != pixels.shape[:2] + pixels.shape[3:]
         or mask.device != pixels.device or not ((mask == 0) | (mask == 1)).all()
@@ -74,7 +85,10 @@ def _image_slots(model, pixels, mask, counts, device):
     return width, [row.nonzero(as_tuple=True)[0].tolist() for row in real]
 
 
-def prefix_rows(model, prompt: dict[str, Tensor], block_size: int, *, staging_bytes: int = 0, device=None):
+def prefix_rows(
+    model, prompt: dict[str, Tensor], block_size: int, *,
+    staging_bytes: int = 0, device=None, image_hints=None,
+):
     """Compact visible tokens and make each complete image an indivisible edge."""
     if "position_ids" in prompt:
         raise ValueError("Idefics3 prefix reuse does not support explicit position_ids")
@@ -92,7 +106,7 @@ def prefix_rows(model, prompt: dict[str, Tensor], block_size: int, *, staging_by
     if (markers & ~valid).any():
         raise ValueError("Image markers cannot occupy masked slots")
     pixels, masks = prompt.get("pixel_values"), prompt.get("pixel_attention_mask")
-    width, slots = _image_slots(model, pixels, masks, markers.sum(1), device)
+    width, slots = _image_slots(model, pixels, masks, markers.sum(1), device, image_hints)
 
     rows = []
     for row, indices in enumerate(slots):
@@ -114,9 +128,10 @@ def prefix_rows(model, prompt: dict[str, Tensor], block_size: int, *, staging_by
                 image = pixels[row, slot]
                 mask = None if masks is None else masks[row, slot].bool()
                 grid = tuple(image.shape[-2:])
+                identity = prepared_identity(image_hints, start, stop)
                 if staged is not None:
                     identity = staged[len(images)]
-                else:
+                elif identity is None:
                     identity = block_identity([], kind="image", grid=grid, pixels=image)
                     # The same pixels can have distinct position buckets and
                     # tower attention when their valid rectangles differ.

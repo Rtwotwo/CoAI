@@ -105,10 +105,15 @@ one namespace. The replay separates registration from submission, counts
 both in the total, and checks queue ownership after explicit release.
 The full SmolVLM vocabulary matches at 41 positions across both paths.
 
-Next, profile the remaining native block hashing on repeated media. Check
-whether reusing validated image spans across different text positions
-preserves every page identity, grid offset and rotary position. Include
-multi-image edits, small CPU budgets and mixed aspect ratios in the replay.
+[Registered image spans](image_spans.md) keep projection identities across
+edits. Tests compare the page keys, pixel offsets, position cursors and
+every populated KV plane after image reordering. The checkpoint replay
+separates payload counters from timings and includes registration cost.
+
+Next, measure CPU copies in the waiting queue. Compare private snapshots
+with retaining immutable image storage through cancellation and explicit
+release. Require a hard bound on all live storage, distinct namespace
+ownership and equality for every position and decode step.
 
 ## Recurrent depth and next checks
 

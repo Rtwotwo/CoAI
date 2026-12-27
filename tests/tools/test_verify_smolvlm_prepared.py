@@ -1,6 +1,7 @@
 """Exercise the released SmolVLM prompts with tiny CPU towers and no checkpoint.
 
 https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct/tree/d039ab0d4b9311b617e8ffec1d06c8464364aeb3
+https://docs.pytorch.org/docs/stable/generated/torch.Tensor.element_size.html
 """
 
 from contextlib import nullcontext
@@ -69,6 +70,7 @@ def test_offline_replay_changes_only_image_registration(monkeypatch):
     for name, method in report["measurements"].items():
         prepared = name == "prepared"
         assert method["prepared_images"] is prepared and "transfers" not in method
+        assert "reuse_image_spans" not in method and "fingerprint_bytes" not in method
         assert method["max_prepared_image_bytes"] == (32 << 20 if prepared else 0)
         samples = method["samples"]
         assert len(samples) == 2 and method["max_logprob_error"] < 5e-4
@@ -108,6 +110,99 @@ def test_offline_replay_changes_only_image_registration(monkeypatch):
             assert sample["cold_prepared"] == dict(initial, uses=4 if prepared else 0)
             assert sample["prepared"] == dict(initial, uses=8 if prepared else 0)
             assert sample["cleared_prepared"] == dict(sample["prepared"], images=0, tensor_bytes=0, released=count)
+
+
+def test_span_replay_changes_only_reuse_and_audits_after_timing(monkeypatch):
+    model, reference = _small_checkpoint(monkeypatch)
+    verified, engines, clocks, traces = [], [], [], []
+    monkeypatch.setattr(tool.vision, "verify_files", verified.append)
+    monkeypatch.setattr(SmolVLMForConditionalGeneration, "from_pretrained", lambda directory, device: model)
+    profile = tool.profile_prefix
+
+    class Observed(tool.ContinuousBatcher):
+        def __init__(self, source, limits, **options):
+            assert source is model
+            engines.append((limits, options))
+            super().__init__(source, limits, **options)
+
+    def clock(device):
+        assert device == torch.device("cpu")
+        clocks.append(len(engines))
+        return len(clocks)
+
+    def audit(device):
+        assert device == "cpu"
+        traces.append(len(engines))
+        return profile(device)
+
+    monkeypatch.setattr(tool, "ContinuousBatcher", Observed)
+    monkeypatch.setattr(tool.vision, "_clock", clock)
+    monkeypatch.setattr(tool, "profile_prefix", audit)
+    directory = Path("offline")
+    report = tool.replay(directory, reference, "cpu", 2, compare_spans=True)
+    assert verified == [directory]
+    # Reverse warmup, alternating timed pairs, then two untimed audits.
+    reuse = [options.pop("reuse_image_spans") for _, options in engines]
+    assert reuse == [True, False, False, True, True, False, False, True]
+    assert engines == [engines[0]] * 8
+    assert engines[0][1] == tool._options(torch.device("cpu"), True)
+    assert clocks == [index for index in range(1, 7) for _ in range(10)]
+    assert traces == [7] * 9 + [8] * 9
+    assert report["schema"] == "coai.smolvlm_prepared_spans.v1"
+    assert report["warmup_logits"] == dict(rows=41, vocab_size=model.config.vocab_size, max_abs_error=0.)
+    assert report["warmup"] == 1 and report["repeats"] == 2
+    assert set(report["measurements"]) == {"registered", "spans"}
+    json.dumps(report, allow_nan=False)
+
+    # Each input contains a 32 x 32 RGB float32 image and a boolean mask.
+    pixels, mask = 3 * 32 * 32 * 4, 32 * 32
+    for name, method in report["measurements"].items():
+        spans = name == "spans"
+        assert method["prepared_images"] and method["reuse_image_spans"] is spans
+        assert method["max_prepared_image_bytes"] == 32 << 20
+        assert method["median_prepare_ms"] == 1000 and method["median_total_ms"] == 7000
+        assert len(method["samples"]) == 2 and method["max_logprob_error"] < 5e-4
+        audit = method["fingerprint_bytes"]
+        assert set(audit) == {"prepare", "cold", "warm"}
+        setup = dict(pixel_values=2 * pixels, pixel_attention_mask=2 * mask)
+        if spans:
+            setup.update(image=2 * pixels, pixel_mask=2 * mask)
+        assert audit["prepare"] == dict(by_kind=setup, media_bytes=sum(setup.values()))
+        for phase, names in report["waves"].items():
+            assert method[phase] == dict(median_submit_ms=1000, median_step_ms=1000,
+                                         median_first_step_ms=2000, median_elapsed_ms=3000)
+            tokens = sum(reference["cases"][key]["prompt_tokens"] for key in names)
+            kinds = dict(input_ids=8 * tokens, attention_mask=tokens)
+            if not spans:
+                kinds.update(image=4 * pixels, pixel_mask=4 * mask)
+            size = 0 if spans else pixels + mask
+            assert audit[phase] == dict(by_kind=kinds, media_bytes=4 * size,
+                                        media_bytes_by_request=dict.fromkeys(names, size))
+        for sample in method["samples"]:
+            assert "fingerprint_bytes" not in sample
+            assert sample["total_ms"] == (sample["prepare_ms"] + sample["cold"]["elapsed_ms"]
+                                          + sample["warm"]["elapsed_ms"])
+            assert sample["cleared_prepared"] == dict(images=0, tensor_bytes=0, max_bytes=32 << 20,
+                                                      prepared=2, released=2, uses=8)
+            assert sample["cleared_vision"]["tensor_bytes"] == sample["released"]["active_kv_bytes"] == 0
+            for key, expected in reference["cases"].items():
+                assert sample["requests"][key]["tokens"] == expected["tokens"]
+                assert sample["requests"][key]["logprobs"] == pytest.approx(expected["logprobs"], abs=5e-4)
+    # The deterministic clock makes even the timing fields identical.
+    assert report["measurements"]["registered"]["samples"] == report["measurements"]["spans"]["samples"]
+
+
+@pytest.mark.parametrize("reuse,first,last", [(False, {"image": 1}, {}), (True, {}, {"projection": 1})])
+def test_audit_rejects_one_incorrect_submission(monkeypatch, reuse, first, last):
+    counts = iter([first, first, first, last])
+
+    def audit(device):
+        return nullcontext(SimpleNamespace(fingerprint_bytes=dict(input_ids=8, **next(counts))))
+
+    monkeypatch.setattr(tool, "profile_prefix", audit)
+    engine = SimpleNamespace(submit=lambda *args, **kwargs: None)
+    with pytest.raises(AssertionError, match="media fingerprint bytes for H"):
+        tool._audit_submissions(engine, dict.fromkeys("EFGH"), "EFGH", reuse)
 
 
 def test_pair_rejects_a_score_change_within_reference_tolerance(monkeypatch):
@@ -163,16 +258,18 @@ def test_only_preparation_and_engine_work_are_timed(monkeypatch):
     assert ms == 0 and calls == ["input", "input"] and raw["H"][1] == "red"
 
 
-def test_warmup_detects_a_changed_nonwinning_logit_and_removes_hook(monkeypatch):
+@pytest.mark.parametrize("policies", [tool._POLICIES, tool._SPAN_POLICIES])
+def test_warmup_detects_a_changed_nonwinning_logit_and_removes_hook(monkeypatch, policies):
     head = torch.nn.Identity()
     model = SimpleNamespace(lm_head=head, config=SimpleNamespace(vocab_size=3))
 
-    def run(source, cases, prepared):
-        source.lm_head(torch.tensor([[3., 1., float(prepared)]]))
+    def run(source, cases, prepared, *, reuse_image_spans=None):
+        changed = prepared if reuse_image_spans is None else reuse_image_spans
+        source.lm_head(torch.tensor([[3., 1., float(changed)]]))
 
     monkeypatch.setattr(tool, "_run", run)
     with pytest.raises(AssertionError, match="logits differ"):
-        tool._warmup(model, {"parent": {"tokens": [0]}})
+        tool._warmup(model, {"parent": {"tokens": [0]}}, policies)
     assert not head._forward_hooks
 
 
@@ -205,6 +302,8 @@ def test_warm_token_failure_still_releases_both_caches(monkeypatch):
 def test_reject_invalid_reference_and_repeats_before_loading(monkeypatch):
     monkeypatch.setattr(tool.vision, "verify_files", lambda directory: pytest.fail("unexpected checkpoint access"))
     reference = json.loads(_REFERENCE.read_bytes())
+    with pytest.raises(TypeError):
+        tool.replay(Path("offline"), reference, "cpu", 1, True)
     with pytest.raises(ValueError, match="positive repeats"):
         tool.replay(Path("offline"), reference, "cpu", 0)
     reference["cases"]["H"]["left"][127] += 1
@@ -212,13 +311,14 @@ def test_reject_invalid_reference_and_repeats_before_loading(monkeypatch):
         tool.replay(Path("offline"), reference, "cpu", 1)
 
 
-def test_cli_requires_valid_arguments_and_exclusive_output(monkeypatch):
+@pytest.mark.parametrize("flags,options", [([], {}), (["--compare-spans"], {"compare_spans": True})])
+def test_cli_requires_valid_arguments_and_exclusive_output(monkeypatch, flags, options):
     args = ["offline", "--reference", str(_REFERENCE)]
     output = Path("offline") / "fresh.json"
-    for options in (["offline", "--output", str(output)], [*args, "--output", str(output), "--repeats", "0"],
+    for invalid in (["offline", "--output", str(output)], [*args, "--output", str(output), "--repeats", "0"],
                     [*args, "--output", str(_REFERENCE)]):
         with pytest.raises(SystemExit) as error:
-            tool.main(options)
+            tool.main([*invalid, *flags])
         assert error.value.code == 2
 
     stream = StringIO()
@@ -231,7 +331,7 @@ def test_cli_requires_valid_arguments_and_exclusive_output(monkeypatch):
         return nullcontext(stream)
 
     monkeypatch.setattr(Path, "open", open_path)
-    monkeypatch.setattr(tool, "replay", lambda directory, reference, device, repeats:
-                        [str(directory), reference["schema"], device, repeats])
-    tool.main([*args, "--device", "cpu", "--repeats", "5", "--output", str(output)])
-    assert json.loads(stream.getvalue()) == ["offline", tool.vision._SCHEMA, "cpu", 5]
+    monkeypatch.setattr(tool, "replay", lambda directory, reference, device, repeats, **kwargs:
+                        [str(directory), reference["schema"], device, repeats, kwargs])
+    tool.main([*args, *flags, "--device", "cpu", "--repeats", "5", "--output", str(output)])
+    assert json.loads(stream.getvalue()) == ["offline", tool.vision._SCHEMA, "cpu", 5, options]

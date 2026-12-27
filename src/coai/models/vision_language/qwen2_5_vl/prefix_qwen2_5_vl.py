@@ -19,7 +19,9 @@ import torch
 from torch import Tensor
 
 from ....generation.prefix.features import ProjectedInput, ProjectionStore
-from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity, prompt_metadata
+from ....generation.prefix.plan import (
+    PrefixBlock, PrefixRow, block_identity, prepared_identity, prompt_metadata,
+)
 from ..qwen3_vl.position import read_grid
 from .position import parse_media
 
@@ -61,7 +63,7 @@ def _unpack(prompt, config, device, kind):
     return layout, pixels.split(sizes)
 
 
-def _media_block(tokens, span, pixels):
+def _media_block(tokens, span, pixels, content=None):
     """Use one digest per processed temporal group in both cache levels.
 
     The group geometry prevents equal byte strings from colliding across
@@ -74,11 +76,16 @@ def _media_block(tokens, span, pixels):
     # Fingerprinting is host-side. Stage a contiguous clip in one transfer
     # instead of synchronizing the GPU separately for every temporal group.
     # Views used for encoding must stay on the model's original device.
-    raw = pixels.detach().contiguous().cpu()
-    groups = tuple(
-        ProjectedInput(piece, shape, block_identity([], kind=span.kind, grid=shape, pixels=host))
-        for piece, host in zip(pixels.split(h * w), raw.split(h * w), strict=True)
-    )
+    if content is not None:
+        if span.kind != "image" or span.grid[0] != 1:
+            raise ValueError("Only single-image projection identities can be reused")
+        groups = (ProjectedInput(pixels, shape, content),)
+    else:
+        raw = pixels.detach().contiguous().cpu()
+        groups = tuple(
+            ProjectedInput(piece, shape, block_identity([], kind=span.kind, grid=shape, pixels=host))
+            for piece, host in zip(pixels.split(h * w), raw.split(h * w), strict=True)
+        )
     identity = sha256(block_identity(
         tokens[span.start:span.stop], kind=span.kind, grid=(*span.grid, span.seconds)
     ))
@@ -89,7 +96,7 @@ def _media_block(tokens, span, pixels):
                        seconds=span.seconds, groups=groups)
 
 
-def prefix_rows(model, prompt, block_size, *, device=None):
+def prefix_rows(model, prompt, block_size, *, device=None, image_hints=None):
     """Validate every input before lookup, including a potential exact hit."""
     allowed = {"input_ids", "attention_mask", "pixel_values", "image_grid_thw",
                "pixel_values_videos", "video_grid_thw", "second_per_grid_ts", "seconds_per_grid_ts"}
@@ -119,7 +126,8 @@ def prefix_rows(model, prompt, block_size, *, device=None):
         for span in media:
             _add_text(blocks, tokens, start, span.start, block_size)
             packed = image_pixels if span.kind == "image" else video_pixels
-            blocks.append(_media_block(tokens, span, packed[span.item]))
+            content = prepared_identity(image_hints, span.start, span.stop)
+            blocks.append(_media_block(tokens, span, packed[span.item], content))
             start = span.stop
         _add_text(blocks, tokens, start, len(tokens), block_size)
         result.append(_TimedRow(compact, tuple(blocks)))

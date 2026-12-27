@@ -17,7 +17,7 @@ from typing import Literal
 import torch
 from torch import Tensor
 
-from .profiling import measured
+from .profiling import measured, record_fingerprint
 
 
 @measured("fingerprint", host_only=True)
@@ -33,6 +33,7 @@ def block_identity(tokens: list[int], *, kind: str = "text", grid: tuple[int, ..
     digest.update(repr((kind, len(tokens), grid)).encode("ascii"))
     digest.update(array("q", tokens))
     if pixels is not None:
+        record_fingerprint(kind, pixels)
         digest.update(repr((str(pixels.dtype), tuple(pixels.shape))).encode("ascii"))
         raw = pixels.detach().contiguous().view(torch.uint8).flatten().cpu()
         try:
@@ -44,6 +45,25 @@ def block_identity(tokens: list[int], *, kind: str = "text", grid: tuple[int, ..
         else:
             digest.update(view)
     return digest.digest()
+
+
+def prepared_identity(image_hints, start, stop):
+    """Resolve one projection key for an owned, unpadded CPU request.
+
+    Only the scheduler's private CPU planning path supplies hints. The
+    native parser still determines every boundary. A shifted image may
+    reuse its projection identity, never a position-bound attention key.
+    The scheduler also verifies final grid and pixel offsets before it
+    publishes any page layout.
+    """
+    if not image_hints:
+        return None
+    span = image_hints.get(start)
+    if span is None:
+        return None
+    if span.start != start or span.stop != stop:
+        raise ValueError("Prepared image boundary disagrees with the native parser")
+    return span.identity
 
 
 def prompt_metadata(prompt, device):

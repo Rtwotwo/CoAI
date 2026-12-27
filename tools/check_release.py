@@ -100,6 +100,9 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/vision-suffix-3060.json",
                      "docs/host_planning.md", "examples/host_planning.py",
                      "docs/prepared_images.md", "examples/prepared_images.py",
+                     "docs/image_spans.md", "examples/image_spans.py",
+                     "docs/benchmarks/image-spans-3060.json",
+                     "docs/benchmarks/smolvlm-spans-3060.json",
                      "tools/verify_smolvlm_prepared.py",
                      "docs/benchmarks/prepared-images-3060.json",
                      "docs/benchmarks/smolvlm-prepared-3060.json",
@@ -322,6 +325,9 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'prepared-images', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed prepared image benchmark failed')
+sys.argv = ['coai-bench', 'image-spans', '--family', 'llama4', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed image span benchmark failed')
 sys.argv = ['coai-bench', 'prefix-streams', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed prefix scoring benchmark failed')

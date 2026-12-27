@@ -71,11 +71,15 @@ The [registry](../src/coai/inference/prepared.py) uses object identity for looku
 The [page planner](../src/coai/generation/shared_pages.py) uses content identity.
 A handle by itself never establishes a prefix match.
 
-For a single registered image, the scheduler can reuse fingerprints for the
+By default, for a single registered image, the scheduler can reuse fingerprints for the
 unchanged media fields in the plan lookup. It hashes the current text and mask.
 For multiple images it joins native media fields in prompt order and hashes the
 assembled row. All plan misses still run the native block planner. Edited text
 can change positions and attention even if the projected pixels match.
+
+With host planning, [reuse validated image spans](image_spans.md) to avoid
+rehashing unchanged media after text edits or image reordering. This optional
+policy adds a native validation pass when each handle is created.
 
 The [CPU planner](host_planning.md) controls transfers and the
 [vision cache](vision_suffix.md) controls repeated tower work. Each has

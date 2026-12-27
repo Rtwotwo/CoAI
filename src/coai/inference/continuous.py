@@ -221,7 +221,8 @@ class ContinuousBatcher:
                  batch_vision: bool = False, max_vision_batch_images: int = 8,
                  vision_cache_bytes: int = 0, max_namespace_vision_bytes: int | None = None,
                  plan_on_cpu: bool = False, max_prepared_image_bytes: int = 0,
-                 max_namespace_prepared_image_bytes: int | None = None):
+                 max_namespace_prepared_image_bytes: int | None = None,
+                 reuse_image_spans: bool = False):
         """Select dense replay, PyTorch page reads or explicit native CUDA.
 
         The paged paths allocate all complete pages of the active KV budget
@@ -256,6 +257,11 @@ class ContinuousBatcher:
         A namespace may use up to max_namespace_prepared_image_bytes or
         the entire registry if unspecified. Queued requests are separately
         charged to max_waiting_bytes, including their own copies of images.
+
+        With plan_on_cpu, enable reuse_image_spans to validate each image
+        at registration and retain its native projection identities. The
+        scheduler resolves token positions and page boundaries per request.
+        Images converted to another dtype during batching are hashed again.
         """
         if not isinstance(limits, ContinuousLimits):
             raise TypeError("Expected ContinuousLimits")
@@ -271,6 +277,11 @@ class ContinuousBatcher:
             raise TypeError("The requested model has no native CPU prefix planner")
         self._plan_on_cpu = plan_on_cpu
         self._image_limits = max_prepared_image_bytes, max_namespace_prepared_image_bytes
+        if type(reuse_image_spans) is not bool or reuse_image_spans and (
+            not plan_on_cpu or not max_prepared_image_bytes
+        ):
+            raise ValueError("reuse_image_spans requires plan_on_cpu and a prepared image budget")
+        self._reuse_image_spans = reuse_image_spans
         if type(batch_shared_prefill) is not bool or batch_shared_prefill and not share_prefix_pages:
             raise ValueError("batch_shared_prefill requires share_prefix_pages and a boolean flag")
         if type(direct_suffix) is not bool or direct_suffix and not share_prefix_pages:
@@ -350,7 +361,7 @@ class ContinuousBatcher:
         with self._exclusive():
             self._check_model()
             _name(namespace, "namespace")
-            return self._images.prepare(self.model.config, image, namespace)
+            return self._images.prepare(self.model, image, namespace)
 
     def release_image(self, handle: PreparedImage, *, namespace: str) -> bool:
         """Revoke future use without disturbing queued requests or cached KV."""
@@ -422,7 +433,10 @@ class ContinuousBatcher:
             self._bindable()
             unit = kv_bytes_per_token(self.model)
             revision = model_revision(self.model)
-            images = _ImageBank(*self._image_limits, fingerprint=self._shared)
+            images = _ImageBank(
+                *self._image_limits, fingerprint=self._shared,
+                span_size=self._page_size if self._reuse_image_spans else None,
+            )
             cfg = self.limits
             store = MultimodalPrefixCache(
                 self.model, max_bytes=cfg.resident_bytes, block_size=cfg.block_size, coalesce_kv=True,
@@ -473,9 +487,9 @@ class ContinuousBatcher:
             if len(self._waiting) >= cfg.max_waiting:
                 raise BufferError("Waiting queue is full")
             stops = _stops(self.model.config, stop_token_ids)
-            uses, fingerprints = 0, None
+            uses, fingerprints, image_hints = 0, None, None
             if isinstance(row, (list, tuple)) and any(type(p) is PreparedImage for p in row):
-                prompt, uses, fingerprints = self._images.assemble(
+                prompt, uses, fingerprints, image_hints = self._images.assemble(
                     self.model.config, row, namespace, cfg.max_waiting_bytes - self._queued_bytes,
                     cfg.max_prefill_tokens,
                 )
@@ -502,7 +516,7 @@ class ContinuousBatcher:
                 if fingerprints is None:
                     layout = self._arena.plan(self.model, owned, namespace)
                 else:
-                    layout = self._arena._plan(self.model, owned, namespace, fingerprints)
+                    layout = self._arena._plan(self.model, owned, namespace, fingerprints, image_hints)
             self._waiting[request_id] = _Waiting(req, owned, nbytes, layout)
             self._queued_bytes += nbytes
             if uses:

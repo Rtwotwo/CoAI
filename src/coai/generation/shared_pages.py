@@ -181,8 +181,8 @@ class SharedPageArena(PageArena):
         """
         return self._plan(model, prompt, namespace, {})
 
-    def _plan(self, model, prompt, namespace, media_fingerprints):
-        """Reuse media hashes only for a scheduler-owned, exact singleton copy.
+    def _plan(self, model, prompt, namespace, media_fingerprints, image_hints=None):
+        """Only scheduler-owned inputs can carry validated media identities.
 
         The public plan entry point always hashes all fields. Interleaved
         text and its mask must be hashed for every request, even when the
@@ -202,12 +202,21 @@ class SharedPageArena(PageArena):
             # only immutable keys, native block boundaries and image spans.
             # Never move a live model or run its tower to validate a plan.
             validate_host_prompt(model.config, prompt)
-            rows, _ = model._plan_cpu_prefix(prompt, self.page_size)
+            if image_hints:
+                rows, _ = model._plan_cpu_prefix(prompt, self.page_size, image_hints=image_hints)
+            else:
+                rows, _ = model._plan_cpu_prefix(prompt, self.page_size)
         else:
             inputs = collate_prompts(model.config, (prompt,), device=self._storage.device)
             rows, _ = model.plan_prefix(inputs, self.page_size)
         row, = rows
         images = image_spans(model.config, row) if self._plan_on_cpu or self.vision is not None else ()
+        if image_hints:
+            # Detect layout drift before a page or a vision entry can be
+            # borrowed. A raw image may legitimately appear between hints.
+            parsed = {span.start: span for span in images}
+            if any(parsed.get(start) != span for start, span in image_hints.items()):
+                raise ValueError("Prepared image geometry disagrees with the native prefix plan")
         layout = _layout(row, namespace, self.page_size, images)
         self._plans[key] = layout
         return layout

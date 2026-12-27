@@ -152,9 +152,11 @@ class LlavaNextForConditionalGeneration(LlavaForConditionalGeneration):
     def get_image_features(self, pixel_values, image_sizes):
         return self.model.get_image_features(pixel_values, image_sizes)
 
-    def _plan_cpu_prefix(self, prompt, block_size):
+    def _plan_cpu_prefix(self, prompt, block_size, *, image_hints=None):
         """Validate an owned CPU prompt without moving the tower or the input."""
-        return prefix_llava_next.plan_prefix(self.model, prompt, block_size, device=torch.device("cpu"))
+        return prefix_llava_next.plan_prefix(
+            self.model, prompt, block_size, device=torch.device("cpu"), image_hints=image_hints,
+        )
 
     def plan_prefix(self, prompt, block_size):
         return prefix_llava_next.plan_prefix(self.model, prompt, block_size)

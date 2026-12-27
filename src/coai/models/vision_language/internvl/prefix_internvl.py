@@ -7,7 +7,9 @@ https://docs.vllm.ai/en/latest/design/prefix_caching/
 import torch
 
 from ....generation.prefix.features import ProjectedInput
-from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity, prompt_metadata
+from ....generation.prefix.plan import (
+    PrefixBlock, PrefixRow, block_identity, prepared_identity, prompt_metadata,
+)
 
 
 def image_slots(config, ids, valid, count):
@@ -32,7 +34,7 @@ def image_slots(config, ids, valid, count):
     return markers
 
 
-def prefix_rows(model, prompt, block_size, *, device=None):
+def prefix_rows(model, prompt, block_size, *, device=None, image_hints=None):
     """Keep each tile whole and hash its normalized pixels, including the thumbnail."""
     if type(block_size) is not int or block_size < 1:
         raise ValueError("Expected a positive prefix block size")
@@ -57,7 +59,9 @@ def prefix_rows(model, prompt, block_size, *, device=None):
             if tokens[start] == marker:
                 stop = start + config.image_seq_length
                 image = pixels[tile:tile + 1]
-                identity = block_identity([], kind="image", pixels=image)
+                identity = prepared_identity(image_hints, start, stop)
+                if identity is None:
+                    identity = block_identity([], kind="image", pixels=image)
                 blocks.append(PrefixBlock(stop, identity, "image", pixels=image))
                 tile += 1
             else:

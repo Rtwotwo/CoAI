@@ -32,6 +32,9 @@ class PrefixTrace:
     device: torch.device
     nanoseconds: dict[str, int] = field(default_factory=dict, init=False)
     calls: dict[str, int] = field(default_factory=dict, init=False)
+    # Logical tensor payloads consumed by block_identity, grouped by kind.
+    # This excludes token lists, small hash headers and storage padding.
+    fingerprint_bytes: dict[str, int] = field(default_factory=dict, init=False)
     _current: str | None = field(default=None, init=False)
     _start: int = field(default=0, init=False)
 
@@ -85,6 +88,19 @@ def profile_prefix(device):
             yield trace
     finally:
         _ACTIVE.reset(token)
+
+
+def record_fingerprint(kind, tensor):
+    """Count actual tensor inputs to the scalar fingerprint routine.
+
+    Track the payload at the hashing boundary. Inferring it from the
+    original prompt would count hits and miss repeated scans of one view.
+    No tensor data, storage addresses or calculated identities are retained.
+    """
+    trace = _ACTIVE.get()
+    if trace is not None:
+        size = tensor.numel() * tensor.element_size()
+        trace.fingerprint_bytes[kind] = trace.fingerprint_bytes.get(kind, 0) + size
 
 
 def phase(name):

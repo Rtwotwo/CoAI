@@ -31,6 +31,7 @@ multi-process requirements.
 | Share image projections across two waves of questions | [🖼️ vision_suffix.py](vision_suffix.py) |
 | Compare CPU and device planning for an album | [🧭 host_planning.py](host_planning.py) |
 | Reuse a processed image across questions | [🖼️ prepared_images.py](prepared_images.py) |
+| Swap images and inspect projection hits and KV reuse | [🧩 image_spans.py](image_spans.py) |
 | Check CUDA allocation growth with fixed image-prefix workers | [🔁 prefix_workers.py](prefix_workers.py) |
 | Resume image and text training with a frozen Llama 4 backbone | [🧩 recipe_llama4.py](recipe_llama4.py) |
 | Reuse multi-image prefixes and verify candidate scores | [🦙 llama4.py](llama4.py) |

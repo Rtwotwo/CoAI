@@ -33,6 +33,7 @@ coai-bench packed-suffix --family llama4 --repeats 1
 coai-bench vision-suffix --family llama4 --repeats 1
 coai-bench host-planning --family llama4 --repeats 1
 coai-bench prepared-images --family llama4 --repeats 1
+coai-bench image-spans --family qwen3_vl --repeats 1
 coai-bench split-decode --device cpu --lengths 128 512
 ```
 

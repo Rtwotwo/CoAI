@@ -12,7 +12,7 @@ Its lifetime and CPU budget are independent of vision projections and KV.
 Only the scheduler uses the registry, under its existing exclusive lock.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import prod
 
 import torch
@@ -23,6 +23,7 @@ from ..generation.prefill_inputs import (
     _MASKED, _PROCESSORS, _media_keys, _pack_pixels, encode_prompts, validate_host_prompt,
 )
 from ..generation.prefix.plan import block_identity
+from ..generation.vision_suffix import ImageSpan, image_spans
 
 
 class PreparedImage:
@@ -63,6 +64,49 @@ class _Snapshot:
     prompt: dict[str, Tensor]
     nbytes: int
     fingerprints: dict[str, bytes] | None
+    spans: tuple[ImageSpan, ...]
+
+
+def _field_keys(family, prompt):
+    return {key: block_identity([], kind=key, pixels=prompt[key]) for key in _media_keys(family)}
+
+
+def _relocate(family, prompt, images, sources):
+    """Map validated projections to the assembled request without reading pixels.
+
+    The singleton planner can emit several spans per source, for instance
+    one per Llama 4 tile. Packed Qwen offsets count patches. AnyRes offsets
+    count images, not tiles. In every case the full operand contributes to
+    the next offset, including a raw image with no registered spans.
+
+    The plan index uses ordered per-field keys in a separate tuple domain
+    for multi-image prompts. Each field already binds its name, original
+    shape, dtype and bytes. The deterministic assembly adds only padding.
+    Individual page and tower keys are still built by the native planner.
+    """
+    dtype = prompt["pixel_values"].dtype
+    axis = 1 if family in _MASKED else 0
+    hints = {}
+    fields = []
+    offset = 0
+    for image, (start, record) in zip(images, sources, strict=True):
+        pixels = image["pixel_values"]
+        if record is not None and pixels.dtype == dtype:
+            for span in record.spans:
+                current = replace(span, start=start + span.start, stop=start + span.stop,
+                                  offset=offset + span.offset)
+                hints[current.start] = current
+        offset += pixels.size(axis)
+
+    if len(images) == 1:
+        return sources[0][1].fingerprints, hints
+    if any(image["pixel_values"].dtype != dtype for image in images):
+        # Promotion or AnyRes casting can change the actual byte stream.
+        # Hash the merged fields and re-index any converted operand.
+        return {}, hints
+    for image, (_, record) in zip(images, sources, strict=True):
+        fields.append(record.fingerprints if record is not None else _field_keys(family, image))
+    return {key: tuple(item[key] for item in fields) for key in fields[0]}, hints
 
 
 def _size(prompt):
@@ -107,7 +151,7 @@ def _merge_media(family, images, remaining):
 class _ImageBank:
     """Explicit ownership avoids silent eviction while a client holds a handle."""
 
-    def __init__(self, maximum, per_namespace, *, fingerprint):
+    def __init__(self, maximum, per_namespace, *, fingerprint, span_size=None):
         if type(maximum) is not int or maximum < 0:
             raise ValueError("max_prepared_image_bytes must be a nonnegative integer")
         if per_namespace is None:
@@ -117,6 +161,7 @@ class _ImageBank:
         self._maximum = maximum
         self._per_namespace = per_namespace
         self._fingerprint = fingerprint
+        self._span_size = span_size
         self._entries: dict[PreparedImage, _Snapshot] = {}
         self._charges: dict[str, int] = {}
         self._bytes = self._prepared = self._released = self._uses = 0
@@ -126,12 +171,13 @@ class _ImageBank:
             len(self._entries), self._bytes, self._maximum, self._prepared, self._uses, self._released,
         )
 
-    def prepare(self, config, image, namespace):
+    def prepare(self, model, image, namespace):
         """Validate and freeze a complete media expansion before publishing it."""
         if not self._maximum:
             raise RuntimeError("Set max_prepared_image_bytes to enable image registration")
         if not isinstance(image, Tensor):
             raise TypeError("Expected a CPU CHW image tensor")
+        config = model.config
         prompt, = encode_prompts(config, [[image]])
         validate_host_prompt(config, prompt)
         size = _size(prompt)
@@ -139,13 +185,18 @@ class _ImageBank:
         if charge > self._per_namespace or self._bytes + size > self._maximum:
             raise BufferError("Prepared image tensor budget exceeded")
         owned = {k: v.detach().clone(memory_format=torch.contiguous_format) for k, v in prompt.items()}
-        fingerprints = None
-        if self._fingerprint:
-            # Only a single, unmodified expansion can reuse these field keys.
-            fingerprints = {key: block_identity([], kind=key, pixels=owned[key])
-                            for key in _media_keys(config.model_type)}
+        spans = ()
+        if self._span_size is not None:
+            # Validate masks, geometry and native marker runs once, using
+            # the same tower dtype as future submissions. Retain no model
+            # views or temporary prefix rows in the image registry.
+            (row,), _ = model._plan_cpu_prefix(owned, self._span_size)
+            spans = image_spans(config, row)
+            if not spans:
+                raise ValueError("Expected a native image span for the prepared input")
+        fingerprints = _field_keys(config.model_type, owned) if self._fingerprint else None
         handle = PreparedImage()
-        self._entries[handle] = _Snapshot(namespace, owned, size, fingerprints)
+        self._entries[handle] = _Snapshot(namespace, owned, size, fingerprints, spans)
         self._charges[namespace] = charge
         self._bytes += size
         self._prepared += 1
@@ -184,21 +235,21 @@ class _ImageBank:
         family = config.model_type
         processor = _PROCESSORS[family](config)
         text = processor._tokens if family == "qwen3_vl" else processor._text
-        segments, images = [], []
+        segments, images, sources = [], [], []
         count = length = 0
-        fingerprints = None
         for part in row:
             if type(part) is PreparedImage:
                 snapshot = self._entries.get(part)
                 if snapshot is None or snapshot.namespace != namespace:
                     raise ValueError("Invalid prepared image for this batcher and namespace")
                 images.append(snapshot.prompt)
-                fingerprints = snapshot.fingerprints
+                sources.append((length, snapshot))
                 count += 1
                 ids = snapshot.prompt["input_ids"]
             elif isinstance(part, Tensor):
                 prompt, = encode_prompts(config, [[part]])
                 images.append(prompt)
+                sources.append((length, None))
                 ids = prompt["input_ids"]
             elif isinstance(part, (list, tuple)):
                 ids = torch.tensor([text(part)], device="cpu", dtype=torch.long)
@@ -215,4 +266,8 @@ class _ImageBank:
         ids = torch.cat(segments, dim=1)
         prompt = dict(input_ids=ids, attention_mask=torch.ones_like(ids, dtype=torch.bool))
         prompt.update(_merge_media(family, images, remaining - _size(prompt)))
-        return prompt, count, fingerprints if len(images) == 1 else None
+        if self._span_size is not None:
+            fields, hints = _relocate(family, prompt, images, sources)
+            return prompt, count, fields, hints
+        fields = sources[0][1].fingerprints if len(images) == 1 else None
+        return prompt, count, fields, None

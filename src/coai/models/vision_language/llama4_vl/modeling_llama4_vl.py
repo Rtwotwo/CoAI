@@ -279,9 +279,11 @@ class Llama4ForConditionalGeneration(Llama4Model):
     def forward(self, input_ids, pixel_values=None, *, logits_to_keep=0, **inputs):
         return self.inspect(input_ids, pixel_values, logits_to_keep=logits_to_keep, **inputs).logits
 
-    def _plan_cpu_prefix(self, prompt, block_size):
+    def _plan_cpu_prefix(self, prompt, block_size, *, image_hints=None):
         """Validate an owned CPU prompt without moving the tower or the input."""
-        return prefix_llama4_vl.plan_prefix(self, prompt, block_size, device=torch.device("cpu"))
+        return prefix_llama4_vl.plan_prefix(
+            self, prompt, block_size, device=torch.device("cpu"), image_hints=image_hints,
+        )
 
     def plan_prefix(self, prompt, block_size):
         return prefix_llama4_vl.plan_prefix(self, prompt, block_size)

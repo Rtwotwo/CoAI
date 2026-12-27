@@ -9,7 +9,9 @@ from dataclasses import dataclass
 import torch
 
 from ....generation.prefix.features import ProjectedInput
-from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity, prompt_metadata
+from ....generation.prefix.plan import (
+    PrefixBlock, PrefixRow, block_identity, prepared_identity, prompt_metadata,
+)
 from ....generation.prefix.profiling import measured, phase
 from .anyres import batch_layouts, image_layout, validate_spans
 
@@ -59,7 +61,7 @@ class _Row(PrefixRow):
         return inputs
 
 
-def plan_prefix(model, prompt, block_size, *, index_tiles=False, device=None):
+def plan_prefix(model, prompt, block_size, *, index_tiles=False, device=None, image_hints=None):
     """Validate the entire prompt before looking up even a complete cache hit."""
     allowed = {"input_ids", "attention_mask", "pixel_values", "image_sizes"}
     if "input_ids" not in prompt or prompt.keys() - allowed:
@@ -90,7 +92,9 @@ def plan_prefix(model, prompt, block_size, *, index_tiles=False, device=None):
                 if index_tiles:
                     image = _index_image(tiles, layout)
                 else:
-                    key = block_identity([], kind="image", grid=layout.size + layout.canvas, pixels=tiles)
+                    key = prepared_identity(image_hints, start, stop)
+                    if key is None:
+                        key = block_identity([], kind="image", grid=layout.size + layout.canvas, pixels=tiles)
                     image = ProjectedInput(tiles, layout.size, key)
                 images.append(image)
                 blocks.append(PrefixBlock(stop, image.identity, "image", pixels=tiles))

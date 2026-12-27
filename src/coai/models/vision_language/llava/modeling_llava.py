@@ -338,9 +338,11 @@ class LlavaForConditionalGeneration(RotaryBranchMixin, _LlavaPreTrainedModel):
         # LLaVA uses one ordinary Llama position axis for both text and images.
         return self.language_model.rotary_emb(positions[0], dtype)
 
-    def _plan_cpu_prefix(self, prompt, block_size):
+    def _plan_cpu_prefix(self, prompt, block_size, *, image_hints=None):
         """Validate an owned CPU prompt without moving the tower or the input."""
-        return prefix_llava.plan_prefix(self.model, prompt, block_size, device=torch.device("cpu"))
+        return prefix_llava.plan_prefix(
+            self.model, prompt, block_size, device=torch.device("cpu"), image_hints=image_hints,
+        )
 
     def plan_prefix(self, prompt, block_size):
         return prefix_llava.plan_prefix(self.model, prompt, block_size)

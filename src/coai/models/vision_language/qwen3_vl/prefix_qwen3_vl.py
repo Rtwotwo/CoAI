@@ -16,7 +16,7 @@ import torch
 from torch import Tensor
 
 from ....generation.prefix.features import ProjectedInput, ProjectionStore
-from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity
+from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity, prepared_identity
 from .position import parse_media, read_grid
 from .vision import Qwen3VLVisionModel, VisualFeatures
 
@@ -76,7 +76,8 @@ def _group_blocks(tokens, spans, videos, packed_videos, add_text, blocks, cursor
 
 
 def prefix_rows(
-    backbone, prompt: dict[str, Tensor], block_size: int, *, video_groups: bool = False, device=None,
+    backbone, prompt: dict[str, Tensor], block_size: int, *,
+    video_groups: bool = False, device=None, image_hints=None,
 ) -> tuple[list[PrefixRow], Tensor]:
     """Strip padding for lookup, validating even inputs that yield exact hits."""
     allowed = {"input_ids", "attention_mask", "pixel_values", "image_grid_thw",
@@ -125,7 +126,11 @@ def prefix_rows(
             if span.frame + 1 == grid[0]:
                 pixels, geometry = packed[span.item]
                 # Hash packed pixels once. Only the language path sees timestamps.
-                content = block_identity([], kind=span.kind, grid=grid, pixels=pixels)
+                content = None
+                if span.kind == "image":
+                    content = prepared_identity(image_hints, cursor, span.stop)
+                if content is None:
+                    content = block_identity([], kind=span.kind, grid=grid, pixels=pixels)
                 projection = ProjectedInput(pixels, grid, content)
                 digest = content + block_identity(tokens[cursor:span.stop])
                 blocks.append(_MediaBlock(span.stop, digest, span.kind, pixels, geometry, projection=projection))

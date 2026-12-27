@@ -7,7 +7,9 @@ https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models
 from dataclasses import dataclass
 
 from ....generation.prefix.features import ProjectedInput
-from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity, prompt_metadata
+from ....generation.prefix.plan import (
+    PrefixBlock, PrefixRow, block_identity, prepared_identity, prompt_metadata,
+)
 from .processing_mistral3 import image_sizes_for, image_spans, pack_images
 
 
@@ -28,7 +30,7 @@ class _Row(PrefixRow):
         return inputs
 
 
-def prefix_rows(model, prompt, block_size, *, device=None):
+def prefix_rows(model, prompt, block_size, *, device=None, image_hints=None):
     """Bind each complete image, including its row delimiters, to its real pixels."""
     if type(block_size) is not int or block_size < 1:
         raise ValueError("Expected a positive prefix block size")
@@ -64,7 +66,10 @@ def prefix_rows(model, prompt, block_size, *, device=None):
             text_until(start)
             h, w = sizes[index]
             # Padding changes when unrelated images join the batch.
-            item = ProjectedInput.image(pixels[index, :, :h, :w], (h, w))
+            view = pixels[index, :, :h, :w]
+            identity = prepared_identity(image_hints, start, stop)
+            item = (ProjectedInput.image(view, (h, w)) if identity is None
+                    else ProjectedInput(view, (h, w), identity))
             images.append(item)
             blocks.append(PrefixBlock(stop, item.identity, "image", pixels=item.pixels))
             cursor = stop

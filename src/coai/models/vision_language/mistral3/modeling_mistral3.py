@@ -298,9 +298,11 @@ class Mistral3ForImageTextToText(RotaryBranchMixin, _Mistral3PreTrainedModel):
         return shifted_loss(states, self.lm_head, labels, valid, vocab_chunk_size=vocab_chunk_size,
                             token_chunk_size=token_chunk_size)
 
-    def _plan_cpu_prefix(self, prompt, block_size):
+    def _plan_cpu_prefix(self, prompt, block_size, *, image_hints=None):
         """Validate an owned CPU prompt without moving the tower or the input."""
-        return prefix_rows(self.model, prompt, block_size, device=torch.device("cpu"))
+        return prefix_rows(
+            self.model, prompt, block_size, device=torch.device("cpu"), image_hints=image_hints,
+        )
 
     def plan_prefix(self, prompt, block_size):
         return prefix_rows(self.model, prompt, block_size)

@@ -18,7 +18,9 @@ from torch import Tensor
 from ....cache_utils import DecoderCache
 from ....generation.multimodal import MultimodalCache
 from ....generation.prefix.features import ProjectedInput
-from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity, prompt_metadata
+from ....generation.prefix.plan import (
+    PrefixBlock, PrefixRow, block_identity, prepared_identity, prompt_metadata,
+)
 from ....generation.prefix.store import _restore_batch
 
 
@@ -50,7 +52,7 @@ class _PhysicalRow(PrefixRow):
         return inputs
 
 
-def plan_prefix(model, prompt, block_size, *, device=None):
+def plan_prefix(model, prompt, block_size, *, device=None, image_hints=None):
     """Create indivisible tile blocks and bounded text segments for every row."""
     if "input_ids" not in prompt or prompt.keys() - {"input_ids", "pixel_values", "attention_mask"}:
         raise ValueError("Only unlabelled Llama 4 processor prompts can be reused")
@@ -75,7 +77,9 @@ def plan_prefix(model, prompt, block_size, *, device=None):
             if tokens[start] == cfg.image_token_id:
                 end = start + width
                 image = pixels[tile:tile + 1]
-                projection = ProjectedInput.image(image, grid)
+                content = prepared_identity(image_hints, start, end)
+                projection = (ProjectedInput.image(image, grid) if content is None
+                              else ProjectedInput(image, grid, content))
                 # Bind the fixed-size content digest to every physical column
                 # using block_identity's integer encoding. Only the decoder
                 # sees this layout, and neither lookup needs to reread pixels.

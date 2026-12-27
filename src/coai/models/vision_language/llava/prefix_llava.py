@@ -7,10 +7,12 @@ https://docs.vllm.ai/en/latest/design/prefix_caching/
 import torch
 
 from ....generation.prefix.features import ProjectedInput
-from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity, prompt_metadata
+from ....generation.prefix.plan import (
+    PrefixBlock, PrefixRow, block_identity, prepared_identity, prompt_metadata,
+)
 
 
-def plan_prefix(model, prompt, block_size, *, device=None):
+def plan_prefix(model, prompt, block_size, *, device=None, image_hints=None):
     """Assign the exact preprocessed pixels to each row-major image span."""
     if "input_ids" not in prompt or prompt.keys() - {"input_ids", "attention_mask", "pixel_values"}:
         raise ValueError("Prefix reuse accepts unlabelled LLaVA processor prompts")
@@ -32,7 +34,9 @@ def plan_prefix(model, prompt, block_size, *, device=None):
             if tokens[start] == marker:
                 stop = start + width
                 image = pixels[slot:slot + 1]
-                key = block_identity([], kind="image", grid=(width,), pixels=image)
+                key = prepared_identity(image_hints, start, stop)
+                if key is None:
+                    key = block_identity([], kind="image", grid=(width,), pixels=image)
                 blocks.append(PrefixBlock(stop, key, "image", pixels=image))
                 slot += 1
             else:

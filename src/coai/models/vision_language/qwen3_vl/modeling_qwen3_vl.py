@@ -325,9 +325,11 @@ class Qwen3VLForConditionalGeneration(RotaryBranchMixin, Qwen3VLPreTrainedModel)
 
     supports_video_groups = True
 
-    def _plan_cpu_prefix(self, prompt, block_size):
+    def _plan_cpu_prefix(self, prompt, block_size, *, image_hints=None):
         """Validate an owned CPU prompt without moving the tower or the input."""
-        return prefix_rows(self.model, prompt, block_size, device=torch.device("cpu"))
+        return prefix_rows(
+            self.model, prompt, block_size, device=torch.device("cpu"), image_hints=image_hints,
+        )
 
     def plan_prefix(self, prompt: dict[str, Tensor], block_size: int, *, video_groups: bool = False):
         """Validate media placement and choose complete cross-request boundaries."""

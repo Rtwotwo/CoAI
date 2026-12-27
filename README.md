@@ -197,6 +197,10 @@ and use its handle alongside raw images or token IDs. The
 The [📊 SmolVLM replay](docs/benchmarks/smolvlm-prepared-3060.json)
 counts initial processing time and checks all 41 next-token distributions.
 
+When the same images move between questions, [🧩 reuse their validated spans](docs/image_spans.md).
+Run the [🧪 Qwen3-VL example](examples/image_spans.py) to see which text
+pages and image projections survive after swapping two images.
+
 [🖼️ Share image projections](docs/vision_suffix.md) across questions even
 when their language prefixes differ. Compare [🧪 two waves of edits](examples/vision_suffix.py)
 and [📊 released SmolVLM results](docs/benchmarks/smolvlm-vision-3060.json)

@@ -73,6 +73,7 @@ coai-bench packed-suffix --family llama4 --repeats 1
 coai-bench vision-suffix --family llama4 --repeats 1
 coai-bench host-planning --family llama4 --repeats 1
 coai-bench prepared-images --family llama4 --repeats 1
+coai-bench image-spans --family qwen3_vl --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -128,6 +129,11 @@ KV 预算不含模型权重、图像、激活和临时工作区。可直接运�
 这个功能默认关闭。设置 `max_prepared_image_bytes` 后，登记的 CPU 张量和排队副本分别计费。
 会话结束时调用 `clear_namespace`，一起回收句柄、视觉投影和可复用的 KV。
 [🖼️ 图像复用说明](prepared_images.md) · [🧪 LLaVA 示例](../examples/prepared_images.py) · [📊 实测数据](benchmarks/smolvlm-prepared-3060.json)
+
+同一组图片反复换位置时，可在分页共享和 CPU 规划基础上开启 `reuse_image_spans=True`。
+登记时会先验证图像布局。后续提交复用图像标识，并按新的文字和图像顺序计算语言模型的位置及缓存键。
+单次使用可能不划算，可用 `coai-bench image-spans` 单独比较首次登记和后续提交的成本。
+[🧩 图像位置与缓存](image_spans.md) · [🧪 Qwen3-VL 换图示例](../examples/image_spans.py)
 
 分页模式会预先分配完整页池。限制预算时，请同时考虑预填充和视觉编码器的临时显存。
 安装后可在源码目录运行 `python -I tools/verify_catalog.py --max-parameters 0`，
