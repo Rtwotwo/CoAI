@@ -268,6 +268,21 @@ if 'paged_scatter.cu' not in _source_files('86'):
     raise RuntimeError('Missing native paged scatter in the generic NVRTC module')
 if 'paged_extend.cu' not in _source_files('86'):
     raise RuntimeError('Missing paged suffix attention in the generic NVRTC module')
+# Exercise legacy checkpoint paths before importing every module by its
+# canonical name. A package alias alone can load the same source twice.
+for entry in coai.list_architectures():
+    family = entry.package.rsplit('.', 1)[-1]
+    legacy = f'coai.models.{family}'
+    package = importlib.import_module(legacy)
+    if package is not importlib.import_module(entry.package):
+        raise RuntimeError(f'Duplicate family module for {legacy}')
+    for child in Path(package.__file__).parent.glob('*.py'):
+        if child.name.startswith('_'):
+            continue
+        old = f'{legacy}.{child.stem}'
+        new = f'{entry.package}.{child.stem}'
+        if importlib.import_module(old) is not importlib.import_module(new):
+            raise RuntimeError(f'Duplicate checkpoint modules {old} and {new}')
 for path in (target / 'coai').rglob('*.py'):
     if path.name == '__main__.py':
         continue
