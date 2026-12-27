@@ -30,6 +30,7 @@ from ..generation.prefill_inputs import collate_prompts, encode_prompts, kv_byte
 from ..generation.prefix import MultimodalPrefixCache
 from ..generation.prefix.batch import needs_row_forward, visible_row
 from ..generation.prefix.store import active_autocast_dtype, model_revision
+from .prepared import PreparedImage, PreparedImageInfo, _ImageBank
 
 
 @dataclass(frozen=True)
@@ -219,7 +220,8 @@ class ContinuousBatcher:
                  batch_suffix: bool = False, max_packed_suffix_tokens: int | None = None,
                  batch_vision: bool = False, max_vision_batch_images: int = 8,
                  vision_cache_bytes: int = 0, max_namespace_vision_bytes: int | None = None,
-                 plan_on_cpu: bool = False):
+                 plan_on_cpu: bool = False, max_prepared_image_bytes: int = 0,
+                 max_namespace_prepared_image_bytes: int | None = None):
         """Select dense replay, PyTorch page reads or explicit native CUDA.
 
         The paged paths allocate all complete pages of the active KV budget
@@ -249,6 +251,11 @@ class ContinuousBatcher:
         scheduler's owned singleton CPU tensors. It requires shared pages.
         During execution a partial match stages only the unmatched images
         and token IDs. Execution metadata can still include a full mask.
+
+        max_prepared_image_bytes enables explicit CPU image registration.
+        A namespace may use up to max_namespace_prepared_image_bytes or
+        the entire registry if unspecified. Queued requests are separately
+        charged to max_waiting_bytes, including their own copies of images.
         """
         if not isinstance(limits, ContinuousLimits):
             raise TypeError("Expected ContinuousLimits")
@@ -263,6 +270,7 @@ class ContinuousBatcher:
         if plan_on_cpu and not callable(getattr(model, "_plan_cpu_prefix", None)):
             raise TypeError("The requested model has no native CPU prefix planner")
         self._plan_on_cpu = plan_on_cpu
+        self._image_limits = max_prepared_image_bytes, max_namespace_prepared_image_bytes
         if type(batch_shared_prefill) is not bool or batch_shared_prefill and not share_prefix_pages:
             raise ValueError("batch_shared_prefill requires share_prefix_pages and a boolean flag")
         if type(direct_suffix) is not bool or direct_suffix and not share_prefix_pages:
@@ -331,6 +339,31 @@ class ContinuousBatcher:
                 raise RuntimeError("Enable batch_vision for projection statistics")
             return self._arena.vision.info()
 
+    @torch.no_grad()
+    def prepare_image(self, image: Tensor, *, namespace: str) -> PreparedImage:
+        """Register one CPU CHW image for repeated use in submit.
+
+        The handle is valid only for this batcher and namespace until
+        release_image, clear_namespace or reset. Full registries raise
+        BufferError without evicting another client's image.
+        """
+        with self._exclusive():
+            self._check_model()
+            _name(namespace, "namespace")
+            return self._images.prepare(self.model.config, image, namespace)
+
+    def release_image(self, handle: PreparedImage, *, namespace: str) -> bool:
+        """Revoke future use without disturbing queued requests or cached KV."""
+        with self._exclusive():
+            self._check_stream()
+            _name(namespace, "namespace")
+            return self._images.release(handle, namespace)
+
+    def prepared_image_info(self) -> PreparedImageInfo:
+        """Return live registry charges and counts since the last reset."""
+        with self._exclusive():
+            return self._images.info()
+
     def _retire_pages(self, *, discard=False):
         if self._shared:
             self._arena.reconcile((row.slot for row in self._active.values()), discard=discard)
@@ -389,6 +422,7 @@ class ContinuousBatcher:
             self._bindable()
             unit = kv_bytes_per_token(self.model)
             revision = model_revision(self.model)
+            images = _ImageBank(*self._image_limits, fingerprint=self._shared)
             cfg = self.limits
             store = MultimodalPrefixCache(
                 self.model, max_bytes=cfg.resident_bytes, block_size=cfg.block_size, coalesce_kv=True,
@@ -411,6 +445,7 @@ class ContinuousBatcher:
             self._device = self.model.embedding.weight.device
             self._stream = torch.cuda.current_stream(self._device) if self._device.type == "cuda" else None
             self._unit, self._revision, self._store = unit, revision, store
+            self._images = images
             self._waiting: dict[str, _Waiting] = {}
             self._active: dict[str, _Active] = {}
             self._queued_bytes = self._steps = self._completed = self._cancelled = 0
@@ -423,6 +458,7 @@ class ContinuousBatcher:
         Identities must be unique among all live requests. Oversized requests
         fail immediately so the FIFO head can always run on an idle engine.
         A full queue raises BufferError and leaves the request unowned.
+        PreparedImage handles can replace any number of image tensors.
         """
         started = perf_counter()
         with self._exclusive():
@@ -437,7 +473,14 @@ class ContinuousBatcher:
             if len(self._waiting) >= cfg.max_waiting:
                 raise BufferError("Waiting queue is full")
             stops = _stops(self.model.config, stop_token_ids)
-            prompt, = encode_prompts(self.model.config, [row])
+            uses, fingerprints = 0, None
+            if isinstance(row, (list, tuple)) and any(type(p) is PreparedImage for p in row):
+                prompt, uses, fingerprints = self._images.assemble(
+                    self.model.config, row, namespace, cfg.max_waiting_bytes - self._queued_bytes,
+                    cfg.max_prefill_tokens,
+                )
+            else:
+                prompt, = encode_prompts(self.model.config, [row])
             length = prompt["input_ids"].size(1)
             req = _Request(request_id, namespace, length, max_new_tokens, stops, started)
             if req.capacity > self.model.config.text_config.max_position_embeddings:
@@ -454,9 +497,16 @@ class ContinuousBatcher:
                 raise BufferError("Queued CPU tensor budget exceeded")
             owned = {key: value.detach().clone(memory_format=torch.contiguous_format)
                      for key, value in prompt.items()}
-            layout = self._arena.plan(self.model, owned, namespace) if self._shared else None
+            layout = None
+            if self._shared:
+                if fingerprints is None:
+                    layout = self._arena.plan(self.model, owned, namespace)
+                else:
+                    layout = self._arena._plan(self.model, owned, namespace, fingerprints)
             self._waiting[request_id] = _Waiting(req, owned, nbytes, layout)
             self._queued_bytes += nbytes
+            if uses:
+                self._images.record_uses(uses)
 
     def _remove(self, name):
         waiting = self._waiting.pop(name, None)
@@ -477,7 +527,7 @@ class ContinuousBatcher:
             return self._remove(request_id)
 
     def clear_namespace(self, namespace: str) -> int:
-        """Retire live work and evict only this namespace's reusable prefix tree."""
+        """Retire live work, registered images and reusable state for one namespace."""
         with self._exclusive():
             self._check_stream()
             _name(namespace, "namespace")
@@ -489,6 +539,7 @@ class ContinuousBatcher:
                 self._store.clear(namespace=namespace)
             if self._shared:
                 self._arena.clear_namespace(namespace)
+            self._images.clear(namespace)
             return len(names)
 
     def _admit(self):

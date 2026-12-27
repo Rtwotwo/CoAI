@@ -72,6 +72,7 @@ coai-bench paged-suffix --family llama4 --repeats 1
 coai-bench packed-suffix --family llama4 --repeats 1
 coai-bench vision-suffix --family llama4 --repeats 1
 coai-bench host-planning --family llama4 --repeats 1
+coai-bench prepared-images --family llama4 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -122,6 +123,12 @@ KV 预算不含模型权重、图像、激活和临时工作区。可直接运�
 共享分页时可选 `plan_on_cpu=True`。提交阶段在 CPU 校验图文边界和内容，
 执行部分命中时只传入必要的后缀及元数据。请分别测量提交与执行耗时。
 [🧭 CPU 规划说明](host_planning.md) · [🧪 Mistral 3 示例](../examples/host_planning.py)
+
+同一张图片要问多次时，可以用 `prepare_image` 登记一次，再把句柄放进后续请求。
+这个功能默认关闭。设置 `max_prepared_image_bytes` 后，登记的 CPU 张量和排队副本分别计费。
+会话结束时调用 `clear_namespace`，一起回收句柄、视觉投影和可复用的 KV。
+[🖼️ 图像复用说明](prepared_images.md) · [🧪 LLaVA 示例](../examples/prepared_images.py) · [📊 实测数据](benchmarks/smolvlm-prepared-3060.json)
+
 分页模式会预先分配完整页池。限制预算时，请同时考虑预填充和视觉编码器的临时显存。
 安装后可在源码目录运行 `python -I tools/verify_catalog.py --max-parameters 0`，
 用 meta 设备检查各模型结构。

@@ -27,6 +27,8 @@ include docs/benchmarks/packed-suffix-3060.json
 include docs/benchmarks/vision-suffix-3060.json
 include docs/benchmarks/host-planning-3060.json
 include docs/benchmarks/smolvlm-planning-3060.json
+include docs/benchmarks/prepared-images-3060.json
+include docs/benchmarks/smolvlm-prepared-3060.json
 include docs/benchmarks/smolvlm-vision-3060.json
 include docs/benchmarks/smolvlm-vision-reference.json
 include docs/benchmarks/smolvlm-edits-reference.json

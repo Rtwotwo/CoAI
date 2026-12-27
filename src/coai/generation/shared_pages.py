@@ -179,8 +179,21 @@ class SharedPageArena(PageArena):
         A plan hit never grants a page lease. Check the live page table again
         at admission, since eviction or cancellation can happen in between.
         """
-        key = namespace, tuple(block_identity([], kind=name, pixels=tensor)
-                               for name, tensor in sorted(prompt.items()))
+        return self._plan(model, prompt, namespace, {})
+
+    def _plan(self, model, prompt, namespace, media_fingerprints):
+        """Reuse media hashes only for a scheduler-owned, exact singleton copy.
+
+        The public plan entry point always hashes all fields. Interleaved
+        text and its mask must be hashed for every request, even when the
+        same handle is submitted twice. Keep the native block planner and
+        its independent page identities unchanged on every plan miss.
+        """
+        key = namespace, tuple(
+            media_fingerprints[name] if name in media_fingerprints
+            else block_identity([], kind=name, pixels=tensor)
+            for name, tensor in sorted(prompt.items())
+        )
         layout = self._plans.get(key)
         if layout is not None:
             return layout

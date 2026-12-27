@@ -100,9 +100,15 @@ repacking the singleton. Native suffix assembly keeps matched images
 on the host. Separate untimed replays audit submission and execution
 transfers on ten architectures and one released checkpoint.
 
-Next, isolate host preprocessing time, especially on repeated large
-images. Investigate reusing processed inputs between questions while
-preserving processor revision, image ownership, masks and byte budgets.
+[Prepared images](prepared_images.md) reuse validated CPU expansions in
+one namespace. The replay separates registration from submission, counts
+both in the total, and checks queue ownership after explicit release.
+The full SmolVLM vocabulary matches at 41 positions across both paths.
+
+Next, profile the remaining native block hashing on repeated media. Check
+whether reusing validated image spans across different text positions
+preserves every page identity, grid offset and rotary position. Include
+multi-image edits, small CPU budgets and mixed aspect ratios in the replay.
 
 ## Recurrent depth and next checks
 

@@ -156,6 +156,7 @@ coai-bench paged-suffix --family llama4 --repeats 1
 coai-bench packed-suffix --family llama4 --repeats 1
 coai-bench vision-suffix --family llama4 --repeats 1
 coai-bench host-planning --family llama4 --repeats 1
+coai-bench prepared-images --family llama4 --repeats 1
 coai-bench prefix-streams --family llama4 --repeats 1
 coai-bench expert-decode --device cpu --tokens 1 8 9 --repeats 1
 coai-bench split-decode --device cpu --lengths 512 2048
@@ -189,6 +190,12 @@ for active KV, first-step time and token agreement at a fixed pool size.
 [🧭 CPU prompt planning](docs/host_planning.md) validates owned images
 before GPU admission. Try [🧪 the Mistral 3 example](examples/host_planning.py)
 or compare [📊 submit and execution transfers](docs/benchmarks/smolvlm-planning-3060.json).
+
+**Asking several questions about one image?** [🖼️ Register it once](docs/prepared_images.md)
+and use its handle alongside raw images or token IDs. The
+[🧪 LLaVA example](examples/prepared_images.py) checks every prediction.
+The [📊 SmolVLM replay](docs/benchmarks/smolvlm-prepared-3060.json)
+counts initial processing time and checks all 41 next-token distributions.
 
 [🖼️ Share image projections](docs/vision_suffix.md) across questions even
 when their language prefixes differ. Compare [🧪 two waves of edits](examples/vision_suffix.py)

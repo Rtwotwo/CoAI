@@ -7,6 +7,9 @@ LLaVA-NeXT, InternVL, Qwen2.5-VL, Qwen3-VL, SmolVLM, Idefics3, Mistral 3
 and Ministral 3. It works with shared pages, with or without a separate
 [vision cache](vision_suffix.md).
 
+For follow-up questions about the same image, [register the processed
+CPU input](prepared_images.md) to reuse its expansion and media fingerprints.
+
 ```python
 import torch
 from coai import AutoConfig, AutoModelForImageTextToText
