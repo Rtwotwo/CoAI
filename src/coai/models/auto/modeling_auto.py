@@ -15,6 +15,8 @@ from ..vision_language.ministral3 import Ministral3Config, Ministral3Model, Mini
 from ..vision_language.llava import LlavaConfig, LlavaModel, LlavaForConditionalGeneration
 from ..vision_language.llava_next import LlavaNextConfig, LlavaNextModel, LlavaNextForConditionalGeneration
 from ..vision_language.llava_next_video import LlavaNextVideoConfig, LlavaNextVideoModel, LlavaNextVideoForConditionalGeneration
+from ..language.llama4 import Llama4TextConfig, Llama4TextModel, Llama4ForCausalLM
+from ..vision_language.llama4_vl import Llama4Config, Llama4Model, Llama4ForConditionalGeneration
 from ..vision_language.loopvl import LoopVLConfig, LoopVLModel, LoopVLForConditionalGeneration
 from ..language.hrm_text import HrmTextConfig, HrmTextModel, HrmTextForCausalLM
 from ..language.ouro import OuroConfig, OuroModel, OuroForCausalLM
@@ -169,6 +171,8 @@ class AutoModel(_AutoFactory):
         LlavaConfig: LlavaModel,
         LlavaNextConfig: LlavaNextModel,
         LlavaNextVideoConfig: LlavaNextVideoModel,
+        Llama4Config: Llama4Model,
+        Llama4TextConfig: Llama4TextModel,
         LoopVLConfig: LoopVLModel, HrmTextConfig: HrmTextModel, MusicJEPAConfig: MusicJEPAModel,
         OuroConfig: OuroModel,
         GlmLoopConfig: GlmLoopModel, MiniMaxM2Config: MiniMaxM2Model,
@@ -229,6 +233,7 @@ class AutoModelForImageTextToText(_AutoFactory):
         LlavaConfig: LlavaForConditionalGeneration,
         LlavaNextConfig: LlavaNextForConditionalGeneration,
         LlavaNextVideoConfig: LlavaNextVideoForConditionalGeneration,
+        Llama4Config: Llama4ForConditionalGeneration,
         LoopVLConfig: LoopVLForConditionalGeneration,
         PaliGemmaConfig: PaliGemmaForConditionalGeneration,
     }
@@ -295,6 +300,7 @@ class AutoModelForCausalLM(_AutoFactory):
         DeepseekV3Config: DeepseekV3ForCausalLM,
         GemmaConfig: GemmaForCausalLM, Gemma2Config: Gemma2ForCausalLM,
         LlamaConfig: LlamaForCausalLM,
+        Llama4TextConfig: Llama4ForCausalLM,
         MistralConfig: MistralForCausalLM,
         MixtralConfig: MixtralForCausalLM,
         Qwen2Config: Qwen2ForCausalLM,

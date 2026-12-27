@@ -187,6 +187,11 @@ from .language.qwen2 import (
 from .language.qwen3_5 import Qwen3_5TextConfig, Qwen3_5TextModel, Qwen3_5ForCausalLM
 from .language.qwen3_5_moe import Qwen3_5MoeTextConfig, Qwen3_5MoeTextModel, Qwen3_5MoeForCausalLM
 from .language.qwen3_moe import Qwen3MoeConfig, Qwen3MoeModel, Qwen3MoeForCausalLM
+from .language.llama4 import Llama4TextConfig, Llama4TextModel, Llama4ForCausalLM
+from .vision_language.llama4_vl import (
+    Llama4Config, Llama4Model, Llama4ForConditionalGeneration, Llama4Processor,
+    Llama4VisionConfig, Llama4VisionModel,
+)
 from .language.qwen3 import (
     Qwen3Config,
     Qwen3ForCausalLM,
@@ -470,6 +475,9 @@ __all__ = [
     "Qwen3MoeConfig",
     "Qwen3MoeModel",
     "Qwen3MoeForCausalLM",
+    "Llama4TextConfig", "Llama4TextModel", "Llama4ForCausalLM",
+    "Llama4Config", "Llama4Model", "Llama4ForConditionalGeneration", "Llama4Processor",
+    "Llama4VisionConfig", "Llama4VisionModel",
     "Qwen3_5TextConfig",
     "Qwen3_5TextModel",
     "Qwen3_5ForCausalLM",

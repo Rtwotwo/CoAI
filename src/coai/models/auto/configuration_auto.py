@@ -49,6 +49,8 @@ from ..language.deepseek_v3.configuration_deepseek_v3 import DeepseekV3Config
 from ..language.gemma.configuration_gemma import GemmaConfig
 from ..language.gemma2.configuration_gemma2 import Gemma2Config
 from ..language.llama.configuration_llama import LlamaConfig
+from ..language.llama4.configuration_llama4 import Llama4TextConfig
+from ..vision_language.llama4_vl.configuration_llama4_vl import Llama4Config
 from ..language.mistral.configuration_mistral import MistralConfig
 from ..language.mixtral.configuration_mixtral import MixtralConfig
 from ..language.qwen2.configuration_qwen2 import Qwen2Config
@@ -82,6 +84,7 @@ class AutoConfig:
         Gemma3Config, Gemma3TextConfig, Idefics3Config,
         SmolVLMConfig, InternVLConfig, Mistral3Config, Ministral3Config, LlavaConfig, LlavaNextConfig,
         LlavaNextVideoConfig,
+        Llama4TextConfig, Llama4Config,
         LoopVLConfig, HrmTextConfig, MusicJEPAConfig,
         OuroConfig, MoshiConfig,
         GlmLoopConfig, MiniMaxM2Config,

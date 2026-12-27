@@ -168,7 +168,9 @@ def save_weights(
                 state[key] = tensor.clone()
             seen.add(pointer)
     elif model.has_lm_head and model.config.tie_word_embeddings:
-        del state["lm_head.weight"]
+        # Some multimodal wrappers keep the head within language_model.
+        # Use the same alias as header inspection and the family loader.
+        del state[getattr(model, "lm_head_key", "lm_head.weight")]
 
     # Split in state_dict order for reproducible file boundaries.
     groups = [[]]
@@ -256,7 +258,10 @@ def inspect_checkpoint(
     observed = {name: header.shape for name, header in headers.items()}
     missing = expected.keys() - observed.keys()
     if getattr(model_class, "has_lm_head", False) and config.tie_word_embeddings:
-        aliases = {getattr(model_class, "embedding_key", "model.embed_tokens.weight"), "lm_head.weight"}
+        aliases = {
+            getattr(model_class, "embedding_key", "model.embed_tokens.weight"),
+            getattr(model_class, "lm_head_key", "lm_head.weight"),
+        }
         if aliases.intersection(observed):
             missing.difference_update(aliases)
     mismatch = {

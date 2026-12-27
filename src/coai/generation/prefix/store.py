@@ -293,7 +293,9 @@ class MultimodalPrefixCache:
         self._packed = packed_kv
         self._hybrid = getattr(model, "hybrid_prefix", False)
         text = getattr(getattr(model, "config", None), "text_config", None)
-        self._separate_layers = getattr(text, "per_layer_window", False)
+        # Some local attention layers restrict visibility while keeping
+        # every slot. Only physical eviction requires independent storage.
+        self._separate_layers = getattr(text, "separate_cache_layers", getattr(text, "per_layer_window", False))
         if type(coalesce_kv) is not bool:
             raise ValueError("coalesce_kv must be a boolean")
         if coalesce_kv and (not packed_kv or self._hybrid or self._separate_layers):

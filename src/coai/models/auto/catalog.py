@@ -97,6 +97,8 @@ _TAGS = {
     "gemma": ("text", "attention gqa rotary geglu"),
     "gemma2": ("text", "attention gqa rotary geglu softcap sliding_window"),
     "llama": ("text", "attention gqa rotary"),
+    "llama4_text": ("text", "attention gqa rotary nope chunked_attention moe shared_expert"),
+    "llama4": ("image text", "attention gqa rotary nope chunked_attention moe tiled_vision vision_language"),
     "mistral": ("text", "attention gqa rotary sliding_window"),
     "mixtral": ("text", "attention gqa rotary moe"),
     "qwen2": ("text", "attention gqa rotary sliding_window"),

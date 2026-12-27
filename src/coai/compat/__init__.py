@@ -38,6 +38,7 @@ def install_model_aliases() -> None:
         "llava": ("processing_llava", "vision", "prefix_llava"),
         "llava_next": ("processing_llava_next", "prefix_llava_next", "anyres"),
         "llava_next_video": ("processing_llava_next_video", "prefix_llava_next_video", "video"),
+        "llama4_vl": ("processing_llama4_vl", "prefix_llama4_vl", "vision"),
         "qwen3_5": ("checkpoint_qwen3_5",),
         "mllama": ("processing_mllama", "memory", "vision"),
         "gemma3_vl": ("processing_gemma3_vl",),
