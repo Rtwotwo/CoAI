@@ -61,10 +61,11 @@ batch. Pass a trusted isolation `namespace` on each prefix-enabled call.
 Image and tile stores have separate limits. Use `prepare(..., project=True)`
 and `prefill_prepared` for repeatable projected inputs without a prefix store.
 
-The allowance covers **one live snapshot**. Budget separately for overlapping
-snapshots, temporary copies, prepared inputs, masks, logits, model weights and
-allocator overhead. A fork can increase total KV even after removing all holes.
-Drop references to obsolete snapshots as soon as rollback is unnecessary.
+The ordinary allowance covers **one live snapshot**. For the copy itself,
+[plan the overlap](llava_repack.md) with `max_overlap_kv_bytes`. A fork
+can increase total KV even after removing all holes. Release old snapshots
+as soon as rollback is unnecessary. Budget separately for earlier branches,
+temporary tensors, inputs, logits, model weights and allocator overhead.
 
 ## Continue, pause and branch
 

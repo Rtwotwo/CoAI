@@ -1,0 +1,2752 @@
+{
+  "schema": "coai.llava_repack.v1",
+  "synthetic": true,
+  "family": "llava_next_video",
+  "device": "cuda",
+  "torch": "2.5.1+cu121",
+  "dtype": "torch.float32",
+  "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "threads": 1,
+  "seed": 314,
+  "length": 512,
+  "tile_size": 64,
+  "steps": 5,
+  "query_chunk_size": 128,
+  "lengths": [
+    1683,
+    32,
+    385,
+    849
+  ],
+  "visible_lengths": [
+    1687,
+    32,
+    389,
+    854
+  ],
+  "resume_steps": 2,
+  "bytes_per_token": 256,
+  "max_kv_bytes": 1730560,
+  "parent_kv_bytes": 1728512,
+  "repeats": 10,
+  "schedule": [
+    [
+      "retain",
+      "compact_padded",
+      "compact_bucket",
+      "compact_individual",
+      "drop_padded",
+      "drop_bucket",
+      "drop_individual",
+      "fork_padded",
+      "fork_bucket",
+      "fork_individual"
+    ],
+    [
+      "compact_padded",
+      "compact_bucket",
+      "compact_individual",
+      "drop_padded",
+      "drop_bucket",
+      "drop_individual",
+      "fork_padded",
+      "fork_bucket",
+      "fork_individual",
+      "retain"
+    ],
+    [
+      "compact_bucket",
+      "compact_individual",
+      "drop_padded",
+      "drop_bucket",
+      "drop_individual",
+      "fork_padded",
+      "fork_bucket",
+      "fork_individual",
+      "retain",
+      "compact_padded"
+    ],
+    [
+      "compact_individual",
+      "drop_padded",
+      "drop_bucket",
+      "drop_individual",
+      "fork_padded",
+      "fork_bucket",
+      "fork_individual",
+      "retain",
+      "compact_padded",
+      "compact_bucket"
+    ],
+    [
+      "drop_padded",
+      "drop_bucket",
+      "drop_individual",
+      "fork_padded",
+      "fork_bucket",
+      "fork_individual",
+      "retain",
+      "compact_padded",
+      "compact_bucket",
+      "compact_individual"
+    ],
+    [
+      "drop_bucket",
+      "drop_individual",
+      "fork_padded",
+      "fork_bucket",
+      "fork_individual",
+      "retain",
+      "compact_padded",
+      "compact_bucket",
+      "compact_individual",
+      "drop_padded"
+    ],
+    [
+      "drop_individual",
+      "fork_padded",
+      "fork_bucket",
+      "fork_individual",
+      "retain",
+      "compact_padded",
+      "compact_bucket",
+      "compact_individual",
+      "drop_padded",
+      "drop_bucket"
+    ],
+    [
+      "fork_padded",
+      "fork_bucket",
+      "fork_individual",
+      "retain",
+      "compact_padded",
+      "compact_bucket",
+      "compact_individual",
+      "drop_padded",
+      "drop_bucket",
+      "drop_individual"
+    ],
+    [
+      "fork_bucket",
+      "fork_individual",
+      "retain",
+      "compact_padded",
+      "compact_bucket",
+      "compact_individual",
+      "drop_padded",
+      "drop_bucket",
+      "drop_individual",
+      "fork_padded"
+    ],
+    [
+      "fork_individual",
+      "retain",
+      "compact_padded",
+      "compact_bucket",
+      "compact_individual",
+      "drop_padded",
+      "drop_bucket",
+      "drop_individual",
+      "fork_padded",
+      "fork_bucket"
+    ]
+  ],
+  "measurements": {
+    "retain": {
+      "operation": "retain",
+      "policy": null,
+      "rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "groups": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "child_kv_bytes": 1728512,
+      "new_kv_bytes": 0,
+      "overlap_kv_bytes": 1728512,
+      "max_overlap_kv_bytes": null,
+      "samples": [
+        {
+          "ms": 0.019799917936325073,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15237632,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 0,
+          "released_bytes": 0,
+          "transient_bytes": 0,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7136335372924805e-07
+            }
+          }
+        },
+        {
+          "ms": 0.02010003663599491,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15237632,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 0,
+          "released_bytes": 0,
+          "transient_bytes": 0,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7136335372924805e-07
+            }
+          }
+        },
+        {
+          "ms": 0.02080004196614027,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15237632,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 0,
+          "released_bytes": 0,
+          "transient_bytes": 0,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7136335372924805e-07
+            }
+          }
+        },
+        {
+          "ms": 0.023900065571069717,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15237632,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 0,
+          "released_bytes": 0,
+          "transient_bytes": 0,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7136335372924805e-07
+            }
+          }
+        },
+        {
+          "ms": 0.021300045773386955,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15237632,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 0,
+          "released_bytes": 0,
+          "transient_bytes": 0,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7136335372924805e-07
+            }
+          }
+        },
+        {
+          "ms": 0.02019992098212242,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15237632,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 0,
+          "released_bytes": 0,
+          "transient_bytes": 0,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7136335372924805e-07
+            }
+          }
+        },
+        {
+          "ms": 0.022999942302703857,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15237632,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 0,
+          "released_bytes": 0,
+          "transient_bytes": 0,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7136335372924805e-07
+            }
+          }
+        },
+        {
+          "ms": 0.021399930119514465,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15237632,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 0,
+          "released_bytes": 0,
+          "transient_bytes": 0,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7136335372924805e-07
+            }
+          }
+        },
+        {
+          "ms": 0.021300045773386955,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15237632,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 0,
+          "released_bytes": 0,
+          "transient_bytes": 0,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7136335372924805e-07
+            }
+          }
+        },
+        {
+          "ms": 0.03509991802275181,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15237632,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 0,
+          "released_bytes": 0,
+          "transient_bytes": 0,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7136335372924805e-07
+            }
+          }
+        }
+      ],
+      "median_ms": 0.021300045773386955,
+      "extra_peak_bytes": 0,
+      "transient_bytes": 0,
+      "released_bytes": 0
+    },
+    "compact_padded": {
+      "operation": "compact",
+      "policy": "padded",
+      "rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "groups": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "child_kv_bytes": 1727488,
+      "new_kv_bytes": 1727488,
+      "overlap_kv_bytes": 3456000,
+      "max_overlap_kv_bytes": 3456000,
+      "samples": [
+        {
+          "ms": 5.79579989425838,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 6.983299972489476,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 8.164800005033612,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 6.145199993625283,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 8.60970001667738,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 6.629999959841371,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 8.809300023131073,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 7.489199982956052,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 6.9500000681728125,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 8.982699946500361,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        }
+      ],
+      "median_ms": 7.236249977722764,
+      "extra_peak_bytes": 1739264,
+      "transient_bytes": 512,
+      "released_bytes": 1738752
+    },
+    "compact_bucket": {
+      "operation": "compact",
+      "policy": "bucket",
+      "rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "groups": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          0
+        ]
+      ],
+      "child_kv_bytes": 1062912,
+      "new_kv_bytes": 1062912,
+      "overlap_kv_bytes": 2791424,
+      "max_overlap_kv_bytes": 2791424,
+      "samples": [
+        {
+          "ms": 7.792999967932701,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16311296,
+          "after_release_bytes": 14572544,
+          "extra_peak_bytes": 1074176,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 7.405799929983914,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16311296,
+          "after_release_bytes": 14572544,
+          "extra_peak_bytes": 1074176,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 6.10580004286021,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16311296,
+          "after_release_bytes": 14572544,
+          "extra_peak_bytes": 1074176,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 7.72370002232492,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16311296,
+          "after_release_bytes": 14572544,
+          "extra_peak_bytes": 1074176,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 10.74449997395277,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16311296,
+          "after_release_bytes": 14572544,
+          "extra_peak_bytes": 1074176,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 7.8165000304579735,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16311296,
+          "after_release_bytes": 14572544,
+          "extra_peak_bytes": 1074176,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 8.524899953044951,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16311296,
+          "after_release_bytes": 14572544,
+          "extra_peak_bytes": 1074176,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 8.874299935996532,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16311296,
+          "after_release_bytes": 14572544,
+          "extra_peak_bytes": 1074176,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 11.821400024928153,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16311296,
+          "after_release_bytes": 14572544,
+          "extra_peak_bytes": 1074176,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 8.236399968154728,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16311296,
+          "after_release_bytes": 14572544,
+          "extra_peak_bytes": 1074176,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        }
+      ],
+      "median_ms": 8.026449999306351,
+      "extra_peak_bytes": 1074176,
+      "transient_bytes": 512,
+      "released_bytes": 1738752
+    },
+    "compact_individual": {
+      "operation": "compact",
+      "policy": "individual",
+      "rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "groups": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ]
+      ],
+      "child_kv_bytes": 758272,
+      "new_kv_bytes": 758272,
+      "overlap_kv_bytes": 2486784,
+      "max_overlap_kv_bytes": 2486784,
+      "samples": [
+        {
+          "ms": 8.05840000975877,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16007680,
+          "after_release_bytes": 14268928,
+          "extra_peak_bytes": 770560,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 8.299400098621845,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16007680,
+          "after_release_bytes": 14268928,
+          "extra_peak_bytes": 770560,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 8.289200020954013,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16007680,
+          "after_release_bytes": 14268928,
+          "extra_peak_bytes": 770560,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 8.387700072489679,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16007680,
+          "after_release_bytes": 14268928,
+          "extra_peak_bytes": 770560,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 9.461199981160462,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16007680,
+          "after_release_bytes": 14268928,
+          "extra_peak_bytes": 770560,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 7.007700041867793,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16007680,
+          "after_release_bytes": 14268928,
+          "extra_peak_bytes": 770560,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 8.336700033396482,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16007680,
+          "after_release_bytes": 14268928,
+          "extra_peak_bytes": 770560,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 9.559600031934679,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16007680,
+          "after_release_bytes": 14268928,
+          "extra_peak_bytes": 770560,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 11.785699985921383,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16007680,
+          "after_release_bytes": 14268928,
+          "extra_peak_bytes": 770560,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 8.985999971628189,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16007680,
+          "after_release_bytes": 14268928,
+          "extra_peak_bytes": 770560,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        }
+      ],
+      "median_ms": 8.36220005294308,
+      "extra_peak_bytes": 770560,
+      "transient_bytes": 512,
+      "released_bytes": 1738752
+    },
+    "drop_padded": {
+      "operation": "drop",
+      "policy": "padded",
+      "rows": [
+        3,
+        1,
+        0
+      ],
+      "groups": [
+        [
+          0,
+          1,
+          2
+        ]
+      ],
+      "child_kv_bytes": 1295616,
+      "new_kv_bytes": 1295616,
+      "overlap_kv_bytes": 3024128,
+      "max_overlap_kv_bytes": 3024128,
+      "samples": [
+        {
+          "ms": 5.558300064876676,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16541696,
+          "after_release_bytes": 14802944,
+          "extra_peak_bytes": 1304576,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 4.496000008657575,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16541696,
+          "after_release_bytes": 14802944,
+          "extra_peak_bytes": 1304576,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 4.605700029060245,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16541696,
+          "after_release_bytes": 14802944,
+          "extra_peak_bytes": 1304576,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 5.183400004170835,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16541696,
+          "after_release_bytes": 14802944,
+          "extra_peak_bytes": 1304576,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 7.644800003618002,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16541696,
+          "after_release_bytes": 14802944,
+          "extra_peak_bytes": 1304576,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 7.725599920377135,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16541696,
+          "after_release_bytes": 14802944,
+          "extra_peak_bytes": 1304576,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 5.447500036098063,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16541696,
+          "after_release_bytes": 14802944,
+          "extra_peak_bytes": 1304576,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 7.482599932700396,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16541696,
+          "after_release_bytes": 14802944,
+          "extra_peak_bytes": 1304576,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 5.986899952404201,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16541696,
+          "after_release_bytes": 14802944,
+          "extra_peak_bytes": 1304576,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 5.942499963566661,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16541696,
+          "after_release_bytes": 14802944,
+          "extra_peak_bytes": 1304576,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        }
+      ],
+      "median_ms": 5.750400014221668,
+      "extra_peak_bytes": 1304576,
+      "transient_bytes": 512,
+      "released_bytes": 1738752
+    },
+    "drop_bucket": {
+      "operation": "drop",
+      "policy": "bucket",
+      "rows": [
+        3,
+        1,
+        0
+      ],
+      "groups": [
+        [
+          1,
+          0
+        ],
+        [
+          2
+        ]
+      ],
+      "child_kv_bytes": 869120,
+      "new_kv_bytes": 869120,
+      "overlap_kv_bytes": 2597632,
+      "max_overlap_kv_bytes": 2597632,
+      "samples": [
+        {
+          "ms": 5.511899944394827,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16115712,
+          "after_release_bytes": 14376960,
+          "extra_peak_bytes": 878592,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 5.368200014345348,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16115712,
+          "after_release_bytes": 14376960,
+          "extra_peak_bytes": 878592,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 5.913400091230869,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16115712,
+          "after_release_bytes": 14376960,
+          "extra_peak_bytes": 878592,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 6.5116999903693795,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16115712,
+          "after_release_bytes": 14376960,
+          "extra_peak_bytes": 878592,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 6.867900025099516,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16115712,
+          "after_release_bytes": 14376960,
+          "extra_peak_bytes": 878592,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 5.4438000079244375,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16115712,
+          "after_release_bytes": 14376960,
+          "extra_peak_bytes": 878592,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 7.877900032326579,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16115712,
+          "after_release_bytes": 14376960,
+          "extra_peak_bytes": 878592,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 5.494500044733286,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16115712,
+          "after_release_bytes": 14376960,
+          "extra_peak_bytes": 878592,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 7.006800035014749,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16115712,
+          "after_release_bytes": 14376960,
+          "extra_peak_bytes": 878592,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 8.017600048333406,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16115712,
+          "after_release_bytes": 14376960,
+          "extra_peak_bytes": 878592,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        }
+      ],
+      "median_ms": 6.212550040800124,
+      "extra_peak_bytes": 878592,
+      "transient_bytes": 512,
+      "released_bytes": 1738752
+    },
+    "drop_individual": {
+      "operation": "drop",
+      "policy": "individual",
+      "rows": [
+        3,
+        1,
+        0
+      ],
+      "groups": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ],
+      "child_kv_bytes": 658688,
+      "new_kv_bytes": 658688,
+      "overlap_kv_bytes": 2387200,
+      "max_overlap_kv_bytes": 2387200,
+      "samples": [
+        {
+          "ms": 5.6464000372216105,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15905280,
+          "after_release_bytes": 14166528,
+          "extra_peak_bytes": 668160,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 5.63010002952069,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15905280,
+          "after_release_bytes": 14166528,
+          "extra_peak_bytes": 668160,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 5.885899998247623,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15905280,
+          "after_release_bytes": 14166528,
+          "extra_peak_bytes": 668160,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 6.922899978235364,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15905280,
+          "after_release_bytes": 14166528,
+          "extra_peak_bytes": 668160,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 6.1150999972596765,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15905280,
+          "after_release_bytes": 14166528,
+          "extra_peak_bytes": 668160,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 8.608900010585785,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15905280,
+          "after_release_bytes": 14166528,
+          "extra_peak_bytes": 668160,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 7.614700007252395,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15905280,
+          "after_release_bytes": 14166528,
+          "extra_peak_bytes": 668160,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 7.923000026494265,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15905280,
+          "after_release_bytes": 14166528,
+          "extra_peak_bytes": 668160,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 7.450000033713877,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15905280,
+          "after_release_bytes": 14166528,
+          "extra_peak_bytes": 668160,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 5.908100050874054,
+          "baseline_bytes": 15237632,
+          "both_bytes": 15905280,
+          "after_release_bytes": 14166528,
+          "extra_peak_bytes": 668160,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        }
+      ],
+      "median_ms": 6.51899998774752,
+      "extra_peak_bytes": 668160,
+      "transient_bytes": 512,
+      "released_bytes": 1738752
+    },
+    "fork_padded": {
+      "operation": "fork",
+      "policy": "padded",
+      "rows": [
+        3,
+        1,
+        0,
+        0
+      ],
+      "groups": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "child_kv_bytes": 1727488,
+      "new_kv_bytes": 1727488,
+      "overlap_kv_bytes": 3456000,
+      "max_overlap_kv_bytes": 3456000,
+      "samples": [
+        {
+          "ms": 5.884199985302985,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 7.581699988804758,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 6.264699972234666,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 6.227000034414232,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 6.144699989818037,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 5.889900028705597,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 5.916199996136129,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 6.072000018320978,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 7.812700001522899,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        },
+        {
+          "ms": 8.113600080832839,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16976384,
+          "after_release_bytes": 15237632,
+          "extra_peak_bytes": 1739264,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.564621925354004e-07
+            }
+          }
+        }
+      ],
+      "median_ms": 6.185850012116134,
+      "extra_peak_bytes": 1739264,
+      "transient_bytes": 512,
+      "released_bytes": 1738752
+    },
+    "fork_bucket": {
+      "operation": "fork",
+      "policy": "bucket",
+      "rows": [
+        3,
+        1,
+        0,
+        0
+      ],
+      "groups": [
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "child_kv_bytes": 1300992,
+      "new_kv_bytes": 1300992,
+      "overlap_kv_bytes": 3029504,
+      "max_overlap_kv_bytes": 3029504,
+      "samples": [
+        {
+          "ms": 7.126100012101233,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16549888,
+          "after_release_bytes": 14811136,
+          "extra_peak_bytes": 1312768,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 6.605400005355477,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16549888,
+          "after_release_bytes": 14811136,
+          "extra_peak_bytes": 1312768,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 6.979099940508604,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16549888,
+          "after_release_bytes": 14811136,
+          "extra_peak_bytes": 1312768,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 8.471300010569394,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16549888,
+          "after_release_bytes": 14811136,
+          "extra_peak_bytes": 1312768,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 9.857000084593892,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16549888,
+          "after_release_bytes": 14811136,
+          "extra_peak_bytes": 1312768,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 10.063600027933717,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16549888,
+          "after_release_bytes": 14811136,
+          "extra_peak_bytes": 1312768,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 7.012200076133013,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16549888,
+          "after_release_bytes": 14811136,
+          "extra_peak_bytes": 1312768,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 6.402299972251058,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16549888,
+          "after_release_bytes": 14811136,
+          "extra_peak_bytes": 1312768,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 9.075499954633415,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16549888,
+          "after_release_bytes": 14811136,
+          "extra_peak_bytes": 1312768,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 8.552100043743849,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16549888,
+          "after_release_bytes": 14811136,
+          "extra_peak_bytes": 1312768,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        }
+      ],
+      "median_ms": 7.798700011335313,
+      "extra_peak_bytes": 1312768,
+      "transient_bytes": 512,
+      "released_bytes": 1738752
+    },
+    "fork_individual": {
+      "operation": "fork",
+      "policy": "individual",
+      "rows": [
+        3,
+        1,
+        0,
+        0
+      ],
+      "groups": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ]
+      ],
+      "child_kv_bytes": 1090560,
+      "new_kv_bytes": 1090560,
+      "overlap_kv_bytes": 2819072,
+      "max_overlap_kv_bytes": 2819072,
+      "samples": [
+        {
+          "ms": 8.370499941520393,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16340992,
+          "after_release_bytes": 14602240,
+          "extra_peak_bytes": 1103872,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 7.37100001424551,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16340992,
+          "after_release_bytes": 14602240,
+          "extra_peak_bytes": 1103872,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 7.065000012516975,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16340992,
+          "after_release_bytes": 14602240,
+          "extra_peak_bytes": 1103872,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 9.055500035174191,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16340992,
+          "after_release_bytes": 14602240,
+          "extra_peak_bytes": 1103872,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 7.776999962516129,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16340992,
+          "after_release_bytes": 14602240,
+          "extra_peak_bytes": 1103872,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 7.047599996440113,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16340992,
+          "after_release_bytes": 14602240,
+          "extra_peak_bytes": 1103872,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 7.993599982000887,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16340992,
+          "after_release_bytes": 14602240,
+          "extra_peak_bytes": 1103872,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 7.949099992401898,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16340992,
+          "after_release_bytes": 14602240,
+          "extra_peak_bytes": 1103872,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 8.507899940013885,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16340992,
+          "after_release_bytes": 14602240,
+          "extra_peak_bytes": 1103872,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        },
+        {
+          "ms": 7.707600016146898,
+          "baseline_bytes": 15237632,
+          "both_bytes": 16340992,
+          "after_release_bytes": 14602240,
+          "extra_peak_bytes": 1103872,
+          "released_bytes": 1738752,
+          "transient_bytes": 512,
+          "errors": {
+            "parent": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "child": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.2759119272232056e-07
+            },
+            "resumed": {
+              "kv": 3.129243850708008e-07,
+              "logits": 1.7508864402770996e-07
+            }
+          }
+        }
+      ],
+      "median_ms": 7.8630499774590135,
+      "extra_peak_bytes": 1103872,
+      "transient_bytes": 512,
+      "released_bytes": 1738752
+    }
+  }
+}

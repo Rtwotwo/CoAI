@@ -59,6 +59,8 @@ include docs/benchmarks/anyres-queries-implicit-128-3060.json
 include docs/benchmarks/anyres-queries-implicit-512-3060.json
 include docs/benchmarks/llava-batches-3060.json
 include docs/benchmarks/llava-video-batches-3060.json
+include docs/benchmarks/llava-repack-3060.json
+include docs/benchmarks/llava-video-repack-3060.json
 include docs/benchmarks/recurrent-batch-3060.json
 include docs/benchmarks/qwen3_5-0.8b-fp32.json
 include docs/benchmarks/hybrid-qwen35-bf16-1024.json

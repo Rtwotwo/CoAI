@@ -172,6 +172,11 @@ LLaVA、LLaVA-NeXT 和视频版可选择 `attention_backend="sdpa"`。对完全�
 `coai-bench llava-batches` 会在同一份 KV 预算下比较逐条、分组和整批补齐三种策略。
 [🧩 批处理与显存实测](llava_batches.md) · [🎬 视频分支示例](../examples/llava_batches.py)
 
+分支切换前，用 `engine.plan_repack(batch, rows)` 预估新旧 KV 共存的字节数。
+传入 `max_overlap_kv_bytes` 后，分组策略会在上限内重新计算分组，空间不足时提前拒绝。
+`coai-bench llava-repack` 单独测量切换峰值、旧缓存释放量与续写一致性。
+[📦 分支预算和实测数据](llava_repack.md)
+
 分页模式会预先分配完整页池。限制预算时，请同时考虑预填充和视觉编码器的临时显存。
 安装后可在源码目录运行 `python -I tools/verify_catalog.py --max-parameters 0`，
 用 meta 设备检查各模型结构。

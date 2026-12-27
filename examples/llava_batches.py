@@ -49,7 +49,13 @@ def main():
     # Drop the finished row and fork the first request. The old snapshot
     # can be released as soon as the caller no longer needs rollback.
     selection = [3, 1, 0, 0]
-    branches = engine.repack(advanced, selection, policy="individual", reserve_tokens=1)
+    # First ask for the lowest possible overlap. Let the planner regroup
+    # under that ceiling, including the resident prefix reservation once.
+    report = engine.plan_repack(advanced, selection, policy="individual", reserve_tokens=1)
+    cap = report.minimum_overlap_kv_bytes
+    print("Combined KV including the prefix reservation", cap)
+    branches = engine.repack(advanced, selection, max_overlap_kv_bytes=cap, reserve_tokens=1)
+    assert report.resident_bytes + advanced.kv_bytes + branches.kv_bytes == cap
     print("KV bytes before and after selection", advanced.kv_bytes, branches.kv_bytes)
     del advanced
     choices = torch.tensor([[20], [21], [22], [23]])

@@ -233,6 +233,9 @@ checks every KV layer against a fresh forward pass.
 budget. [🎬 Fork a video request](examples/llava_batches.py), pause a
 text row and replay an edited frame. Run `coai-bench llava-batches` to
 compare single requests, length buckets and padding on the same inputs.
+[📦 Check overlapping KV](docs/llava_repack.md) before dropping requests
+or forking answer candidates. `coai-bench llava-repack` measures the
+extra allocation while both snapshots exist.
 
 [🖼️ Share image projections](docs/vision_suffix.md) across questions even
 when their language prefixes differ. Compare [🧪 two waves of edits](examples/vision_suffix.py)

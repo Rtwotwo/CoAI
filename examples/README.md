@@ -19,7 +19,7 @@ multi-process requirements.
 | Pack AnyRes detail tiles, train and edit a second image | [🔍 llava_next.py](llava_next.py) |
 | Limit CLIP views and reuse unchanged crops after a local edit | [🧩 anyres_budget.py](anyres_budget.py) |
 | Check text-query tiling across an image edit and full KV restoration | [🔎 anyres_queries.py](anyres_queries.py) |
-| Keep variable-length LLaVA requests live, fork continuations and restore an edited frame | [🎬 llava_batches.py](llava_batches.py) |
+| Plan KV overlap, fork video answers, resume paused rows and replay an edit | [🎬 llava_batches.py](llava_batches.py) · [📦 Memory guide](../docs/llava_repack.md) |
 | Mix stills and pooled clips in a single text decoder | [📽️ llava_next_video.py](llava_next_video.py) |
 | Does an interrupted video stream evict another session's prefix? | [🧭 session_pressure.py](session_pressure.py) |
 | Can an edited image reuse projections after a change in padding? | [🖼️ image_edits.py](image_edits.py) |

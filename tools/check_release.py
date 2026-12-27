@@ -165,6 +165,11 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "tests/inference/test_ragged.py",
                      "docs/benchmarks/llava-batches-3060.json",
                      "docs/benchmarks/llava-video-batches-3060.json",
+                     "docs/llava_repack.md", "docs/benchmarks/llava-repack-3060.json",
+                     "docs/benchmarks/llava-video-repack-3060.json",
+                     "tests/inference/test_ragged_copy.py", "tests/inference/test_repack_plan.py",
+                     "tests/inference/test_llava_transitions.py", "tests/harness/test_llava_repack.py",
+                     "tests/docs/test_llava_repack_reports.py",
                      "docs/visual_context.md", "docs/benchmarks/ministral3-context-3060.json",
                      "docs/benchmarks/ministral3-256k-3060.json",
                      "docs/patch_positions.md", "docs/video_prefix.md",
@@ -396,6 +401,9 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'llava-batches', '--family', 'llava_next_video', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed LLaVA batch benchmark failed')
+sys.argv = ['coai-bench', 'llava-repack', '--family', 'llava_next_video', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed LLaVA repack benchmark failed')
 sys.argv = ['coai-bench', 'prefix-streams', '--family', 'llama4', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed prefix scoring benchmark failed')

@@ -147,10 +147,18 @@ frame are checked against raw-pixel eager singletons. Only language prefill
 is timed. The RTX 3060 captures show lower peaks for smaller groups and
 higher latency for some tiled workloads.
 
-Next, measure the transition when old and repacked KV overlap. Compare
-a fixed batch against dropping completed rows, forking candidates and
-resuming paused rows under the same decode schedule. Track the old and
-new payloads, transient copies and the synchronized peak separately.
+[Branch migration](llava_repack.md) now separates source and destination
+KV, future reservations and measured CUDA peaks. A second optional byte
+limit applies while both snapshots exist. A contiguous prompt is copied
+directly and one index per distinct suffix serves every layer and fork.
+The benchmark checks compaction, dropping rows and independent branches
+against isolated continuations, including a previously paused text row.
+
+Next, apply the same transition checks to multimodal coordinates in
+[Qwen2.5-VL](qwen2_5_vl.md) and [Qwen3-VL](qwen3_media_cache.md).
+For edited clips and repeated frames, compare physical KV length with
+the logical cursor before and after each fork. Check spatial and temporal
+positions independently of the number of visible tokens.
 
 ## Recurrent depth and next checks
 
