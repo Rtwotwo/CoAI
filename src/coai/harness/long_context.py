@@ -25,7 +25,8 @@ from .multimodal_benchmark import _measure
 
 __all__ = ["LongContextHarness", "benchmark_long_context", "main"]
 
-_FAMILIES = ("llama", "qwen3", "qwen3_moe", "qwen3_5_text", "hrm_text", "gemma3_text")
+_FAMILIES = ("llama", "llama4_text", "mistral", "mixtral", "qwen2", "glm4",
+              "qwen3", "qwen3_moe", "qwen3_5_text", "hrm_text", "gemma3_text")
 
 
 def _lengths(values):
@@ -259,6 +260,12 @@ def benchmark_long_context(
     if lengths is not None:
         lengths = _lengths(lengths)
     hybrid = {}
+    if family == "llama4_text":
+        hybrid = dict(attention_chunk_size=chunk_size, no_rope_layer_interval=2, floor_scale=chunk_size)
+    if family == "mixtral":
+        hybrid = dict(num_local_experts=4, sliding_window=None)
+    if family == "glm4":
+        hybrid = dict(partial_rotary_factor=0.5)
     if family == "gemma3_text":
         hybrid = dict(sliding_window=32, sliding_window_pattern=2, query_pre_attn_scalar=8.,
                       compact_cache=True)

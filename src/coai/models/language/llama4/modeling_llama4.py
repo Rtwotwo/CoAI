@@ -89,6 +89,73 @@ def _visibility(
     return allowed.unsqueeze(1)
 
 
+def _key_starts(
+    slots: Tensor, offset: int, batch: int, mask: Tensor | None, chunk: int | None,
+    packed_positions: Tensor | None,
+) -> Tensor | None:
+    """Represent fixed chunks and packed sequence boundaries in linear space.
+
+    Leading padding shifts the origin once. Internal holes invalidate
+    individual keys but never restart a chunk. Temperature still uses
+    the unshifted physical offset. A packed reset is a second lower bound.
+    """
+    lower = None
+    if chunk is not None:
+        origin = 0 if mask is None else mask.long().argmax(-1, keepdim=True)
+        lower = slots[None, offset:] - (slots[None, offset:] - origin).remainder(chunk)
+    if packed_positions is not None:
+        resets = F.pad(packed_positions.diff(dim=-1).ne(1), (1, 0), value=True)
+        starts = torch.where(resets, slots[None, offset:], 0).cummax(dim=1).values
+        lower = starts if lower is None else lower.maximum(starts)
+    return None if lower is None else lower.expand(batch, -1).to(torch.int32)
+
+
+def _interval_sdpa(q, k, v, starts, mask, chunk, dropout, *, query_tile=128):
+    """Apply rectangular SDPA tiles while retaining upstream finite padding semantics.
+
+    https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html
+
+    A complete unmasked global prefill uses the implicit causal path.
+    Local unpadded tiles never read earlier chunks. Keep all columns on
+    padded training batches because a fully hidden row in eager attention
+    has uniform probabilities over the entire physical sequence.
+    """
+    steps, length = q.size(2), k.size(2)
+    offset = length - steps
+    groups = q.size(1) // k.size(1)
+
+    def attend(query, key, value, bias=None, causal=False):
+        # Dispatch one head per KV group at a time. This retains grouped
+        # KV storage on older PyTorch versions without native GQA support.
+        if groups == 1:
+            return F.scaled_dot_product_attention(query, key, value, bias, dropout, is_causal=causal)
+        outs = [F.scaled_dot_product_attention(query[:, rank::groups], key, value, bias, dropout,
+                                               is_causal=causal) for rank in range(groups)]
+        return torch.stack(outs, dim=2).flatten(1, 2)
+
+    if starts is None and mask is None and (offset == 0 or steps == 1):
+        return attend(q, k, v, causal=offset == 0)
+    cols = torch.arange(length, device=q.device)
+    cap = torch.finfo(q.dtype).min
+    outputs = []
+    for first in range(0, steps, query_tile):
+        end = min(steps, first + query_tile)
+        left, right = 0, length
+        if mask is None:
+            if chunk is not None:
+                left = ((offset + first) // chunk) * chunk
+            right = offset + end
+        keys = cols[None, None, left:right]
+        valid = keys <= cols[None, offset + first:offset + end, None]
+        if starts is not None:
+            valid = valid & (keys >= starts[:, first:end, None])
+        if mask is not None:
+            valid = valid & mask[:, None, left:right].bool()
+        bias = torch.zeros_like(valid, dtype=q.dtype).masked_fill_(~valid, cap)
+        outputs.append(attend(q[:, :, first:end], k[:, :, left:right], v[:, :, left:right], bias[:, None]))
+    return torch.cat(outputs, dim=2)
+
+
 class Llama4TextAttention(nn.Module):
     """Apply post-rotation QK normalization or position-dependent NoPE temperature."""
 
@@ -130,6 +197,22 @@ class Llama4TextAttention(nn.Module):
         cache = LayerCache(prefix or {}, offset) if use_cache or prefix is not None else None
         k, v = history(k.transpose(1, 2), v.transpose(1, 2), cache, window=None)
         packed = positions if attention_mask is None and cache is None else None
+        if cfg.attention_backend == "cuda" and (self.training or output_attentions):
+            raise RuntimeError("CUDA attention requires eval mode without attention diagnostics")
+        if cfg.attention_backend != "eager" and not output_attentions:
+            starts = _key_starts(slots, offset, q.size(0), attention_mask, self.chunk, packed)
+            if cfg.attention_backend == "cuda":
+                from ....kernels import grouped_causal_attention
+
+                context = grouped_causal_attention(
+                    q.transpose(1, 2), k, v, backend="cuda", key_starts=starts, mean_empty=True,
+                    key_mask=None if attention_mask is None else attention_mask.bool(),
+                )
+            else:
+                context = _interval_sdpa(q.transpose(1, 2), k, v, starts, attention_mask, self.chunk,
+                                         cfg.attention_dropout if self.training else 0.)
+            output = self.o_proj(context.transpose(1, 2).flatten(2))
+            return AttentionResult(output, cache.current if use_cache else {}, None)
         allowed = _visibility(slots, offset, attention_mask, self.chunk, packed)
         keys = k.repeat_interleave(self.groups, dim=1)
         scores = (q.transpose(1, 2) @ keys.transpose(-2, -1)) * self.head_dim ** -0.5

@@ -41,7 +41,7 @@ class Llama4TextConfig(PretrainedConfig):
     separate_cache_layers = False
     scale_embeddings = False
     mlp_bias = False
-    attention_backend = "eager"
+    attention_backend: str = "eager"
 
     vocab_size: int = 128
     hidden_size: int = 32
@@ -104,6 +104,8 @@ class Llama4TextConfig(PretrainedConfig):
         object.__setattr__(self, "head_dim", width)
         if self.num_experts_per_tok > self.num_local_experts:
             raise ValueError("num_experts_per_tok exceeds num_local_experts")
+        if self.attention_backend not in ("eager", "sdpa", "cuda"):
+            raise ValueError("Expected eager, sdpa or cuda attention")
         if self.hidden_act not in ("silu", "gelu", "relu", "gelu_pytorch_tanh", "gelu_new"):
             raise ValueError("Unsupported Llama 4 activation")
         if not 0 <= self.attention_dropout < 1 or not math.isfinite(self.attn_scale):

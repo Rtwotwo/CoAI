@@ -18,7 +18,8 @@ python examples/long_context.py
 coai-bench long-context --family qwen3_5_text --lengths 63 64 65 513 2048 --chunk-size 64 --warmup 1 --repeats 3 --output hybrid.json
 ```
 
-Choose `llama`, `qwen3`, [`qwen3_moe`](qwen3_moe.md), `qwen3_5_text`,
+Choose `llama`, [`llama4_text`](llama4.md), `mistral`, `mixtral`, `glm4`,
+`qwen2`, `qwen3`, [`qwen3_moe`](qwen3_moe.md), `qwen3_5_text`,
 [`hrm_text`](recurrent_depth.md) or [`gemma3_text`](gemma3.md).
 The Gemma 3 fixture stores at most 31 previous positions in its local layer.
 Try `--lengths 30 31 32 33 64 65 --chunk-size 16` to cross both a retention

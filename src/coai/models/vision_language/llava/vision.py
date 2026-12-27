@@ -135,7 +135,10 @@ class _VisionTransformer(nn.Module):
         # The spelling of pre_layrnorm is part of the upstream state dict.
         self.pre_layrnorm = nn.LayerNorm(v.hidden_size, eps=v.layer_norm_eps)
         self.encoder = nn.Module()
-        self.encoder.layers = nn.ModuleList(_Block(v, config.attention_backend) for _ in range(v.num_hidden_layers))
+        # CLIP uses bidirectional attention. The native CUDA decoder
+        # kernel is causal, so the vision tower uses PyTorch SDPA.
+        backend = "sdpa" if config.attention_backend == "cuda" else config.attention_backend
+        self.encoder.layers = nn.ModuleList(_Block(v, backend) for _ in range(v.num_hidden_layers))
         # CLIP applies this norm only to its pooled output. LLaVA reads earlier states.
         self.post_layernorm = nn.LayerNorm(v.hidden_size, eps=v.layer_norm_eps)
         self.gradient_checkpointing = config.gradient_checkpointing

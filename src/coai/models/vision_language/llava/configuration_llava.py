@@ -84,8 +84,8 @@ class LlavaConfig(PretrainedConfig):
             text = LlamaConfig.from_dict(text)
         if not isinstance(vision, LlavaVisionConfig) or not isinstance(text, LlamaConfig):
             raise TypeError("LLaVA 1.5 requires CLIP vision and Llama text configs")
-        if self.attention_backend not in ("eager", "sdpa"):
-            raise ValueError("Choose eager or sdpa attention")
+        if self.attention_backend not in ("eager", "sdpa", "cuda"):
+            raise ValueError("Choose eager, sdpa or cuda decoder attention")
         if self.projector_hidden_act not in ("gelu", "silu", "relu"):
             raise ValueError("Unsupported projector activation")
         if self.vision_feature_select_strategy not in ("default", "full"):
