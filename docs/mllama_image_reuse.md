@@ -80,6 +80,55 @@ The cache and its measurements are local CoAI implementations.
   register readers before eviction. Synchronize request-owned tensors
   yourself when transferring a live prompt to another stream.
 
+## Register images once
+
+To keep processed tiles across changes in the KV cache, allocate a separate
+CPU budget. [Run the gallery example](../examples/mllama_snapshots.py) with
+`python examples/mllama_snapshots.py`. The following snippet uses the
+same model and normalized CPU tensors as the first example.
+
+```python
+bank = MllamaImageCache(
+    model, max_bytes=128 << 10, max_prepared_image_bytes=32 << 10,
+    max_namespace_prepared_image_bytes=16 << 10,
+)
+x, y, z = bank.prepare_images([a, b, c], namespace="team")
+rows = [[[1], y, x, [3], z, [5]], [x, [7], y, [9]], [[6, 8]]]
+first, state = bank.prefill(rows, namespace="team")
+bank.clear_projections("team")
+again, _ = bank.prefill(rows, namespace="team")
+torch.testing.assert_close(first, again)
+bank.release_image(x, namespace="team")
+bank.clear("team")
+```
+
+The [snapshot registry](../src/coai/inference/mllama_images.py) checks
+the entire batch against both budgets before interpolating any image.
+Each handle owns its active tiles, even for identical registrations.
+An entry costs `tile count × channels × tile height × tile width × element bytes`.
+Both limits count tensor payloads only. Registration is disabled by default.
+Insufficient capacity raises `BufferError` and publishes no partial batch.
+
+Use handles only with the issuing cache and trusted namespace. They cannot
+be serialized. A caller can edit the original image without changing an
+existing registration. To replace the picture, register the new tensor.
+Raw and registered CPU images can share a request. Use matching dtypes to
+skip repeat hashing. If the first canvas forces a dtype conversion, the
+cache hashes the converted tiles to match the normal processor.
+
+- `prepared_image_info()` and `prepared_image_bytes(namespace)` report CPU storage.
+- `clear_projections(namespace)` and ordinary weight updates drop projected KV
+  independently of the CPU data. Changing the vision configuration revokes
+  registrations. `release_image` drops one handle while its projection can
+  remain eligible for a content match. `clear(namespace)` clears both stores.
+- Pass the same `image_cache=bank, namespace="team"` to `MllamaBatcher.plan`
+  and `score`. Planning checks all handles and reads tile counts without
+  materializing images. Keep registrations valid until scoring returns.
+- `prefill` and cached candidate scoring compute visibility over stored slots
+  directly. `prepare` still includes a full grid mask by default for custom
+  restrictions. Set `include_cross_attention_mask=False` for direct routing
+  when no restrictions are needed.
+
 ## Reproduce the experiment
 
 ```sh

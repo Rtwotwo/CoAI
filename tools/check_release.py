@@ -225,6 +225,8 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/mllama-image-reuse-2048-3060.json",
                      "tests/inference/test_mllama_image_cache.py", "tests/harness/test_mllama_reuse_benchmark.py",
                      "tests/docs/test_mllama_image_reports.py",
+                     "examples/mllama_snapshots.py", "tests/inference/test_mllama_prepared.py",
+                     "tests/models/test_mllama_slot_routes.py", "tests/harness/test_mllama_snapshots.py",
                      "docs/prefix_profile.md", "docs/qwen3_media_cache.md", "docs/sdpo.md", "docs/vjepa2_ac.md",
                      "docs/benchmarks/gemma3-stages-3060.json", "docs/benchmarks/qwen3_vl-stages-3060.json",
                      "docs/benchmarks/loopvl-stages-3060.json", "examples/sdpo.py", "examples/vjepa2_ac.py",
@@ -557,6 +559,9 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'image-reuse', '--tokens', '7', '--chunk-size', '4', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed image reuse benchmark failed')
+sys.argv = ['coai-bench', 'image-snapshots', '--tokens', '6', '--warmup', '0', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed image snapshots benchmark failed')
 sys.argv = ['coai-bench', 'long-context', '--family', 'qwen3_moe', '--lengths', '7', '8', '9',
             '--chunk-size', '8', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:
