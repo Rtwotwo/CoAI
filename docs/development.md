@@ -191,10 +191,16 @@ image group across text continuations and handles text-only rows. With
 three unique images, the warm store eliminated vision calls. In the
 2,048-token replay the faster prefill did not reduce total time.
 
-Next, profile repeated preprocessing and hashing separately from KV
-assembly. Compare immutable prepared images against raw inputs on
-mixed-resolution requests. Require fresh text routing, byte isolation
-and numerical agreement after each replacement or reorder.
+[Mllama CPU tile registration](mllama_snapshots.md) now avoids repeat
+tiling and hashing across five gallery requests, including a projection
+flush. The 448 px runs reduced median elapsed time with registration
+included. The 16 px warm prefill was slower. Direct slot routing and
+custom masks have separate numerical, gradient and visibility tests.
+
+Next, measure candidate scoring when many text rows refer to the same
+images. Investigate whether shared visual storage across rows can
+reduce the current request-local KV copies while preserving different
+last routes, text lengths and independently advancing answer branches.
 
 ## Recurrent depth and next checks
 

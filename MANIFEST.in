@@ -106,6 +106,9 @@ include docs/benchmarks/mllama-3060.json
 include docs/benchmarks/mllama-tiles-3060.json
 include docs/benchmarks/mllama-image-reuse-64-3060.json
 include docs/benchmarks/mllama-image-reuse-2048-3060.json
+include docs/benchmarks/mllama-snapshots-16px-64t-3060.json
+include docs/benchmarks/mllama-snapshots-448px-64t-3060.json
+include docs/benchmarks/mllama-snapshots-448px-2048t-3060.json
 include docs/benchmarks/long-context-3060.json
 include docs/benchmarks/loopvl-3060.json
 include docs/benchmarks/qwen3_vl-branches-3060.json

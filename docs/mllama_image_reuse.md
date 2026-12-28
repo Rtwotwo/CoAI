@@ -7,7 +7,8 @@ gets new image slots, a new visibility mask and a fresh text prefill.
 
 [Runnable example](../examples/mllama_image_reuse.py) ·
 [Evaluation harness](../src/coai/harness/image_reuse.py) ·
-[Reference checks](../tests/reference/test_mllama_parity.py)
+[Reference checks](../tests/reference/test_mllama_parity.py) ·
+[Raw and registered image measurements](mllama_snapshots.md)
 
 ## Use the cache
 

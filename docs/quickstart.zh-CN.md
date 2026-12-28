@@ -393,11 +393,16 @@ Qwen3-VL 可以命中相同的文本块和完整媒体段。PaliGemma 与 PaliGe
 图片顺序或分组发生变化时，可用 [🖼️ 单图视觉 KV 缓存](mllama_image_reuse.md)。
 每次请求独立计算文字能看到哪些图片。模型参数或精度设置变化后，旧缓存会失效。
 `coai-bench image-reuse` 分别测量视觉编码次数、预填充、后缀计算和端到端时间。
+对多轮重复使用的 CPU 图片，可以先[注册图片](mllama_image_reuse.md#register-images-once)。
+即使设备端 KV 被淘汰，仍可从已保存的图块重建。小图的收益有限，建议用
+[多轮回放](mllama_snapshots.md) 一起检查首次注册成本、重复哈希量和预填充时间。
 
 ```sh
 python examples/mllama.py
 python examples/mllama_image_reuse.py
 coai-bench image-reuse --tokens 64
+python examples/mllama_snapshots.py
+coai-bench image-snapshots --tile-size 16 --patch-size 4 --tokens 64
 coai-bench cross --tokens 128 --chunk-size 32
 python examples/qwen3_moe.py
 python examples/long_context.py

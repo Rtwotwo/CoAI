@@ -643,6 +643,8 @@ groups prompts under a KV budget and restores candidate scores to input order.
 When a question swaps one image or changes the order, [🖼️ reuse each image's
 cross-attention KV](docs/mllama_image_reuse.md). Run `coai-bench image-reuse`
 to compare vision calls, prefill and continuation time on the same requests.
+For repeated CPU images, [📷 register the tiles once](docs/mllama_image_reuse.md#register-images-once)
+and run `coai-bench image-snapshots` to [📊 measure when registration pays off](docs/mllama_snapshots.md).
 
 Each model has one source directory under `src/coai/models/<domain>/<family>/`.
 See the [🗂️ layout guide](docs/architecture.md), [🧰 checkpoint guide](docs/checkpoint_families.md)
