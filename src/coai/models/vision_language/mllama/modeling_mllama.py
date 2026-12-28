@@ -21,6 +21,7 @@ from torch.utils.checkpoint import checkpoint
 
 from ....cache_utils import DecoderCache
 from ....checkpoint_utils import checkpoint_files, read_weights, save_weights
+from ....generation.prefix.profiling import measured
 from ....generation.prefix.store import model_revision
 from ....generation.sampling import sample_next
 from ....losses import linear_cross_entropy
@@ -441,6 +442,7 @@ class MllamaModel(MllamaPreTrainedModel):
         if cache.memory is not None:
             self._check_memory(cache.memory, batch, revision)
 
+    @measured("image_routing")
     def _routes(self, ids, valid, memory, supplied):
         if memory is None:
             if supplied is not None or ((ids == self.config.image_token_id) & valid).any():

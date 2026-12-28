@@ -120,6 +120,9 @@ def main():
     if sys.argv[1:2] == ["long-context"]:
         from .long_context import main as long_context_main
         return long_context_main(sys.argv[2:])
+    if sys.argv[1:2] == ["image-snapshots"]:
+        from .image_snapshots import main as image_snapshots_main
+        return image_snapshots_main(sys.argv[2:])
     if sys.argv[1:2] == ["image-reuse"]:
         from .image_reuse import main as image_reuse_main
         return image_reuse_main(sys.argv[2:])
@@ -179,7 +182,7 @@ def main():
                "continuous, prefill, prefix-streams, expert-decode, "
                "split-decode, live, "
                "image-edits, session-pressure, video-groups, "
-               "vision-context, anyres, long-context, cross, image-reuse, prefix, branches, branch-decode, multimodal, "
+               "vision-context, anyres, long-context, cross, image-reuse, image-snapshots, prefix, branches, branch-decode, multimodal, "
                "attention, mla, loss, muon, denoise, sigreg, router or distill.",
     )
     parser.add_argument("--device", default="cpu")

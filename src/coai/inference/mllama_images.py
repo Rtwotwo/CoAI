@@ -17,6 +17,7 @@ import torch
 from torch import Tensor
 
 from ..generation.prefix.features import ProjectedInput
+from ..generation.prefix.profiling import measured
 from ..models.vision_language.mllama import MllamaVisionConfig, choose_grid, tile_image
 from .prepared import PreparedImage, PreparedImageInfo
 
@@ -26,6 +27,12 @@ class _Entry:
     namespace: str
     image: ProjectedInput
     size: int
+
+
+@measured("image_tiles")
+def _process(image, device, config):
+    """Time the native resize and tiling separately from content hashing."""
+    return tile_image(image.to(device), config)
 
 
 class TileSnapshots:
@@ -62,6 +69,7 @@ class TileSnapshots:
         h, w = choose_grid(image.size(1), image.size(2), config)
         return h * w * config.num_channels * config.image_size ** 2 * image.element_size()
 
+    @measured("image_registration", host_only=True)
     def register(
         self, images: Sequence[Tensor], config: MllamaVisionConfig, namespace: str,
     ) -> tuple[PreparedImage, ...]:
@@ -79,7 +87,7 @@ class TileSnapshots:
 
         pending = {}
         for image, size in zip(images, sizes, strict=True):
-            tiles, ratio = tile_image(image, config)
+            tiles, ratio = _process(image, image.device, config)
             owned = tiles.detach().clone(memory_format=torch.contiguous_format)
             if owned.numel() * owned.element_size() != size:
                 raise RuntimeError("Planned and actual tile payloads differ")
@@ -117,6 +125,7 @@ class TileSnapshots:
             if namespace is None or entry.namespace == namespace:
                 self.release(handle, entry.namespace)
 
+    @measured("image_operands")
     def operands(self, media, config: MllamaVisionConfig, namespace: str):
         """Resolve handles before doing work on any unregistered images.
 
@@ -143,7 +152,7 @@ class TileSnapshots:
                     if image.pixels.dtype != first.dtype:
                         image = ProjectedInput.image(image.pixels.to(first.dtype), image.grid)
                 else:
-                    tiles, ratio = tile_image(item.to(first.device), config)
+                    tiles, ratio = _process(item, first.device, config)
                     image = ProjectedInput.image(tiles.to(first.dtype), (ratio, len(tiles)))
                 images.append(image)
                 sizes.append(image.grid[1])

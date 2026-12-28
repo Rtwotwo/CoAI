@@ -61,6 +61,9 @@ def __getattr__(name):
     if name == "benchmark_packed_suffix":
         from .packed_suffix import benchmark_packed_suffix
         return benchmark_packed_suffix
+    if name == "benchmark_image_snapshots":
+        from .image_snapshots import benchmark_image_snapshots
+        return benchmark_image_snapshots
     if name == "benchmark_image_reuse":
         from .image_reuse import benchmark_image_reuse
         return benchmark_image_reuse
@@ -147,6 +150,7 @@ __all__ = [
     "benchmark_hybrid_pressure",
     "benchmark_hybrid_sharing",
     "benchmark_image_reuse",
+    "benchmark_image_snapshots",
     "benchmark_vision_budget",
     "benchmark_vision_suffix",
     "benchmark_host_planning",

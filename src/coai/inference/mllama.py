@@ -16,6 +16,7 @@ import torch
 from torch import Tensor
 
 from ..generation.prefix.features import FeatureCacheInfo, ProjectedInput, ProjectionStore
+from ..generation.prefix.profiling import measured, phase
 from ..generation.prefix.store import model_revision
 from ..models.vision_language.mllama import (
     MllamaForConditionalGeneration, MllamaProcessor, MllamaVisionMemory, image_routes,
@@ -200,6 +201,7 @@ class MllamaImageCache:
             del parts, memory, pixels
         return outputs
 
+    @measured("image_kv_assembly")
     def _assemble(self, matrices, counts, revision) -> MllamaVisionMemory:
         """Scatter projected images into request-local compact or full slots.
 
@@ -276,7 +278,8 @@ class MllamaImageCache:
 
             # Resolve under one lock. The store waits for producer events
             # and records readers before an entry can be evicted on CUDA.
-            matrices = self._store._resolve(namespace, images, self._encode)
+            with phase("image_lookup"):
+                matrices = self._store._resolve(namespace, images, self._encode)
             memory = self._assemble(matrices, counts, revision)
             prompt["memory"] = memory
             if include_cross_attention_mask:
