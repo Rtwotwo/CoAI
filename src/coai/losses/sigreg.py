@@ -14,7 +14,7 @@ import torch
 from torch import Tensor
 from torch.nn import functional as F
 
-from ..kernels.sigreg import characteristic_sums
+from ..ops.loss.sigreg import characteristic_sums
 
 
 def validate_sigreg_options(backend: str, quadrature: str, chunk_size: int) -> None:

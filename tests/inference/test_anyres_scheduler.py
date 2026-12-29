@@ -12,10 +12,10 @@ import torch
 
 from coai.generation.decode_slots import _checked_planes
 from coai.generation.prefill_inputs import encode_prompts, kv_bytes_per_token
-from coai.harness.paged_continuous import _prepare
-from coai.harness.prefix_planning import TransferProbe
+from coai.harness.kv.paged_continuous import _prepare
+from coai.harness.kv.prefix_planning import TransferProbe
 from coai.inference import AdmissionError, AnyResWorkInfo, ContinuousBatcher, ContinuousLimits, VisionWorkInfo
-from coai.models.vision_language.llava_next import LlavaNextProcessor
+from coai.models.vlm.llava_next import LlavaNextProcessor
 
 
 DEVICES = ["cpu", "cuda"] if torch.cuda.is_available() and not torch.version.hip else ["cpu"]

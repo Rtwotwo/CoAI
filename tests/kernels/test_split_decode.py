@@ -7,7 +7,7 @@ https://arxiv.org/abs/1805.02867
 import pytest
 import torch
 
-from coai.kernels.attention import BlockLayout, decode_splits, grouped_causal_attention, paged_causal_attention
+from coai.ops.attn.attention import BlockLayout, decode_splits, grouped_causal_attention, paged_causal_attention
 
 
 cuda = pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required")

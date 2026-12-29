@@ -7,7 +7,7 @@ from torch import Tensor, nn
 from torch.nn import functional as functional
 
 from ..cache import LayerCache
-from ..attention.linear.feature_maps import LinearAttention, MemoryPattern
+from ..attn.linear.feature_maps import LinearAttention, MemoryPattern
 from .scans import affine_scan
 
 __all__ = ["SelectiveStateSpace", "LinearAttention", "MemoryPattern"]

@@ -13,7 +13,7 @@ from torch.nn import functional as F
 from coai.cache_utils import DecoderCache
 from coai.configuration_utils import PretrainedConfig
 from coai.modeling_utils import PreTrainedModel
-from coai.models.language.ouro import OuroConfig, OuroForCausalLM, OuroModel
+from coai.models.lm.ouro import OuroConfig, OuroForCausalLM, OuroModel
 
 
 def tiny(**kwargs):

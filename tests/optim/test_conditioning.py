@@ -4,7 +4,7 @@ import pytest
 import torch
 from torch import nn
 
-from coai.nn.attention import AdditiveAttention
+from coai.nn.attn import AdditiveAttention
 from coai.optim import CautiousAdamW, NorMuon, build_optimizer, orthogonalize
 
 

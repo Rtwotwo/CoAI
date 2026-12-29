@@ -1,7 +1,7 @@
 """CPU regressions for planning from validated singleton image spans.
 
 Native processing and page identity references
-https://github.com/Rtwotwo/CoAI/tree/main/src/coai/models/vision_language
+https://github.com/Rtwotwo/CoAI/tree/main/src/coai/models/vlm
 https://docs.vllm.ai/en/latest/design/prefix_caching/
 """
 
@@ -16,7 +16,7 @@ from coai.generation.prefill_inputs import encode_prompts
 from coai.generation.prefix.profiling import profile_prefix
 from coai.generation.shared_pages import _layout
 from coai.generation.vision_suffix import image_spans
-from coai.harness.paged_continuous import _prepare
+from coai.harness.kv.paged_continuous import _prepare
 from coai.inference import ContinuousBatcher, ContinuousLimits
 
 

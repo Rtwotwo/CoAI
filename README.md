@@ -457,6 +457,24 @@ coai-eval --model runs/tiny-coai --suite examples/suite.jsonl --backend checked
 
 ## Model families
 
+Browse by input or output, then open the matching evaluation package.
+[📚 LM](src/coai/models/lm) covers text and sequences.
+[🖼️ VLM](src/coai/models/vlm) covers image-only models, image synthesis
+and visual prompts with text answers. [🧩 JEPA](src/coai/models/jepa)
+keeps predictors together across modalities, with Dreamer as an RSSM baseline.
+[🎧 ALM](src/coai/models/alm) covers speech and [🎞️ VG](src/coai/models/vg) generates video.
+
+| Layer | Source | Evaluation |
+| --- | --- | --- |
+| Text and sequences | [📚 lm](src/coai/models/lm) | [🧪 lm](src/coai/harness/lm) |
+| Images and visual language | [🖼️ vlm](src/coai/models/vlm) | [🧪 vlm](src/coai/harness/vlm) |
+| Attention algorithms | [🔎 attn](src/coai/nn/attn) | [🧪 attn](src/coai/harness/attn) |
+| Device operators | [⚙️ ops](src/coai/ops) | [🧪 ops](src/coai/harness/ops) |
+| KV and serving | [🗂️ inference](src/coai/inference) | [🧪 kv](src/coai/harness/kv) |
+
+Try [🖼️ sharing visual KV across questions](examples/mllama_shared_rows.py).
+Run `coai-bench image-sharing` to check logits and compare [📊 storage and latency](docs/mllama_image_reuse.md#share-projected-kv-across-rows).
+
 Find a series first, then choose a task. The [🗺️ complete model index](docs/modeling.md#implementation-map)
 links each configuration to its implementation. Models initialize with fresh
 weights unless you explicitly load a checkpoint.
@@ -465,7 +483,7 @@ weights unless you explicitly load a checkpoint.
 
 The [🧩 JEPA collection](src/coai/models/jepa/README.md) brings image, video,
 multimodal and action-conditioned predictors together in one source directory.
-The [🧪 training harness](src/coai/models/jepa/harness.py) supports all eleven JEPA models.
+The [🧪 training harness](src/coai/models/jepa/harness.py) covers prediction, probing and sampling.
 Dreamer is included as an RSSM comparison for world modeling.
 [🧭 H-JEPA rollouts](docs/gpt_jepa.md#hierarchical-rollouts) covers multi-step training
 and separate planning histories at each level.
@@ -494,9 +512,9 @@ python examples/world_action.py
 
 | Series | Local architectures | Core mechanisms |
 | --- | --- | --- |
-| [📝 GPT](docs/lineages.md#gpt-implementations-and-evaluation) | [GPT-1](src/coai/models/language/gpt1), [GPT-2](src/coai/models/language/gpt2), [GPT-3](src/coai/models/language/gpt3), [GPT-oss](src/coai/models/language/gpt_oss) | Post-norm, pre-norm, alternating local layers, routed experts and attention sinks |
-| [🇨🇳 Chinese LLMs](docs/lineages.md#chinese-language-model-families) | [MiniMax-M2](docs/minimax_m2.md), [GLM loop study](docs/glm_loop.md), [Qwen2](src/coai/models/language/qwen2), [Qwen3](src/coai/models/language/qwen3), [Qwen3 MoE](docs/qwen3_moe.md), [Qwen2.5-VL](docs/qwen2_5_vl.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 multimodal](docs/qwen3_5_vl.md), [Qwen3.5 MoE multimodal](docs/qwen3_5_moe_vl.md), [Qwen3.5 dense and MoE text](docs/hybrid_text.md), [DeepSeek-V3](src/coai/models/language/deepseek_v3), [GLM-4-0414](src/coai/models/language/glm4), [Kimi K2](src/coai/models/language/kimi_k2) | GQA, Gated DeltaNet, latent attention, partial RoPE and expert routing |
-| [📚 More language models](src/coai/models/language) | BERT, ModernBERT, T5, Llama, [Llama 4 text](docs/llama4_text.md), Gemma, Gemma 2, [Gemma 3 text](docs/gemma3.md), Mistral, Mixtral, CoAI | Encoder, encoder-decoder, sliding windows and configurable decoder layers |
+| [📝 GPT](docs/lineages.md#gpt-implementations-and-evaluation) | [GPT-1](src/coai/models/lm/gpt1), [GPT-2](src/coai/models/lm/gpt2), [GPT-3](src/coai/models/lm/gpt3), [GPT-oss](src/coai/models/lm/gpt_oss) | Post-norm, pre-norm, alternating local layers, routed experts and attention sinks |
+| [🇨🇳 Chinese LLMs](docs/lineages.md#chinese-language-model-families) | [MiniMax-M2](docs/minimax_m2.md), [GLM loop study](docs/glm_loop.md), [Qwen2](src/coai/models/lm/qwen2), [Qwen3](src/coai/models/lm/qwen3), [Qwen3 MoE](docs/qwen3_moe.md), [Qwen2.5-VL](docs/qwen2_5_vl.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 multimodal](docs/qwen3_5_vl.md), [Qwen3.5 MoE multimodal](docs/qwen3_5_moe_vl.md), [Qwen3.5 dense and MoE text](docs/hybrid_text.md), [DeepSeek-V3](src/coai/models/lm/deepseek_v3), [GLM-4-0414](src/coai/models/lm/glm4), [Kimi K2](src/coai/models/lm/kimi_k2) | GQA, Gated DeltaNet, latent attention, partial RoPE and expert routing |
+| [📚 More language models](src/coai/models/lm) | BERT, ModernBERT, T5, Llama, [Llama 4 text](docs/llama4_text.md), Gemma, Gemma 2, [Gemma 3 text](docs/gemma3.md), Mistral, Mixtral, CoAI | Encoder, encoder-decoder, sliding windows and configurable decoder layers |
 
 `--family` lists models you can build locally. `--series` adds individual
 mechanisms and hosted APIs where available. For example, MiniMax Lightning
@@ -533,17 +551,18 @@ checks losses and all parameter gradients with and without activation checkpoint
 
 | Field | Selected models | Tasks |
 | --- | --- | --- |
-| [🎧 Audio and language](src/coai/models/audio_language) | [Moshi](docs/moshi.md), [Mimi adapter](docs/moshi_codec.md) | Overlapping speech streams, text and codec prediction, [interruption replay](docs/duplex.md) |
-| [🖼️ Computer vision](src/coai/models/computer_vision) | ResNet, ViT, MoonViT | Image classification and visual tokenization |
-| [📷 Vision and language](src/coai/models/vision_language) | [LLaVA 1.5](docs/llava.md), [LLaVA-NeXT](docs/llava_next.md), [LLaVA-NeXT-Video](docs/llava_next_video.md), [SmolVLM2](docs/smolvlm_video.md), [SmolVLM](docs/smolvlm.md), [InternVL](docs/internvl.md), [Mistral Small](docs/mistral3.md), [Ministral 3](docs/ministral3.md), [Qwen2.5-VL](docs/qwen2_5_vl.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 multimodal](docs/qwen3_5_vl.md), [Qwen3.5 MoE multimodal](docs/qwen3_5_moe_vl.md), [PaliGemma and PaliGemma 2](docs/paligemma.md), [Llama 4](docs/llama4.md), [Llama 3.2 Vision](docs/mllama.md), [LoopVL](docs/recurrent_depth.md), [Gemma 3](docs/gemma3.md), [Idefics3](docs/idefics3.md) | Causal, bidirectional and cross-attention, answer training and KV reuse |
-| [🌊 Sequence modeling](src/coai/models/sequence_modeling) | Encoder, Mamba-2, Jamba | Feature encoding, state-space recurrence and hybrid MoE |
-| [🎨 Diffusion and flow](src/coai/models/diffusion_models) | LLaDA, BD3-LM, DiT, JiT | Text infilling, image denoising and flow integration |
-| [🎞️ Video generation](src/coai/models/video_generation) | [Wan2.1](docs/wan.md) | Causal video VAE, 3D attention and flow matching with precomputed text features |
+| [🎧 Audio and language](src/coai/models/alm) | [Moshi](docs/moshi.md), [Mimi adapter](docs/moshi_codec.md) | Overlapping speech streams, text and codec prediction, [interruption replay](docs/duplex.md) |
+| [🖼️ Computer vision](src/coai/models/vlm) | ResNet, ViT, MoonViT | Image classification and visual tokenization |
+| [📷 Vision and language](src/coai/models/vlm) | [LLaVA 1.5](docs/llava.md), [LLaVA-NeXT](docs/llava_next.md), [LLaVA-NeXT-Video](docs/llava_next_video.md), [SmolVLM2](docs/smolvlm_video.md), [SmolVLM](docs/smolvlm.md), [InternVL](docs/internvl.md), [Mistral Small](docs/mistral3.md), [Ministral 3](docs/ministral3.md), [Qwen2.5-VL](docs/qwen2_5_vl.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 multimodal](docs/qwen3_5_vl.md), [Qwen3.5 MoE multimodal](docs/qwen3_5_moe_vl.md), [PaliGemma and PaliGemma 2](docs/paligemma.md), [Llama 4](docs/llama4.md), [Llama 3.2 Vision](docs/mllama.md), [LoopVL](docs/recurrent_depth.md), [Gemma 3](docs/gemma3.md), [Idefics3](docs/idefics3.md) | Causal, bidirectional and cross-attention, answer training and KV reuse |
+| [🌊 Sequence modeling](src/coai/models/lm) | Encoder, Mamba-2, Jamba | Feature encoding, state-space recurrence and hybrid MoE |
+| [📚 Text diffusion](src/coai/models/lm) | LLaDA, BD3-LM | Masked text infilling and block generation |
+| [🎨 Image diffusion and flow](src/coai/models/vlm) | DiT, JiT | Image denoising and flow integration |
+| [🎞️ Video generation](src/coai/models/vg) | [Wan2.1](docs/wan.md) | Causal video VAE, 3D attention and flow matching with precomputed text features |
 
 ```sh
 coai-models --task audio_text_to_audio
 python examples/moshi.py
-coai-models --domain computer_vision --task image_classification
+coai-models --domain vlm --task image_classification
 coai-models --task image_text_to_text
 python examples/qwen2_5_vl.py
 python examples/qwen3_vl.py
@@ -638,7 +657,7 @@ coai-bench long-context --family qwen3_moe --lengths 127 128 129 1024 --chunk-si
 ```
 
 For mixed image sizes, [🖼️ Llama 3.2 Vision](docs/mllama.md) keeps image
-keys and values separate from text history. Its [🧮 batch planner](src/coai/harness/image_batching.py)
+keys and values separate from text history. Its [🧮 batch planner](src/coai/harness/vlm/image_batching.py)
 groups prompts under a KV budget and restores candidate scores to input order.
 When a question swaps one image or changes the order, [🖼️ reuse each image's
 cross-attention KV](docs/mllama_image_reuse.md). Run `coai-bench image-reuse`
@@ -693,15 +712,15 @@ coai-bench attention --lengths 128 512 --operators gdn_single gdn kda_single kda
 
 | Group | Implementations and behavior |
 | --- | --- |
-| [📐 Scoring](src/coai/nn/attention/additive.py) | Additive and differential attention |
-| [🔀 Heads](src/coai/nn/attention/heads.py) | MHA, MQA and GQA |
-| [🔒 Causal](src/coai/nn/attention/causal) | Causal, packed-document, prefix LM and ALiBi |
-| [↔️ Bidirectional](src/coai/nn/attention/bidirectional) | Full context, block diffusion and PreDiff-LM |
-| [⏩ Autoregressive](src/coai/nn/attention/autoregressive) | Projected KV append, learned projections and streaming sinks |
-| [🔁 Loop](src/coai/nn/attention/loop) | Fixed, gated and mixture recurrence over depth |
-| [🗜️ Latent](src/coai/nn/attention/latent.py) | MLA and Kimi gated MLA |
-| [📈 Linear](src/coai/nn/attention/linear) | Kernel features, GLA, retention, Gated DeltaNet, Kimi Delta Attention, Qwen Gated DeltaNet and MiniMax Lightning |
-| [🧱 Sparse](src/coai/nn/attention/sparse) | Sliding, dilated, routed and native sparse reads, DeepSeek indexed MLA, CSA, HCA, CSA2 and MiniMax MSA2 |
+| [📐 Scoring](src/coai/nn/attn/additive.py) | Additive and differential attention |
+| [🔀 Heads](src/coai/nn/attn/heads.py) | MHA, MQA and GQA |
+| [🔒 Causal](src/coai/nn/attn/causal) | Causal, packed-document, prefix LM and ALiBi |
+| [↔️ Bidirectional](src/coai/nn/attn/bidirectional) | Full context, block diffusion and PreDiff-LM |
+| [⏩ Autoregressive](src/coai/nn/attn/autoregressive) | Projected KV append, learned projections and streaming sinks |
+| [🔁 Loop](src/coai/nn/attn/loop) | Fixed, gated and mixture recurrence over depth |
+| [🗜️ Latent](src/coai/nn/attn/latent.py) | MLA and Kimi gated MLA |
+| [📈 Linear](src/coai/nn/attn/linear) | Kernel features, GLA, retention, Gated DeltaNet, Kimi Delta Attention, Qwen Gated DeltaNet and MiniMax Lightning |
+| [🧱 Sparse](src/coai/nn/attn/sparse) | Sliding, dilated, routed and native sparse reads, DeepSeek indexed MLA, CSA, HCA, CSA2 and MiniMax MSA2 |
 
 ```sh
 coai-attention --group linear
@@ -719,7 +738,7 @@ x = torch.randn(2, 16, 64)
 assert layer(x).shape == x.shape
 ```
 
-The [🔬 operator map](src/coai/nn/attention/README.md) explains inputs and state.
+The [🔬 operator map](src/coai/nn/attn/README.md) explains inputs and state.
 Run `coai-attention --json` for constructor arguments, presets and sources.
 
 ## Algorithms
@@ -741,7 +760,7 @@ explains token ownership, cache repair and sampling correctness.
 | [🎛️ Adaptation](src/coai/tuning) | LoRA, DoRA, quantization and calibration | [🧰 Tuning](docs/tuning.md) |
 | [⚡ Inference](src/coai/inference) | KV caching, paged decoding, prefix sharing and speculative decoding | [🌊 Streaming](docs/streaming.md) |
 | [🔬 Interpretability](src/coai/nn/interpretability) | Top-k sparse autoencoders, cross-layer transcoders and feature ablation | [🧠 Intervene on GPT-oss](docs/interpretability.md) |
-| [⚙️ CUDA kernels](src/coai/kernels) | Attention, LayerNorm, rotary embeddings and packed MXFP4 experts | [🧮 Hardware and precision](docs/accelerated.md) |
+| [⚙️ CUDA kernels](src/coai/ops) | Attention, LayerNorm, rotary embeddings and packed MXFP4 experts | [🧮 Hardware and precision](docs/accelerated.md) |
 | [🖧 Distributed training](src/coai/distributed) | Tensor, pipeline, context and optimizer-state partitioning | [🗺️ Systems](docs/systems.md) |
 | [🧪 Evaluation](src/coai/harness) | Likelihood, generation, regression reports, SGLang and agent tool traces | [📋 Harness](docs/harness.md) |
 

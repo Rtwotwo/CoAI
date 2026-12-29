@@ -65,12 +65,12 @@ def _qwen_media(model, ids, valid, pixels, grid, origin, features=None):
     config = model.config
     qwen3 = config.model_type == "qwen3_vl"
     if qwen3:
-        from ..models.vision_language.qwen3_vl.position import multimodal_positions, read_grid
+        from ..models.vlm.qwen3_vl.position import multimodal_positions, read_grid
 
         images = read_grid(grid, config.vision_config.spatial_merge_size, image=True)
         positions, cursor = multimodal_positions(config, ids, valid, images, ())
     else:
-        from ..models.vision_language.qwen2_5_vl.position import positions_and_cursor
+        from ..models.vlm.qwen2_5_vl.position import positions_and_cursor
 
         positions, cursor = positions_and_cursor(config, ids, valid, grid, None, None, None)
     if features is None:
@@ -186,7 +186,7 @@ def run_layers(model, decoder, states, positions, physical, table, *, retain=Fal
 @torch.inference_mode()
 def extend_prompt(model, decoder, inputs, storage, page_size, pages, start, cursor, layout, backend):
     """Evaluate only the unmatched tokens and project only the final hidden state."""
-    from ..kernels.paged_extend import PagedExtend
+    from ..ops.attn.paged_extend import PagedExtend
 
     if not 0 < start < layout.length or model.training:
         raise ValueError("Expected a partial hit on a model in evaluation mode")

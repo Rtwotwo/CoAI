@@ -69,7 +69,7 @@ unreplicated key and value heads. GQA shares these across query groups.
   `max_decode_tokens` counts the sum of actual lengths including the new
   columns for paged groups. Packed groups also count leading padding.
 - Each group uploads the past lengths and physical page IDs once for all
-  layers. The native [CUDA kernel](../src/coai/kernels/cuda/paged_step.cu)
+  layers. The native [CUDA kernel](../src/coai/ops/cuda/paged_step.cu)
   reads only the visible history. One warp per KV head writes the new
   column. All query heads read that token from the projection directly.
   The merge uses FP32 softmax statistics. The reference gathers one row

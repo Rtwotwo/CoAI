@@ -8,8 +8,8 @@ import pytest
 import torch
 
 from coai.generation.prefix import MultimodalPrefixCache
-from coai.harness.multimodal import MultimodalHarness
-from coai.models.vision_language.internvl import (
+from coai.harness.vlm.multimodal import MultimodalHarness
+from coai.models.vlm.internvl import (
     InternVLConfig, InternVLForConditionalGeneration, InternVLModel, InternVLProcessor,
     InternVLVisionConfig, InternVLVisionModel,
 )

@@ -11,9 +11,9 @@ import pytest
 import torch
 
 from coai import AutoConfig, AutoModelForImageTextToText, LlavaNextProcessor
-from coai.models.vision_language.llava_next.anyres import ImageLayout, batch_layouts
-from coai.models.vision_language.llava_next.modeling_llava_next import merge_features
-from coai.models.vision_language.llava_next.tile_projection import (
+from coai.models.vlm.llava_next.anyres import ImageLayout, batch_layouts
+from coai.models.vlm.llava_next.modeling_llava_next import merge_features
+from coai.models.vlm.llava_next.tile_projection import (
     TileLimits, _write_views, plan_tiles,
 )
 

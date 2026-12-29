@@ -1,7 +1,7 @@
 """Standalone neural network building blocks."""
 
 from .activations import QuickGELU, SquaredReLU, SwiGLU, activation_fn
-from .attention import (
+from .attn import (
     CSA2Context, DeepSeekCSA2, GatedLatentAttention, KimiDeltaAttention,
     MiniMaxLightningAttention, MiniMaxSparseAttention2, QwenGatedDeltaNet, lightning_attention,
     BlockSparseAttention, SinkCache, SinkWindowAttention,
@@ -10,7 +10,7 @@ from .attention import (
     DifferentialAttention, DilatedAttention, LatentAttention, LoopAttention,
     NativeSparseAttention, PyramidAttention, RoutedAttention, SelfAttention, SparseAttention,
 )
-from .attention.sparse import CompressedAttention, IndexedLatentAttention, LightningIndexer, MaxBlockAttention
+from .attn.sparse import CompressedAttention, IndexedLatentAttention, LightningIndexer, MaxBlockAttention
 from .cache import DecoderCache
 from .connections import HyperConnection, sinkhorn
 from .experts import MixtureOfExperts, RouterConfig, Routing, SlotRouting, SoftMoE, TopKRouter

@@ -1,6 +1,6 @@
 # Sharing image prefixes across CUDA streams
 
-[Example](../examples/prefix_streams.py) · [Prefix store](../src/coai/generation/prefix/store.py) · [Candidate scoring](../src/coai/harness/multimodal.py) · [GPU traces](benchmarks/prefix-streams-3060.json)
+[Example](../examples/prefix_streams.py) · [Prefix store](../src/coai/generation/prefix/store.py) · [Candidate scoring](../src/coai/harness/vlm/multimodal.py) · [GPU traces](benchmarks/prefix-streams-3060.json)
 
 Use one store per evaluation model. Each namespace identifies an authorized
 group of requests. An exact hit issues a private snapshot usable even after

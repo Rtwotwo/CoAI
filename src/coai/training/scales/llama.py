@@ -9,7 +9,7 @@ https://github.com/huggingface/transformers/blob/main/src/transformers/models/ll
 from collections.abc import Callable
 from functools import partial
 
-from ...models.language.llama import LlamaConfig
+from ...models.lm.llama import LlamaConfig
 
 
 def _base(*, layers: int, width: int, ffn: int, heads: int, factor: float, tied: bool) -> LlamaConfig:

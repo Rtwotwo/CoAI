@@ -5,7 +5,7 @@ import torch
 
 from coai import AutoConfig, AutoModelForImageTextToText, MllamaProcessor
 from coai.inference import MllamaImageCache
-from coai.models.vision_language.mllama import image_routes
+from coai.models.vlm.mllama import image_routes
 
 
 @pytest.mark.parametrize("compact", [True, False])
@@ -49,7 +49,7 @@ def test_direct_tile_routing_matches_scalar_oracle_with_gaps_and_nonprefix_tiles
 @pytest.mark.parametrize("compact", [True, False])
 @torch.no_grad()
 def test_direct_route_avoids_grid_construction_and_keeps_explicit_restrictions(monkeypatch, compact):
-    import coai.models.vision_language.mllama.modeling_mllama as modeling
+    import coai.models.vlm.mllama.modeling_mllama as modeling
 
     torch.manual_seed(144)
     config = AutoConfig.for_model("mllama", compact_memory=compact)

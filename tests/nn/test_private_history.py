@@ -7,7 +7,7 @@ dense product per branch. See https://arxiv.org/abs/2402.05099.
 import pytest
 import torch
 
-from coai.nn.attention.autoregressive import shared_prefix_attention
+from coai.nn.attn.autoregressive import shared_prefix_attention
 
 
 @pytest.mark.parametrize("window,local", [(None, False), (1, True), (5, False), (8, True)])

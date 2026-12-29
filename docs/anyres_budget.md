@@ -124,7 +124,7 @@ alone continue to require room for each entire image.
 
 ## How the merge works
 
-The [planner and writer](../src/coai/models/vision_language/llava_next/tile_projection.py)
+The [planner and writer](../src/coai/models/vlm/llava_next/tile_projection.py)
 retain the source image index and local view range of every call. Each
 image gets a compact output. Tile zero writes the overview and the
 learned newline vector at every visible row end. The other tiles are

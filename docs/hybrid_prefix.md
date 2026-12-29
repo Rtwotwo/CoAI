@@ -15,7 +15,7 @@ Keep one `MultimodalPrefixCache` across requests to an evaluation-mode Qwen3.5 m
 import torch
 
 from coai.generation import MultimodalPrefixCache
-from coai.models.vision_language.qwen3_5_vl import (
+from coai.models.vlm.qwen3_5_vl import (
     Qwen3_5Config, Qwen3_5ForConditionalGeneration, Qwen3_5Processor,
 )
 

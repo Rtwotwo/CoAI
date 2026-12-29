@@ -8,8 +8,8 @@ import torch
 from coai.generation.prefill_inputs import PREFILL_FAMILIES, collate_prompts, encode_prompts
 from coai.generation.shared_pages import _layout
 from coai.generation.vision_suffix import host_suffix, image_spans
-from coai.harness.paged_continuous import _prepare
-from coai.harness.prefix_planning import TransferProbe
+from coai.harness.kv.paged_continuous import _prepare
+from coai.harness.kv.prefix_planning import TransferProbe
 from coai.inference import ContinuousBatcher, ContinuousLimits
 
 

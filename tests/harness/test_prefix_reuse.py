@@ -8,7 +8,7 @@ import torch
 from coai import AutoConfig, AutoModelForImageTextToText, Qwen3VLProcessor
 from coai.generation import MultimodalPrefixCache
 from coai.harness import MultimodalHarness
-from coai.models.vision_language.qwen3_vl import Video
+from coai.models.vlm.qwen3_vl import Video
 
 
 def setup_model(device="cpu"):

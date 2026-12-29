@@ -12,7 +12,7 @@ from pathlib import Path
 import torch
 
 from coai.models.jepa.checkpoint import load_meta_jepa
-from coai.kernels import enable_cuda_layer_norm
+from coai.ops import enable_cuda_layer_norm
 from coai.models.jepa.vjepa import VJEPAConfig, VideoMask
 
 

@@ -5,7 +5,7 @@ import pytest
 
 import coai
 from coai.models import jepa
-from coai.models.world_models.lewam import lewam_mask, spatial_expectation
+from coai.models.jepa.lewam import lewam_mask, spatial_expectation
 
 
 def small_wam(**changes):

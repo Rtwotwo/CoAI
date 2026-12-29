@@ -5,7 +5,7 @@ question into two candidate answers without running the vision tower again.
 The parent stays usable until you release it. In a long prompt, that overlap
 can cost more than any individual branch.
 
-[Example](../examples/llava_batches.py) · [Planner](../src/coai/inference/ragged_plan.py) · [Copy implementation](../src/coai/inference/ragged_copy.py) · [Harness](../src/coai/harness/llava_repack.py)
+[Example](../examples/llava_batches.py) · [Planner](../src/coai/inference/ragged_plan.py) · [Copy implementation](../src/coai/inference/ragged_copy.py) · [Harness](../src/coai/harness/vlm/llava_repack.py)
 
 ## Check the copy before starting it
 

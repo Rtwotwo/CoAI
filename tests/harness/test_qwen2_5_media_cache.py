@@ -13,8 +13,8 @@ import torch
 from coai import AutoConfig, AutoModelForImageTextToText, Qwen2_5_VLProcessor
 from coai.generation import MultimodalPrefixCache
 from coai.harness import MultimodalHarness
-from coai.harness.prefix_benchmark import benchmark_prefix
-from coai.models.vision_language.qwen2_5_vl import Video
+from coai.harness.kv.prefix_benchmark import benchmark_prefix
+from coai.models.vlm.qwen2_5_vl import Video
 
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])

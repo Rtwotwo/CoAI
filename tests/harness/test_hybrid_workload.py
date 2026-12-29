@@ -12,8 +12,8 @@ import pytest
 import torch
 
 from coai.generation import MultimodalPrefixCache
-from coai.harness.hybrid_workload import HybridRequest, build_hybrid_workload
-from coai.models.vision_language.qwen3_5_vl import Qwen3_5Config, Qwen3_5ForConditionalGeneration
+from coai.harness.vlm.hybrid_workload import HybridRequest, build_hybrid_workload
+from coai.models.vlm.qwen3_5_vl import Qwen3_5Config, Qwen3_5ForConditionalGeneration
 
 
 NAMES = (
@@ -150,7 +150,7 @@ def test_released_geometry_without_weights():
 
 
 def test_moe_processor():
-    moe = pytest.importorskip("coai.models.vision_language.qwen3_5_moe_vl")
+    moe = pytest.importorskip("coai.models.vlm.qwen3_5_moe_vl")
     cfg = moe.Qwen3_5MoeConfig()
     model = moe.Qwen3_5MoeForConditionalGeneration(cfg).eval()
     trace = build_hybrid_workload(model, context_tokens=16)

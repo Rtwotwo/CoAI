@@ -51,10 +51,10 @@ The counts below include all experts, even when only a few are selected per toke
 | [Llama](../src/coai/training/scales/llama.py) | `llama-3.1-8b`, `llama-3.1-70b`, `llama-3.1-405b`, `llama-3.2-1b`, `llama-3.2-3b` | 405,853,388,800 |
 | [Qwen3 dense](../src/coai/training/scales/qwen.py) | `qwen3-0.6b`, `qwen3-1.7b`, `qwen3-4b`, `qwen3-8b`, `qwen3-14b`, `qwen3-32b` | 32,762,123,264 |
 | [Qwen3 MoE](qwen3_moe.md) | `qwen3-30b-a3b`, `qwen3-235b-a22b` | 235,093,634,560 |
-| [GPT-oss](../src/coai/models/language/gpt_oss) | `gpt-oss-20b`, `gpt-oss-120b` | 116,829,156,672 |
-| [DeepSeek](../src/coai/models/language/deepseek_v3) | `deepseek-v3-671b` | 671,026,404,352 |
+| [GPT-oss](../src/coai/models/lm/gpt_oss) | `gpt-oss-20b`, `gpt-oss-120b` | 116,829,156,672 |
+| [DeepSeek](../src/coai/models/lm/deepseek_v3) | `deepseek-v3-671b` | 671,026,404,352 |
 | [MiniMax](minimax_m2.md) | `minimax-m2-230b` | 228,689,748,992 |
-| [Kimi](../src/coai/models/language/kimi_k2) | `kimi-k2-base-1t` | 1,026,408,209,408 |
+| [Kimi](../src/coai/models/lm/kimi_k2) | `kimi-k2-base-1t` | 1,026,408,209,408 |
 | [SmolVLM](smolvlm.md) | `smolvlm-256m`, `smolvlm-500m` | 507,482,304 |
 | [LLaVA 1.5](llava.md) | `llava-1.5-7b`, `llava-1.5-13b` | 13,351,494,656 |
 | [LLaVA-NeXT](llava_next.md) | `llava-next-vicuna-7b`, `llava-next-vicuna-13b` | 13,351,499,776 |

@@ -1,6 +1,6 @@
 # Scheduling variable-length visual prompts
 
-[Runner](../src/coai/harness/prefill.py) · [Planner](../src/coai/harness/prefill_plan.py) · [Cache traversal](../src/coai/generation/prefix/batch.py) · [Example](../examples/prefill.py) · [Regression tests](../tests/harness/test_prefill_runner.py)
+[Runner](../src/coai/harness/kv/prefill.py) · [Planner](../src/coai/harness/kv/prefill_plan.py) · [Cache traversal](../src/coai/generation/prefix/batch.py) · [Example](../examples/prefill.py) · [Regression tests](../tests/harness/test_prefill_runner.py)
 
 Use one `PrefillRunner` for an offline burst of image and text questions.
 It issues a first greedy text token per row and can pass the unpadded KV

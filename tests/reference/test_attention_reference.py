@@ -5,8 +5,8 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from coai.nn.attention import MiniMaxLightningAttention
-from coai.nn.attention.linear.delta_common import mix_delta
+from coai.nn.attn import MiniMaxLightningAttention
+from coai.nn.attn.linear.delta_common import mix_delta
 from coai.cache_utils import LayerCache
 
 hf = pytest.importorskip("transformers")

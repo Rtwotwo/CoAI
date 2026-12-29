@@ -12,8 +12,8 @@ import torch
 from coai import AutoConfig, AutoModelForImageTextToText, Qwen3_5Processor
 from coai.generation import MultimodalPrefixCache
 from coai.generation.prefix.hybrid_pages import HybridPagePool
-from coai.models.vision_language.qwen3_5_vl import Video
-from coai.models.vision_language.qwen3_5_moe_vl import Qwen3_5MoeProcessor
+from coai.models.vlm.qwen3_5_vl import Video
+from coai.models.vlm.qwen3_5_moe_vl import Qwen3_5MoeProcessor
 
 
 _DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])

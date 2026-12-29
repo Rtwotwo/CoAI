@@ -2,7 +2,7 @@
 
 ## Choose the computation by input format
 
-| Entry point in [coai.kernels](../src/coai/kernels/__init__.py) | Input | Computation and gradients |
+| Entry point in [coai.ops](../src/coai/ops/__init__.py) | Input | Computation and gradients |
 | --- | --- | --- |
 | `pack_mxfp4` | FP32, FP16 or BF16 with final width divisible by 32 | Signed E2M1, one E8M0 scale per group, round-to-nearest-even. Quantization is detached |
 | `unpack_mxfp4` | Blocks and scales | Tiled conversion to the requested floating dtype |
@@ -22,7 +22,7 @@ version counters are rechecked on every call.
 
 ```python
 import torch
-from coai.kernels import MXFP4Linear, pack_mxfp4, mxfp4_mm
+from coai.ops import MXFP4Linear, pack_mxfp4, mxfp4_mm
 
 # This example uses CPU. Select cuda for both device and backend on a GPU.
 weight = torch.randn(128, 96)
@@ -37,11 +37,11 @@ y = mxfp4_mm(a, sa, blocks, scales)
 assert y.shape == (17, 128)
 ```
 
-The [floating-input kernel](../src/coai/kernels/cuda/mxfp4.cu) decodes weights
+The [floating-input kernel](../src/coai/ops/cuda/mxfp4.cu) decodes weights
 in registers. Automatic dispatch uses FP16/BF16 m16n8k16 instructions on
 SM80+ for at least eight input rows. Small batches and FP32 use a warp
 per output dot product. Explicit `algorithm="mma"` rejects unsupported inputs.
-The [two-packed-input kernel](../src/coai/kernels/cuda/mxfp4_sm120.cu) uses
+The [two-packed-input kernel](../src/coai/ops/cuda/mxfp4_sm120.cu) uses
 [block-scaled m16n8k64](https://docs.nvidia.com/cuda/parallel-thread-execution/index.html)
 and pads an incomplete K tile with zero codes and unit scales. This path is
 isolated from the ordinary NVRTC module and rejects other devices.
@@ -173,7 +173,7 @@ compute-sanitizer --tool synccheck --error-exitcode 73 python -m pytest -q tests
 ```
 
 An independent NVRTC installation can be selected for offline compilation
-with `--library PATH_TO_NVRTC`. The bundled [runtime](../src/coai/kernels/cuda/runtime.py)
+with `--library PATH_TO_NVRTC`. The bundled [runtime](../src/coai/ops/cuda/runtime.py)
 uses PyTorch's active stream, retains temporary tensors on that stream and
 binds the primary context when a worker thread has none. SM120a assembly
 was verified with NVRTC 12.9. Hardware execution on SM120 remains unverified.

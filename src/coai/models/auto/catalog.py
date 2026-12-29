@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, fields, MISSING
 
-from ...compat import JEPA_DOMAINS
+from ...compat import LEGACY_DOMAINS
 from ...native_modeling import NativeModel
 
 from .configuration_auto import BUILTIN_PACKAGES
@@ -174,14 +174,14 @@ def list_architectures(
     The jepa group includes Dreamer for comparison. Pass mechanism='jepa'
     to limit the result to actual joint-embedding predictors.
     Domain selects the primary source directory. Use modality to find,
-    for example, every image input across vision, diffusion and JEPA.
+    for example, image inputs across VLM and JEPA. Legacy domain filters retain their original scope.
     External registrations are grouped under "custom" without a bundled
     source package. Existing task and model_type identifiers stay stable.
     Required fields describe dataclass signatures, excluding optional settings.
     """
     if family is not None and family not in FAMILIES:
         raise ValueError(f"Unknown family {family}. Choose from {', '.join(FAMILIES)}")
-    if domain is not None and domain not in {*_DOMAINS.values(), *JEPA_DOMAINS, "custom"}:
+    if domain is not None and domain not in {*_DOMAINS.values(), *LEGACY_DOMAINS, "custom"}:
         raise ValueError(f"Unknown model domain {domain}. See list_domains()")
     if task is not None and task not in TASKS:
         raise ValueError(f"Unknown task {task}. Choose from {', '.join(TASKS)}")
@@ -191,8 +191,8 @@ def list_architectures(
         if family is not None and family not in groups:
             continue
         primary = _DOMAINS.get(name, "custom")
-        if domain in JEPA_DOMAINS:
-            if primary != "jepa" or BUILTIN_PACKAGES[name].split(".")[-1] not in JEPA_DOMAINS[domain]:
+        if domain in LEGACY_DOMAINS:
+            if name not in BUILTIN_PACKAGES or BUILTIN_PACKAGES[name].split(".")[-1] not in LEGACY_DOMAINS[domain]:
                 continue
         elif domain is not None and primary != domain:
             continue

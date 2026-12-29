@@ -30,7 +30,7 @@ logits, cache = model.decode(next_text_ids, result.cache)
 ```
 
 Keep the store across requests to the same model. Use a distinct namespace
-for each isolation boundary. The [harness](../src/coai/harness/multimodal.py)
+for each isolation boundary. The [harness](../src/coai/harness/vlm/multimodal.py)
 also accepts `prepare(prompt, prefix_cache=store, namespace="session-42")`.
 Its `reuse` field reports the same counters as `result.usage`.
 

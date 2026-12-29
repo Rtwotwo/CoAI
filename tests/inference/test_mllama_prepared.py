@@ -7,7 +7,7 @@ import torch
 
 from coai import AutoConfig, AutoModelForImageTextToText, MllamaProcessor
 from coai.generation.prefix.profiling import profile_prefix
-from coai.harness.precision_replay import _fp32_math
+from coai.harness.kv.precision_replay import _fp32_math
 from coai.inference import MllamaImageCache, PreparedImage
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])

@@ -7,7 +7,7 @@ image carries a private copy of the processed tiles and their identity.
 
 [Register images once](mllama_image_reuse.md#register-images-once) ·
 [Gallery example](../examples/mllama_snapshots.py) ·
-[Benchmark source](../src/coai/harness/image_snapshots.py) ·
+[Benchmark source](../src/coai/harness/vlm/image_snapshots.py) ·
 [Slot routing tests](../tests/models/test_mllama_slot_routes.py)
 
 ## Observed latency

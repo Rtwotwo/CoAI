@@ -1,10 +1,10 @@
 # Llama 4 text decoder
 
-`coai.models.language.llama4` exports a frozen `Llama4TextConfig`, the `Llama4TextModel` backbone and `Llama4ForCausalLM`. The default model has a 128-token vocabulary, width 32, four layers and four local experts. Construction and generation run in PyTorch with local weights. Only the reference tests need Transformers.
+`coai.models.lm.llama4` exports a frozen `Llama4TextConfig`, the `Llama4TextModel` backbone and `Llama4ForCausalLM`. The default model has a 128-token vocabulary, width 32, four layers and four local experts. Construction and generation run in PyTorch with local weights. Only the reference tests need Transformers.
 
 ```python
 import torch
-from coai.models.language.llama4 import Llama4ForCausalLM, Llama4TextConfig
+from coai.models.lm.llama4 import Llama4ForCausalLM, Llama4TextConfig
 
 config = Llama4TextConfig(interleave_moe_layer_step=2)
 model = Llama4ForCausalLM(config).eval()
@@ -67,7 +67,7 @@ next_logits = model.lm_head(suffix.last_hidden_state)
 ## Optional top-1 CUDA expert decoding
 
 Set `expert_backend="cuda"` in the text configuration to enable the
-[input-gated SwiGLU operator](../src/coai/kernels/routed_swiglu.py).
+[input-gated SwiGLU operator](../src/coai/ops/moe/routed_swiglu.py).
 This choice is independent of the attention backend. It applies to
 contiguous model weights on NVIDIA CUDA in evaluation mode with gradients
 and autocast disabled. The default limit is eight flattened token rows.
@@ -92,7 +92,7 @@ with torch.no_grad():
 assert suffix.shape == (1, 1, config.vocab_size)
 ```
 
-The [CUDA implementation](../src/coai/kernels/cuda/routed_swiglu.cu)
+The [CUDA implementation](../src/coai/ops/cuda/routed_swiglu.cu)
 reads selected expert weights in checkpoint order. It applies the sigmoid
 router score to the input, computes the gated hidden vector and projects
 it down. The separate shared expert stays active. The weight banks use

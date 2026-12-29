@@ -10,7 +10,7 @@ import torch
 from coai import AutoConfig, AutoModelForImageTextToText, PaliGemmaProcessor
 from coai.generation import MultimodalPrefixCache
 from coai.harness import MultimodalHarness
-from coai.models.vision_language.paligemma import PaliGemmaCache
+from coai.models.vlm.paligemma import PaliGemmaCache
 
 
 CASES = [("gemma", None), ("gemma2", None), ("gemma2", 1), ("gemma2", 3)]

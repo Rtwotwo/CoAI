@@ -14,7 +14,7 @@ four tokens per row, reloads a local checkpoint and checks cached choice scores.
 ```python
 import torch
 from coai import AutoConfig, AutoModelForImageTextToText
-from coai.models.vision_language.qwen2_5_vl import Qwen2_5_VLProcessor, Video
+from coai.models.vlm.qwen2_5_vl import Qwen2_5_VLProcessor, Video
 
 cfg = AutoConfig.for_model("qwen2_5_vl")
 model = AutoModelForImageTextToText.from_config(cfg).eval()
@@ -105,7 +105,7 @@ answers = harness.generate_branches(retimed, [2, 3, 1], owners=[0, 0, 1], eos_to
 assert answers.projected_tokens == 3
 ```
 
-The [prefix planner](../src/coai/models/vision_language/qwen2_5_vl/prefix_qwen2_5_vl.py)
+The [prefix planner](../src/coai/models/vlm/qwen2_5_vl/prefix_qwen2_5_vl.py)
 indexes each complete wrapped image or video as one language-cache edge.
 Any change in the header, ordered visual content, grid or effective interval
 invalidates that edge and its descendants. The clip's closing delimiter

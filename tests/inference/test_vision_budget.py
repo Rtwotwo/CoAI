@@ -1,7 +1,7 @@
 """Check physical vision work at the native model boundary, independently of scheduling.
 
 Fixture geometry and packing contracts:
-https://github.com/Rtwotwo/CoAI/tree/main/src/coai/models/vision_language
+https://github.com/Rtwotwo/CoAI/tree/main/src/coai/models/vlm
 https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/pixtral/image_processing_pixtral.py
 https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/llava_next/modeling_llava_next.py
 """
@@ -14,7 +14,7 @@ import torch
 
 from coai.generation.decode_slots import _checked_planes
 from coai.generation.prefill_inputs import PREFILL_FAMILIES, encode_prompts, kv_bytes_per_token
-from coai.harness.paged_continuous import _prepare
+from coai.harness.kv.paged_continuous import _prepare
 from coai.inference import AdmissionError, ContinuousBatcher, ContinuousLimits, VisionWorkInfo
 
 

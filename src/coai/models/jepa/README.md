@@ -27,7 +27,7 @@ two-level model and compare prediction windows. The [rollout guide](../../../../
 describes history lengths, action alignment and the teacher-forced anchor.
 The [CPC precursor](./cpc.py) and [LLM-JEPA objective](./llm_jepa.py) are
 standalone components outside the Auto registry. The shared [SIGReg loss](../../losses/sigreg.py)
-and [CUDA implementation](../../kernels/sigreg.py) serve multiple predictors.
+and [CUDA implementation](../../ops/loss/sigreg.py) serve multiple predictors.
 
 Use `coai-models --domain jepa` or `coai-models --family jepa` to list this collection. For a comparison
 restricted to joint-embedding world models, use

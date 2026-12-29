@@ -8,7 +8,7 @@ https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/cache_
 import pytest
 import torch
 
-from coai.models.language.llama4 import Llama4ForCausalLM, Llama4TextConfig, Llama4TextModel
+from coai.models.lm.llama4 import Llama4ForCausalLM, Llama4TextConfig, Llama4TextModel
 
 hf = pytest.importorskip("transformers")
 if hf.__version__ != "4.57.3":

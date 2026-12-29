@@ -7,7 +7,7 @@ produces the input to the next pass, the LM head and the exit gate.
 
 ```python
 import torch
-from coai.models.language.ouro import OuroConfig, OuroForCausalLM
+from coai.models.lm.ouro import OuroConfig, OuroForCausalLM
 
 model = OuroForCausalLM(OuroConfig()).eval()
 tokens = torch.tensor([[1, 9, 7, 6, 2]])

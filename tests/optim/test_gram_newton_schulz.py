@@ -6,7 +6,7 @@ import pytest
 import torch
 from torch import nn
 
-from coai.models.language.kimi_k2 import KimiK2Config, KimiK2ForCausalLM
+from coai.models.lm.kimi_k2 import KimiK2Config, KimiK2ForCausalLM
 from coai.optim import Muon, NorMuon, build_optimizer, orthogonalize
 
 

@@ -8,9 +8,9 @@ import argparse
 import torch
 from torch.nn import functional as F
 
-from coai.harness.loss_benchmark import LossBenchmarkConfig
-from coai.harness.training_benchmark import measure_training_loss
-from coai.kernels.linear_ce import linear_cross_entropy
+from coai.harness.ops.loss_benchmark import LossBenchmarkConfig
+from coai.harness.ops.training_benchmark import measure_training_loss
+from coai.ops.loss.linear_ce import linear_cross_entropy
 from coai.losses.linear import linear_cross_entropy as tiled
 
 

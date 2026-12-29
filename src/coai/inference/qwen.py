@@ -18,7 +18,7 @@ from dataclasses import dataclass
 import torch
 
 from ..generation.prefix import MultimodalPrefixCache
-from ..models.vision_language.qwen2_5_vl.position import positions_and_cursor
+from ..models.vlm.qwen2_5_vl.position import positions_and_cursor
 from .qwen_inputs import collate_qwen_rows, encode_qwen_rows
 from .ragged import PreparedBatch, RetainedBatch, _RetainedBatcher
 

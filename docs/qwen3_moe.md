@@ -20,7 +20,7 @@ cache growth on this family and three other causal decoders.
 
 ```python
 import torch
-from coai.models.language.qwen3_moe import Qwen3MoeConfig, Qwen3MoeForCausalLM
+from coai.models.lm.qwen3_moe import Qwen3MoeConfig, Qwen3MoeForCausalLM
 
 cfg = Qwen3MoeConfig(output_router_logits=True)
 lm = Qwen3MoeForCausalLM(cfg)

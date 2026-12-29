@@ -1,6 +1,6 @@
 # Train masked diffusion language models on a memory budget
 
-[Loss implementation](../src/coai/losses/denoising.py) · [Training example](../examples/masked_diffusion.py) · [Benchmark](../src/coai/harness/denoising_benchmark.py) · [Gradient checks](../tests/losses/test_denoising.py)
+[Loss implementation](../src/coai/losses/denoising.py) · [Training example](../examples/masked_diffusion.py) · [Benchmark](../src/coai/harness/lm/denoising_benchmark.py) · [Gradient checks](../tests/losses/test_denoising.py)
 
 LLaDA predicts the token at the corrupted position. For a vocabulary of size
 V and a batch of N token positions, a dense output layer would form N × V
@@ -67,8 +67,8 @@ the sampled set fixed. The original LLaDA caller detaches its probabilities.
 
 | Family | Eligible positions | Output classes |
 | --- | --- | --- |
-| [LLaDA](../src/coai/models/diffusion_models/llada/modeling_llada.py) | Valid completion positions. Prompts remain visible. | All V classes, including the reserved mask in the normalization |
-| [BD3-LM](../src/coai/models/diffusion_models/bd3lm/modeling_bd3lm.py) | All clean tokens, with corruption time expanded from blocks including the final partial block | All classes except the absorbing mask |
+| [LLaDA](../src/coai/models/lm/llada/modeling_llada.py) | Valid completion positions. Prompts remain visible. | All V classes, including the reserved mask in the normalization |
+| [BD3-LM](../src/coai/models/lm/bd3lm/modeling_bd3lm.py) | All clean tokens, with corruption time expanded from blocks including the final partial block | All classes except the absorbing mask |
 
 `linear_cross_entropy(..., excluded_index=i)` skips class i in the online
 log partition, smoothed labels, z-loss and backward pass. It splits a

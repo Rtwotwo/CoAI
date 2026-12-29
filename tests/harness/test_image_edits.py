@@ -14,7 +14,7 @@ import torch
 from coai.generation.prefix.features import ProjectedInput, ProjectionStore
 from coai.harness import bench, benchmark_image_edits
 from coai.harness.skydive import SkydiveHarness
-from coai.harness.stream_adapters import LocalStreamAdapter
+from coai.harness.stream.stream_adapters import LocalStreamAdapter
 
 
 def _verify(report, cuda=False):

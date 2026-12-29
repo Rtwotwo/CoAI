@@ -8,8 +8,8 @@ import pytest
 import torch
 from torch.nn import functional as F
 
-from coai.models.audio_language.moshi import MoshiConfig, MoshiForConditionalGeneration
-from coai.models.audio_language.moshi.codec import MoshiCodec
+from coai.models.alm.moshi import MoshiConfig, MoshiForConditionalGeneration
+from coai.models.alm.moshi.codec import MoshiCodec
 
 
 @pytest.fixture

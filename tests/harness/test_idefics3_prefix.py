@@ -9,7 +9,7 @@ import torch
 
 from coai.generation import MultimodalPrefixCache
 from coai.harness import MultimodalHarness
-from coai.models.vision_language.idefics3 import (
+from coai.models.vlm.idefics3 import (
     Idefics3Config, Idefics3ForConditionalGeneration, Idefics3Processor, Idefics3TextConfig,
 )
 

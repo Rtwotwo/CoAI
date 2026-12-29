@@ -9,7 +9,7 @@ import torch
 from torch import nn
 
 from coai import Qwen3Config, Qwen3ForCausalLM
-from coai.models.language.gemma2.modeling_gemma2 import Gemma2Logits
+from coai.models.lm.gemma2.modeling_gemma2 import Gemma2Logits
 from coai.rl import ActorCritic, GRPOConfig, GRPOTrainer, PPOConfig, PPOTrainer, linear_action_stats
 from coai.rl.scoring import _linear_hellinger
 

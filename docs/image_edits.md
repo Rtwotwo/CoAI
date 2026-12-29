@@ -1,6 +1,6 @@
 # Live Llama 4 image edits
 
-[Live adapter](live.md) · [Two-session example](../examples/image_edits.py) · [Replay source](../src/coai/harness/image_edits.py) · [Measured samples](benchmarks/llama4-image-edits-3060.json)
+[Live adapter](live.md) · [Two-session example](../examples/image_edits.py) · [Replay source](../src/coai/harness/vlm/image_edits.py) · [Measured samples](benchmarks/llama4-image-edits-3060.json)
 
 ## Run without downloading weights
 

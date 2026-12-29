@@ -4,7 +4,7 @@ import pytest
 import torch
 from torch.nn import functional as F
 
-from coai.kernels.linear_ce import linear_cross_entropy
+from coai.ops.loss.linear_ce import linear_cross_entropy
 from coai.losses.linear import linear_cross_entropy as tiled
 
 

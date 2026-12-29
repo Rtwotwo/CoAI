@@ -16,8 +16,8 @@ from pathlib import Path
 import torch
 from torch.nn import functional as F
 
-from coai.harness.training_benchmark import measure_steps
-from coai.nn.attention import absorbed_mla
+from coai.harness.ops.training_benchmark import measure_steps
+from coai.nn.attn import absorbed_mla
 
 
 @dataclass(frozen=True)

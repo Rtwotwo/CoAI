@@ -10,7 +10,7 @@ verified compatibility with Z.ai weights.
 
 ```python
 import torch
-from coai.models.language.glm_loop import GlmLoopConfig, GlmLoopForCausalLM
+from coai.models.lm.glm_loop import GlmLoopConfig, GlmLoopForCausalLM
 
 model = GlmLoopForCausalLM(GlmLoopConfig()).eval()
 ids = torch.tensor([[1, 18, 34, 11, 6, 22]])

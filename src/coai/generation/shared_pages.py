@@ -20,7 +20,7 @@ from weakref import WeakValueDictionary
 import torch
 
 from ..cache_utils import DecoderCache
-from ..kernels.paged_step import PagedStep
+from ..ops.attn.paged_step import PagedStep
 from .multimodal import MultimodalCache
 from .page_arena import PageArena, PagedSlot
 from .packed_suffix import evaluate_suffixes, select_suffix, suffix_inputs
@@ -455,7 +455,7 @@ class SharedPageArena(PageArena):
                 if planes is None:
                     raise RuntimeError("A full page vanished during an exact hit")
                 if isinstance(planes, SuffixKV):
-                    from ..kernels.paged_scatter import scatter_prompt_pages
+                    from ..ops.attn.paged_scatter import scatter_prompt_pages
 
                     tail, lengths, dest = planes.writable(assigned, missing, layout.length, size)
                     scatter_prompt_pages(self._storage, tail, size, lengths, dest, backend=self.backend)
@@ -499,7 +499,7 @@ class SharedPageArena(PageArena):
     def _scatter(self, planes, lengths, destinations):
         """Transfer all visible columns. Future writer pages stay untouched."""
         if self.backend == "cuda":
-            from ..kernels.paged_scatter import scatter_prompt_pages
+            from ..ops.attn.paged_scatter import scatter_prompt_pages
 
             scatter_prompt_pages(self._storage, planes, self.page_size, lengths, destinations, backend="cuda")
             return
@@ -579,7 +579,7 @@ class SharedPageArena(PageArena):
         positions in the last borrowed page are omitted by source_offsets.
         New pages, including per-reader growth capacity, have one owner.
         """
-        from ..kernels.paged_scatter import scatter_prompt_pages
+        from ..ops.attn.paged_scatter import scatter_prompt_pages
 
         size = self.page_size
         counts = tuple(self.columns(row.capacity) // size for row in rows)

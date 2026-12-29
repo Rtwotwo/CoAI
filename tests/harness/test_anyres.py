@@ -11,7 +11,7 @@ import torch
 
 from coai import AutoModelForImageTextToText, LlavaNextConfig, LlavaNextProcessor
 from coai.harness import AnyResEdit, benchmark_anyres, replay_anyres
-from coai.harness.anyres import main
+from coai.harness.vlm.anyres import main
 
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])

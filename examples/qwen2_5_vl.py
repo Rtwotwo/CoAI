@@ -8,8 +8,8 @@ from tempfile import TemporaryDirectory
 import torch
 
 from coai import AutoConfig, AutoModelForImageTextToText
-from coai.harness.multimodal import MultimodalHarness
-from coai.models.vision_language.qwen2_5_vl import Qwen2_5_VLProcessor, Video
+from coai.harness.vlm.multimodal import MultimodalHarness
+from coai.models.vlm.qwen2_5_vl import Qwen2_5_VLProcessor, Video
 
 
 def main():

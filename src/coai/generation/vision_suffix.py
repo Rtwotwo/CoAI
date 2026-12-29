@@ -173,7 +173,7 @@ def registered_prefix(config, prompt: SharedImagePrompt, images: tuple[ImageSpan
 
     physical = family == "llama4"
     if physical:
-        from ..models.vision_language.llama4_vl.prefix_llama4_vl import tile_identity
+        from ..models.vlm.llama4_vl.prefix_llama4_vl import tile_identity
 
     blocks = []
     cursor = offset = 0
@@ -233,7 +233,7 @@ def host_suffix(config, prompt, layout, start, device):
             inputs["pixel_values"] = pixels[offset:]
             inputs["image_grid_thw"] = prompt["image_grid_thw"][-len(spans):]
         elif family in _PIXTRAL:
-            from ..models.vision_language.mistral3.processing_mistral3 import pack_images
+            from ..models.vlm.mistral3.processing_mistral3 import pack_images
 
             inputs.update(pack_images([_source(family, prompt, s).pixels for s in spans]))
         elif family == "llava_next":
@@ -296,7 +296,7 @@ def _attach(config, inputs, spans, parts):
     if family in _QWEN:
         inputs["image_grid_thw"] = torch.tensor([s.grid for s in spans], dtype=torch.long, device="cpu")
         if family == "qwen3_vl":
-            from ..models.vision_language.qwen3_vl.vision import VisualFeatures
+            from ..models.vlm.qwen3_vl.vision import VisualFeatures
 
             base, *taps = matrix.unflatten(0, (-1, _levels(config))).unbind(1)
             inputs["image_features"] = VisualFeatures(base, tuple(taps))
@@ -325,7 +325,7 @@ class VisionBatch:
         self._budget = VisionBudget(max_images, batch_bytes, batch_patches)
         self.tile_limits = None
         if batch_tiles is not None:
-            from ..models.vision_language.llava_next.tile_projection import TileLimits
+            from ..models.vlm.llava_next.tile_projection import TileLimits
 
             self.tile_limits = TileLimits(batch_tiles, max_images, batch_bytes, batch_patches)
         self.tile_work = AnyResWorkInfo()
@@ -360,8 +360,8 @@ class VisionBatch:
 
     def _tile_misses(self, model, items):
         """Reassemble actual views directly into complete feature cache entries."""
-        from ..models.vision_language.llava_next.anyres import image_layout
-        from ..models.vision_language.llava_next.tile_projection import project_anyres
+        from ..models.vlm.llava_next.anyres import image_layout
+        from ..models.vlm.llava_next.tile_projection import project_anyres
 
         layouts = [image_layout(model.config, *item.grid) for item in items]
         if any(layout.tokens != item.tokens for layout, item in zip(layouts, items, strict=True)):

@@ -2,7 +2,7 @@
 
 import torch
 
-from coai.models.language.glm_loop import GlmLoopConfig, GlmLoopForCausalLM
+from coai.models.lm.glm_loop import GlmLoopConfig, GlmLoopForCausalLM
 
 
 def main():

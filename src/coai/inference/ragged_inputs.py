@@ -1,8 +1,8 @@
 """Encode native LLaVA prompts once on the host and batch selected rows.
 
-https://github.com/Rtwotwo/CoAI/blob/main/src/coai/models/vision_language/llava/processing_llava.py
-https://github.com/Rtwotwo/CoAI/blob/main/src/coai/models/vision_language/llava_next/processing_llava_next.py
-https://github.com/Rtwotwo/CoAI/blob/main/src/coai/models/vision_language/llava_next_video/processing_llava_next_video.py
+https://github.com/Rtwotwo/CoAI/blob/main/src/coai/models/vlm/llava/processing_llava.py
+https://github.com/Rtwotwo/CoAI/blob/main/src/coai/models/vlm/llava_next/processing_llava_next.py
+https://github.com/Rtwotwo/CoAI/blob/main/src/coai/models/vlm/llava_next_video/processing_llava_next_video.py
 """
 
 from collections.abc import Sequence
@@ -13,7 +13,7 @@ from torch.nn.utils.rnn import pad_sequence
 
 from ..generation.prefill_inputs import _pack_pixels
 from ..models import LlavaNextProcessor, LlavaNextVideoProcessor, LlavaProcessor
-from ..models.vision_language.llava_next_video.video import video_groups
+from ..models.vlm.llava_next_video.video import video_groups
 
 
 class _MixedRow(dict):

@@ -9,7 +9,7 @@ import pytest
 import torch
 
 from coai.harness import MultimodalHarness, attention_precision as lab
-from coai.models.vision_language.loopvl import LoopVLConfig
+from coai.models.vlm.loopvl import LoopVLConfig
 
 
 def _backend_flags():

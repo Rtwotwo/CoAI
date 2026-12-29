@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from coai.nn.attention.autoregressive import tiled_causal_attention
+from coai.nn.attn.autoregressive import tiled_causal_attention
 
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])

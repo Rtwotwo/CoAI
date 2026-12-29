@@ -6,7 +6,7 @@
 
 ```python
 import torch
-from coai.models.vision_language.ministral3 import (
+from coai.models.vlm.ministral3 import (
     Ministral3Config, Ministral3ForImageTextToText, Ministral3Processor,
 )
 

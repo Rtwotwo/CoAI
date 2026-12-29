@@ -8,7 +8,7 @@ import torch
 
 from coai.harness import benchmark_image_reuse
 from coai.harness.bench import main
-from coai.harness.multimodal_benchmark import _measure
+from coai.harness.vlm.multimodal_benchmark import _measure
 
 
 def test_reset_precedes_every_warmup_and_repetition():

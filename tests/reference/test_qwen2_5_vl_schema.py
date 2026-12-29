@@ -11,7 +11,7 @@ import pytest
 import torch
 
 from coai import AutoConfig, AutoModelForImageTextToText
-from coai.models.vision_language.qwen2_5_vl import Qwen2_5_VLForConditionalGeneration, Qwen2_5_VLModel
+from coai.models.vlm.qwen2_5_vl import Qwen2_5_VLForConditionalGeneration, Qwen2_5_VLModel
 
 
 def _config_7b():

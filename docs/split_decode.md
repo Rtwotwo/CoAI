@@ -1,6 +1,6 @@
 # Split-KV decoding
 
-[Kernel](../src/coai/kernels/cuda/attention.cu) · [Python API](../src/coai/kernels/attention.py) · [Benchmark](../src/coai/harness/split_decode.py) · [RTX 3060 Laptop measurements](benchmarks/split-decode-3060.json)
+[Kernel](../src/coai/ops/cuda/attention.cu) · [Python API](../src/coai/ops/attn/attention.py) · [Benchmark](../src/coai/harness/kv/split_decode.py) · [RTX 3060 Laptop measurements](benchmarks/split-decode-3060.json)
 
 ## Run from an installed wheel
 
@@ -25,7 +25,7 @@ ordinary PyTorch backend on CPU and for gradient-based attention.
 
 ```python
 import torch
-from coai.kernels import grouped_causal_attention
+from coai.ops import grouped_causal_attention
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 q = torch.randn(1, 8, 1, 64, device=device)
@@ -46,7 +46,7 @@ the sliding window, key mask and CSR-selected blocks. Empty rows default
 to zero. Use `mean_empty=True` to match the uniform average of finite
 additive masking in Llama 4. An entirely empty partition has zero mass.
 
-The [paged variant](../src/coai/kernels/attention.py) partitions logical
+The [paged variant](../src/coai/ops/attn/attention.py) partitions logical
 offsets first, then translates each offset through the page table. It can
 read shared pages and an incomplete final page. The page table is validated
 before device reads. Storage has shape [pages, 2, KV heads, page size, width].

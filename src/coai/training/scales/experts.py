@@ -7,10 +7,10 @@ Use torch.device("meta") for model inspection at release scale.
 
 from dataclasses import replace
 
-from ...models.language.deepseek_v3 import DeepseekV3Config
-from ...models.language.gpt_oss import GptOssConfig
-from ...models.language.kimi_k2 import KimiK2Config
-from ...models.language.minimax_m2 import MiniMaxM2Config
+from ...models.lm.deepseek_v3 import DeepseekV3Config
+from ...models.lm.gpt_oss import GptOssConfig
+from ...models.lm.kimi_k2 import KimiK2Config
+from ...models.lm.minimax_m2 import MiniMaxM2Config
 
 
 def _gpt_oss(size: str) -> GptOssConfig:

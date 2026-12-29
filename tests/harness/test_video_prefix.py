@@ -11,9 +11,9 @@ import math
 import pytest
 import torch
 
-from coai.harness.video_prefix import _trace, benchmark_video_prefix, main
+from coai.harness.vlm.video_prefix import _trace, benchmark_video_prefix, main
 from coai.models import AutoConfig, AutoModelForImageTextToText, SmolVLMProcessor
-from coai.models.vision_language.smolvlm import SmolVLMForConditionalGeneration
+from coai.models.vlm.smolvlm import SmolVLMForConditionalGeneration
 
 
 @pytest.mark.parametrize("family,kv_heads", [("smolvlm", 2), ("idefics3", 4)])

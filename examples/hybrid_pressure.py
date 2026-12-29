@@ -14,8 +14,8 @@ import torch
 from coai import AutoConfig, AutoModelForImageTextToText
 from coai.generation import MultimodalPrefixCache
 from coai.inference import QwenVLBatcher, QwenVLCacheGeometry
-from coai.models.vision_language.qwen3_5_vl import Qwen3_5Config, Video
-from coai.models.vision_language.qwen3_5_moe_vl import Qwen3_5MoeConfig
+from coai.models.vlm.qwen3_5_vl import Qwen3_5Config, Video
+from coai.models.vlm.qwen3_5_moe_vl import Qwen3_5MoeConfig
 
 
 def size_presets():

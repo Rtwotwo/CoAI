@@ -6,8 +6,8 @@ https://huggingface.co/mistralai/Ministral-3-3B-Base-2512/tree/6f9c4b12a95b139af
 import torch
 
 from coai.generation import MultimodalPrefixCache
-from coai.harness.multimodal import MultimodalHarness
-from coai.models.vision_language.ministral3 import (
+from coai.harness.vlm.multimodal import MultimodalHarness
+from coai.models.vlm.ministral3 import (
     Ministral3Config, Ministral3ForImageTextToText, Ministral3Processor,
 )
 

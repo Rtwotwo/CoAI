@@ -9,7 +9,7 @@ import sys
 import pytest
 import torch
 
-from coai.models.vision_language.internvl import (
+from coai.models.vlm.internvl import (
     InternVLConfig, InternVLForConditionalGeneration, InternVLProcessor,
 )
 

@@ -6,7 +6,7 @@ import pytest
 import torch
 
 import coai
-from coai.kernels import characteristic_sums
+from coai.ops import characteristic_sums
 from coai.losses import sigreg, sigreg_batches
 from coai.models.self_supervised import lejepa
 

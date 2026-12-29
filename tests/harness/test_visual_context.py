@@ -11,7 +11,7 @@ import torch
 
 from coai import Ministral3ForImageTextToText
 from coai.harness import benchmark_visual_context
-from coai.harness.visual_context import main
+from coai.harness.vlm.visual_context import main
 
 
 @pytest.mark.parametrize("family", ["llava", "llava_next", "mistral3", "ministral3_vl"])

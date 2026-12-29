@@ -12,8 +12,8 @@ import torch
 
 from coai.generation.multimodal import MultimodalCache
 from coai.harness import MultimodalHarness, bench, benchmark_prefix_streams
-from coai.harness.live import _PROCESSORS
-from coai.harness.prefix_streams import _workload
+from coai.harness.stream.live import _PROCESSORS
+from coai.harness.kv.prefix_streams import _workload
 
 
 cuda = pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA streams required")

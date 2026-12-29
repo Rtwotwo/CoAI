@@ -7,7 +7,7 @@ import random
 import pytest
 import torch
 
-from coai.kernels.paged_step import PagedStep
+from coai.ops.attn.paged_step import PagedStep
 
 
 CUDA = torch.cuda.is_available() and not torch.version.hip

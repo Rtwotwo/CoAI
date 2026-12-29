@@ -75,7 +75,7 @@ python tools/verify_smolvlm_planning.py ./checkpoint --reference docs/benchmarks
 
 Use an unused output path and the [pinned SmolVLM checkpoint](vision_suffix.md#verify-a-released-checkpoint).
 Timing runs synchronize at phase boundaries. A **separate untimed replay**
-uses the [transfer probe](../src/coai/harness/prefix_planning.py) for
+uses the [transfer probe](../src/coai/harness/kv/prefix_planning.py) for
 logical source bytes of explicit CPU/CUDA copies and scalar reads visible
 to PyTorch's dispatcher. Inference and regular tensors may dispatch
 different operators for the same copy. The probe covers both. It cannot

@@ -25,7 +25,7 @@ Check `torch.cuda.is_available()` and `torch.version.cuda` in the same Python
 environment as the installed wheel. If NVRTC is missing, install the runtime
 compiler matching that CUDA build.
 
-The [runtime](../src/coai/kernels/cuda/runtime.py) compiles packaged CUDA C++
+The [runtime](../src/coai/ops/cuda/runtime.py) compiles packaged CUDA C++
 on the first native call, caches modules in process and launches work on the
 current PyTorch stream. Explicit CUDA requests surface errors. Use
 `backend="torch"` to debug against the reference. Native floating inputs can
@@ -45,7 +45,7 @@ use FP32, FP16 or BF16 on supported devices. Keep operands on one device.
 
 ```python
 import torch
-from coai.kernels import fused_add_rms_norm, gated_activation, token_cross_entropy
+from coai.ops import fused_add_rms_norm, gated_activation, token_cross_entropy
 
 backend = "cuda" if torch.cuda.is_available() else "torch"
 device = "cuda" if backend == "cuda" else "cpu"
@@ -62,7 +62,7 @@ assert all(torch.isfinite(t.grad).all() for t in (gate, up, gain))
 
 ## Attention and decoder correctness
 
-See the [family map](../src/coai/nn/attention/README.md) for the linear and sparse
+See the [family map](../src/coai/nn/attn/README.md) for the linear and sparse
 implementations. The `kda` and `gdn` benchmark cases time the recurrence on
 already projected inputs. The PyTorch reference performs a Python loop over
 tokens. The native kernel runs the suffix in one launch. These measurements
@@ -78,7 +78,7 @@ or Qwen3, call `eval()` and disable gradients. See the
 [Gemma 2 architecture](https://huggingface.co/docs/transformers/v4.57.3/en/model_doc/gemma2)
 and the [checkpoint guide](checkpoint_families.md) for configuration details.
 
-[BlockSparseAttention and SinkWindowAttention](../src/coai/nn/attention/streaming.py)
+[BlockSparseAttention and SinkWindowAttention](../src/coai/nn/attn/streaming.py)
 provide differentiable paths. The former selects visible blocks. The latter
 retains a fixed prefix alongside recent keys and values. Inspect
 [the streaming tests](../tests/nn/test_streaming_blocks.py) for causal
@@ -126,7 +126,7 @@ They do not establish throughput against FlashAttention or a serving engine.
   `AutoModelForImageGeneration`. Train a noise, clean-sample or velocity
   target and sample with [DDPM](https://arxiv.org/abs/2006.11239) or
   [DDIM](https://arxiv.org/abs/2010.02502). The flow objective uses Euler
-  or Heun integration. See [the model](../src/coai/models/diffusion_models/dit/modeling_dit.py)
+  or Heun integration. See [the model](../src/coai/models/vlm/dit/modeling_dit.py)
   and [schedules](../src/coai/components/diffusion/schedules.py) for guidance,
   inpainting and loss weighting.
 

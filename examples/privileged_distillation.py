@@ -5,8 +5,8 @@ import json
 import torch
 from torch.nn import functional as F
 
-from coai.models.language.gpt1.configuration_gpt1 import GPT1Config
-from coai.models.language.gpt1.modeling_gpt1 import GPT1ForCausalLM
+from coai.models.lm.gpt1.configuration_gpt1 import GPT1Config
+from coai.models.lm.gpt1.modeling_gpt1 import GPT1ForCausalLM
 from coai.rl.distillation.privileged import CRISPConfig, CRISPTrainer
 
 # Keep the style slot at the same position for both prompts.

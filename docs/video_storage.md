@@ -1,6 +1,6 @@
 # Staging frame fingerprints and storing contiguous KV spans
 
-[Video prefix workload](video_prefix.md) · [Harness](../src/coai/harness/video_prefix.py) · [Raw measurements](benchmarks/video-storage-3060.json)
+[Video prefix workload](video_prefix.md) · [Harness](../src/coai/harness/vlm/video_prefix.py) · [Raw measurements](benchmarks/video-storage-3060.json)
 
 A high prefix hit rate can coexist with slow prefill. The cache still
 needs to identify the images and deliver a privately owned KV snapshot.

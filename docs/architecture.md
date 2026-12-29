@@ -28,17 +28,16 @@ src/coai/
       checkpoint.py               Image and video ViT tensor conversion
       llm_jepa.py                 Paired text views and shared predictor tokens
       harness.py                  Eleven JEPA training paths and checkpointed sampling
-    audio_language/               Simultaneous speech streams and temporal text prediction
-    language/                     Language encoders, decoders and sequence-to-sequence models
+    alm/                          Speech streams and temporal text prediction
+    lm/                           Language encoders, decoders, state spaces and text diffusion
       gpt2/
         configuration_gpt2.py     Architecture and task settings
         modeling_gpt2.py          Backbone, attention, MLP and task heads
       coai/                       Configurable mixer schedules and expert routing
-    sequence_modeling/            Feature encoders, state space and hybrid models
-    computer_vision/              Classification, image and video backbones
-    vision_language/              Media processors, vision towers and language decoders
-    diffusion_models/             Discrete text diffusion, image diffusion and flow
-    video_generation/             Wan causal VAE, video transformer and flow sampling
+    vlm/                          Image encoders, image generation and visual language models
+      vit/                        Image-only example
+      mllama/                     Text generation with visual cross-attention
+    vg/                           Wan causal VAE, video transformer and flow sampling
   compat/                         Flat family names and historical component imports
   components/                     Reusable heads and standalone modules without an AutoConfig
     vision/                       Point-cloud, distillation and compatibility exports
@@ -48,9 +47,10 @@ src/coai/
     sequence/                     Gated recurrent baselines
   nn/                             Stateless layers and explicit request-local caches
     rotary_decoder.py             Source for specialized rotary model implementations
-    attention/                    Projections, windows, routing, latent keys and depth loops
+    attn/                         Projections, windows, routing, latent keys and depth loops
       causal/                     Full, packed and prefix-LM operations
       autoregressive/             Projected KV suffix updates
+      cross/                      Shared image KV placement and grouped head expansion
       loop/                       Fixed, gated and mixed-depth recurrence
       linear/                     KDA, Gated DeltaNet, Lightning, feature maps and scans
       sparse/                     Windows, CSA, HCA, shared CSA2 retrieval and MSA2
@@ -60,7 +60,14 @@ src/coai/
   generation/                     Configuration, prefill, sampling, beams and stopping
     speculative.py                Draft verification and residual sampling
   inference/                      Request management and paged storage
-  kernels/                        Optional native CUDA operators and references
+  ops/                            Low-level device kernels and reference implementations
+    attn/                         Paged reads and writes, delta scans and MLA
+    norm/                         LayerNorm and RMSNorm
+    moe/                          Routed expert activations
+    loss/                         Tiled cross entropy and SIGReg
+    quant/                        MXFP4 packing and multiplication
+    train/                        Fused training primitives
+    cuda/                         CUDA translation units and runtime loaders
   distributed/                    Explicit multi-process training primitives
   losses/                         Tiled projection objectives and backward recomputation
   optim/                          Optimization algorithms and schedules
@@ -71,6 +78,12 @@ src/coai/
     grouped/                      Group baselines and sequence importance ratios
     off_policy/                   V-trace targets and critic regression
   harness/                        Evaluation backends, reports and controlled tool loops
+    lm/                           Long context, recurrent depth and text denoising
+    vlm/                          Image batches, video prompts and visual KV reuse
+    attn/                         Attention correctness and timing
+    kv/                           Prefill, page scheduling, branch decoding and replay
+    ops/                          Loss, optimizer, routing and training measurements
+    stream/                       Duplex replay and local live adapters
     skydive/                      Versioned snapshots, event scheduling and trace replay
     benchmark/                    Kernel latency distributions and cache checks
     agent/                        Permissions, tool dispatch, plugins and replay
@@ -101,9 +114,34 @@ groups model types by domain. `coai-models --series jepa` searches the research
 index, including standalone methods. Configuration classes registered by
 applications after import are listed under `custom` without a CoAI source path.
 
+### Choosing an import path
+
+Use `lm` for text and sequence models, including LLaDA, BD3-LM, Jamba and
+Mamba-2. Use `vlm` for image-only inputs, visual question answering and
+image synthesis. This includes ResNet, ViT, MoonViT, DiT and JiT. A model
+that answers questions about video also belongs in `vlm`. Use `vg` when
+the generated output is video. JEPA predictors stay together in `jepa`
+regardless of modality. Dreamer lives alongside them as an RSSM baseline.
+
+| Need | Python import |
+| --- | --- |
+| Text decoder | `from coai.models.lm.gpt2 import GPT2Model` |
+| Visual decoder | `from coai.models.vlm.mllama import MllamaForConditionalGeneration` |
+| Cross-attention layout | `from coai.nn.attn.cross import plan_shared_tiles` |
+| Low-level attention kernel | `from coai.ops.attn import PagedExtend` |
+| Long-context evaluation | `from coai.harness.lm import LongContextHarness` |
+| Visual cache measurement | `from coai.harness.vlm import benchmark_image_sharing` |
+
+The [compatibility map](../src/coai/compat/layout.py) records former
+domain memberships and flat module paths. Historical catalog filters
+preserve their original coverage. For instance, `computer_vision` returns
+just the original image backbones. `vlm` includes the entire visual group.
+Old imports such as `coai.nn.attention` and `coai.kernels` resolve to
+the same Python objects as `coai.nn.attn` and `coai.ops`.
+
 ### JEPA import compatibility
 
-The [JEPA directory](../src/coai/models/jepa) owns all twelve family
+The [JEPA directory](../src/coai/models/jepa) owns the family
 implementations, LLM-JEPA, CPC, the Dreamer trainer, the JEPA harness,
 checkpoint conversion and probes. Old imports from `self_supervised`,
 `multimodal_learning` and `world_models` resolve to those same classes,
@@ -119,9 +157,9 @@ filter to narrow the result. `--family gpt` and `--family chinese_llm` select
 locally executable language models. The corresponding `--series` queries
 also show reusable components or hosted records and link to source material.
 
-[AttentionSpec](../src/coai/nn/attention/catalog.py) is shared by
+[AttentionSpec](../src/coai/nn/attn/catalog.py) is shared by
 `coai-attention`, the Python builder and the attention timeline. The
-[operator map](../src/coai/nn/attention/README.md) describes the native
+[operator map](../src/coai/nn/attn/README.md) describes the native
 input contracts for projected reads, hidden-state mixers and depth loops.
 
 ## Dispatch and checkpoints
@@ -199,7 +237,7 @@ the [documented text configurations](checkpoint_families.md).
 | --- | --- | --- |
 | Config dispatch | [configuration_auto.py](https://github.com/huggingface/transformers/blob/main/src/transformers/models/auto/configuration_auto.py) | [Local type registry](../src/coai/models/auto/configuration_auto.py) |
 | Task dispatch | [modeling_auto.py](https://github.com/huggingface/transformers/blob/main/src/transformers/models/auto/modeling_auto.py) | [Local task registries](../src/coai/models/auto/modeling_auto.py) |
-| Family boundaries | [BERT](https://github.com/huggingface/transformers/tree/main/src/transformers/models/bert) | [BERT configuration and modeling](../src/coai/models/language/bert) |
+| Family boundaries | [BERT](https://github.com/huggingface/transformers/tree/main/src/transformers/models/bert) | [BERT configuration and modeling](../src/coai/models/lm/bert) |
 | Request state | [cache_utils.py](https://github.com/huggingface/transformers/blob/main/src/transformers/cache_utils.py) | [Cache snapshots](../src/coai/cache_utils.py) |
 | Generation options | [configuration_utils.py](https://github.com/huggingface/transformers/blob/main/src/transformers/generation/configuration_utils.py) | [GenerationConfig](../src/coai/generation/configuration_utils.py) |
 | Generation loop | [generation](https://github.com/huggingface/transformers/tree/main/src/transformers/generation) | [GenerationMixin, score processors and stopping rules](../src/coai/generation) |
@@ -221,14 +259,14 @@ CoAI does not require the Transformers library or emulate its complete API.
 ### Migration from flat packages
 
 Top-level imports such as `from coai import GPT2Model` remain stable. New
-code can also import `from coai.models.language.gpt2 import GPT2Model`.
+code can also import `from coai.models.lm.gpt2 import GPT2Model`.
 The [compatibility layer](../src/coai/compat/__init__.py) aliases the old
 `coai.models.gpt2` package and public submodules to those same objects.
 Saved configurations continue to use their existing `model_type` identifiers.
 Tools that read files directly should take the new path from `entry.package`.
 
 Historical component imports such as `coai.models.vision` still resolve
-to `coai.components.vision`. Use `coai.models.computer_vision` to access
+to `coai.components.vision`. Use `coai.models.vlm` to access
 registered vision families. Use `coai.components` for reusable components.
 
 ## Adding a family
@@ -255,5 +293,5 @@ registered vision families. Use `coai.components` for reusable components.
    offline. Review the actual linked method before merging.
 
 Extend the decoder mixer factory for causal patterns. Keep bidirectional
-and target-dependent masks in the [attention package](../src/coai/nn/attention)
+and target-dependent masks in the [attention package](../src/coai/nn/attn)
 and expose them only to compatible models. See the [visibility table](research_updates.md).

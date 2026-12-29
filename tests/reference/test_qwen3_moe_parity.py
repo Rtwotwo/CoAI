@@ -6,7 +6,7 @@ https://github.com/huggingface/transformers/tree/v4.57.3/src/transformers/models
 import pytest
 import torch
 
-from coai.models.language.qwen3_moe import Qwen3MoeConfig, Qwen3MoeForCausalLM, Qwen3MoeModel
+from coai.models.lm.qwen3_moe import Qwen3MoeConfig, Qwen3MoeForCausalLM, Qwen3MoeModel
 
 hf = pytest.importorskip("transformers")
 if hf.__version__ != "4.57.3":

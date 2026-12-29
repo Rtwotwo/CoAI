@@ -6,7 +6,7 @@ import pytest
 import torch
 
 from coai.generation.prefill_inputs import PREFILL_FAMILIES, encode_prompts, kv_bytes_per_token
-from coai.harness.prefill_benchmark import _workload
+from coai.harness.kv.prefill_benchmark import _workload
 from coai.inference import AdmissionError, ContinuousBatcher, ContinuousLimits, SharedPageInfo
 
 

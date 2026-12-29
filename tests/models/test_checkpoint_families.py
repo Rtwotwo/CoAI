@@ -227,7 +227,7 @@ def test_sharded_export_and_harness(tmp_path):
 
 
 def test_deepseek_selection_correction_only_affects_ranking():
-    from coai.models.language.deepseek_v3.modeling_deepseek_v3 import DeepseekV3TopkRouter
+    from coai.models.lm.deepseek_v3.modeling_deepseek_v3 import DeepseekV3TopkRouter
 
     router = DeepseekV3TopkRouter(small_config("deepseek_v3", topk_group=1))
     with torch.no_grad():

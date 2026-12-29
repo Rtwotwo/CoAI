@@ -4,7 +4,7 @@ import argparse
 
 import torch
 
-from coai.kernels import residual_rms_norm
+from coai.ops import residual_rms_norm
 from coai.nn import RMSNorm
 
 

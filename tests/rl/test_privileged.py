@@ -5,8 +5,8 @@ import math
 import pytest
 import torch
 
-from coai.models.language.gpt1.configuration_gpt1 import GPT1Config
-from coai.models.language.gpt1.modeling_gpt1 import GPT1ForCausalLM
+from coai.models.lm.gpt1.configuration_gpt1 import GPT1Config
+from coai.models.lm.gpt1.modeling_gpt1 import GPT1ForCausalLM
 from coai.rl.distillation.privileged import CRISPConfig, CRISPTrainer, crisp_loss
 from coai.rl.distillation.trainer import StudentTrajectory
 

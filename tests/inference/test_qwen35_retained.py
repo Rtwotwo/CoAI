@@ -12,8 +12,8 @@ import torch
 from coai import AutoConfig, AutoModelForImageTextToText
 from coai.generation import MultimodalPrefixCache
 from coai.inference import QwenVLBatcher, QwenVLCacheGeometry
-from coai.models.vision_language.qwen3_5_vl import Qwen3_5Config, Qwen3_5Processor, Video
-from coai.models.vision_language.qwen3_5_moe_vl import Qwen3_5MoeConfig, Qwen3_5MoeProcessor
+from coai.models.vlm.qwen3_5_vl import Qwen3_5Config, Qwen3_5Processor, Video
+from coai.models.vlm.qwen3_5_moe_vl import Qwen3_5MoeConfig, Qwen3_5MoeProcessor
 
 
 FAMILIES = ("qwen3_5", "qwen3_5_moe")

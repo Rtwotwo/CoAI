@@ -64,9 +64,16 @@ and compare submission cost including the first preparation.
 
 ## Discover models and algorithms
 
+Use `coai.models.lm` for language and sequence models and `coai.models.vlm`
+for image-only and image-text models. `coai.models.jepa` contains predictive
+encoders and the Dreamer comparison. `alm` and `vg` cover audio and video
+generation. Standalone attention is in `coai.nn.attn`. Low-level device
+operators are in `coai.ops`. For example, `coai-bench image-sharing`
+runs the visual KV comparison in `coai.harness.vlm`.
+
 ```sh
 coai-models --list-domains
-coai-models --domain computer_vision --task image_classification
+coai-models --domain vlm --task image_classification
 coai-models --task image_text_to_text
 coai-models --family loop
 coai-models --task audio_text_to_audio

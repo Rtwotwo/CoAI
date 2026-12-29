@@ -7,10 +7,10 @@ import pytest
 import torch
 
 import coai
-from coai.models.vision_language.qwen3_vl import (
+from coai.models.vlm.qwen3_vl import (
     Qwen3VLConfig, Qwen3VLForConditionalGeneration, Qwen3VLProcessor, Video, patchify,
 )
-from coai.models.vision_language.qwen3_vl.position import interleaved_rope
+from coai.models.vlm.qwen3_vl.position import interleaved_rope
 
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
@@ -32,7 +32,7 @@ def prompts():
 
 def test_auto_registry_and_config_round_trip(tmp_path):
     row, = coai.list_architectures(task="image_text_to_text", mechanism="deepstack", modality="video")
-    assert row.domain == "vision_language"
+    assert row.domain == "vlm"
     model = row.build("image_text_to_text")
     cfg = coai.AutoConfig.for_model("qwen3_vl")
     assert cfg == model.config
@@ -199,7 +199,7 @@ def test_strict_sharded_tied_weights_and_untied_backbone(tmp_path):
 @pytest.mark.parametrize("device", DEVICES)
 def test_implicit_causal_prefill_and_explicit_suffix_alignment(device, monkeypatch):
     """Unpadded square calls and single steps need no quadratic key mask."""
-    from coai.models.language.qwen3 import modeling_qwen3 as qwen
+    from coai.models.lm.qwen3 import modeling_qwen3 as qwen
 
     model, processor = build(device)
     original = qwen.decoder_mask

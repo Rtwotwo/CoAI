@@ -8,7 +8,7 @@ import pytest
 import torch
 
 from coai.harness import bench, benchmark_qwen_batches
-from coai.harness.qwen_batches import _fixture
+from coai.harness.vlm.qwen_batches import _fixture
 from coai.inference import QwenVLBatcher
 
 

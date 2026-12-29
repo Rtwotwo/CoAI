@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from coai.models.world_models.hjepa import (
+from coai.models.jepa.hjepa import (
     Episode, HJEPAConfig, HJEPAModel, Transition, evaluate_forecasts, evaluate_planning, summarize_planning,
 )
 

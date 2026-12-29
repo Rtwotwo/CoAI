@@ -3,7 +3,7 @@
 A text winner can change before KV reuse even starts. The first place
 to check in SmolVLM and Idefics3 is the learned position lookup in the
 vision tower. Adjacent coordinates can round to the same bucket boundary.
-This [experiment](../src/coai/harness/patch_positions.py) intercepts the
+This [experiment](../src/coai/harness/vlm/patch_positions.py) intercepts the
 integer IDs sent to that table. It compares the same teacher-forced answer
 positions with full forwards, direct decoding and stored prefixes.
 

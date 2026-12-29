@@ -11,7 +11,7 @@ from coai.harness import (
     ReplayRequest, benchmark_patch_positions, compare_patch_positions,
 )
 from coai.harness import bench
-from coai.harness.patch_positions import _intervention
+from coai.harness.vlm.patch_positions import _intervention
 
 
 def _source():

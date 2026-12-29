@@ -7,7 +7,7 @@ https://huggingface.co/llava-hf/llava-v1.6-vicuna-7b-hf
 import torch
 
 from coai.generation import MultimodalPrefixCache
-from coai.models.vision_language.llava_next import (
+from coai.models.vlm.llava_next import (
     LlavaNextConfig, LlavaNextForConditionalGeneration, LlavaNextProcessor,
 )
 

@@ -6,7 +6,7 @@ https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models
 import pytest
 import torch
 
-from coai.models.vision_language.idefics3 import Idefics3Config, Idefics3ForConditionalGeneration
+from coai.models.vlm.idefics3 import Idefics3Config, Idefics3ForConditionalGeneration
 
 
 def test_interleaved_reference(monkeypatch, tmp_path):

@@ -46,7 +46,7 @@ class PagedLayerCache(LayerCache):
             raise ValueError("Paged attention expects a single aligned suffix")
         self._write(key, value)
         if self.backend == "cuda":
-            from ..kernels import paged_causal_attention
+            from ..ops import paged_causal_attention
 
             table = torch.tensor([self.pages], dtype=torch.int32, device=query.device)
             return paged_causal_attention(query, self.storage, table, self.offset + key.size(2), backend="cuda")

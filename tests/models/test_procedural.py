@@ -4,7 +4,7 @@ import pytest
 import torch
 
 import coai
-from coai.nn.attention import PreDiffAttention, clip_causal_mask, prediff_mask
+from coai.nn.attn import PreDiffAttention, clip_causal_mask, prediff_mask
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
 

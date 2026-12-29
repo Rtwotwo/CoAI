@@ -8,7 +8,7 @@ import pytest
 import torch
 
 from coai import AutoModelForImageTextToText, Qwen3VLConfig, Qwen3VLForConditionalGeneration, Qwen3VLProcessor
-from coai.models.vision_language.qwen3_vl import Video
+from coai.models.vlm.qwen3_vl import Video
 
 hf = pytest.importorskip("transformers")
 if hf.__version__ != "4.57.3":

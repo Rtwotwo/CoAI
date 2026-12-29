@@ -1,6 +1,6 @@
 # Video prefix edits in SmolVLM and Idefics3
 
-[Harness](../src/coai/harness/video_prefix.py) · [Example](../examples/video_prefix.py) · [Tests](../tests/harness/test_video_prefix.py)
+[Harness](../src/coai/harness/vlm/video_prefix.py) · [Example](../examples/video_prefix.py) · [Tests](../tests/harness/test_video_prefix.py)
 
 How much of an ordered video prompt survives a frame edit? This offline
 experiment uses the native tiny decoders with seeded random weights,
@@ -28,7 +28,7 @@ python examples/video_prefix.py --family smolvlm --device cuda --dtype bfloat16 
 ```
 
 The Python entry points are `benchmark_video_prefix(**options)` and
-`main(argv=None)` in `coai.harness.video_prefix`. The dispatcher name is
+`main(argv=None)` in `coai.harness.vlm.video_prefix`. The dispatcher name is
 `coai-bench video-prefix`. Use underscores in Python option names.
 
 | CLI options | Meaning |

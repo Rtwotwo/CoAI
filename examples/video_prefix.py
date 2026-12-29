@@ -5,7 +5,7 @@ https://arxiv.org/abs/2504.05299
 https://arxiv.org/abs/2408.12637
 """
 
-from coai.harness.video_prefix import main
+from coai.harness.vlm.video_prefix import main
 
 
 if __name__ == "__main__":

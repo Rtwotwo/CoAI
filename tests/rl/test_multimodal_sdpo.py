@@ -10,8 +10,8 @@ from coai import (
     LoopVLProcessor, Qwen2_5_VLProcessor, Qwen3VLProcessor,
 )
 from coai.generation import MultimodalPrefixCache
-from coai.models.vision_language.qwen2_5_vl import Video as TimedVideo
-from coai.models.vision_language.qwen3_vl import Video
+from coai.models.vlm.qwen2_5_vl import Video as TimedVideo
+from coai.models.vlm.qwen3_vl import Video
 from coai.rl import multimodal_sdpo_loss, sample_multimodal_answers
 
 

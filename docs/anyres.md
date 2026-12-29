@@ -3,7 +3,7 @@
 Set [a view limit](anyres_budget.md) to bound each CLIP call on cold
 inputs and on the remaining misses after an edit.
 
-[LLaVA-NeXT](llava_next.md) · [Cache](../src/coai/generation/prefix/store.py) · [Replay](../src/coai/harness/anyres.py) · [GPU measurements](benchmarks/anyres-edits-3060.json)
+[LLaVA-NeXT](llava_next.md) · [Cache](../src/coai/generation/prefix/store.py) · [Replay](../src/coai/harness/vlm/anyres.py) · [GPU measurements](benchmarks/anyres-edits-3060.json)
 
 A 2 × 2 AnyRes canvas has five views. Editing a corner changes the small
 overview and one detail view. Re-encoding only those two views saves three

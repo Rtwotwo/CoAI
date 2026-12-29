@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import pytest
 
-from coai.harness.prefill_plan import PrefillGroup, PrefillLimits, plan_prefill
+from coai.harness.kv.prefill_plan import PrefillGroup, PrefillLimits, plan_prefill
 
 
 def test_rectangular_costs_and_immutable_results():
@@ -108,7 +108,7 @@ def test_budgets_apply_to_physical_tokens_including_padding(kv, tokens, expected
     (PrefillLimits(300, max_padded_tokens=9, lookahead=1), "max_padded_tokens"),
 ])
 def test_infeasible_tail_fails_before_any_group_is_built(limits, budget):
-    with patch("coai.harness.prefill_plan.PrefillGroup") as group:
+    with patch("coai.harness.kv.prefill_plan.PrefillGroup") as group:
         with pytest.raises(ValueError, match=f"Request 3.*{budget}"):
             plan_prefill([1, 2, 3, 10], bytes_per_token=3, limits=limits)
         group.assert_not_called()

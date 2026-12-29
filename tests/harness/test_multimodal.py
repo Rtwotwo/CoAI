@@ -7,7 +7,7 @@ import torch
 
 from coai import Qwen3VLConfig, Qwen3VLForConditionalGeneration, Qwen3VLProcessor
 from coai.harness import MultimodalHarness
-from coai.models.vision_language.qwen3_vl import Video
+from coai.models.vlm.qwen3_vl import Video
 
 
 def fixture(device="cpu"):

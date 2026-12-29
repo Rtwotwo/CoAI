@@ -6,7 +6,7 @@ https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503
 import torch
 
 from coai.generation import MultimodalPrefixCache
-from coai.models.vision_language.mistral3 import Mistral3Config, Mistral3ForImageTextToText, Mistral3Processor
+from coai.models.vlm.mistral3 import Mistral3Config, Mistral3ForImageTextToText, Mistral3Processor
 
 
 def main():

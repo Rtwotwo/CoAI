@@ -10,7 +10,7 @@ from copy import deepcopy
 
 import torch
 
-from coai.models.language.kimi_k2 import KimiK2Config, KimiK2ForCausalLM
+from coai.models.lm.kimi_k2 import KimiK2Config, KimiK2ForCausalLM
 from coai.optim import build_optimizer
 
 

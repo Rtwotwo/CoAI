@@ -8,9 +8,9 @@ import torch
 
 from coai import AutoConfig, AutoModelForCausalLM
 from coai.harness import MLABenchmarkConfig, benchmark_mla
-from coai.kernels import cuda_mla_read
-from coai.kernels.mla import _partitions
-from coai.nn.attention import absorbed_mla
+from coai.ops import cuda_mla_read
+from coai.ops.attn.mla import _partitions
+from coai.nn.attn import absorbed_mla
 
 
 cuda = pytest.mark.skipif(

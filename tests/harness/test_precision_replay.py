@@ -11,7 +11,7 @@ import pytest
 import torch
 
 from coai.harness import precision_replay as replay
-from coai.harness.precision_replay import ReplayRequest, benchmark_precision_replay, replay_precision
+from coai.harness.kv.precision_replay import ReplayRequest, benchmark_precision_replay, replay_precision
 from coai.models import AutoConfig, AutoModelForImageTextToText, SmolVLMProcessor
 
 

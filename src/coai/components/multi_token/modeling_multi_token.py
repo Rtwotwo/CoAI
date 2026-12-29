@@ -8,7 +8,7 @@ from torch import Tensor, nn
 from torch.nn import functional as functional
 
 from ...nn import FeedForward, RMSNorm
-from ...models.language.coai import CausalLM
+from ...models.lm.coai import CausalLM
 
 
 class PredictionStep(nn.Module):

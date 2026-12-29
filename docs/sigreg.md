@@ -1,6 +1,6 @@
 # SIGReg for JEPA training
 
-[JEPA training](gpt_jepa.md) · [Loss](../src/coai/losses/sigreg.py) · [CUDA kernels](../src/coai/kernels/cuda/sigreg.cu) · [Raw measurements](benchmarks/sigreg-3060.json)
+[JEPA training](gpt_jepa.md) · [Loss](../src/coai/losses/sigreg.py) · [CUDA kernels](../src/coai/ops/cuda/sigreg.cu) · [Raw measurements](benchmarks/sigreg-3060.json)
 
 A sliced Gaussian regularizer can dominate the memory of a small visual
 predictor. For 4 time steps, 128 observations, 1,024 projections and 16
@@ -53,7 +53,7 @@ model layers and optimizer state. Each candidate runs three warmups and nine
 timed repetitions in the GPU command. The CPU oracle runs outside the timer.
 It integrates a signed 33-point grid using complex exponentials and checks
 the maximum absolute gradient error as well as the scalar loss. See the
-[benchmark code](../src/coai/harness/sigreg_benchmark.py) for tolerances.
+[benchmark code](../src/coai/harness/ops/sigreg_benchmark.py) for tolerances.
 
 ## Use the loss without a model
 

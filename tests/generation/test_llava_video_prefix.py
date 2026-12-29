@@ -10,7 +10,7 @@ import torch
 
 from coai import AutoConfig, AutoModelForImageTextToText, LlavaNextVideoProcessor
 from coai.generation import MultimodalPrefixCache
-from coai.models.vision_language.llava.vision import SpatialPatchProjection
+from coai.models.vlm.llava.vision import SpatialPatchProjection
 
 
 @pytest.mark.parametrize("channels,patch,bias", [(3, 4, False), (5, 2, True), (2, 3, True)])

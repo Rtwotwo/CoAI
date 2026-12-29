@@ -7,7 +7,7 @@ import pytest
 import torch
 
 from coai.harness import bench
-from coai.harness.video_groups import compare_video_groups
+from coai.harness.vlm.video_groups import compare_video_groups
 
 
 @pytest.mark.parametrize("family", ["qwen3_vl", "qwen3_5", "qwen3_5_moe", "llava_next_video"])

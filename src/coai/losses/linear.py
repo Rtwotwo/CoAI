@@ -247,7 +247,7 @@ def linear_cross_entropy(
     if backend == "cuda":
         if bias is not None or label_smoothing or z_loss or softcap is not None or excluded_index is not None:
             raise ValueError("CUDA linear cross entropy requires a plain bias-free projection")
-        from ..kernels import cuda_linear_cross_entropy
+        from ..ops import cuda_linear_cross_entropy
 
         return cuda_linear_cross_entropy(
             hidden, weight, targets, token_chunk_size=token_chunk_size, vocab_chunk_size=vocab_chunk_size,

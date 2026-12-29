@@ -8,7 +8,7 @@ import torch
 from coai import AutoConfig, AutoModel, AutoModelForImageTextToText, PaliGemmaProcessor
 from coai.generation import MultimodalPrefixCache
 from coai.harness import MultimodalHarness
-from coai.models.vision_language.paligemma import PaliGemmaModel, prefix_lm_mask
+from coai.models.vlm.paligemma import PaliGemmaModel, prefix_lm_mask
 
 
 def build(kind="gemma", device="cpu", **kwargs):

@@ -11,7 +11,7 @@ import torch
 
 from coai.generation.multimodal import MultimodalCache
 from coai.inference import QwenVLBatcher
-from coai.models.vision_language import qwen2_5_vl, qwen3_vl
+from coai.models.vlm import qwen2_5_vl, qwen3_vl
 
 
 hf = pytest.importorskip("transformers")

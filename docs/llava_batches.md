@@ -10,7 +10,7 @@ remain ready to decode. It supports native [LLaVA](llava.md),
 [LLaVA-NeXT](llava_next.md) and [LLaVA-NeXT-Video](llava_next_video.md)
 with full-history KV and text-only continuation.
 
-[Example](../examples/llava_batches.py) · [Planner](../src/coai/inference/ragged_plan.py) · [Runtime](../src/coai/inference/ragged.py) · [Benchmark](../src/coai/harness/llava_batches.py)
+[Example](../examples/llava_batches.py) · [Planner](../src/coai/inference/ragged_plan.py) · [Runtime](../src/coai/inference/ragged.py) · [Benchmark](../src/coai/harness/vlm/llava_batches.py)
 
 ## Start with a small batch
 

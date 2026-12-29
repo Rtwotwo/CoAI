@@ -1,6 +1,6 @@
 # Native CUDA reads for multi-head latent attention
 
-[🗜️ Cache layout](mla_cache.md) · [⚙️ CUDA kernels](../src/coai/kernels/cuda/mla.cu) · [🧩 PyTorch adapter](../src/coai/kernels/mla.py) · [🧪 Gradient tests](../tests/kernels/test_cuda_mla.py)
+[🗜️ Cache layout](mla_cache.md) · [⚙️ CUDA kernels](../src/coai/ops/cuda/mla.cu) · [🧩 PyTorch adapter](../src/coai/ops/attn/mla.py) · [🧪 Gradient tests](../tests/kernels/test_cuda_mla.py)
 
 The native read computes the attention output without storing a separate
 score or probability matrix for each head. It targets dense, unquantized
@@ -31,7 +31,7 @@ from the original query width and any positional scaling. Here each query had
 
 ```python
 import torch
-from coai.kernels import cuda_mla_read
+from coai.ops import cuda_mla_read
 
 address = torch.randn(1, 8, 4, 576, device="cuda", requires_grad=True)
 packed = torch.randn(1, 1, 2048, 576, device="cuda", requires_grad=True)

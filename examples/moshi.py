@@ -5,7 +5,7 @@ https://github.com/kyutai-labs/moshi/blob/main/moshi/moshi/models/lm.py
 
 import torch
 
-from coai.models.audio_language.moshi import MoshiConfig, MoshiForConditionalGeneration
+from coai.models.alm.moshi import MoshiConfig, MoshiForConditionalGeneration
 
 
 def main():

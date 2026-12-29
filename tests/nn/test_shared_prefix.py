@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from coai.nn.attention.autoregressive import shared_prefix_attention
+from coai.nn.attn.autoregressive import shared_prefix_attention
 
 
 def dense(query, key, value, pk, pv, pm, sm):

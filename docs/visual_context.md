@@ -1,6 +1,6 @@
 # Test a multimodal context boundary
 
-[Harness](../src/coai/harness/visual_context.py) · [Ministral 3](ministral3.md) · [Tests](../tests/harness/test_visual_context.py) · [16K to 64K measurements](benchmarks/ministral3-context-3060.json)
+[Harness](../src/coai/harness/vlm/visual_context.py) · [Ministral 3](ministral3.md) · [Tests](../tests/harness/test_visual_context.py) · [16K to 64K measurements](benchmarks/ministral3-context-3060.json)
 
 Place a second image across a chosen position. Does the decoder still agree
 with a fresh pass after reusing the first image and the intervening text?

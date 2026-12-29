@@ -11,7 +11,7 @@ import torch
 from torch.nn import functional as F
 
 from coai.cache_utils import DecoderCache
-from coai.models.language.llama4 import Llama4ForCausalLM, Llama4TextConfig, Llama4TextModel
+from coai.models.lm.llama4 import Llama4ForCausalLM, Llama4TextConfig, Llama4TextModel
 
 
 @pytest.mark.parametrize("size,limit,experts,stride,scaling", [

@@ -9,7 +9,7 @@ clip and text positions. They leave temporal ordering and spatial pooling intact
 
 ```python
 import torch
-from coai.models.vision_language.llava_next_video import (
+from coai.models.vlm.llava_next_video import (
     LlavaNextVideoConfig, LlavaNextVideoForConditionalGeneration, LlavaNextVideoProcessor,
 )
 

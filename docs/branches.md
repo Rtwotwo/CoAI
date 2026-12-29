@@ -44,7 +44,7 @@ assert continued.next_position.item() == prefix.statistics.next_positions[0] + 3
   An individual suffix longer than this limit is rejected before execution.
   The input matrix, the final request logits and retained deltas are separate.
 - In the default PyTorch backend, `tile_size` bounds both axes in each
-  [attention tile](../src/coai/nn/attention/autoregressive/shared.py).
+  [attention tile](../src/coai/nn/attn/autoregressive/shared.py).
   A single score tensor has at most
   `group_size * query_heads * tile_size ** 2` elements. Multiple buffers
   are live during the reduction. These limits control shapes and do not
@@ -85,7 +85,7 @@ Each parent indexes the **current** batch. Each owner indexes the original
 prompt. Reordering, repeating and dropping parents leaves the input batch
 unchanged. Pass only fresh text IDs, right padded with per-row lengths when
 needed. Logical positions advance by the full text length even when a local
-layer discards old keys. The [attention kernel](../src/coai/nn/attention/autoregressive/shared.py)
+layer discards old keys. The [attention kernel](../src/coai/nn/attn/autoregressive/shared.py)
 combines the shared prompt, retained private history and causal new tokens
 in one normalization. Compact updates copy each surviving private history.
 [Optional paging](branch_pages.md#keep-a-rollback-point) shares complete

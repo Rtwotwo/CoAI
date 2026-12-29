@@ -1,6 +1,6 @@
-"""Compatibility exports for coai.nn.attention.latent."""
+"""Compatibility exports for coai.nn.attn.latent."""
 
-from .attention.latent import LatentAttention
+from .attn.latent import LatentAttention
 
 __all__ = [
     "LatentAttention",

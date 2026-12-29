@@ -5,7 +5,7 @@ https://huggingface.co/MiniMaxAI/MiniMax-M2
 
 import torch
 
-from coai.models.language.minimax_m2 import MiniMaxM2Config, MiniMaxM2ForCausalLM
+from coai.models.lm.minimax_m2 import MiniMaxM2Config, MiniMaxM2ForCausalLM
 
 
 def main():

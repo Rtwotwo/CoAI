@@ -1,6 +1,6 @@
 # Can a model change its answer while it is generating?
 
-[Run the scheduler](../examples/skydive.py) · [Replay real decoders](../src/coai/harness/live.py) · [Verify a public checkpoint](../tools/verify_smolvlm.py)
+[Run the scheduler](../examples/skydive.py) · [Replay real decoders](../src/coai/harness/stream/live.py) · [Verify a public checkpoint](../tools/verify_smolvlm.py)
 
 The [Skydive harness](skydive.md) accepts new observations during prefill
 or decoding. A model loads the current prompt only when scheduled. A newer
@@ -87,7 +87,7 @@ response's token history and returns newly committed text. Client code
 must not stream a partial Unicode character twice. Optional parsers can
 return one inert proposal at the end of a complete action.
 
-The [local adapter](../src/coai/harness/stream_adapters.py) uses one private
+The [local adapter](../src/coai/harness/stream/stream_adapters.py) uses one private
 cache per response. The first call reads the final prefill distribution.
 Later calls consume exactly one pending token. Cancellation drops that
 suffix without disturbing the namespace's shared prompt tree. Each step

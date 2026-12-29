@@ -1,6 +1,6 @@
-"""Compatibility exports for coai.nn.attention.routing."""
+"""Compatibility exports for coai.nn.attn.routing."""
 
-from .attention.routing import Route, RoutedAttention
+from .attn.routing import Route, RoutedAttention
 
 __all__ = [
     "Route", "RoutedAttention",

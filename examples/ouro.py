@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 import torch
 
-from coai.models.language.ouro import OuroConfig, OuroForCausalLM
+from coai.models.lm.ouro import OuroConfig, OuroForCausalLM
 
 
 def main():

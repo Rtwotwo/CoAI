@@ -7,8 +7,8 @@ import pytest
 import torch
 
 from coai.harness import bench
-from coai.harness.long_context import benchmark_long_context
-from coai.harness.split_decode import benchmark_split_decode
+from coai.harness.lm.long_context import benchmark_long_context
+from coai.harness.kv.split_decode import benchmark_split_decode
 from coai.training.__main__ import main as train
 
 

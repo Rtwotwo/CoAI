@@ -6,14 +6,14 @@ own all architectural constants and remain usable independently of training.
 
 from functools import partial
 
-from ...models.vision_language.llava import LlavaConfig
-from ...models.vision_language.llava_next import LlavaNextConfig
-from ...models.vision_language.llava_next_video import LlavaNextVideoConfig
-from ...models.vision_language.llama4_vl import Llama4Config
-from ...models.vision_language.ministral3 import Ministral3Config
-from ...models.vision_language.mistral3 import Mistral3Config
-from ...models.vision_language.qwen3_5_moe_vl import Qwen3_5MoeConfig
-from ...models.vision_language.smolvlm import SmolVLMConfig, smolvlm2_config
+from ...models.vlm.llava import LlavaConfig
+from ...models.vlm.llava_next import LlavaNextConfig
+from ...models.vlm.llava_next_video import LlavaNextVideoConfig
+from ...models.vlm.llama4_vl import Llama4Config
+from ...models.vlm.ministral3 import Ministral3Config
+from ...models.vlm.mistral3 import Mistral3Config
+from ...models.vlm.qwen3_5_moe_vl import Qwen3_5MoeConfig
+from ...models.vlm.smolvlm import SmolVLMConfig, smolvlm2_config
 
 
 # Pin configuration metadata independently of generation and weight files.

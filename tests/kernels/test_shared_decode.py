@@ -10,10 +10,10 @@ from math import sqrt
 import pytest
 import torch
 
-from coai.harness.branch_decode import benchmark_branch_decode
-from coai.kernels.shared_decode import _strided_storage
+from coai.harness.kv.branch_decode import benchmark_branch_decode
+from coai.ops.attn.shared_decode import _strided_storage
 from coai.nn.branch_pages import BranchArena, PageHistory
-from coai.nn.attention.autoregressive import shared_decode_backend, shared_prefix_attention
+from coai.nn.attn.autoregressive import shared_decode_backend, shared_prefix_attention
 
 
 cuda = pytest.mark.skipif(
@@ -180,7 +180,7 @@ def test_rotating_schedule_uses_one_common_reference():
 def test_direct_page_lookup_against_independent_fp64_rows(dtype, promoted, size, limit, local, monkeypatch):
     """Check ragged lengths, mixed precision and an unaligned first page."""
     from types import SimpleNamespace
-    from coai.kernels import shared_decode
+    from coai.ops import shared_decode
 
     if dtype == torch.bfloat16 and not torch.cuda.is_bf16_supported():
         pytest.skip("BF16 unavailable")

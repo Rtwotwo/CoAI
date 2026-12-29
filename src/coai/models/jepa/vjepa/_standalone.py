@@ -1004,7 +1004,7 @@ class SoftMoE(nn.Module):
         return torch.einsum("btes,besd->btd", routing.combine.to(updates.dtype), updates)
 
 
-# Source: coai/models/sequence_modeling/encoder/configuration_encoder.py
+# Source: coai/models/lm/encoder/configuration_encoder.py
 
 
 # Transformer encoder reference: https://arxiv.org/abs/1706.03762

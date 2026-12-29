@@ -184,7 +184,7 @@ def rotary(family, region):
         raise ValueError(region)
     # Kernel imports in the template originate in coai.nn. Generated modules
     # are one package level deeper than that source.
-    return renamed(text.replace("from ..kernels import", "from ....kernels import"), names)
+    return renamed(text.replace("from ..ops import", "from ....ops import"), names)
 
 
 def component(family, region):
@@ -225,9 +225,9 @@ def component(family, region):
         return primitive("connections.py", "sinkhorn", "HyperConnection")
     if region == "loops":
         return "\n\n\n".join((
-            primitive("attention/loop/fixed.py", "LoopAttention"),
-            primitive("attention/loop/gated.py", "GatedLoopAttention"),
-            primitive("attention/loop/mixture.py", "MixtureLoopAttention"),
+            primitive("attn/loop/fixed.py", "LoopAttention"),
+            primitive("attn/loop/gated.py", "GatedLoopAttention"),
+            primitive("attn/loop/mixture.py", "MixtureLoopAttention"),
         ))
     if region == "experts":
         return "\n\n\n".join((

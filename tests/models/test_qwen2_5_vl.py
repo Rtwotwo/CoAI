@@ -9,8 +9,8 @@ import pytest
 import torch
 
 from coai import AutoConfig, AutoModel, AutoModelForImageTextToText
-from coai.harness.multimodal import MultimodalHarness
-from coai.models.vision_language.qwen2_5_vl import (
+from coai.harness.vlm.multimodal import MultimodalHarness
+from coai.models.vlm.qwen2_5_vl import (
     Qwen2_5_VLConfig, Qwen2_5_VLForConditionalGeneration, Qwen2_5_VLModel,
     Qwen2_5_VLProcessor, Qwen2_5_VLVisionConfig, Video,
 )

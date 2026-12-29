@@ -21,9 +21,9 @@ from coai import AutoConfig, AutoModelForImageTextToText
 from coai.checkpoint_utils import checkpoint_files, read_weights
 from coai.generation import MultimodalPrefixCache
 from coai.harness import build_hybrid_workload
-from coai.harness.hybrid_benchmark import _full
-from coai.models.vision_language.qwen3_vl.vision import VisualFeatures
-from coai.models.vision_language.qwen3_5_vl import Qwen3_5ForConditionalGeneration
+from coai.harness.kv.hybrid_benchmark import _full
+from coai.models.vlm.qwen3_vl.vision import VisualFeatures
+from coai.models.vlm.qwen3_5_vl import Qwen3_5ForConditionalGeneration
 
 
 def max_abs(left, right):

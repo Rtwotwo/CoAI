@@ -4,7 +4,7 @@ A single GPU often spends more space on the prompt than on new tokens. CoAI
 can keep one normalized latent and one rotated key per token in each MLA
 layer. The model uses the original projection weights to read that history.
 
-[📐 Tensor implementation](../src/coai/nn/attention/latent.py) · [🧠 Decoder](../src/coai/models/language/deepseek_v3/modeling_deepseek_v3.py) · [🌙 Kimi K2](../src/coai/models/language/kimi_k2/modeling_kimi_k2.py) · [🧪 Numerical tests](../tests/models/test_mla_cache.py) · [📏 Benchmark](../src/coai/harness/mla_benchmark.py)
+[📐 Tensor implementation](../src/coai/nn/attn/latent.py) · [🧠 Decoder](../src/coai/models/lm/deepseek_v3/modeling_deepseek_v3.py) · [🌙 Kimi K2](../src/coai/models/lm/kimi_k2/modeling_kimi_k2.py) · [🧪 Numerical tests](../tests/models/test_mla_cache.py) · [📏 Benchmark](../src/coai/harness/attn/mla_benchmark.py)
 
 ## Try it without a checkpoint
 

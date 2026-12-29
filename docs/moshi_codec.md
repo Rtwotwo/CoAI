@@ -1,6 +1,6 @@
 # Offline waveforms for Moshi
 
-`MoshiCodec` connects a caller-supplied [Transformers 4.57.3 MimiModel](https://huggingface.co/docs/transformers/v4.57.3/en/model_doc/mimi) to [Moshi](moshi.md). Import it from `coai.models.audio_language.moshi.codec`. Transformers is optional. The adapter puts Mimi in evaluation mode and runs it without gradients. Moshi trains on the resulting integer codes.
+`MoshiCodec` connects a caller-supplied [Transformers 4.57.3 MimiModel](https://huggingface.co/docs/transformers/v4.57.3/en/model_doc/mimi) to [Moshi](moshi.md). Import it from `coai.models.alm.moshi.codec`. Transformers is optional. The adapter puts Mimi in evaluation mode and runs it without gradients. Moshi trains on the resulting integer codes.
 
 ## Frame and length contract
 
@@ -19,8 +19,8 @@ import torch
 from torch.nn import functional as F
 from transformers import MimiConfig, MimiModel
 
-from coai.models.audio_language.moshi import MoshiConfig, MoshiForConditionalGeneration
-from coai.models.audio_language.moshi.codec import MoshiCodec
+from coai.models.alm.moshi import MoshiConfig, MoshiForConditionalGeneration
+from coai.models.alm.moshi.codec import MoshiCodec
 
 torch.manual_seed(23)
 mimi = MimiModel(MimiConfig(

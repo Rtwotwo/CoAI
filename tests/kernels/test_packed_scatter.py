@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from coai.kernels.paged_scatter import scatter_prompt_pages
+from coai.ops.attn.paged_scatter import scatter_prompt_pages
 
 
 BACKENDS = ["torch"] + (["cuda"] if torch.cuda.is_available() and not torch.version.hip else [])

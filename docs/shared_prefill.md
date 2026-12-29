@@ -76,10 +76,10 @@ reservations. The caller must consume any committed decode events in
 `AdmissionError.events` exactly once before retrying or cancelling.
 A CUDA device fault requires handling at the worker level.
 
-The [native kernel](../src/coai/kernels/cuda/paged_scatter.cu) scatters
-all K/V planes in one launch. The [operator](../src/coai/kernels/paged_scatter.py)
+The [native kernel](../src/coai/ops/cuda/paged_scatter.cu) scatters
+all K/V planes in one launch. The [operator](../src/coai/ops/attn/paged_scatter.py)
 validates destination uniqueness, visible lengths, storage bounds,
-strides and input/output overlap. Use `coai.kernels.scatter_prompt_pages`
+strides and input/output overlap. Use `coai.ops.scatter_prompt_pages`
 with `backend="torch"` for a standalone reference. Both paths preserve
 skipped pages, padding and unused tails. Native scatter requires eager
 CUDA execution. An indirect table of temporary input addresses cannot

@@ -10,7 +10,7 @@ import pytest
 import torch
 
 from coai import AutoConfig
-from coai.models.vision_language.idefics3.vision import Idefics3VisionEmbeddings
+from coai.models.vlm.idefics3.vision import Idefics3VisionEmbeddings
 
 
 @pytest.mark.parametrize("family,stem", [("idefics3", "Idefics3"), ("smolvlm", "SmolVLM")])

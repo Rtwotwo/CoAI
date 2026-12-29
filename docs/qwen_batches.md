@@ -36,7 +36,7 @@ for normalization, timing and patch geometry.
 import torch
 from coai import AutoConfig, AutoModelForImageTextToText
 from coai.inference import QwenVLBatcher
-from coai.models.vision_language.qwen3_vl import Video
+from coai.models.vlm.qwen3_vl import Video
 
 model = AutoModelForImageTextToText.from_config(AutoConfig.for_model("qwen3_vl")).eval()
 engine = QwenVLBatcher(model, max_kv_bytes=2**20, max_batch_size=2)
@@ -100,7 +100,7 @@ weights. Never mix private namespaces across tenants.
 
 ## Measured video edits
 
-The [harness](../src/coai/harness/qwen_batches.py) uses one long image
+The [harness](../src/coai/harness/vlm/qwen_batches.py) uses one long image
 and five-frame video request alongside a three-token text prompt, an
 image prompt and a short clip. The long prompt starts with 1,024 text
 tokens. Each request has a distinct initial ID to exclude accidental

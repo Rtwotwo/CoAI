@@ -8,7 +8,7 @@ import torch
 from coai import LoopVLConfig, LoopVLForConditionalGeneration, LoopVLProcessor
 from coai.generation import MultimodalPrefixCache
 from coai.harness import MultimodalHarness
-from coai.harness.prefix_benchmark import compare_prefix
+from coai.harness.kv.prefix_benchmark import compare_prefix
 
 
 def setup(device="cpu", *, budget=65536, kv=2**21):

@@ -12,10 +12,10 @@ import torch
 
 from coai import AutoConfig, AutoModelForImageTextToText, Gemma3Processor
 from coai.harness import MultimodalHarness
-from coai.harness.branch_benchmark import _workload
+from coai.harness.kv.branch_benchmark import _workload
 from coai.nn import page_metadata
 from coai.nn.branch_pages import PageHistory
-from coai.nn.attention.autoregressive import shared_decode_backend
+from coai.nn.attn.autoregressive import shared_decode_backend
 from coai.nn.page_metadata import profile_page_tables
 
 

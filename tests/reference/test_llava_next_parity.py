@@ -8,7 +8,7 @@ https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models
 import pytest
 import torch
 
-from coai.models.vision_language.llava_next import (
+from coai.models.vlm.llava_next import (
     LlavaNextConfig, LlavaNextForConditionalGeneration, LlavaNextProcessor,
 )
 

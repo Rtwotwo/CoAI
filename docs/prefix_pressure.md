@@ -109,7 +109,7 @@ does not reproduce a serving latency distribution from the paper.
 
 ## What the replay measures
 
-The [harness](../src/coai/harness/prefix_pressure.py) sends twelve turns
+The [harness](../src/coai/harness/kv/prefix_pressure.py) sends twelve turns
 from three namespaces. Each turn includes a mixed image/video request
 and a short text neighbor. The sequence contains an exact replay, an
 eight-token extension, a changed frame and a new leading question token.

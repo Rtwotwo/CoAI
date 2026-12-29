@@ -3,8 +3,8 @@
 import pytest
 import torch
 
-from coai.harness.loop_training import benchmark_loop_training
-from coai.harness.loss_benchmark import LossBenchmarkConfig
+from coai.harness.lm.loop_training import benchmark_loop_training
+from coai.harness.ops.loss_benchmark import LossBenchmarkConfig
 
 
 @pytest.mark.parametrize("device", ["cpu", "cuda"])

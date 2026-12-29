@@ -15,8 +15,8 @@ from coai import (
 )
 from coai.generation import BranchBatch
 from coai.harness import MultimodalHarness
-from coai.models.vision_language.qwen2_5_vl import Video as TimedVideo
-from coai.models.vision_language.qwen3_vl import Video
+from coai.models.vlm.qwen2_5_vl import Video as TimedVideo
+from coai.models.vlm.qwen3_vl import Video
 
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])

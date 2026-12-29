@@ -1,6 +1,6 @@
 # Wan2.1 video generation
 
-[Example](../examples/wan.py) · [Transformer](wan_transformer.md) · [Causal codec](wan_vae.md) · [Training and sampling](../src/coai/models/video_generation/wan/modeling_wan.py)
+[Example](../examples/wan.py) · [Transformer](wan_transformer.md) · [Causal codec](wan_vae.md) · [Training and sampling](../src/coai/models/vg/wan/modeling_wan.py)
 
 Start with a small CPU configuration. The inputs below stand in for the
 token embeddings produced by a text encoder. Supply contextual UMT5 features

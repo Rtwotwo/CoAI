@@ -8,7 +8,7 @@ https://huggingface.co/llava-hf/llava-1.5-7b-hf/raw/main/preprocessor_config.jso
 import pytest
 import torch
 
-from coai.models.vision_language.llava import LlavaConfig, LlavaForConditionalGeneration, LlavaProcessor
+from coai.models.vlm.llava import LlavaConfig, LlavaForConditionalGeneration, LlavaProcessor
 
 
 hf = pytest.importorskip("transformers")

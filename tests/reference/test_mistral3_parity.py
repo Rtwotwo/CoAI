@@ -8,7 +8,7 @@ https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models
 import pytest
 import torch
 
-from coai.models.vision_language.mistral3 import Mistral3Config, Mistral3ForImageTextToText, Mistral3Processor
+from coai.models.vlm.mistral3 import Mistral3Config, Mistral3ForImageTextToText, Mistral3Processor
 
 
 @pytest.fixture

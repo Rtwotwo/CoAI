@@ -13,7 +13,7 @@ import torch
 from coai.generation.prefill_inputs import PREFILL_FAMILIES, encode_prompts
 from coai.generation.prefix.plan import block_identity
 from coai.generation.prefix.profiling import profile_prefix
-from coai.harness.paged_continuous import _prepare
+from coai.harness.kv.paged_continuous import _prepare
 from coai.inference import ContinuousBatcher, ContinuousLimits
 
 

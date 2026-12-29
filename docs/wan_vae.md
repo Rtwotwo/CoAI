@@ -17,7 +17,7 @@ exposes `temporal_compression_ratio` (4) and `spatial_compression_ratio` (8).
 
 ```python
 import torch
-from coai.models.video_generation.wan.vae import WanVAEConfig, WanVideoVAE
+from coai.models.vg.wan.vae import WanVAEConfig, WanVideoVAE
 
 vae = WanVideoVAE(WanVAEConfig.tiny()).eval()
 video = torch.rand(1, 3, 9, 16, 24) * 2 - 1

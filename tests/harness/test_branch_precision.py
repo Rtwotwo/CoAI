@@ -8,8 +8,8 @@ import pytest
 import torch
 
 from coai.harness import MultimodalHarness
-from coai.harness.branch_benchmark import _workload
-from coai.nn.attention.autoregressive import shared_prefix_attention
+from coai.harness.kv.branch_benchmark import _workload
+from coai.nn.attn.autoregressive import shared_prefix_attention
 
 
 MODES = [("cpu", torch.bfloat16)]

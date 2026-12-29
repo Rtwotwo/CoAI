@@ -54,7 +54,7 @@ same scheduler. The encoder below uses toy IDs for a lifecycle check.
 ```python
 from coai import AutoConfig, AutoModelForCausalLM
 from coai.harness.skydive import SkydiveHarness
-from coai.harness.stream_adapters import LocalStreamAdapter
+from coai.harness.stream.stream_adapters import LocalStreamAdapter
 
 config = AutoConfig.for_model("coai_gpt_oss", vocab_size=64)
 model = AutoModelForCausalLM.from_config(config).eval()
@@ -248,5 +248,5 @@ illustrate incremental decoding and a capture after action generation.
 CoAI uses whole-frame identity, local deadlines and response replacement.
 It does not reproduce SkyDuplex's trained visual gating, target embeddings,
 wire tokens or cache compaction. The separate CoAI
-[Moshi replay](../src/coai/harness/duplex.py) checks simultaneous codec
+[Moshi replay](../src/coai/harness/stream/duplex.py) checks simultaneous codec
 streams at the model level.

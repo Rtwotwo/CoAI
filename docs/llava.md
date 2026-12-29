@@ -27,7 +27,7 @@ Both use CLIP ViT-L/14 at 336 pixels, 24 vision blocks and 1024 vision channels.
 
 ```python
 import torch
-from coai.models.vision_language.llava import (
+from coai.models.vlm.llava import (
     LlavaConfig, LlavaForConditionalGeneration, LlavaProcessor,
 )
 
@@ -47,7 +47,7 @@ logits, extended = model.decode(suffix, cache)
 generated = model.generate(**prompt, max_new_tokens=4)
 ```
 
-Each row interleaves text ID sequences with CHW images. Optional strings require a caller-supplied tokenizer with `encode(text, add_special_tokens=False)`. Supply chat delimiters and BOS explicitly. The [processor](../src/coai/models/vision_language/llava/processing_llava.py) accepts normalized floating-point tensors at the configured resolution. For uint8 RGB it uses Pillow and NumPy for [CLIP bicubic resize, center crop and normalization](https://huggingface.co/llava-hf/llava-1.5-7b-hf/raw/main/preprocessor_config.json). TCHW input represents ordered independent frames. LLaVA 1.5 has no temporal encoder. Frame sampling and timestamps belong to the caller.
+Each row interleaves text ID sequences with CHW images. Optional strings require a caller-supplied tokenizer with `encode(text, add_special_tokens=False)`. Supply chat delimiters and BOS explicitly. The [processor](../src/coai/models/vlm/llava/processing_llava.py) accepts normalized floating-point tensors at the configured resolution. For uint8 RGB it uses Pillow and NumPy for [CLIP bicubic resize, center crop and normalization](https://huggingface.co/llava-hf/llava-1.5-7b-hf/raw/main/preprocessor_config.json). TCHW input represents ordered independent frames. LLaVA 1.5 has no temporal encoder. Frame sampling and timestamps belong to the caller.
 
 Direct inputs use `input_ids[batch,time]`, a binary `attention_mask` and `pixel_values[images,channels,height,width]` in row-major occurrence order. The processor repeats each marker `cfg.image_seq_length` times. Each image requires a contiguous block within its row. Text-only rows consume no images. Supply `image_hidden_states=model.get_image_features(pixels)` instead of pixels to reuse a projected tensor. Its shape is `[images,image_seq_length,text_width]`.
 

@@ -10,7 +10,7 @@ import torch
 from torch.nn import functional as F
 
 from coai.losses import LinearCrossEntropyLoss
-from coai.models.language.qwen3_moe import (
+from coai.models.lm.qwen3_moe import (
     Qwen3MoeConfig,
     Qwen3MoeForCausalLM,
     Qwen3MoeModel,

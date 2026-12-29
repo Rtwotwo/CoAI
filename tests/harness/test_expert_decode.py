@@ -10,7 +10,7 @@ from collections import Counter
 import pytest
 import torch
 
-import coai.kernels as kernels
+import coai.ops as kernels
 from coai.harness import bench as cli
 from coai.harness import expert_decode as bench
 

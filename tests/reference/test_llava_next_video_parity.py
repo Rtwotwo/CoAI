@@ -7,7 +7,7 @@ https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/modeli
 import pytest
 import torch
 
-from coai.models.vision_language.llava_next_video import (
+from coai.models.vlm.llava_next_video import (
     LlavaNextVideoConfig, LlavaNextVideoForConditionalGeneration, LlavaNextVideoProcessor,
 )
 

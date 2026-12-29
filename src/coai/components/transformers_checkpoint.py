@@ -16,7 +16,7 @@ from collections.abc import Mapping
 
 import torch
 
-from ..models.language.gpt1 import GPT1Config, GPT1Model
+from ..models.lm.gpt1 import GPT1Config, GPT1Model
 from ..models.jepa.checkpoint import ijepa_from_transformers
 from ._checkpoint import _canonical, _materialize
 

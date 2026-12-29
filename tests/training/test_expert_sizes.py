@@ -7,10 +7,10 @@ import torch
 from torch.nn import functional as F
 
 from coai import AutoModelForCausalLM
-from coai.models.language.deepseek_v3 import DeepseekV3Config
-from coai.models.language.gpt_oss import GptOssConfig
-from coai.models.language.kimi_k2 import KimiK2Config
-from coai.models.language.minimax_m2 import MiniMaxM2Config
+from coai.models.lm.deepseek_v3 import DeepseekV3Config
+from coai.models.lm.gpt_oss import GptOssConfig
+from coai.models.lm.kimi_k2 import KimiK2Config
+from coai.models.lm.minimax_m2 import MiniMaxM2Config
 from coai.training.scales.experts import PROFILES
 
 

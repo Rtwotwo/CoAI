@@ -6,8 +6,8 @@ from torch.nn import functional as F
 
 import coai
 from coai.components.jepa_checkpoint import load_meta_jepa
-from coai.models.self_supervised.ijepa.modeling_ijepa import grid_positions
-from coai.models.self_supervised.vjepa import diffuse_target_tokens, video_fourier_positions
+from coai.models.jepa.ijepa.modeling_ijepa import grid_positions
+from coai.models.jepa.vjepa import diffuse_target_tokens, video_fourier_positions
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
 

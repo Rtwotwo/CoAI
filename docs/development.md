@@ -197,10 +197,11 @@ flush. The 448 px runs reduced median elapsed time with registration
 included. The 16 px warm prefill was slower. Direct slot routing and
 custom masks have separate numerical, gradient and visibility tests.
 
-Next, measure candidate scoring when many text rows refer to the same
-images. Investigate whether shared visual storage across rows can
-reduce the current request-local KV copies while preserving different
-last routes, text lengths and independently advancing answer branches.
+[Cross-row visual KV](mllama_image_reuse.md#share-projected-kv-across-rows)
+packs repeated image occurrences in a trusted batch. Independent visibility
+masks preserve each row's question and answer history. The replay checks
+prefill and decode against teacher forcing. The regression suite also
+compares candidate logits and checks that writable forks are independent.
 
 ## Recurrent depth and next checks
 

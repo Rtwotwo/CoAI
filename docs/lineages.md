@@ -138,16 +138,16 @@ print(plan.actions.shape)
 
 | Source | Entry point | Scope |
 | --- | --- | --- |
-| [Original GPT](https://github.com/openai/finetune-transformer-lm) | [GPT1ForCausalLM](../src/coai/models/language/gpt1) | Learned positions, tied embeddings, original NumPy imports and story classification |
-| [GPT-2](https://github.com/openai/gpt-2) | [GPT2ForCausalLM](../src/coai/models/language/gpt2) | Pre-normalization, task heads and checkpoint interchange |
-| [GPT-3, section 2.1](https://arxiv.org/abs/2005.14165) | [GPT3ForCausalLM](../src/coai/models/language/gpt3) | Alternating dense and local layers. Width, tiling and starting layer are configurable research choices |
+| [Original GPT](https://github.com/openai/finetune-transformer-lm) | [GPT1ForCausalLM](../src/coai/models/lm/gpt1) | Learned positions, tied embeddings, original NumPy imports and story classification |
+| [GPT-2](https://github.com/openai/gpt-2) | [GPT2ForCausalLM](../src/coai/models/lm/gpt2) | Pre-normalization, task heads and checkpoint interchange |
+| [GPT-3, section 2.1](https://arxiv.org/abs/2005.14165) | [GPT3ForCausalLM](../src/coai/models/lm/gpt3) | Alternating dense and local layers. Width, tiling and starting layer are configurable research choices |
 | [InstructGPT](https://arxiv.org/abs/2203.02155) | [PPOTrainer](../src/coai/rl/trainers.py) | Policy optimization stage only |
-| [gpt-oss](https://github.com/openai/gpt-oss) | [GptOssForCausalLM](../src/coai/models/language/gpt_oss) | Windowed GQA, attention sinks, YaRN and clipped gated experts |
+| [gpt-oss](https://github.com/openai/gpt-oss) | [GptOssForCausalLM](../src/coai/models/lm/gpt_oss) | Windowed GQA, attention sinks, YaRN and clipped gated experts |
 
 The [offline reference tests](../tests/reference/test_gpt_series_reference.py)
 use Transformers 4.57.3 and tiny randomly initialized tensors. The original
 GPT and floating-point gpt-oss tests check outputs and gradients with shared
-weights. [MXFP4 unpacking](../src/coai/models/language/gpt_oss/conversion.py) expands
+weights. [MXFP4 unpacking](../src/coai/models/lm/gpt_oss/conversion.py) expands
 packed expert tensors. [Direct execution](packed.md) covers floating input
 against packed weights and a separate SM120a kernel for two packed operands.
 The released geometry presets are metadata for large-scale systems. Use
@@ -179,21 +179,21 @@ use small, explicit dimensions and can train, save and reload without a network.
 
 | Reference | CoAI source | Implementation |
 | --- | --- | --- |
-| [Qwen2](https://arxiv.org/abs/2407.10671) | [Qwen2](../src/coai/models/language/qwen2) | Biased QKV projections, grouped heads and per-layer windows |
-| [Qwen3](https://arxiv.org/abs/2505.09388) | [Qwen3](../src/coai/models/language/qwen3) | Dense decoder with QK normalization and independent head width |
+| [Qwen2](https://arxiv.org/abs/2407.10671) | [Qwen2](../src/coai/models/lm/qwen2) | Biased QKV projections, grouped heads and per-layer windows |
+| [Qwen3](https://arxiv.org/abs/2505.09388) | [Qwen3](../src/coai/models/lm/qwen3) | Dense decoder with QK normalization and independent head width |
 | [Qwen3-30B-A3B](https://huggingface.co/Qwen/Qwen3-30B-A3B/blob/main/config.json) | [Qwen3 MoE](qwen3_moe.md) | Per-head QK normalization, top-k routing and independent SwiGLU experts |
-| [Qwen2.5-VL](https://arxiv.org/abs/2502.13923) | [Windowed visual decoder](../src/coai/models/vision_language/qwen2_5_vl) | Contiguous rotary bands, absolute time and [temporal group reuse](qwen2_5_vl.md#reuse-a-video-across-questions) |
-| [Qwen3-VL](https://arxiv.org/abs/2511.21631) | [Dense multimodal decoder](../src/coai/models/vision_language/qwen3_vl) | DeepStack, interleaved MRoPE and [shared prefix scoring](vision_language.md) |
-| [Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/config.json) | [Dense text](../src/coai/models/language/qwen3_5) | Gated DeltaNet, gated full attention, partial RoPE and SwiGLU |
+| [Qwen2.5-VL](https://arxiv.org/abs/2502.13923) | [Windowed visual decoder](../src/coai/models/vlm/qwen2_5_vl) | Contiguous rotary bands, absolute time and [temporal group reuse](qwen2_5_vl.md#reuse-a-video-across-questions) |
+| [Qwen3-VL](https://arxiv.org/abs/2511.21631) | [Dense multimodal decoder](../src/coai/models/vlm/qwen3_vl) | DeepStack, interleaved MRoPE and [shared prefix scoring](vision_language.md) |
+| [Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/config.json) | [Dense text](../src/coai/models/lm/qwen3_5) | Gated DeltaNet, gated full attention, partial RoPE and SwiGLU |
 | [Qwen3.5 multimodal](https://huggingface.co/Qwen/Qwen3.5-0.8B) | [Vision and hybrid text](qwen3_5_vl.md) | Packed image and video patches, partial M-RoPE, recurrent and KV snapshots, dense MTP |
-| [Qwen3.5-35B-A3B](https://huggingface.co/Qwen/Qwen3.5-35B-A3B/blob/main/config.json) | [MoE text](../src/coai/models/language/qwen3_5_moe) | Packed top-k experts and gated shared expert on the same hybrid stack |
+| [Qwen3.5-35B-A3B](https://huggingface.co/Qwen/Qwen3.5-35B-A3B/blob/main/config.json) | [MoE text](../src/coai/models/lm/qwen3_5_moe) | Packed top-k experts and gated shared expert on the same hybrid stack |
 | [Qwen3.5-35B-A3B tensor index](https://huggingface.co/Qwen/Qwen3.5-35B-A3B/blob/main/model.safetensors.index.json) | [MoE with image and video](qwen3_5_moe_vl.md) | Shared visual merger, routed expert matrices, separate MTP experts and hybrid cache reuse |
-| [DeepSeek-V3](https://arxiv.org/abs/2412.19437) | [DeepSeek-V3](../src/coai/models/language/deepseek_v3) | MLA, shared experts and group-limited routing |
-| [GLM-4-9B-0414](https://huggingface.co/zai-org/GLM-4-9B-0414/blob/main/config.json) | [GLM-4](../src/coai/models/language/glm4) | Partial interleaved rotary coordinates, separate QKV biases, four RMSNorms and fused gate/up projections |
+| [DeepSeek-V3](https://arxiv.org/abs/2412.19437) | [DeepSeek-V3](../src/coai/models/lm/deepseek_v3) | MLA, shared experts and group-limited routing |
+| [GLM-4-9B-0414](https://huggingface.co/zai-org/GLM-4-9B-0414/blob/main/config.json) | [GLM-4](../src/coai/models/lm/glm4) | Partial interleaved rotary coordinates, separate QKV biases, four RMSNorms and fused gate/up projections |
 | [GLM-5.4](https://huggingface.co/zai-org/GLM-5.4) | [GLM text study](glm_loop.md) | Shared middle layers, gated visits and sparse latent memory. Official weights remain unverified |
 | [MiniMax-M2](https://huggingface.co/MiniMaxAI/MiniMax-M2) | [MiniMax-M2](minimax_m2.md) | Full-width QK normalization, partial rotary coordinates and sigmoid routing with selection bias |
 | [InternVL](https://github.com/OpenGVLab/InternVL) | [InternVL](internvl.md) | Image tiling, pixel shuffle and Llama or Qwen2 decoding |
-| [Kimi K2 Base](https://huggingface.co/moonshotai/Kimi-K2-Base/blob/main/config.json) | [Kimi K2](../src/coai/models/language/kimi_k2) | MLA, a single global routing group, normalized sigmoid scores and the K2 YaRN ramp |
+| [Kimi K2 Base](https://huggingface.co/moonshotai/Kimi-K2-Base/blob/main/config.json) | [Kimi K2](../src/coai/models/lm/kimi_k2) | MLA, a single global routing group, normalized sigmoid scores and the K2 YaRN ramp |
 
 [Qwen3.5 reference tests](../tests/models/test_qwen35_reference.py) use Transformers 5.5.4
 for text geometry and tiny numerical comparisons. See [scope and commands](hybrid_text.md).
@@ -204,7 +204,7 @@ GLM-4 uses the GLM-4 reference. K2 uses a DeepSeek-V3 reference with K2-specific
 settings. The released K2 FP8 shards require conversion. The default configuration
 sizes are large, so start with the small example.
 
-[Attention components](../src/coai/nn/attention/README.md) include Qwen Gated
+[Attention components](../src/coai/nn/attn/README.md) include Qwen Gated
 DeltaNet, Kimi Delta Attention, MiniMax Lightning and MSA2, and DeepSeek indexed
 and compressed variants. Each entry identifies a layer or operator. Full-model
 compatibility is assessed separately for each checkpoint.
@@ -213,12 +213,12 @@ compatibility is assessed separately for each checkpoint.
 
 | CLI series | Where to compare implementations |
 | --- | --- |
-| `attention` | [Additive alignment](../src/coai/nn/attention/additive.py), causal heads, [linear and sparse families](../src/coai/nn/attention/README.md) |
+| `attention` | [Additive alignment](../src/coai/nn/attn/additive.py), causal heads, [linear and sparse families](../src/coai/nn/attn/README.md) |
 | `optim` | [Factory](../src/coai/optim/factory.py), [Cautious AdamW](../src/coai/optim/adaptive/cautious.py) and [NorMuon](../src/coai/optim/matrix/normuon.py) |
 | `generation` | [ReAct interaction](../src/coai/harness/agent/token_agent.py), [speculative decoding](../src/coai/generation/speculative.py) and [agent GRPO](agentic_generation.md) |
 | `rl` | [TD targets, Double DQN and C51](../src/coai/rl/discrete.py), [grouped objectives](../src/coai/rl/grouped) |
-| `diffusion` | [Score matching, Langevin and EDM](../src/coai/components/diffusion/continuous.py), [Gaussian and flow trajectories](../src/coai/components/diffusion/schedules.py), [LLaDA](../src/coai/models/diffusion_models/llada) |
-| `kernels` | [Operator contracts](../src/coai/kernels) and [CUDA verification](accelerated.md) |
+| `diffusion` | [Score matching, Langevin and EDM](../src/coai/components/diffusion/continuous.py), [Gaussian and flow trajectories](../src/coai/components/diffusion/schedules.py), [LLaDA](../src/coai/models/lm/llada) |
+| `kernels` | [Operator contracts](../src/coai/ops) and [CUDA verification](accelerated.md) |
 
 [Recurrent depth](recurrent_depth.md) covers the text and vision-language
 stacks. The RL series includes [TAPO](advanced_policy.md) for prefix

@@ -8,7 +8,7 @@ import torch
 
 from coai.generation import shared_pages
 from coai.generation.prefill_inputs import PREFILL_FAMILIES, _PROCESSORS, encode_prompts
-from coai.harness.paged_continuous import _prepare
+from coai.harness.kv.paged_continuous import _prepare
 from coai.inference import ContinuousBatcher, ContinuousLimits, PreparedImage, PreparedImageInfo
 
 

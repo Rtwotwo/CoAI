@@ -9,7 +9,7 @@ import pytest
 import torch
 
 from coai.generation import MultimodalPrefixCache
-from coai.models.vision_language.qwen3_vl import (
+from coai.models.vlm.qwen3_vl import (
     Qwen3VLConfig, Qwen3VLForConditionalGeneration, Qwen3VLProcessor, Video,
 )
 

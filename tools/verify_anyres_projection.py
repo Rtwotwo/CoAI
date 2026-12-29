@@ -19,7 +19,7 @@ from statistics import median
 import torch
 
 from coai import AutoModelForImageTextToText, LlavaNextConfig, LlavaNextProcessor
-from coai.harness.paged_suffix import _reading, _start
+from coai.harness.kv.paged_suffix import _reading, _start
 
 
 def _fixture(profile, device, dtype, seed):

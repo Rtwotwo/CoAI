@@ -79,10 +79,10 @@ injection uses shifted slot indices. Vision work runs per row by default.
 Enable [shared image projections](vision_suffix.md) to batch unique
 misses and optionally retain projected features across edits.
 
-[Packed attention](../src/coai/kernels/paged_extend.py) accepts
+[Packed attention](../src/coai/ops/attn/paged_extend.py) accepts
 `suffix_lengths` alongside the existing prefix table. Q, K and V have one
 physical row and contain exactly the sum of the suffix lengths. The
-[CUDA implementation](../src/coai/kernels/cuda/paged_extend.cu) assigns
+[CUDA implementation](../src/coai/ops/cuda/paged_extend.cu) assigns
 pairs of consecutive queries within each request to a thread block.
 Cumulative pair counts map blocks to requests. Boundary checks exclude
 neighboring rows, unused page slots and masked keys. The PyTorch path

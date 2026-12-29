@@ -9,7 +9,7 @@ import torch
 
 from coai import AutoConfig, AutoModelForImageTextToText, Qwen3VLProcessor, Qwen3_5Processor, Qwen3_5MoeProcessor
 from coai.generation import MultimodalPrefixCache
-from coai.models.vision_language.qwen3_vl import Video
+from coai.models.vlm.qwen3_vl import Video
 
 
 FAMILIES = {

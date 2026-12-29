@@ -10,7 +10,7 @@ import pytest
 import torch
 from torch.overrides import TorchFunctionMode
 
-from coai.models.vision_language.paligemma import prefix_lm_mask
+from coai.models.vlm.paligemma import prefix_lm_mask
 from coai.nn.rotary_decoder import decoder_mask
 
 
@@ -46,7 +46,7 @@ def _oracle(valid, rows, window, prefix=None):
 @pytest.mark.parametrize("family", ("shared", *FAMILIES))
 def test_generated_masks_keep_integer_workspace_linear(family):
     mask = decoder_mask if family == "shared" else import_module(
-        f"coai.models.language.{family}.modeling_{family}"
+        f"coai.models.lm.{family}.modeling_{family}"
     ).decoder_mask
     # A local cache can retain a shorter suffix than the visibility history.
     valid = torch.arange(38).reshape(2, 19) % 5 != 2

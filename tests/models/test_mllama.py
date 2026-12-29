@@ -7,7 +7,7 @@ import torch
 
 import coai
 from coai.harness import MultimodalHarness
-from coai.models.vision_language.mllama import MllamaProcessor, choose_grid, tile_image
+from coai.models.vlm.mllama import MllamaProcessor, choose_grid, tile_image
 
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])

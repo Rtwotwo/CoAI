@@ -12,7 +12,7 @@ import ctypes as ct
 import os
 from pathlib import Path
 
-from coai.kernels.cuda.runtime import _compile, _compiler
+from coai.ops.cuda.runtime import _compile, _compiler
 
 
 def main():

@@ -7,7 +7,7 @@ import pytest
 import torch
 
 from coai.harness import compare_video_storage
-from coai.harness.video_prefix import benchmark_video_prefix, main
+from coai.harness.vlm.video_prefix import benchmark_video_prefix, main
 
 
 @pytest.mark.parametrize("family", ["smolvlm", "idefics3"])

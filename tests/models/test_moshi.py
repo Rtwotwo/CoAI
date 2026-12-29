@@ -9,7 +9,7 @@ import pytest
 import torch
 from torch.nn import functional as F
 
-from coai.models.audio_language.moshi import MoshiConfig, MoshiForConditionalGeneration, MoshiModel
+from coai.models.alm.moshi import MoshiConfig, MoshiForConditionalGeneration, MoshiModel
 
 
 def batch(cfg, frames=8, device="cpu"):

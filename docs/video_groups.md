@@ -66,7 +66,7 @@ cover both gradients and the original mixed clip replay. See the
 ## Recorded work on an RTX 3060 Laptop GPU
 
 [Download the six reports](benchmarks/video-groups-3060.json) or inspect the
-[replay implementation](../src/coai/harness/video_groups.py). The arrow in
+[replay implementation](../src/coai/harness/vlm/video_groups.py). The arrow in
 each cell compares whole clips with temporal groups. The final column includes
 stored keys, values, hidden vectors and recurrent checkpoints. The projection
 LRU has its own budget and is reported separately in the JSON.

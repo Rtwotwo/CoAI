@@ -8,7 +8,7 @@ import torch
 
 from coai.generation.prefix import MultimodalPrefixCache
 from coai.harness import MultimodalHarness
-from coai.models.vision_language.qwen3_5_moe_vl import (
+from coai.models.vlm.qwen3_5_moe_vl import (
     Qwen3_5MoeConfig, Qwen3_5MoeForConditionalGeneration, Qwen3_5MoeProcessor, Video,
 )
 

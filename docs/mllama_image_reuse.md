@@ -6,7 +6,7 @@ keeps an image's projected cross-attention keys and values. Each question
 gets new image slots, a new visibility mask and a fresh text prefill.
 
 [Runnable example](../examples/mllama_image_reuse.py) ·
-[Evaluation harness](../src/coai/harness/image_reuse.py) ·
+[Evaluation harness](../src/coai/harness/vlm/image_reuse.py) ·
 [Reference checks](../tests/reference/test_mllama_parity.py) ·
 [Raw and registered image measurements](mllama_snapshots.md)
 
@@ -32,7 +32,7 @@ assert advanced.memory is cache.memory
 
 Token lists use ordinary output IDs. Supply normalized CHW tensors, including
 any task-specific resizing and normalization required by your checkpoint.
-The [processor](../src/coai/models/vision_language/mllama/processing_mllama.py)
+The [processor](../src/coai/models/vlm/mllama/processing_mllama.py)
 fits each tensor to a tiled canvas. The first image determines the processing
 device and packed dtype. For CPU inputs only missing canvases need to move
 to the GPU. For CUDA inputs hashing reads the processed tiles on the host.
@@ -57,7 +57,7 @@ The cache and its measurements are local CoAI implementations.
 
 - An image's stored payload in bytes is
   `2 × cross layers × KV heads × head width × real tiles × patches per tile × element bytes`.
-  Each occurrence gets its own request columns, even if two occurrences share a key.
+  By default each occurrence gets its own request columns, even if two occurrences share a key.
   Unreachable columns are zero, including in full-grid mode. Compare only active
   patches to a direct projection, where padding can contain bias values.
 - In the first row above, token 1 sees no image, token 3 sees B and A,
@@ -129,6 +129,45 @@ cache hashes the converted tiles to match the normal processor.
   directly. `prepare` still includes a full grid mask by default for custom
   restrictions. Set `include_cross_attention_mask=False` for direct routing
   when no restrictions are needed.
+
+## Share projected KV across rows
+
+When several questions refer to the same images in one trusted batch,
+`MllamaImageCache(model, max_bytes=64 << 20, share_rows=True)` can store
+one row of projected K/V. The default remains private. With compact memory,
+the [planner](../src/coai/nn/attn/cross/sharing.py) matches each image by
+content and occurrence rank. Two copies in one question contribute twice
+to the softmax. Two questions can reuse the same copy in different orders.
+If the union needs more tiles than the widest private row, or compact
+memory is disabled, the cache keeps independent rows.
+
+Each row owns its visibility map. Text queries and last routes remain
+independent. The underlying expanded tensor is readable in full by a caller
+holding the batch. Use this only inside a single trust boundary and treat it
+as read-only. `memory.select(indices)` makes writable copies and zeroes
+unmapped slots. Clearing the projection store leaves issued memory usable.
+
+```sh
+python examples/mllama_shared_rows.py
+coai-bench image-sharing --device cuda --tile-size 112 --patch-size 7 --tokens 128 --repeats 5
+```
+
+The CPU default needs no downloaded weights. The benchmark checks the
+boundary and four continuation logits against full-sequence predictions
+from raw pixels, then times warm prefill with registered images. On one
+RTX 3060 Laptop GPU with PyTorch 2.5.1+cu121 and a small random FP32 model,
+five mixed rows produced the following results.
+
+| Layout | Logical image KV | Image KV backing storage | Incremental peak | Median warm prefill |
+| --- | ---: | ---: | ---: | ---: |
+| Private | 1,973,760 B | 1,973,760 B | 9,843,712 B | 98.62 ms |
+| Shared | 1,973,760 B | 394,752 B | 6,685,696 B | 99.38 ms |
+
+`memory.kv_bytes` counts logical entries for existing budget calculations.
+`memory.storage_bytes` counts each K/V backing allocation once. Both exclude
+routing metadata, the projection store and temporary buffers. The 80% drop
+in backing storage applies to this five-row batch. The observed peak fell
+by 32%. Five timings on a synthetic workload cannot establish a speedup.
 
 ## Reproduce the experiment
 

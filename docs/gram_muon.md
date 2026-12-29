@@ -90,7 +90,7 @@ coai-bench muon --device cuda --rows 576 --cols 7168 --optimizer normuon --warmu
 The [Kimi K2 configuration](https://huggingface.co/moonshotai/Kimi-K2-Instruct/blob/ab29892994e1d5398c0016a995123972df193461/config.json)
 gives 64 heads, 128 content-key channels, 128 value channels, 64 rotary
 channels, latent rank 512 and width 7,168. The resulting
-[MLA projections](../src/coai/models/language/kimi_k2/modeling_kimi_k2.py)
+[MLA projections](../src/coai/models/lm/kimi_k2/modeling_kimi_k2.py)
 are 16,384 × 512 for KV expansion and 576 × 7,168 for KV compression.
 We test each shape separately with random FP32 parameters, momentum and
 gradients. These trials cover one matrix update. The [Kimi K2 report](https://arxiv.org/abs/2507.20534)

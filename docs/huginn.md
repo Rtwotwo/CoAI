@@ -3,7 +3,7 @@
 [Huginn-0125](https://huggingface.co/tomg-group-umd/huginn-0125) spends
 additional compute on a token by calling a shared stack repeatedly.
 [The paper](https://arxiv.org/abs/2502.05171) describes the training schedule.
-The [CoAI implementation](../src/coai/models/language/huginn/modeling_huginn.py)
+The [CoAI implementation](../src/coai/models/lm/huginn/modeling_huginn.py)
 uses the [released Raven parameter layout](https://huggingface.co/tomg-group-umd/huginn-0125/blob/924bdfa5b3f6a4883977ca2f218f255ab991a952/raven_modeling_minimal.py).
 
 ## Train a small model
@@ -80,7 +80,7 @@ uses B=2, T=13, D=64 and one, two and one layers in these stacks.
 | 4 | 10 | 133,120 |
 | 8 | 18 | 239,616 |
 
-The [replay harness](../src/coai/harness/huginn.py) compares all recurrent
+The [replay harness](../src/coai/harness/lm/huginn.py) compares all recurrent
 states, logits and every key and value with a full pass. It reports the
 norm of the last update divided by the norm of the final core state.
 These measurements exclude allocator overhead. NLL on random weights

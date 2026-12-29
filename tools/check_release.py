@@ -313,11 +313,11 @@ from coai import AutoModelForCausalLM, CoAIConfig
 dist = importlib.metadata.distribution('coai-core')
 if dist.version != sys.argv[2] or not Path(dist.locate_file('')).resolve().is_relative_to(target):
     raise RuntimeError('Expected freshly installed distribution')
-from coai.kernels.cuda.runtime import _source_files
+from coai.ops.cuda.runtime import _source_files
 
 # A .cu file in the wheel still needs to enter the compiled module.
 # Only these two units use the separate PyTorch C++ extension builder.
-cuda_root = target / 'coai' / 'kernels' / 'cuda'
+cuda_root = target / 'coai' / 'ops' / 'cuda'
 sources = _source_files('86') + _source_files('120a') + ('binding.cu', 'residual_rmsnorm.cu')
 if sorted(sources) != sorted(path.name for path in cuda_root.glob('*.cu')):
     raise RuntimeError('Packaged and registered CUDA sources disagree')
@@ -566,6 +566,9 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'image-snapshots', '--tokens', '6', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed image snapshots benchmark failed')
+sys.argv = ['coai-bench', 'image-sharing', '--tile-size', '16', '--warmup', '0', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed shared visual KV benchmark failed')
 sys.argv = ['coai-bench', 'long-context', '--family', 'qwen3_moe', '--lengths', '7', '8', '9',
             '--chunk-size', '8', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:

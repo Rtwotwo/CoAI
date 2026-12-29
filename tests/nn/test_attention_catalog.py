@@ -9,8 +9,8 @@ import torch
 from torch import nn
 
 from coai import build_attention, list_attention, list_lineage
-from coai.nn.attention import ATTENTION_GROUPS
-from coai.nn.attention.__main__ import main
+from coai.nn.attn import ATTENTION_GROUPS
+from coai.nn.attn.__main__ import main
 
 
 @pytest.mark.parametrize("spec", list_attention(), ids=lambda spec: spec.key)

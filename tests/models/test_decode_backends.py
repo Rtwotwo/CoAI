@@ -11,7 +11,7 @@ import torch
 
 import coai
 from coai.generation.prefix import MultimodalPrefixCache
-from coai.harness.long_context import benchmark_long_context
+from coai.harness.lm.long_context import benchmark_long_context
 
 
 def _text(backend):
@@ -118,7 +118,7 @@ def test_visual_backends_reuse_and_continuation(family, backend):
 @torch.no_grad()
 def test_cuda_multi_family_decoder_runs_split_attention(family, monkeypatch):
     """Count launches to prevent accidental fallback to an eager implementation."""
-    import coai.kernels.attention as operators
+    import coai.ops.attn.attention as operators
 
     torch.manual_seed(98)
     opts = {

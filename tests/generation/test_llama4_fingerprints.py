@@ -9,7 +9,7 @@ import torch
 from coai import Llama4Config, Llama4ForConditionalGeneration, Llama4TextConfig
 from coai.generation.prefix import MultimodalPrefixCache, features
 from coai.generation.prefix.plan import block_identity
-from coai.models.vision_language.llama4_vl import prefix_llama4_vl
+from coai.models.vlm.llama4_vl import prefix_llama4_vl
 
 
 def _model():

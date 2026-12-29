@@ -7,7 +7,7 @@ import torch
 
 from coai import AutoConfig, AutoModelForImageTextToText, Idefics3Processor, SmolVLMProcessor
 from coai.generation import MultimodalPrefixCache
-from coai.models.vision_language.idefics3 import POSITION_BUCKET_POLICIES, patch_position_ids
+from coai.models.vlm.idefics3 import POSITION_BUCKET_POLICIES, patch_position_ids
 
 
 def test_interior_boundary_semantics():

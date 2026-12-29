@@ -9,7 +9,7 @@ from dataclasses import FrozenInstanceError
 import pytest
 import torch
 
-from coai.models.video_generation.wan.transformer import WanTransformer3DModel, WanTransformerConfig, _rotate
+from coai.models.vg.wan.transformer import WanTransformer3DModel, WanTransformerConfig, _rotate
 
 
 def test_wan21_checkpoint_geometry_without_allocating_weights():

@@ -9,7 +9,7 @@ import pytest
 import torch
 
 from coai.inference import QwenVLBatcher
-from coai.models.vision_language.qwen3_5_vl import Qwen3_5Processor, Video
+from coai.models.vlm.qwen3_5_vl import Qwen3_5Processor, Video
 
 # Reuse the same strict weight imports and Transformers version gates as the model tests.
 from test_qwen3_5_moe_vl_parity import hf, make_pair, moe

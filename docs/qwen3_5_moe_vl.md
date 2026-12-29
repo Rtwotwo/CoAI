@@ -14,7 +14,7 @@ python -m pytest -p no:cacheprovider -q tests/models/test_qwen3_5_moe_vl.py
 
 ```python
 import torch
-from coai.models.vision_language.qwen3_5_moe_vl import (
+from coai.models.vlm.qwen3_5_moe_vl import (
     Qwen3_5MoeConfig, Qwen3_5MoeForConditionalGeneration, Qwen3_5MoeProcessor, Video,
 )
 
@@ -79,4 +79,4 @@ Native metadata keeps execution settings. The Transformers dictionary uses the [
 
 `Qwen3_5MoeConfig.released()` describes [Qwen3.5-35B-A3B](https://huggingface.co/Qwen/Qwen3.5-35B-A3B/blob/main/config.json) with 40 hybrid layers, 256 routed experts, eight active experts per token and one draft layer. Construct it under `with torch.device("meta"):` to inspect shapes without allocating weights. The [published tensor index](https://huggingface.co/Qwen/Qwen3.5-35B-A3B/blob/main/model.safetensors.index.json) contains 1,026 main tensors and 785 draft tensors. The main experts use packed matrices. The draft stores three matrices per expert under `mtp.layers.0.mlp.experts.<index>`. Missing or unexpected draft tensors fail strict loading.
 
-The [draft module](../src/coai/models/vision_language/qwen3_5_moe_vl/mtp.py) follows the [vLLM Qwen3.5 draft forward pass](https://github.com/vllm-project/vllm/blob/main/vllm/model_executor/models/qwen3_5_mtp.py). Transformers 5.5.4 covers the main model. The [unit tests](../tests/models/test_qwen3_5_moe_vl.py) check the draft archive, expert sum, teacher-forced alignment and gradients separately. Generation uses the main decoder. Draft supervision is opt-in and does not enable speculative sampling.
+The [draft module](../src/coai/models/vlm/qwen3_5_moe_vl/mtp.py) follows the [vLLM Qwen3.5 draft forward pass](https://github.com/vllm-project/vllm/blob/main/vllm/model_executor/models/qwen3_5_mtp.py). Transformers 5.5.4 covers the main model. The [unit tests](../tests/models/test_qwen3_5_moe_vl.py) check the draft archive, expert sum, teacher-forced alignment and gradients separately. Generation uses the main decoder. Draft supervision is opt-in and does not enable speculative sampling.

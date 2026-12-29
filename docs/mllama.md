@@ -1,6 +1,6 @@
 # Llama 3.2 Vision in CoAI
 
-[Mllama](../src/coai/models/vision_language/mllama) keeps image keys and values
+[Mllama](../src/coai/models/vlm/mllama) keeps image keys and values
 separate from causal text history. An image contributes one marker to text
 positions. Its patches occupy a stationary memory read by gated cross-attention
 layers. An answer token extends the text history and reuses that memory.
@@ -38,12 +38,12 @@ and image normalization. The example does not download weights or process text s
 
 ## Input and training contract
 
-- The [processor](../src/coai/models/vision_language/mllama/processing_mllama.py)
+- The [processor](../src/coai/models/vlm/mllama/processing_mllama.py)
   takes one list of interleaved token lists and floating CHW tensors per request.
   It fits each normalized image onto a rectangular grid of square tiles, pads
   the canvas and emits row-major tiles. Its tensor interpolation can differ from
   a particular PIL preprocessing pipeline.
-- The [vision stack](../src/coai/models/vision_language/mllama/vision.py)
+- The [vision stack](../src/coai/models/vlm/mllama/vision.py)
   uses patch and class embeddings, aspect-ratio embeddings, a local stack and
   gated global layers. The selected local block outputs are interleaved by
   feature channel before concatenation with the global output. Compaction
@@ -72,7 +72,7 @@ and image normalization. The example does not download weights or process text s
 | [MllamaImageCache](mllama_image_reuse.md) | Reuses individual image projections across different groups and keeps request visibility independent. |
 | `MllamaBatcher` | Groups requests by projected image tiles and text width before stacking input tensors. |
 
-The [tiled causal primitive](../src/coai/nn/attention/autoregressive/tiled.py)
+The [tiled causal primitive](../src/coai/nn/attn/autoregressive/tiled.py)
 caps the inference mask shape at `[batch, 1, tile_size, keys]`. It computes
 queries against keys through the end of each tile. Earlier prefix columns
 remain visible. Training may retain several masks for backward. Full attention
@@ -93,7 +93,7 @@ reference = MultimodalHarness(model).teacher_force(processor(rows), answers)
 torch.testing.assert_close(scores.log_probs, reference.log_probs, atol=1e-5, rtol=2e-5)
 ```
 
-The [planner](../src/coai/harness/image_batching.py) sorts requests by tile
+The [planner](../src/coai/harness/vlm/image_batching.py) sorts requests by tile
 count and prompt width. Among contiguous partitions of that order, dynamic
 programming minimizes the number of calls, then the total padded KV payload.
 An oversized individual request fails before encoding. The scorer drops each

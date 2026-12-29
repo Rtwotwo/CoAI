@@ -6,10 +6,10 @@ https://github.com/huggingface/transformers/tree/v4.57.3/src/transformers/models
 import pytest
 import torch
 
-from coai.harness.multimodal import MultimodalHarness
+from coai.harness.vlm.multimodal import MultimodalHarness
 from coai.models.auto.configuration_auto import AutoConfig
 from coai.models.auto.modeling_auto import AutoModel, AutoModelForImageTextToText
-from coai.models.vision_language.idefics3 import (
+from coai.models.vlm.idefics3 import (
     Idefics3Config, Idefics3Connector, Idefics3ForConditionalGeneration, Idefics3Model,
 )
 

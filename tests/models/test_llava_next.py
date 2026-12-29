@@ -12,13 +12,13 @@ import torch
 from torch.nn import functional as F
 
 from coai.generation import MultimodalPrefixCache
-from coai.harness.live import benchmark_live
-from coai.harness.multimodal import MultimodalHarness
-from coai.models.vision_language.llava_next import (
+from coai.harness.stream.live import benchmark_live
+from coai.harness.vlm.multimodal import MultimodalHarness
+from coai.models.vlm.llava_next import (
     LlavaNextConfig, LlavaNextForConditionalGeneration, LlavaNextModel, LlavaNextProcessor,
 )
-from coai.models.vision_language.llava_next.anyres import image_layout
-from coai.models.vision_language.llava_next.modeling_llava_next import merge_features
+from coai.models.vlm.llava_next.anyres import image_layout
+from coai.models.vlm.llava_next.modeling_llava_next import merge_features
 
 
 @pytest.mark.parametrize("name,depth,width,mlp,keys,total", [

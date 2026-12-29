@@ -1,7 +1,7 @@
 # Replaying simultaneous Moshi codec streams
 
-[`replay_duplex`](../src/coai/harness/duplex.py) checks whether a cached
-[Moshi](../src/coai/models/audio_language/moshi/modeling_moshi.py) decoder
+[`replay_duplex`](../src/coai/harness/stream/duplex.py) checks whether a cached
+[Moshi](../src/coai/models/alm/moshi/modeling_moshi.py) decoder
 agrees with full recomputation when the user interrupts an ongoing assistant
 track. Supply physical text IDs `[batch, frames]` and two aligned codec tracks
 `[batch, codebooks, frames]`. Use unpadded int32 or int64 IDs on the model's
@@ -9,8 +9,8 @@ device. Each ID must be inside its text or audio vocabulary.
 
 ```python
 import torch
-from coai.harness.duplex import replay_duplex
-from coai.models.audio_language.moshi import MoshiConfig, MoshiForConditionalGeneration
+from coai.harness.stream.duplex import replay_duplex
+from coai.models.alm.moshi import MoshiConfig, MoshiForConditionalGeneration
 
 torch.manual_seed(406)
 cfg = MoshiConfig(num_codebooks=3, codebook_delays=(0, 2, 1), sliding_window=4)

@@ -2,17 +2,17 @@
 
 Sources
 -------
-src/coai/harness/prefill_inputs.py
-src/coai/models/language/llama4/modeling_llama4.py
-src/coai/models/vision_language/qwen2_5_vl/position.py
-src/coai/models/vision_language/qwen3_vl/position.py
+src/coai/harness/kv/prefill_inputs.py
+src/coai/models/lm/llama4/modeling_llama4.py
+src/coai/models/vlm/qwen2_5_vl/position.py
+src/coai/models/vlm/qwen3_vl/position.py
 """
 
 import pytest
 import torch
 
 from coai import AutoConfig, AutoModelForImageTextToText
-from coai.harness.prefill_inputs import PREFILL_FAMILIES, encode_prompts
+from coai.harness.kv.prefill_inputs import PREFILL_FAMILIES, encode_prompts
 from coai.inference import ContinuousBatcher, ContinuousLimits
 
 

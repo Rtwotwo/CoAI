@@ -88,7 +88,7 @@ def test_cli_groups_and_filters_are_consistent(monkeypatch, capsys):
     assert invoke("--list-domains", "--modality", "video") == groups
     rows = invoke("--domain", "diffusion_models", "--modality", "text")
     assert {row["model_type"] for row in rows} >= {"coai_bd3lm", "coai_llada"}
-    assert all(row["package"].startswith("coai.models.diffusion_models.") for row in rows)
+    assert all(row["package"].startswith("coai.models.lm.") for row in rows)
     for flags in (["--domain", "missing"], ["--list-domains", "--series", "rl"],
                   ["--domain", "language", "--series", "gpt"]):
         with pytest.raises(SystemExit) as exc:

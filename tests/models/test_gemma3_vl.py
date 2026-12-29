@@ -12,8 +12,8 @@ from coai import (
 )
 from coai.generation import MultimodalPrefixCache
 from coai.harness import MultimodalHarness
-from coai.harness.prefix_benchmark import compare_prefix
-from coai.nn.attention.autoregressive import shared_prefix_attention
+from coai.harness.kv.prefix_benchmark import compare_prefix
+from coai.nn.attn.autoregressive import shared_prefix_attention
 
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])

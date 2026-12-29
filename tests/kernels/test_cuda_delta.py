@@ -3,8 +3,8 @@
 import pytest
 import torch
 
-from coai.kernels import cuda_delta_scan
-from coai.nn.attention import KimiDeltaAttention, QwenGatedDeltaNet, delta_scan
+from coai.ops import cuda_delta_scan
+from coai.nn.attn import KimiDeltaAttention, QwenGatedDeltaNet, delta_scan
 
 
 def test_cuda_delta_never_implicitly_falls_back():

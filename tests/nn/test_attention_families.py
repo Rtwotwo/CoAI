@@ -8,12 +8,12 @@ import torch
 from coai import AutoModelForCausalLM, CoAIConfig
 from coai.cache_utils import LayerCache
 from coai.harness import verify_decoder
-from coai.nn.attention import (
+from coai.nn.attn import (
     CSA2Context, DeepSeekCSA2, GatedLatentAttention, KimiDeltaAttention,
     MiniMaxLightningAttention, MiniMaxSparseAttention2, QwenGatedDeltaNet,
     lightning_attention,
 )
-from coai.nn.attention.sparse import GroupCompressor, candidate_positions, msa2_block_scores
+from coai.nn.attn.sparse import GroupCompressor, candidate_positions, msa2_block_scores
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
 

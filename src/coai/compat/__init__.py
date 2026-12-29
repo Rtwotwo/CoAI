@@ -1,15 +1,14 @@
 """Preserve flat model imports, checkpoint paths and former component packages."""
 
 from importlib import import_module
+from importlib.machinery import ModuleSpec
 import sys
+from types import ModuleType
+
+from .layout import LEGACY_DOMAINS
 
 
-# Keep historical filters and nested pickle paths synchronized.
-JEPA_DOMAINS = {
-    "self_supervised": ("ijepa", "lejepa", "pjepa", "vjepa", "vjepa21"),
-    "multimodal_learning": ("mjepa", "vljepa"),
-    "world_models": ("dreamer", "hjepa", "lewam", "lewm"),
-}
+JEPA_DOMAINS = {key: LEGACY_DOMAINS[key] for key in ("world_models", "self_supervised", "multimodal_learning")}
 
 
 def install_model_aliases() -> None:
@@ -69,8 +68,16 @@ def install_model_aliases() -> None:
 
     # A serialized global may point directly to a child module. Resolve
     # that path without importing a second copy of the class definition.
-    for domain, families in JEPA_DOMAINS.items():
-        parent = import_module(f"{root}.{domain}")
+    for domain, families in LEGACY_DOMAINS.items():
+        # A package with no search locations cannot execute a second copy
+        # of a moved module or accidentally discover obsolete local files.
+        name = f"{root}.{domain}"
+        parent = ModuleType(name, "Legacy domain view over canonical model families.")
+        parent.__path__ = []
+        parent.__package__ = name
+        parent.__spec__ = ModuleSpec(name, None, is_package=True)
+        sys.modules[name] = parent
+        setattr(sys.modules[root], domain, parent)
         for family in families:
             setattr(parent, family, sys.modules[f"{root}.{family}"])
             for alias in aliases:

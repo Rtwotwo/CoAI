@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 
 import torch
 
-from coai.models.language.hrm_text.modeling_hrm_text import unpack_hrm_weights
+from coai.models.lm.hrm_text.modeling_hrm_text import unpack_hrm_weights
 
 from coai import AutoConfig, AutoModelForCausalLM, AutoModelForImageTextToText
 

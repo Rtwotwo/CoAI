@@ -13,7 +13,7 @@ https://arxiv.org/abs/2511.21631
 import torch
 from torch import Tensor
 
-from ..nn.attention.autoregressive import shared_prefix_attention
+from ..nn.attn.autoregressive import shared_prefix_attention
 from .branches import BranchPrefill, branch_context
 from .multimodal import MultimodalCache
 

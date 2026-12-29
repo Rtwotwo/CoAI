@@ -6,8 +6,8 @@ import pytest
 import torch
 
 from coai.models import AutoModelForCausalLM
-from coai.models.language.qwen3 import Qwen3Config
-from coai.models.language.qwen3_moe import Qwen3MoeConfig
+from coai.models.lm.qwen3 import Qwen3Config
+from coai.models.lm.qwen3_moe import Qwen3MoeConfig
 from coai.training.scales.qwen import PROFILES
 
 

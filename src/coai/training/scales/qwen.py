@@ -7,8 +7,8 @@ The family architecture is described at https://arxiv.org/abs/2505.09388
 
 from dataclasses import replace
 
-from ...models.language.qwen3 import Qwen3Config
-from ...models.language.qwen3_moe import Qwen3MoeConfig
+from ...models.lm.qwen3 import Qwen3Config
+from ...models.lm.qwen3_moe import Qwen3MoeConfig
 
 
 def _dense(hidden: int, intermediate: int, layers: int, heads: int, *, tied: bool) -> Qwen3Config:

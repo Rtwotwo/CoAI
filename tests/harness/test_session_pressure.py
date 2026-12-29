@@ -11,7 +11,7 @@ import json
 import pytest
 import torch
 
-from coai.harness.session_pressure import compare_session_pressure, main
+from coai.harness.kv.session_pressure import compare_session_pressure, main
 from coai.harness.skydive import SkydiveHarness
 
 

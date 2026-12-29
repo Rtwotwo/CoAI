@@ -5,8 +5,8 @@ from dataclasses import replace
 import pytest
 import torch
 
-from coai.harness.duplex import replay_duplex
-from coai.models.audio_language.moshi import MoshiConfig, MoshiForConditionalGeneration
+from coai.harness.stream.duplex import replay_duplex
+from coai.models.alm.moshi import MoshiConfig, MoshiForConditionalGeneration
 
 
 def conversation(device="cpu", delays=(1, 3, 2), window=4):

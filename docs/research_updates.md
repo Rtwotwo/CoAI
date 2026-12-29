@@ -19,15 +19,15 @@ the diagonal would hide the current input as well. Autoregressive generation
 repeats prediction, selection and append. Reusing KV changes computation
 cost and requires the same visibility and positions as teacher forcing.
 
-| Module in `coai.nn.attention` | What one query can read | State boundary |
+| Module in `coai.nn.attn` | What one query can read | State boundary |
 | --- | --- | --- |
-| [CausalAttention](../src/coai/nn/attention/causal/dense.py) | Current and previous projected keys | Caller supplies the full keys |
-| [AutoregressiveAttention](../src/coai/nn/attention/autoregressive/append.py) | Earlier cached keys and its causal suffix | Projected Q/K/V, optional layer cache |
-| [AutoregressiveSelfAttention](../src/coai/nn/attention/autoregressive/layer.py) | Causal keys with padding-aware rotary positions | `prefill`, `step`, `state.select` for beam ancestry |
-| [BidirectionalAttention](../src/coai/nn/attention/bidirectional/dense.py) | Both directions, optionally within a window or document run | Recompute on context edits |
-| [PreDiffAttention](../src/coai/nn/attention/bidirectional/hybrid.py) | Causal prompt, full prompt and target for denoising queries | Full projected input, no implicit KV reuse |
-| [BlockDiffusionAttention](../src/coai/nn/attention/bidirectional/block.py) | Noisy peers and earlier clean blocks for noisy queries | Only completed clean blocks may be cached |
-| [clip_causal_mask](../src/coai/nn/attention/bidirectional/hybrid.py) | All valid keys in the same clip and previous clips | Use chronological segment IDs |
+| [CausalAttention](../src/coai/nn/attn/causal/dense.py) | Current and previous projected keys | Caller supplies the full keys |
+| [AutoregressiveAttention](../src/coai/nn/attn/autoregressive/append.py) | Earlier cached keys and its causal suffix | Projected Q/K/V, optional layer cache |
+| [AutoregressiveSelfAttention](../src/coai/nn/attn/autoregressive/layer.py) | Causal keys with padding-aware rotary positions | `prefill`, `step`, `state.select` for beam ancestry |
+| [BidirectionalAttention](../src/coai/nn/attn/bidirectional/dense.py) | Both directions, optionally within a window or document run | Recompute on context edits |
+| [PreDiffAttention](../src/coai/nn/attn/bidirectional/hybrid.py) | Causal prompt, full prompt and target for denoising queries | Full projected input, no implicit KV reuse |
+| [BlockDiffusionAttention](../src/coai/nn/attn/bidirectional/block.py) | Noisy peers and earlier clean blocks for noisy queries | Only completed clean blocks may be cached |
+| [clip_causal_mask](../src/coai/nn/attn/bidirectional/hybrid.py) | All valid keys in the same clip and previous clips | Use chronological segment IDs |
 
 With two prompt tokens and three targets, the rows of the
 [PreDiff-LM](https://arxiv.org/abs/2607.25157) mask read
@@ -37,7 +37,7 @@ visible entries. Left padding does not consume logical prompt length.
 
 ```python
 import torch
-from coai.nn.attention import AutoregressiveSelfAttention, prediff_mask
+from coai.nn.attn import AutoregressiveSelfAttention, prediff_mask
 
 layer = AutoregressiveSelfAttention(dim=64, heads=4, kv_heads=2)
 x = torch.randn(2, 5, 64)
@@ -77,7 +77,7 @@ The same selected-row objective supports both normalization rules and a bounded 
 | --- | --- | --- |
 | [DDPM / DDIM](../src/coai/components/diffusion/schedules.py) | Noisy discrete step | Reconstruct with the schedule's prediction parameterization |
 | [EDM](../src/coai/components/diffusion/continuous.py) | Large noise scale | Integrate toward zero noise |
-| [JiT](../src/coai/models/diffusion_models/jit/modeling_jit.py) | Noise at t=0 | Predict clean pixels, use (prediction - state) / max(1 - t, epsilon), advance toward 1 |
+| [JiT](../src/coai/models/vlm/jit/modeling_jit.py) | Noise at t=0 | Predict clean pixels, use (prediction - state) / max(1 - t, epsilon), advance toward 1 |
 | [MeanFlow](../src/coai/components/diffusion/meanflow.py) | Noise at t=1 | Predict interval velocity, subtract (t - r) times velocity toward r=0 |
 
 Train separate weights for pixel and interval objectives. Use `loss` with

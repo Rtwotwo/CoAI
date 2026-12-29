@@ -5,8 +5,8 @@ from unittest.mock import patch
 import pytest
 import torch
 
-from coai.kernels.cuda.runtime import launch
-from coai.kernels.paged_scatter import scatter_prompt_pages
+from coai.ops.cuda.runtime import launch
+from coai.ops.attn.paged_scatter import scatter_prompt_pages
 
 
 CUDA = torch.cuda.is_available() and not torch.version.hip
@@ -67,7 +67,7 @@ def test_all_shared_is_a_checked_noop(device, backend):
     out = torch.zeros(2, 8, 1, 4, device=device)
     x = out.new_ones((2, 1, 4, 4))
     version = out._version
-    with patch("coai.kernels.paged_scatter.launch") as kernel:
+    with patch("coai.ops.attn.paged_scatter.launch") as kernel:
         args = 2, (4, 3), ((-1, -1), (-1, -1))
         scatter_prompt_pages(out, (x, x), *args, backend=backend)
         with pytest.raises(ValueError):
@@ -121,7 +121,7 @@ def test_reject_late_plane_or_page_before_copy(device, backend):
     x = out.new_ones((2, 1, 4, 4))
     alias = out.flatten()[4:36].view_as(x)
     args = 2, (2, 4), ((0,), (1, 2))
-    with patch("coai.kernels.paged_scatter.launch") as kernel:
+    with patch("coai.ops.attn.paged_scatter.launch") as kernel:
         for bad in (None, alias, x[:, :, :-1], x[:1], x[..., :3], x.expand(2, 2, 4, 4),
                     x.unsqueeze(0), x.double(), x.half(), x.to_sparse(), x.clone().requires_grad_(),
                     x._neg_view(), x.to("meta")):
@@ -184,7 +184,7 @@ def test_one_launch_on_consumer_stream_records_indirect_inputs():
         record(tensor, consumer)
 
     with torch.cuda.stream(stream), patch.object(torch.Tensor, "record_stream", track), \
-            patch("coai.kernels.paged_scatter.launch", wraps=launch) as kernel:
+            patch("coai.ops.attn.paged_scatter.launch", wraps=launch) as kernel:
         scatter_prompt_pages(out, planes, 4, (7, 3), ((2, -1), (0,)), backend="cuda")
         kernel.assert_called_once()
     assert {x.untyped_storage().data_ptr() for x in (*planes, out)} <= recorded

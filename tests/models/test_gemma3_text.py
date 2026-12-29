@@ -11,9 +11,9 @@ from torch.nn import functional as F
 from coai.cache_utils import DecoderCache
 from coai.checkpoint_utils import inspect_checkpoint
 from coai.generation.multimodal import MultimodalCache
-from coai.harness.long_context import LongContextHarness
+from coai.harness.lm.long_context import LongContextHarness
 from coai.losses import LinearCrossEntropyLoss
-from coai.models.language.gemma3 import Gemma3Cache, Gemma3ForCausalLM, Gemma3TextConfig, Gemma3TextModel
+from coai.models.lm.gemma3 import Gemma3Cache, Gemma3ForCausalLM, Gemma3TextConfig, Gemma3TextModel
 
 
 def tiny(**overrides):

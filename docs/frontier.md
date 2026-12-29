@@ -1,6 +1,6 @@
 # Sparse attention and visual prefixes
 
-[Shared CSA2, MSA2 and linear mixers](../src/coai/nn/attention/README.md)
+[Shared CSA2, MSA2 and linear mixers](../src/coai/nn/attn/README.md)
 are covered separately with links to the original model releases.
 
 Run [frontier_models.py](../examples/frontier_models.py) on CPU. It updates
@@ -31,7 +31,7 @@ model = AutoModelForCausalLM.from_config(config)
 | `indexed_mla_reuse` | Token positions from a leader in the same forward pass | Its own low-rank KV and rotary state |
 | `msa2` | Current partial block plus up to `top_k - 1` older blocks | Shared token vectors, pooled index rows and an incomplete pooling window |
 
-**DeepSeek-style compression.** The [compressor](../src/coai/nn/attention/sparse/compressed.py)
+**DeepSeek-style compression.** The [compressor](../src/coai/nn/attn/sparse/compressed.py)
 learns channel weights inside each group. In sparse mode it can use the
 previous group as well. With a rate of three, the first complete summary
 becomes visible after observing three tokens. A call ending after five tokens
@@ -41,7 +41,7 @@ into the query frame before grouped output projection. An extra learned logit
 per head can absorb softmax mass. See the
 [Transformers DeepSeek-V4 description](https://github.com/huggingface/transformers/blob/main/docs/source/en/model_doc/deepseek_v4.md).
 
-**GLM-style shared retrieval.** In [indexed MLA](../src/coai/nn/attention/sparse/indexed.py),
+**GLM-style shared retrieval.** In [indexed MLA](../src/coai/nn/attn/sparse/indexed.py),
 a leader ranks causal positions with a multi-head indexer. Later layers can
 reuse the selected integer positions and compute attention using their own
 parameters. This saves repeated index scoring. Place a leader before any
@@ -49,7 +49,7 @@ followers and keep `attention_steps=1` for sharing. The schedule above
 uses one indexer for four layers. See [GLM IndexShare](https://huggingface.co/blog/zai-org/glm-52-blog)
 and the [Transformers GLM DSA module](https://github.com/huggingface/transformers/blob/main/src/transformers/models/glm_moe_dsa/modeling_glm_moe_dsa.py).
 
-**MiniMax-style block routing.** [MaxBlockAttention](../src/coai/nn/attention/sparse/max_block.py)
+**MiniMax-style block routing.** [MaxBlockAttention](../src/coai/nn/attn/sparse/max_block.py)
 pools index keys inside subwindows and ranks blocks with max scores across
 heads and subwindows. The current block always consumes one slot. With a
 block size of four and a budget of two, token 10 can read tokens 8 through
@@ -68,7 +68,7 @@ gradients, prefix isolation, cache boundaries and a dense all-block oracle.
 
 ## Kimi-style visual features
 
-[MoonViT](../src/coai/models/computer_vision/moonvit) accepts images `[B,C,H,W]` or clips
+[MoonViT](../src/coai/models/vlm/moonvit) accepts images `[B,C,H,W]` or clips
 `[B,T,C,H,W]`. A boolean `[B,T]` frame mask must keep at least one frame
 per example. Learned grid positions and spatial rotary channels encode patch
 locations. Temporal pooling and patch merging shorten the visual sequence.

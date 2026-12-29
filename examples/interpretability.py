@@ -7,7 +7,7 @@ https://github.com/openai/gpt-oss
 
 import torch
 
-from coai.models.language.gpt_oss import GptOssConfig, GptOssForCausalLM
+from coai.models.lm.gpt_oss import GptOssConfig, GptOssForCausalLM
 from coai.nn.interpretability import (
     CrossLayerTranscoder,
     TopKSparseAutoencoder,

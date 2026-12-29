@@ -7,7 +7,7 @@ import pytest
 import torch
 from torch.nn import functional as F
 
-from coai.harness.long_context import LongContextHarness, benchmark_long_context, main
+from coai.harness.lm.long_context import LongContextHarness, benchmark_long_context, main
 from coai.models import AutoConfig, AutoModelForCausalLM
 
 

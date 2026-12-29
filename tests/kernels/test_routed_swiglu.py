@@ -9,8 +9,8 @@ import pytest
 import torch
 
 from coai import Llama4TextConfig
-from coai.kernels import cuda_routed_swiglu
-from coai.models.language.llama4.modeling_llama4 import Llama4TextMoe
+from coai.ops import cuda_routed_swiglu
+from coai.models.lm.llama4.modeling_llama4 import Llama4TextMoe
 
 
 def _inputs(device="cpu", dtype=torch.float32, shape=(3, 13, 17, 7)):
@@ -88,7 +88,7 @@ def test_route_tails_and_score_position_on_private_stream(shape, dtype, tol):
 
 @cuda
 def test_short_decode_uses_the_kernel_and_preserves_the_shared_expert(monkeypatch):
-    import coai.kernels as ops
+    import coai.ops as ops
 
     cfg = Llama4TextConfig(num_local_experts=16)
     ref = Llama4TextMoe(cfg).eval().cuda()

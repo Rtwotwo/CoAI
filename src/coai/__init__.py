@@ -270,7 +270,7 @@ from .models import (
     list_domains,
 )
 
-from .nn.attention import AttentionSpec, build_attention, list_attention
+from .nn.attn import AttentionSpec, build_attention, list_attention
 from .lineage import Milestone, list_lineage
 
 __all__ = [
@@ -545,3 +545,9 @@ __all__ = [
     "list_architectures",
     "list_domains",
 ]
+
+
+# Install legacy paths only after all canonical model classes are available.
+from .compat.moves import install_moves as _install_moves
+
+_install_moves()

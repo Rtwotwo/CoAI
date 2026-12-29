@@ -11,7 +11,7 @@ import pytest
 import torch
 
 from coai.generation import MultimodalPrefixCache
-from coai.models.vision_language.smolvlm import (
+from coai.models.vlm.smolvlm import (
     SmolVLMConfig, SmolVLMConnector, SmolVLMForConditionalGeneration, SmolVLMModel, SmolVLMProcessor,
 )
 

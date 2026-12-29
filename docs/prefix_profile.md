@@ -1,6 +1,6 @@
 # What survives a multimodal prompt edit?
 
-[Implementation](../src/coai/generation/prefix) · [Benchmark](../src/coai/harness/prefix_profile.py) · [Ownership tests](../tests/harness/test_prefix_profile.py)
+[Implementation](../src/coai/generation/prefix) · [Benchmark](../src/coai/harness/kv/prefix_profile.py) · [Ownership tests](../tests/harness/test_prefix_profile.py)
 
 A prefix tree can reuse decoder state only when every preceding block
 matches. The separate vision store can reuse independent projected patches

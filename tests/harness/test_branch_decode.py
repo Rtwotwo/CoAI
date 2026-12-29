@@ -9,8 +9,8 @@ import torch
 from coai.generation import BranchBatch
 from coai.generation.multimodal import MultimodalCache
 from coai.harness import bench, branch_decode
-from coai.harness.branch_benchmark import _FAMILIES, _workload
-from coai.harness.multimodal_benchmark import _measure
+from coai.harness.kv.branch_benchmark import _FAMILIES, _workload
+from coai.harness.vlm.multimodal_benchmark import _measure
 
 
 @pytest.mark.parametrize("family", _FAMILIES)

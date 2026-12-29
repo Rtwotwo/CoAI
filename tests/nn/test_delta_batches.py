@@ -6,8 +6,8 @@ from torch.nn import functional as F
 
 import coai
 from coai.harness import AttentionBenchmarkConfig, AttentionHarness
-from coai.nn.attention import KimiDeltaAttention, QwenGatedDeltaNet, chunk_delta_scan
-from coai.nn.attention.linear.delta_rule import DeltaAttention, _batch_width
+from coai.nn.attn import KimiDeltaAttention, QwenGatedDeltaNet, chunk_delta_scan
+from coai.nn.attn.linear.delta_rule import DeltaAttention, _batch_width
 
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])

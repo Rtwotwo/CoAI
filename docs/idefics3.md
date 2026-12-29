@@ -10,7 +10,7 @@ weights. The default configuration is intentionally small.
 
 ## Preparing inputs
 
-Use the built-in [processor](../src/coai/models/vision_language/idefics3/processing_idefics3.py)
+Use the built-in [processor](../src/coai/models/vlm/idefics3/processing_idefics3.py)
 to left-pad a mixed batch. The default offline path accepts pretokenized
 segments and normalized CHW tensors up to the configured side. It pads
 smaller images on the right and bottom and creates pixel masks.

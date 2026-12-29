@@ -6,7 +6,7 @@ https://github.com/huggingface/transformers/tree/v5.5.4/src/transformers/models/
 import pytest
 import torch
 
-from coai.models.language.minimax_m2 import MiniMaxM2Config, MiniMaxM2ForCausalLM, MiniMaxM2Model
+from coai.models.lm.minimax_m2 import MiniMaxM2Config, MiniMaxM2ForCausalLM, MiniMaxM2Model
 
 hf = pytest.importorskip("transformers")
 if hf.__version__ != "5.5.4":

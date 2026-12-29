@@ -6,7 +6,7 @@ import sys
 import pytest
 
 from coai.harness import bench
-from coai.harness.branch_benchmark import benchmark_branches
+from coai.harness.kv.branch_benchmark import benchmark_branches
 
 
 @pytest.mark.parametrize("family", (

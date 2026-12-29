@@ -14,12 +14,12 @@ from numbers import Real
 import torch
 from torch import Tensor
 
-from ..models.vision_language.qwen2_5_vl import Qwen2_5_VLProcessor, Video as Qwen25Video
-from ..models.vision_language.qwen2_5_vl.position import parse_media as parse_qwen25
-from ..models.vision_language.qwen3_vl import Qwen3VLProcessor, Video as Qwen3Video
-from ..models.vision_language.qwen3_5_moe_vl import Qwen3_5MoeProcessor
-from ..models.vision_language.qwen3_5_vl import Qwen3_5Processor
-from ..models.vision_language.qwen3_vl.position import parse_media as parse_qwen3, read_grid
+from ..models.vlm.qwen2_5_vl import Qwen2_5_VLProcessor, Video as Qwen25Video
+from ..models.vlm.qwen2_5_vl.position import parse_media as parse_qwen25
+from ..models.vlm.qwen3_vl import Qwen3VLProcessor, Video as Qwen3Video
+from ..models.vlm.qwen3_5_moe_vl import Qwen3_5MoeProcessor
+from ..models.vlm.qwen3_5_vl import Qwen3_5Processor
+from ..models.vlm.qwen3_vl.position import parse_media as parse_qwen3, read_grid
 
 
 _PROCESSORS = {

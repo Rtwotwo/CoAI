@@ -6,7 +6,7 @@
 
 ```python
 import torch
-from coai.models.vision_language.mistral3 import (
+from coai.models.vlm.mistral3 import (
     Mistral3Config, Mistral3ForImageTextToText, Mistral3Processor,
 )
 

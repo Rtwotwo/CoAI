@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from .models.auto.configuration_auto import BUILTIN_PACKAGES
-from .nn.attention import list_attention
+from .nn.attn import list_attention
 
 
 @dataclass(frozen=True)
@@ -105,7 +105,7 @@ _INDEX = (
     _model("chinese_llm", 2024, "DeepSeek-V3", "deepseek_v3", "DeepseekV3ForCausalLM", _paper("2412.19437")),
     _model("chinese_llm", 2025, "InternVL3", "internvl", "InternVLForConditionalGeneration",
            "https://huggingface.co/OpenGVLab/InternVL3-1B-hf"),
-    _part("chinese_llm", 2025, "MiniMax Lightning", "nn.attention:MiniMaxLightningAttention", _paper("2501.08313")),
+    _part("chinese_llm", 2025, "MiniMax Lightning", "nn.attn:MiniMaxLightningAttention", _paper("2501.08313")),
     _model("chinese_llm", 2025, "GLM-4-0414", "glm4", "Glm4ForCausalLM",
            "https://huggingface.co/zai-org/GLM-4-9B-0414"),
     _model("chinese_llm", 2025, "MiniMax-M2", "minimax_m2", "MiniMaxM2ForCausalLM",
@@ -118,8 +118,8 @@ _INDEX = (
     _model("chinese_llm", 2025, "Qwen3-VL", "qwen3_vl", "Qwen3VLForConditionalGeneration",
            _paper("2511.21631")),
     _model("chinese_llm", 2025, "Kimi K2", "kimi_k2", "KimiK2ForCausalLM", _paper("2507.20534")),
-    _part("chinese_llm", 2025, "Kimi Linear", "nn.attention:KimiDeltaAttention", _paper("2510.26692")),
-    _part("chinese_llm", 2025, "DeepSeek V3.2 indexer", "nn.attention:LightningIndexer",
+    _part("chinese_llm", 2025, "Kimi Linear", "nn.attn:KimiDeltaAttention", _paper("2510.26692")),
+    _part("chinese_llm", 2025, "DeepSeek V3.2 indexer", "nn.attn:LightningIndexer",
           "https://huggingface.co/deepseek-ai/DeepSeek-V3.2-Exp"),
     _model("chinese_llm", 2026, "GLM-5.4 text study", "coai_glm_loop", "GlmLoopForCausalLM",
            "https://huggingface.co/zai-org/GLM-5.4"),
@@ -131,14 +131,14 @@ _INDEX = (
            "https://huggingface.co/Qwen/Qwen3.5-0.8B"),
     _model("chinese_llm", 2026, "Qwen3.5 MoE Text", "qwen3_5_moe_text", "Qwen3_5MoeForCausalLM",
            "https://huggingface.co/Qwen/Qwen3.5-35B-A3B"),
-    _part("chinese_llm", 2026, "DeepSeek CSA2", "nn.attention:DeepSeekCSA2",
+    _part("chinese_llm", 2026, "DeepSeek CSA2", "nn.attn:DeepSeekCSA2",
           "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/main/inference/model.py"),
-    _part("chinese_llm", 2026, "Qwen Gated DeltaNet", "nn.attention:QwenGatedDeltaNet",
+    _part("chinese_llm", 2026, "Qwen Gated DeltaNet", "nn.attn:QwenGatedDeltaNet",
           "https://github.com/huggingface/transformers/blob/main/src/transformers/models/qwen3_5/modeling_qwen3_5.py"),
-    _part("chinese_llm", 2026, "MiniMax MSA2", "nn.attention:MiniMaxSparseAttention2",
+    _part("chinese_llm", 2026, "MiniMax MSA2", "nn.attn:MiniMaxSparseAttention2",
           "https://github.com/MiniMax-AI/MSA"),
     *sorted((
-        *(_part("attention", spec.year, spec.label, f"nn.attention:{spec.symbol}", spec.source)
+        *(_part("attention", spec.year, spec.label, f"nn.attn:{spec.symbol}", spec.source)
           for spec in list_attention()),
         _model("attention", 2024, "ModernBERT", "modernbert", "ModernBertForMaskedLM", _paper("2412.13663")),
     ), key=lambda item: item.year),

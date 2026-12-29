@@ -10,10 +10,10 @@ import pytest
 import torch
 from torch.nn import functional as F
 
-from coai.models.vision_language.llava_next_video import (
+from coai.models.vlm.llava_next_video import (
     LlavaNextVideoConfig, LlavaNextVideoForConditionalGeneration, LlavaNextVideoModel, LlavaNextVideoProcessor,
 )
-from coai.models.vision_language.llava_next_video.video import LlavaNextVideoPooler
+from coai.models.vlm.llava_next_video.video import LlavaNextVideoPooler
 
 
 def test_published_profile_and_sparse_metadata():

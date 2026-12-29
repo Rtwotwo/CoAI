@@ -10,7 +10,7 @@ import torch
 
 from coai import Qwen3_5Config, Qwen3_5ForConditionalGeneration, Qwen3_5Processor
 from coai.generation import MultimodalPrefixCache
-from coai.models.vision_language.qwen3_5_vl import Video
+from coai.models.vlm.qwen3_5_vl import Video
 
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])

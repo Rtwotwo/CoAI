@@ -4,9 +4,9 @@ import pytest
 import torch
 
 from coai.cache_utils import LayerCache
-from coai.models.diffusion_models.bd3lm import BD3LMConfig, BD3LMForMaskedLM
-from coai.models.language.modernbert import ModernBertConfig, ModernBertForMaskedLM
-from coai.nn.attention import (
+from coai.models.lm.bd3lm import BD3LMConfig, BD3LMForMaskedLM
+from coai.models.lm.modernbert import ModernBertConfig, ModernBertForMaskedLM
+from coai.nn.attn import (
     AutoregressiveAttention, AutoregressiveSelfAttention, BidirectionalAttention,
     BlockDiffusionAttention, block_diffusion_mask,
 )

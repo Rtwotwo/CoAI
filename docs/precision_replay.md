@@ -1,6 +1,6 @@
 # Selective FP32 replay for visual prompts
 
-[Harness](../src/coai/harness/precision_replay.py) · [Example](../examples/precision_replay.py) · [Tests](../tests/harness/test_precision_replay.py)
+[Harness](../src/coai/harness/kv/precision_replay.py) · [Example](../examples/precision_replay.py) · [Tests](../tests/harness/test_precision_replay.py)
 
 How often does a small gap between the two highest stored text logits
 predict a different greedy token in FP32? How many full forwards does it
@@ -48,7 +48,7 @@ data from your own split. Choose cutoffs before inspecting that split.
 
 ```python
 import torch
-from coai.harness.precision_replay import ReplayRequest, replay_precision
+from coai.harness.kv.precision_replay import ReplayRequest, replay_precision
 from coai.models import AutoConfig, AutoModelForImageTextToText, SmolVLMProcessor
 
 torch.manual_seed(17)
@@ -157,7 +157,7 @@ Direct and stored BF16 agreed at every position in these runs. A separate
 CPU check of the first seed-17 prompt found that SmolVLM and Idefics3
 looked up different patch positions for identical pixels. The first four
 IDs were `[0, 0, 1, 2]` in FP32 and `[0, 1, 2, 3]` in BF16. The
-[shared vision embedding](../src/coai/models/vision_language/idefics3/vision.py)
+[shared vision embedding](../src/coai/models/vlm/idefics3/vision.py)
 computes bucket coordinates in the pixel dtype, where a small boundary
 adjustment can round away. The measured disagreement spans the entire
 native model. This check does not attribute individual flips to that step.

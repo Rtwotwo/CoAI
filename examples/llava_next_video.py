@@ -5,7 +5,7 @@ https://huggingface.co/llava-hf/LLaVA-NeXT-Video-7B-hf
 
 import torch
 
-from coai.models.vision_language.llava_next_video import (
+from coai.models.vlm.llava_next_video import (
     LlavaNextVideoConfig, LlavaNextVideoForConditionalGeneration, LlavaNextVideoProcessor,
 )
 

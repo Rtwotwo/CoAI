@@ -22,7 +22,7 @@
 python -m pip install -e .
 python examples/connected_tasks.py
 coai-models --list-domains
-coai-models --domain computer_vision --task image_classification
+coai-models --domain vlm --task image_classification
 coai-models --modality video --json
 coai-models --mechanism jepa
 ```
@@ -360,7 +360,7 @@ coai-bench recurrent --image-size 32 --text-length 32
 示例使用随机小模型，训练损失仅覆盖答案部分。
 
 ```sh
-coai-models --domain vision_language --task image_text_to_text
+coai-models --domain vlm --task image_text_to_text
 python examples/qwen3_vl.py
 python examples/hybrid_multimodal.py
 python examples/qwen3_5_vl.py
@@ -419,7 +419,7 @@ coai-bench long-context --family qwen3_moe --lengths 127 128 129 1024 --chunk-si
 
 ## Attention 独立算法系列
 
-[🔭 注意力源码与参数说明](../src/coai/nn/attention/README.md)按打分方式、多头共享、因果、双向、自回归、循环、潜空间、线性和稀疏九组组织。
+[🔭 注意力源码与参数说明](../src/coai/nn/attn/README.md)按打分方式、多头共享、因果、双向、自回归、循环、潜空间、线性和稀疏九组组织。
 因果掩码决定每个位置可以访问哪些键，自回归解码可复用历史 KV，循环注意力跨深度重复应用共享权重。
 
 ```powershell
@@ -494,19 +494,24 @@ token，再追加 8 个 token。原生 CUDA 将前缀和追加过程的合计峰
 | [🛠️ Agent GRPO](agentic_generation.md#from-tool-calls-to-policy-updates) | `python examples/agent_grpo.py` | Qwen3 调用本地查询工具，策略损失只计算模型生成的 token |
 | [🔍 双模型推测解码](agentic_generation.md#verify-an-independent-draft-decoder) | `python examples/speculative_decoding.py` | 对照贪心结果，查看随机采样的接受率和目标模型调用次数 |
 
-`coai-models --domain jepa` 列出集中存放的 11 个家族，包括 Dreamer 对照模型。
+`coai-models --domain jepa` 列出集中存放的 13 个家族，包括 Dreamer 对照模型。
 `coai-models --series generation` 查看工具交互和推测解码的来源与调用入口。
 
 ## 按源码目录查找
 
-| 领域 | 模型举例 | 适合的任务 |
+| 目录 | 模型举例 | 适合的任务 |
 | --- | --- | --- |
-| [📚 语言](../src/coai/models/language) | BERT、T5、GPT 系列、Qwen2/3/3.5、DeepSeek-V3、GLM-4、Kimi K2 | 文本编码、自回归生成、稀疏专家 |
-| [🌊 序列建模](../src/coai/models/sequence_modeling) | Encoder、Mamba-2、Jamba | 连续特征编码、递推和混合序列建模 |
-| [🖼️ 计算机视觉](../src/coai/models/computer_vision) | ResNet、ViT、MoonViT | 图像分类、视频特征提取 |
-| [📷 视觉语言](../src/coai/models/vision_language) | Qwen3-VL、PaliGemma 1/2、Llama 3.2 Vision、Gemma 3、LoopVL、Idefics3 | 图文和视频理解、文本生成、前缀共享 |
-| [🧩 JEPA 与世界模型](../src/coai/models/jepa) | I-JEPA、V-JEPA、MJEPA、VL-JEPA、LeWM、LeWAM、H-JEPA、Dreamer | 表征学习、潜状态推演、分层规划 |
-| [🎨 扩散与流匹配](../src/coai/models/diffusion_models) | LLaDA、BD3-LM、DiT、JiT | 文本补全、图像生成 |
+| [📚 lm](../src/coai/models/lm) | BERT、T5、GPT、Qwen、DeepSeek-V3、Mamba-2、Jamba、LLaDA、BD3-LM | 文本编码、自回归生成、序列建模、文本扩散 |
+| [🖼️ vlm](../src/coai/models/vlm) | ViT、ResNet、MoonViT、DiT、JiT、Mllama、Qwen3-VL | 纯图像分类与生成、图文和视频问答 |
+| [🧩 jepa](../src/coai/models/jepa) | I-JEPA、V-JEPA、MJEPA、VL-JEPA、LeWM、LeWAM、H-JEPA、Dreamer | 表征学习、潜状态推演、分层规划，Dreamer 提供 RSSM 对照 |
+| [🎧 alm](../src/coai/models/alm) | Moshi | 语音与文本的全双工建模 |
+| [🎞️ vg](../src/coai/models/vg) | Wan | 视频生成 |
+
+独立注意力算法放在 [🔎 nn/attn](../src/coai/nn/attn)，底层加速算子放在
+[⚙️ ops](../src/coai/ops)，其中 [⚡ ops/attn](../src/coai/ops/attn) 提供注意力专用算子。
+[🧪 harness](../src/coai/harness) 按 `lm`、`vlm`、`attn`、`ops`、`kv` 和 `stream` 组织评测。
+运行 `python examples/mllama_shared_rows.py` 可以检查不同问题如何共享同一批图片的投影。
+运行 `coai-bench image-sharing` 可以比较视觉 KV 存储量、输出误差和耗时。
 
 同一个家族只维护一份源码。例如 VL-JEPA 位于 `models/jepa/vljepa`，按视频输入或 JEPA 机制查询也能找到它。用 `list_architectures` 查看配置名、必填参数和可用任务，无需加载权重。
 
@@ -520,7 +525,7 @@ for entry in list_architectures(domain="jepa", task="world_modeling"):
 [🗂️ 完整模型索引](modeling.md#implementation-map) 由注册表和各家族的英文说明生成。
 新增模型后执行 `python tools/update_model_index.py` 更新索引。
 已有代码可继续使用 `from coai import GPT2Model`，也可以通过
-`from coai.models.language.gpt2 import GPT2Model` 找到对应的实现。
+`from coai.models.lm.gpt2 import GPT2Model` 找到对应的实现。
 
 ## 按显存预算选择训练损失
 
@@ -715,7 +720,7 @@ python examples/model_lineages.py
 
 ## 从模型实现开始读
 
-打开 [GPT-2 主文件](../src/coai/models/language/gpt2/modeling_gpt2.py)，按
+打开 [GPT-2 主文件](../src/coai/models/lm/gpt2/modeling_gpt2.py)，按
 `GPT2Conv1D`、`GPT2Attention`、`GPT2Block`、`GPT2Model`、
 `GPT2ForCausalLM` 的顺序可以跟完一次前向计算。
 [对应示例](../examples/gpt2_family.py) 训练一步后，对照两条共享前缀的分支，
@@ -729,7 +734,7 @@ python examples/model_lineages.py
 
 ## 验证扩展算法和 CUDA
 
-[注意力源码导航](../src/coai/nn/attention/README.md) 按缓存结构与检索对象区分实现。
+[注意力源码导航](../src/coai/nn/attn/README.md) 按缓存结构与检索对象区分实现。
 在 `CoAIConfig.patterns` 里设置 `kimi_linear`、`kimi_k3`、`qwen_gdn` 或
 `lightning` 即可调用不同的线性注意力。DeepSeek V4.1 风格的分层检索依次使用
 `("csa2", "csa2_refine", "csa2_reuse")`。MiniMax M4 的分块稀疏路径使用 `msa2`。
@@ -756,7 +761,7 @@ coai-bench --device cuda --dtype float16 --length 256 --width 64 --warmup 5 --re
 
 | 想做什么 | 从这里开始 |
 | --- | --- |
-| 修改模型结构 | [🧩 解码器配置](../src/coai/models/language/coai/configuration_coai.py) |
+| 修改模型结构 | [🧩 解码器配置](../src/coai/models/lm/coai/configuration_coai.py) |
 | 了解压缩注意力、共享索引和视频前缀 | [🌌 稀疏模型指南](frontier.md) |
 | 比较在线策略更新与离线偏好学习 | [🎯 训练目标](policy.md) |
 | 在仓库外验证安装包 | [📦 打包流程](release.md) |

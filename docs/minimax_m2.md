@@ -6,7 +6,7 @@ token IDs for testing the API.
 
 ```python
 import torch
-from coai.models.language.minimax_m2 import MiniMaxM2Config, MiniMaxM2ForCausalLM
+from coai.models.lm.minimax_m2 import MiniMaxM2Config, MiniMaxM2ForCausalLM
 
 model = MiniMaxM2ForCausalLM(MiniMaxM2Config()).eval()
 prompt = torch.tensor([[1, 2, 3]])

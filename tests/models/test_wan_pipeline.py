@@ -6,7 +6,7 @@ import pytest
 import torch
 
 from coai import AutoConfig, AutoModel, AutoModelForVideoGeneration, WanConfig
-from coai.models.video_generation.wan import WanForVideoGeneration, flow_sigmas
+from coai.models.vg.wan import WanForVideoGeneration, flow_sigmas
 
 
 @pytest.fixture

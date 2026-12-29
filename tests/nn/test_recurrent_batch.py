@@ -10,8 +10,8 @@ import torch
 
 from coai import Qwen3_5Config, Qwen3_5ForConditionalGeneration
 from coai.cache_utils import LayerCache
-from coai.models.language.qwen3_5.modeling_qwen3_5 import Qwen3_5LinearAttention
-from coai.nn.attention.linear import RecurrentBatch
+from coai.models.lm.qwen3_5.modeling_qwen3_5 import Qwen3_5LinearAttention
+from coai.nn.attn.linear import RecurrentBatch
 
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])

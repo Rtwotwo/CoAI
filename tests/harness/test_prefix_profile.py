@@ -13,7 +13,7 @@ from coai.generation.prefix import profile_prefix
 from coai.generation.prefix.profiling import phase
 from coai.generation.prefix.store import _planes
 from coai.harness import MultimodalHarness
-from coai.harness.prefix_benchmark import benchmark_prefix, compare_prefix
+from coai.harness.kv.prefix_benchmark import benchmark_prefix, compare_prefix
 
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])

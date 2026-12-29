@@ -5,9 +5,9 @@ import torch
 
 from coai.generation.decode_slots import _checked_planes
 from coai.generation.prefill_inputs import PREFILL_FAMILIES, encode_prompts, kv_bytes_per_token
-from coai.harness.paged_continuous import _prepare
+from coai.harness.kv.paged_continuous import _prepare
 from coai.inference import AdmissionError, ContinuousBatcher, ContinuousLimits
-from coai.kernels import PagedExtend, paged_scatter
+from coai.ops.attn import PagedExtend, paged_scatter
 
 
 CUDA = torch.cuda.is_available() and not torch.version.hip

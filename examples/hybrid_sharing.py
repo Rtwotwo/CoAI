@@ -11,7 +11,7 @@ import torch
 from coai import AutoConfig, AutoModelForImageTextToText
 from coai.generation import MultimodalPrefixCache
 from coai.inference import QwenVLBatcher
-from coai.models.vision_language.qwen3_5_vl import Video
+from coai.models.vlm.qwen3_5_vl import Video
 
 
 @torch.no_grad()

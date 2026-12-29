@@ -5,16 +5,16 @@ One language head predicts the next text token. The default dimensions are
 small enough to run a training step and compare three scoring strategies
 on a CPU. The initial weights are random.
 
-- [Model package](../src/coai/models/vision_language/qwen3_vl)
+- [Model package](../src/coai/models/vlm/qwen3_vl)
 - [Supervision, generation and evaluation example](../examples/qwen3_vl.py)
-- [Harness](../src/coai/harness/multimodal.py) and [benchmark](../src/coai/harness/multimodal_benchmark.py)
+- [Harness](../src/coai/harness/vlm/multimodal.py) and [benchmark](../src/coai/harness/vlm/multimodal_benchmark.py)
 - [Reference comparisons](../tests/reference/test_qwen3_vl_parity.py) and [cache tests](../tests/harness/test_multimodal.py)
 
 ## Run a mixed batch
 
 ```sh
 python -m pip install -e .
-coai-models --domain vision_language --task image_text_to_text
+coai-models --domain vlm --task image_text_to_text
 python examples/qwen3_vl.py
 ```
 
@@ -22,7 +22,7 @@ python examples/qwen3_vl.py
 import torch
 from coai import AutoConfig, AutoModelForImageTextToText, Qwen3VLProcessor
 from coai.harness import MultimodalHarness
-from coai.models.vision_language.qwen3_vl import Video
+from coai.models.vlm.qwen3_vl import Video
 
 torch.manual_seed(15)
 config = AutoConfig.for_model("qwen3_vl")
@@ -71,10 +71,10 @@ training. Build a fresh prompt without answers before evaluation.
 
 | Stage | Contract |
 | --- | --- |
-| [Processor](../src/coai/models/vision_language/qwen3_vl/processing_qwen3_vl.py) | Convert each modality into ordered patch rows and a grid of temporal, height and width counts. Emit media spans and a validity mask. |
-| [Vision tower](../src/coai/models/vision_language/qwen3_vl/vision.py) | Project temporal patches, interpolate learned spatial embeddings, apply two-axis rotary attention within each frame group and merge spatial cells. |
-| [Positions](../src/coai/models/vision_language/qwen3_vl/position.py) | Assign three coordinates per token. Interleave temporal, height and width frequencies. Padding does not advance the cursor. |
-| [Decoder](../src/coai/models/vision_language/qwen3_vl/modeling_qwen3_vl.py) | Replace visual placeholder embeddings, add intermediate features after initial decoder blocks and use causal Qwen3 GQA for the whole sequence. |
+| [Processor](../src/coai/models/vlm/qwen3_vl/processing_qwen3_vl.py) | Convert each modality into ordered patch rows and a grid of temporal, height and width counts. Emit media spans and a validity mask. |
+| [Vision tower](../src/coai/models/vlm/qwen3_vl/vision.py) | Project temporal patches, interpolate learned spatial embeddings, apply two-axis rotary attention within each frame group and merge spatial cells. |
+| [Positions](../src/coai/models/vlm/qwen3_vl/position.py) | Assign three coordinates per token. Interleave temporal, height and width frequencies. Padding does not advance the cursor. |
+| [Decoder](../src/coai/models/vlm/qwen3_vl/modeling_qwen3_vl.py) | Replace visual placeholder embeddings, add intermediate features after initial decoder blocks and use causal Qwen3 GQA for the whole sequence. |
 | [Request state](../src/coai/generation/multimodal.py) | Retain layer keys and values, physical key visibility and a separate logical text cursor per row. |
 
 Physical width includes padding. The next text coordinate follows the
@@ -108,7 +108,7 @@ divides each total by its own number of scored tokens.
    It uses the same decoder as incremental text generation.
 3. `score(..., shared=True)` groups up to `chunk_size` choices **per prompt**
    and reads the existing history without a per-choice KV copy. Its
-   [attention operator](../src/coai/nn/attention/autoregressive/shared.py)
+   [attention operator](../src/coai/nn/attn/autoregressive/shared.py)
    computes a private causal suffix and streams shared keys in tiles.
    It merges partial exponential sums after rescaling by their common
    maximum. This path returns scores only. Private attention still takes

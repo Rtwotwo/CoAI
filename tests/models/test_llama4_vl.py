@@ -15,7 +15,7 @@ from coai import (
 )
 from coai.checkpoint_utils import checkpoint_files, inspect_checkpoint, tensor_headers
 from coai.generation.prefix import MultimodalPrefixCache
-from coai.harness.multimodal import MultimodalHarness
+from coai.harness.vlm.multimodal import MultimodalHarness
 
 
 def setup_model(device="cpu", dtype=torch.float32):

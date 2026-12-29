@@ -6,7 +6,7 @@ CoAI implements the Hugging Face `internvl` image-text family in PyTorch. The na
 
 ```python
 import torch
-from coai.models.vision_language.internvl import (
+from coai.models.vlm.internvl import (
     InternVLConfig, InternVLForConditionalGeneration, InternVLProcessor,
 )
 

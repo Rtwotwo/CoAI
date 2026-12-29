@@ -9,8 +9,8 @@ from coai import AutoConfig, AutoModelForImageTextToText
 from coai.generation import MultimodalPrefixCache
 from coai.generation.prefix.batch import DENSE_FAMILIES, visible_row
 from coai.harness import PREFILL_FAMILIES, PrefillLimits, PrefillRunner, kv_bytes_per_token
-from coai.harness.prefill_benchmark import main
-from coai.harness.prefill_inputs import collate_prompts, encode_prompts
+from coai.harness.kv.prefill_benchmark import main
+from coai.harness.kv.prefill_inputs import collate_prompts, encode_prompts
 
 
 DEVICES = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])

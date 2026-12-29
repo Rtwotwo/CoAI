@@ -14,7 +14,7 @@ import torch
 from torch.nn import functional as F
 
 from coai import AutoConfig, AutoModelForCausalLM
-from coai.models.language.llama import LlamaConfig, LlamaForCausalLM
+from coai.models.lm.llama import LlamaConfig, LlamaForCausalLM
 from coai.training.scales.llama import PROFILES
 
 

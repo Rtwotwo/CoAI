@@ -14,7 +14,7 @@ coai-bench session-pressure --family qwen3_5_moe --device cuda --output moe.json
 ```
 
 With the package on the Python path, `python examples/session_pressure.py`
-and `python -m coai.harness.session_pressure` accept the same arguments.
+and `python -m coai.harness.kv.session_pressure` accept the same arguments.
 The defaults are `qwen3_vl`, CPU, `--seed 551` and `--tag session-pressure`.
 The tag labels a run in the JSON. The benchmark prints the report to stdout.
 `--output` also writes it to a UTF-8 file. The model uses random weights

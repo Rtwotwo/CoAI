@@ -1,6 +1,6 @@
 # Recurrent Transformers for text and images
 
-[HRM-Text implementation](../src/coai/models/language/hrm_text) · [LoopVL implementation](../src/coai/models/vision_language/loopvl) · [Measurement code](../src/coai/harness/recurrent_depth.py)
+[HRM-Text implementation](../src/coai/models/lm/hrm_text) · [LoopVL implementation](../src/coai/models/vlm/loopvl) · [Measurement code](../src/coai/harness/vlm/recurrent_depth.py)
 
 HRM-Text applies two shared stacks to a sequence of embeddings. LoopVL
 inserts patches from a vision encoder into the sequence, then restores a

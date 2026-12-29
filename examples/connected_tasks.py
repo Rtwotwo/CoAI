@@ -12,7 +12,7 @@ import torch
 
 from coai import AutoConfig, AutoModelForImageTextToText
 from coai.inference import ContinuousBatcher, ContinuousLimits
-from coai.models.vision_language.smolvlm import SmolVLMProcessor
+from coai.models.vlm.smolvlm import SmolVLMProcessor
 
 
 QUESTIONS = {"color": 3, "side": 4}

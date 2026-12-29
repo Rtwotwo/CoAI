@@ -6,7 +6,7 @@ https://huggingface.co/OpenGVLab/InternVL3-1B-hf
 import torch
 
 from coai.generation.prefix import MultimodalPrefixCache
-from coai.models.vision_language.internvl import (
+from coai.models.vlm.internvl import (
     InternVLConfig, InternVLForConditionalGeneration, InternVLProcessor,
 )
 

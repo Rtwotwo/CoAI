@@ -7,7 +7,7 @@ https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/cache_
 import pytest
 import torch
 
-from coai.models.language.gemma3 import Gemma3ForCausalLM, Gemma3TextConfig, Gemma3TextModel
+from coai.models.lm.gemma3 import Gemma3ForCausalLM, Gemma3TextConfig, Gemma3TextModel
 
 hf = pytest.importorskip("transformers")
 if hf.__version__ != "4.57.3":

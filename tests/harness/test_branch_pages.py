@@ -8,7 +8,7 @@ import torch
 
 from coai.generation import BranchBatch
 from coai.harness import branch_pages
-from coai.harness.branch_benchmark import _FAMILIES
+from coai.harness.kv.branch_benchmark import _FAMILIES
 
 
 @pytest.mark.parametrize("family", _FAMILIES)

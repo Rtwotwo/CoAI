@@ -8,7 +8,7 @@ from dataclasses import replace
 import pytest
 import torch
 
-from coai.models.video_generation.wan.vae import WanVAEConfig, WanVideoVAE
+from coai.models.vg.wan.vae import WanVAEConfig, WanVideoVAE
 
 
 @pytest.fixture

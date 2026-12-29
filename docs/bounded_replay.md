@@ -53,7 +53,7 @@ import torch
 from coai import AutoConfig, AutoModelForImageTextToText
 from coai.generation import MultimodalPrefixCache
 from coai.inference import QwenVLBatcher
-from coai.models.vision_language.qwen3_5_vl import Video
+from coai.models.vlm.qwen3_5_vl import Video
 
 config = AutoConfig.for_model("qwen3_5_moe")
 model = AutoModelForImageTextToText.from_config(config).eval()
@@ -185,7 +185,7 @@ coai-bench hybrid-pressure --family qwen3_5 --device cuda --length 2048 --seed 7
 coai-bench hybrid-pressure --family qwen3_5_moe --device cuda --length 2048 --seed 711 --repeats 4 --max-bytes 579584 --max-feature-bytes 16384 --max-prefill-tokens 256 --edit-burst --max-replay-tokens 112 --checkpoint-policies terminal adaptive bounded budgeted --output moe.json
 ```
 
-The [harness](../src/coai/harness/hybrid_pressure.py) checks all 29,255
+The [harness](../src/coai/harness/vlm/hybrid_pressure.py) checks all 29,255
 expanded input positions per trace through the measured dispatch counts
 and independent unpadded histories. The audit compares last-position logits,
 positions, visible keys and values, convolution histories and matrices with

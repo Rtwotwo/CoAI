@@ -8,8 +8,8 @@ import pytest
 import torch
 
 from coai.generation import MultimodalPrefixCache
-from coai.harness.multimodal import MultimodalHarness
-from coai.models.vision_language.mistral3 import (
+from coai.harness.vlm.multimodal import MultimodalHarness
+from coai.models.vlm.mistral3 import (
     Mistral3Config, Mistral3ForImageTextToText, Mistral3Model, Mistral3Processor,
 )
 

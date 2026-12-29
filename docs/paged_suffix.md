@@ -77,10 +77,10 @@ and DeepStack residuals at native layer boundaries. Llama 4 uses physical
 columns for its chunks. Decoder projections and feed-forward layers use
 the model's existing parameters. Only the last hidden state needs logits.
 
-[The operator](../src/coai/kernels/paged_extend.py) streams visible keys
+[The operator](../src/coai/ops/attn/paged_extend.py) streams visible keys
 from the page table and then the local suffix into a common FP32 softmax.
 The portable path bounds each score tile to 32 queries by 128 keys.
-[The CUDA kernel](../src/coai/kernels/cuda/paged_extend.cu) shares KV loads
+[The CUDA kernel](../src/coai/ops/cuda/paged_extend.cu) shares KV loads
 between adjacent queries and merges per-warp sums after rescaling to a
 common maximum. It reads no unused slots from a partial prefix page.
 The index applies the same visibility rules to full attention, sliding

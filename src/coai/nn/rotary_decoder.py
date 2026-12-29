@@ -407,7 +407,7 @@ class RotarySelfAttention(nn.Module):
             k, v = self._append(k, v, prefix, offset)
         cache = self._snapshot(k, v) if use_cache else {}
         if self.backend == "cuda":
-            from ..kernels import grouped_causal_attention
+            from ..ops import grouped_causal_attention
 
             if self.training or output_attentions:
                 raise RuntimeError("CUDA attention requires eval mode without attention diagnostics")
@@ -475,7 +475,7 @@ class GatedMLP(nn.Module):
 
     def forward(self, x: Tensor) -> Tensor:
         if self.fused:
-            from ..kernels import gated_activation
+            from ..ops import gated_activation
 
             mode = "silu" if self.activation == "silu" else "gelu_tanh"
             return self.down_proj(gated_activation(self.gate_proj(x), self.up_proj(x), activation=mode, backend="cuda"))

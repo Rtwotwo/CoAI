@@ -7,7 +7,7 @@ video timestamp and measure the work of restoring a branch.
 
 [Offline example](../examples/hybrid_pressure.py) ·
 [Inference API](../src/coai/inference/qwen.py) ·
-[Replay harness](../src/coai/harness/hybrid_pressure.py) ·
+[Replay harness](../src/coai/harness/vlm/hybrid_pressure.py) ·
 [Checkpoint policies](hybrid_prefix.md)
 
 For longer prompts and edits inside shared text, see the
@@ -33,7 +33,7 @@ import torch
 from coai import AutoConfig, AutoModelForImageTextToText
 from coai.generation import MultimodalPrefixCache
 from coai.inference import QwenVLBatcher
-from coai.models.vision_language.qwen3_5_vl import Video
+from coai.models.vlm.qwen3_5_vl import Video
 
 config = AutoConfig.for_model("qwen3_5_moe")
 model = AutoModelForImageTextToText.from_config(config).eval()
@@ -68,7 +68,7 @@ inputs and isolate unrelated users with distinct namespaces.
 ```python
 import torch
 from coai.inference import QwenVLCacheGeometry
-from coai.models.vision_language.qwen3_5_moe_vl import Qwen3_5MoeConfig
+from coai.models.vlm.qwen3_5_moe_vl import Qwen3_5MoeConfig
 
 config = Qwen3_5MoeConfig.released("397b-a17b")
 geometry = QwenVLCacheGeometry.from_config(config, torch.bfloat16)

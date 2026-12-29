@@ -10,7 +10,7 @@ import torch
 
 from coai import AutoConfig, AutoModelForImageTextToText, Llama4Processor
 from coai.generation.prefix import MultimodalPrefixCache
-from coai.harness.multimodal import MultimodalHarness
+from coai.harness.vlm.multimodal import MultimodalHarness
 
 
 def main(argv=None):

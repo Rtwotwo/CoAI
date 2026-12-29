@@ -20,16 +20,16 @@ import stat
 import torch
 from torch import Tensor
 
-from ..models.vision_language.internvl import InternVLProcessor
-from ..models.vision_language.llava import LlavaProcessor
-from ..models.vision_language.llava_next import LlavaNextProcessor
-from ..models.vision_language.llava_next_video import LlavaNextVideoProcessor
-from ..models.vision_language.llama4_vl import Llama4Processor
-from ..models.vision_language.llava_next.anyres import image_layout
-from ..models.vision_language.mistral3 import Mistral3Processor
-from ..models.vision_language.ministral3 import Ministral3Processor
-from ..models.vision_language.qwen3_5_moe_vl import Qwen3_5MoeProcessor, Video
-from ..models.vision_language.smolvlm import SmolVLMProcessor
+from ..models.vlm.internvl import InternVLProcessor
+from ..models.vlm.llava import LlavaProcessor
+from ..models.vlm.llava_next import LlavaNextProcessor
+from ..models.vlm.llava_next_video import LlavaNextVideoProcessor
+from ..models.vlm.llama4_vl import Llama4Processor
+from ..models.vlm.llava_next.anyres import image_layout
+from ..models.vlm.mistral3 import Mistral3Processor
+from ..models.vlm.ministral3 import Ministral3Processor
+from ..models.vlm.qwen3_5_moe_vl import Qwen3_5MoeProcessor, Video
+from ..models.vlm.smolvlm import SmolVLMProcessor
 from .recipe import TrainingRecipe
 from .scales import get_scale
 

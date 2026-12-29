@@ -14,7 +14,7 @@ def tiny_pair():
     if hf.__version__ != "5.5.4":
         pytest.skip("Use the isolated Transformers 5.5.4 target in docs/qwen3_5_parity.md")
 
-    from coai.models.vision_language.qwen3_5_vl import (
+    from coai.models.vlm.qwen3_5_vl import (
         Qwen3_5Config, Qwen3_5ForConditionalGeneration, Qwen3_5Processor, Video,
     )
 

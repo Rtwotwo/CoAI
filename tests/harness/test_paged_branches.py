@@ -14,7 +14,7 @@ from coai import (
     LoopVLProcessor, Qwen2_5_VLProcessor, Qwen3VLProcessor,
 )
 from coai.harness import MultimodalHarness
-from coai.nn.attention.autoregressive import shared_decode_backend
+from coai.nn.attn.autoregressive import shared_decode_backend
 
 
 def _prepare(family, *, window=None, device="cpu"):

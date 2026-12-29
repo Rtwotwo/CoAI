@@ -9,7 +9,7 @@ import torch
 
 from coai.generation import MultimodalPrefixCache
 from coai.harness import benchmark_hybrid_pressure
-from coai.harness.hybrid_pressure import main
+from coai.harness.vlm.hybrid_pressure import main
 
 
 @pytest.mark.parametrize("family", ["qwen3_5", "qwen3_5_moe"])

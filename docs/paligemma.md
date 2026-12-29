@@ -19,7 +19,7 @@ This difference determines what an inference service can reuse.
 
 ```sh
 python -m pip install -e .
-coai-models --domain vision_language --task image_text_to_text
+coai-models --domain vlm --task image_text_to_text
 python examples/paligemma.py --text gemma
 python examples/paligemma.py --text gemma2
 ```
@@ -53,7 +53,7 @@ output = model.generate(**questions, max_new_tokens=4)
 print(output[:, questions["input_ids"].size(1):])
 ```
 
-The [processor](../src/coai/models/vision_language/paligemma/processing_paligemma.py)
+The [processor](../src/coai/models/vlm/paligemma/processing_paligemma.py)
 places the image grid before BOS and supplies token types. Zero marks
 prefix positions and one marks causal answers. The loss uses unshifted
 labels and skips prompt and padding positions. For manual teacher forcing
@@ -151,7 +151,7 @@ check the default masks against Transformers 4.57.3.
 
 ## Numerical and performance checks
 
-The [model implementation](../src/coai/models/vision_language/paligemma/modeling_paligemma.py)
+The [model implementation](../src/coai/models/vlm/paligemma/modeling_paligemma.py)
 includes SigLIP patch attention, projection, one-based RoPE, grouped keys,
 GEGLU and the Gemma 2 normalization and score cap. The multimodal output
 projection stays linear. By default, attention follows the full 4D mask

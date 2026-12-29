@@ -11,7 +11,7 @@ import pytest
 import torch
 
 from coai.generation import MultimodalPrefixCache
-from coai.models.vision_language.llava import (
+from coai.models.vlm.llava import (
     LlavaConfig, LlavaForConditionalGeneration, LlavaModel, LlavaProcessor,
 )
 

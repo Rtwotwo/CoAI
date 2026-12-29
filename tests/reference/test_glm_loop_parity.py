@@ -14,7 +14,7 @@ import pytest
 import torch
 from torch.nn import functional as F
 
-from coai.models.language.glm_loop import GlmLoopConfig, GlmLoopForCausalLM
+from coai.models.lm.glm_loop import GlmLoopConfig, GlmLoopForCausalLM
 
 
 # Deliberately independent of the native schedule, cache and selection helpers.

@@ -21,7 +21,7 @@ from coai import (
     Llama4Processor,
     Ministral3Processor, Mistral3Processor, Qwen3_5MoeProcessor, SmolVLMProcessor,
 )
-from coai.models.vision_language.qwen3_5_moe_vl import Video
+from coai.models.vlm.qwen3_5_moe_vl import Video
 from coai.training import RecipeTrainer, TrainingRecipe, get_scale
 from coai.training.__main__ import main
 

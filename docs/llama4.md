@@ -1,6 +1,6 @@
 # Llama 4 Scout and Maverick
 
-[Text stack](llama4_text.md) · [Vision encoder](../src/coai/models/vision_language/llama4_vl/vision.py) · [Image processor](../src/coai/models/vision_language/llama4_vl/processing_llama4_vl.py) · [Training](../examples/recipe_llama4.py)
+[Text stack](llama4_text.md) · [Vision encoder](../src/coai/models/vlm/llama4_vl/vision.py) · [Image processor](../src/coai/models/vlm/llama4_vl/processing_llama4_vl.py) · [Training](../examples/recipe_llama4.py)
 
 ## Run the installed package offline
 
@@ -73,7 +73,7 @@ Each released tile has 144 patch positions. A multi-tile image with D detail
 tiles occupies D × 145 + 147 positions including delimiters. A one-tile
 image occupies 147. The tiny model uses four positions per tile.
 
-The [encoder and decoder](../src/coai/models/vision_language/llama4_vl/modeling_llama4_vl.py)
+The [encoder and decoder](../src/coai/models/vlm/llama4_vl/modeling_llama4_vl.py)
 follow the [Transformers 4.57.3 implementation](https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/llama4/modeling_llama4.py).
 The encoder uses two-dimensional rotations and spatial merging. The
 connector maps the resulting features to text width. `inspect()` returns

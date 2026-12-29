@@ -4,125 +4,125 @@ from pathlib import Path
 
 from ...configuration_utils import PretrainedConfig
 from ...modeling_utils import PreTrainedModel
-from ..vision_language.mllama import MllamaConfig, MllamaModel, MllamaForConditionalGeneration
-from ..language.gemma3 import Gemma3TextConfig, Gemma3TextModel, Gemma3ForCausalLM
-from ..vision_language.gemma3_vl import Gemma3Config, Gemma3Model, Gemma3ForConditionalGeneration
-from ..vision_language.idefics3 import Idefics3Config, Idefics3Model, Idefics3ForConditionalGeneration
-from ..vision_language.smolvlm import SmolVLMConfig, SmolVLMModel, SmolVLMForConditionalGeneration
-from ..vision_language.internvl import InternVLConfig, InternVLModel, InternVLForConditionalGeneration
-from ..vision_language.mistral3 import Mistral3Config, Mistral3Model, Mistral3ForImageTextToText
-from ..vision_language.ministral3 import Ministral3Config, Ministral3Model, Ministral3ForImageTextToText
-from ..vision_language.llava import LlavaConfig, LlavaModel, LlavaForConditionalGeneration
-from ..vision_language.llava_next import LlavaNextConfig, LlavaNextModel, LlavaNextForConditionalGeneration
-from ..vision_language.llava_next_video import LlavaNextVideoConfig, LlavaNextVideoModel, LlavaNextVideoForConditionalGeneration
-from ..language.llama4 import Llama4TextConfig, Llama4TextModel, Llama4ForCausalLM
-from ..vision_language.llama4_vl import Llama4Config, Llama4Model, Llama4ForConditionalGeneration
-from ..vision_language.loopvl import LoopVLConfig, LoopVLModel, LoopVLForConditionalGeneration
-from ..language.hrm_text import HrmTextConfig, HrmTextModel, HrmTextForCausalLM
-from ..language.ouro import OuroConfig, OuroModel, OuroForCausalLM
-from ..language.glm_loop import GlmLoopConfig, GlmLoopModel, GlmLoopForCausalLM
-from ..language.minimax_m2 import MiniMaxM2Config, MiniMaxM2Model, MiniMaxM2ForCausalLM
-from ..audio_language.moshi import MoshiConfig, MoshiModel, MoshiForConditionalGeneration
-from ..language.huginn import HuginnConfig, HuginnModel, HuginnForCausalLM
+from ..vlm.mllama import MllamaConfig, MllamaModel, MllamaForConditionalGeneration
+from ..lm.gemma3 import Gemma3TextConfig, Gemma3TextModel, Gemma3ForCausalLM
+from ..vlm.gemma3_vl import Gemma3Config, Gemma3Model, Gemma3ForConditionalGeneration
+from ..vlm.idefics3 import Idefics3Config, Idefics3Model, Idefics3ForConditionalGeneration
+from ..vlm.smolvlm import SmolVLMConfig, SmolVLMModel, SmolVLMForConditionalGeneration
+from ..vlm.internvl import InternVLConfig, InternVLModel, InternVLForConditionalGeneration
+from ..vlm.mistral3 import Mistral3Config, Mistral3Model, Mistral3ForImageTextToText
+from ..vlm.ministral3 import Ministral3Config, Ministral3Model, Ministral3ForImageTextToText
+from ..vlm.llava import LlavaConfig, LlavaModel, LlavaForConditionalGeneration
+from ..vlm.llava_next import LlavaNextConfig, LlavaNextModel, LlavaNextForConditionalGeneration
+from ..vlm.llava_next_video import LlavaNextVideoConfig, LlavaNextVideoModel, LlavaNextVideoForConditionalGeneration
+from ..lm.llama4 import Llama4TextConfig, Llama4TextModel, Llama4ForCausalLM
+from ..vlm.llama4_vl import Llama4Config, Llama4Model, Llama4ForConditionalGeneration
+from ..vlm.loopvl import LoopVLConfig, LoopVLModel, LoopVLForConditionalGeneration
+from ..lm.hrm_text import HrmTextConfig, HrmTextModel, HrmTextForCausalLM
+from ..lm.ouro import OuroConfig, OuroModel, OuroForCausalLM
+from ..lm.glm_loop import GlmLoopConfig, GlmLoopModel, GlmLoopForCausalLM
+from ..lm.minimax_m2 import MiniMaxM2Config, MiniMaxM2Model, MiniMaxM2ForCausalLM
+from ..alm.moshi import MoshiConfig, MoshiModel, MoshiForConditionalGeneration
+from ..lm.huginn import HuginnConfig, HuginnModel, HuginnForCausalLM
 from ..jepa.music_jepa import MusicJEPAConfig, MusicJEPAModel, MusicJEPAForPreTraining
-from ..vision_language.paligemma import PaliGemmaConfig, PaliGemmaModel, PaliGemmaForConditionalGeneration
-from ..vision_language.qwen2_5_vl import Qwen2_5_VLConfig, Qwen2_5_VLModel, Qwen2_5_VLForConditionalGeneration
-from ..vision_language.qwen3_vl import Qwen3VLConfig, Qwen3VLModel, Qwen3VLForConditionalGeneration
-from ..vision_language.qwen3_5_vl import Qwen3_5Config, Qwen3_5Model, Qwen3_5ForConditionalGeneration
-from ..vision_language.qwen3_5_moe_vl import Qwen3_5MoeConfig, Qwen3_5MoeModel, Qwen3_5MoeForConditionalGeneration
-from ..language.qwen3_5 import Qwen3_5TextConfig, Qwen3_5TextModel, Qwen3_5ForCausalLM
-from ..language.qwen3_5_moe import Qwen3_5MoeTextConfig, Qwen3_5MoeTextModel, Qwen3_5MoeForCausalLM
-from ..language.qwen3_moe import Qwen3MoeConfig, Qwen3MoeModel, Qwen3MoeForCausalLM
+from ..vlm.paligemma import PaliGemmaConfig, PaliGemmaModel, PaliGemmaForConditionalGeneration
+from ..vlm.qwen2_5_vl import Qwen2_5_VLConfig, Qwen2_5_VLModel, Qwen2_5_VLForConditionalGeneration
+from ..vlm.qwen3_vl import Qwen3VLConfig, Qwen3VLModel, Qwen3VLForConditionalGeneration
+from ..vlm.qwen3_5_vl import Qwen3_5Config, Qwen3_5Model, Qwen3_5ForConditionalGeneration
+from ..vlm.qwen3_5_moe_vl import Qwen3_5MoeConfig, Qwen3_5MoeModel, Qwen3_5MoeForConditionalGeneration
+from ..lm.qwen3_5 import Qwen3_5TextConfig, Qwen3_5TextModel, Qwen3_5ForCausalLM
+from ..lm.qwen3_5_moe import Qwen3_5MoeTextConfig, Qwen3_5MoeTextModel, Qwen3_5MoeForCausalLM
+from ..lm.qwen3_moe import Qwen3MoeConfig, Qwen3MoeModel, Qwen3MoeForCausalLM
 from ..jepa.lewm import LeWMConfig, LeWMModel
 from ..jepa.lewam import LeWAMConfig, LeWAMModel
-from ..language.glm4 import (
+from ..lm.glm4 import (
     Glm4Config,
     Glm4Model,
     Glm4ForCausalLM,
     Glm4ForSequenceClassification,
     Glm4ForTokenClassification,
 )
-from ..language.kimi_k2 import (
+from ..lm.kimi_k2 import (
     KimiK2Config,
     KimiK2Model,
     KimiK2ForCausalLM,
     KimiK2ForSequenceClassification,
     KimiK2ForTokenClassification,
 )
-from ..language.deepseek_v3 import (
+from ..lm.deepseek_v3 import (
     DeepseekV3Config, DeepseekV3Model, DeepseekV3ForCausalLM,
     DeepseekV3ForSequenceClassification, DeepseekV3ForTokenClassification,
 )
-from ..language.gemma import (
+from ..lm.gemma import (
     GemmaConfig,
     GemmaModel,
     GemmaForCausalLM,
     GemmaForSequenceClassification,
     GemmaForTokenClassification,
 )
-from ..language.gemma2 import (
+from ..lm.gemma2 import (
     Gemma2Config,
     Gemma2Model,
     Gemma2ForCausalLM,
     Gemma2ForSequenceClassification,
     Gemma2ForTokenClassification,
 )
-from ..language.llama import (
+from ..lm.llama import (
     LlamaConfig, LlamaModel, LlamaForCausalLM,
     LlamaForSequenceClassification, LlamaForTokenClassification,
 )
-from ..language.mistral import (
+from ..lm.mistral import (
     MistralConfig, MistralModel, MistralForCausalLM,
     MistralForSequenceClassification, MistralForTokenClassification,
 )
-from ..language.mixtral import (
+from ..lm.mixtral import (
     MixtralConfig, MixtralModel, MixtralForCausalLM,
     MixtralForSequenceClassification, MixtralForTokenClassification,
 )
-from ..language.qwen2 import (
+from ..lm.qwen2 import (
     Qwen2Config, Qwen2Model, Qwen2ForCausalLM,
     Qwen2ForSequenceClassification, Qwen2ForTokenClassification,
 )
-from ..language.qwen3 import (
+from ..lm.qwen3 import (
     Qwen3Config, Qwen3Model, Qwen3ForCausalLM,
     Qwen3ForSequenceClassification, Qwen3ForTokenClassification,
 )
 from ..jepa.dreamer import DreamerConfig, DreamerModel
-from ..sequence_modeling.jamba import JambaConfig, JambaForCausalLM, JambaModel
-from ..diffusion_models.llada import LLaDAConfig, LLaDAForMaskedLM, LLaDAModel
-from ..sequence_modeling.mamba2 import Mamba2Config, Mamba2ForCausalLM, Mamba2Model
+from ..lm.jamba import JambaConfig, JambaForCausalLM, JambaModel
+from ..lm.llada import LLaDAConfig, LLaDAForMaskedLM, LLaDAModel
+from ..lm.mamba2 import Mamba2Config, Mamba2ForCausalLM, Mamba2Model
 from ..jepa.vjepa import VJEPAConfig, VJEPAForPreTraining, VJEPAModel
-from ..language.gpt1 import GPT1Config, GPT1Model, GPT1ForCausalLM, GPT1DoubleHeadsModel
-from ..language.gpt3 import GPT3Config, GPT3Model, GPT3ForCausalLM
-from ..language.gpt_oss import GptOssConfig, GptOssModel, GptOssForCausalLM
+from ..lm.gpt1 import GPT1Config, GPT1Model, GPT1ForCausalLM, GPT1DoubleHeadsModel
+from ..lm.gpt3 import GPT3Config, GPT3Model, GPT3ForCausalLM
+from ..lm.gpt_oss import GptOssConfig, GptOssModel, GptOssForCausalLM
 from ..jepa.vjepa2_ac import VJEPA2ACConfig, VJEPA2ACModel
 from ..jepa.hjepa import HJEPAConfig, HJEPAModel
 from ..jepa.lejepa import LeJEPAConfig, LeJEPAModel, LeJEPAForPreTraining
 from ..jepa.vjepa21 import VJEPA21Config, VJEPA21Model, VJEPA21ForPreTraining
 from ..jepa.vljepa import VLJEPAConfig, VLJEPAModel, VLJEPAForPreTraining
-from ..diffusion_models.dit import DiTConfig, DiTForImageGeneration, DiTModel
-from ..video_generation.wan import WanConfig, WanModel, WanForVideoGeneration
+from ..vlm.dit import DiTConfig, DiTForImageGeneration, DiTModel
+from ..vg.wan import WanConfig, WanModel, WanForVideoGeneration
 from ..jepa.ijepa import IJepaConfig, IJepaForPreTraining, IJepaModel
-from ..diffusion_models.bd3lm import BD3LMConfig, BD3LMModel, BD3LMForMaskedLM
-from ..language.modernbert import ModernBertConfig, ModernBertModel, ModernBertForMaskedLM
+from ..lm.bd3lm import BD3LMConfig, BD3LMModel, BD3LMForMaskedLM
+from ..lm.modernbert import ModernBertConfig, ModernBertModel, ModernBertForMaskedLM
 from ..jepa.mjepa import MJEPAConfig, MJEPAModel, MJEPAForPreTraining
 from ..jepa.pjepa import PJEPAConfig, PJEPAModel, PJEPAForPreTraining
-from ..diffusion_models.jit import JiTConfig, JiTModel, JiTForImageGeneration
-from ..language.bert import (
+from ..vlm.jit import JiTConfig, JiTModel, JiTForImageGeneration
+from ..lm.bert import (
     BertForPreTraining, BertForQuestionAnswering, BertForMultipleChoice,
     BertConfig, BertForMaskedLM, BertForSequenceClassification, BertForTokenClassification, BertModel,
 )
-from ..language.gpt2 import GPT2Config, GPT2ForCausalLM, GPT2Model
-from ..language.gpt2 import (
+from ..lm.gpt2 import GPT2Config, GPT2ForCausalLM, GPT2Model
+from ..lm.gpt2 import (
     GPT2DoubleHeadsModel, GPT2ForQuestionAnswering,
     GPT2ForSequenceClassification, GPT2ForTokenClassification,
 )
-from ..computer_vision.moonvit import MoonViTConfig, MoonViTModel
-from ..language.t5 import T5Config, T5ForConditionalGeneration, T5Model
-from ..language.coai import CoAIConfig, CoAIForCausalLM, CoAIModel
-from ..sequence_modeling.encoder import Encoder, EncoderConfig
-from ..computer_vision.resnet import ResNetConfig, ResNetForImageClassification, ResNetModel
-from ..computer_vision.vit import ViTConfig, ViTForImageClassification, ViTModel
+from ..vlm.moonvit import MoonViTConfig, MoonViTModel
+from ..lm.t5 import T5Config, T5ForConditionalGeneration, T5Model
+from ..lm.coai import CoAIConfig, CoAIForCausalLM, CoAIModel
+from ..lm.encoder import Encoder, EncoderConfig
+from ..vlm.resnet import ResNetConfig, ResNetForImageClassification, ResNetModel
+from ..vlm.vit import ViTConfig, ViTForImageClassification, ViTModel
 from .configuration_auto import AutoConfig
 
 
@@ -273,7 +273,7 @@ class AutoModelForCausalLM(_AutoFactory):
         are required. The default also checks shard membership, shapes and
         supported dtypes before reporting unique parameter storage.
         """
-        from ..language.qwen3_5.checkpoint_qwen3_5 import inspect_text_checkpoint
+        from ..lm.qwen3_5.checkpoint_qwen3_5 import inspect_text_checkpoint
         return inspect_text_checkpoint(cls, directory, index_only=index_only)
 
     @classmethod
@@ -288,7 +288,7 @@ class AutoModelForCausalLM(_AutoFactory):
         oversized model before any payload is read. The model retains the
         source precision and requires space for all its text parameters.
         """
-        from ..language.qwen3_5.checkpoint_qwen3_5 import load_text_checkpoint
+        from ..lm.qwen3_5.checkpoint_qwen3_5 import load_text_checkpoint
         return load_text_checkpoint(
             cls, directory, device=device, max_slice_bytes=max_slice_bytes,
             max_parameter_bytes=max_parameter_bytes,

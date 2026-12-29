@@ -1,4 +1,4 @@
-"""JEPA and latent world models
+"""JEPA and related predictors
 
 Image, video, multimodal and action-conditioned predictors, with Dreamer as an RSSM comparison.
 

@@ -11,7 +11,7 @@ import pytest
 import torch
 from torch.nn import functional as F
 
-from coai.models.language.ouro import OuroConfig, OuroForCausalLM
+from coai.models.lm.ouro import OuroConfig, OuroForCausalLM
 
 
 def reference(model, ids, mask, positions):

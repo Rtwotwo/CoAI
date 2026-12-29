@@ -16,10 +16,10 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from coai.models.vision_language.llava import LlavaProcessor
-from coai.models.vision_language.llava_next_video import LlavaNextVideoProcessor
-from coai.models.vision_language.qwen3_5_moe_vl import Qwen3_5MoeProcessor, Video
-from coai.models.vision_language.smolvlm import SmolVLMProcessor
+from coai.models.vlm.llava import LlavaProcessor
+from coai.models.vlm.llava_next_video import LlavaNextVideoProcessor
+from coai.models.vlm.qwen3_5_moe_vl import Qwen3_5MoeProcessor, Video
+from coai.models.vlm.smolvlm import SmolVLMProcessor
 from coai.training import RecipeTrainer, TrainingRecipe, get_scale
 from coai.training import visual_data
 from coai.training.visual_data import visual_data_id, visual_updates

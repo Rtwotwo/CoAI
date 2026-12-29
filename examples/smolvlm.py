@@ -6,7 +6,7 @@ https://github.com/huggingface/transformers/tree/v4.57.3/src/transformers/models
 import torch
 
 from coai.generation import MultimodalPrefixCache
-from coai.models.vision_language.smolvlm import SmolVLMConfig, SmolVLMForConditionalGeneration, SmolVLMProcessor
+from coai.models.vlm.smolvlm import SmolVLMConfig, SmolVLMForConditionalGeneration, SmolVLMProcessor
 
 
 def main():

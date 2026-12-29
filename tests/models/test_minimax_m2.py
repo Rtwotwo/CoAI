@@ -8,7 +8,7 @@ from torch.nn import functional as F
 
 from coai.harness.backends.decoder import DecoderBackend
 from coai.losses import LinearCrossEntropyLoss
-from coai.models.language.minimax_m2 import MiniMaxM2Config, MiniMaxM2ForCausalLM, MiniMaxM2Model
+from coai.models.lm.minimax_m2 import MiniMaxM2Config, MiniMaxM2ForCausalLM, MiniMaxM2Model
 
 
 def test_geometry_and_config_interchange():

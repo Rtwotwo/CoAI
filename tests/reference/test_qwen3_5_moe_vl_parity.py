@@ -23,7 +23,7 @@ def hf():
 
 @pytest.fixture(scope="module")
 def moe():
-    from coai.models.vision_language import qwen3_5_moe_vl
+    from coai.models.vlm import qwen3_5_moe_vl
 
     return qwen3_5_moe_vl
 
@@ -296,7 +296,7 @@ def test_strict_checkpoint_and_native_round_trip(hf, moe, tied, tmp_path):
 
 
 def test_default_geometry(moe):
-    from coai.models.vision_language.qwen3_5_vl import Qwen3_5Config
+    from coai.models.vlm.qwen3_5_vl import Qwen3_5Config
 
     config = moe.Qwen3_5MoeConfig()
     dense = Qwen3_5Config()

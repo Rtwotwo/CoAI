@@ -5,8 +5,8 @@ from unittest.mock import patch
 import pytest
 import torch
 
-from coai.kernels.cuda.runtime import launch
-from coai.kernels.paged_extend import PagedExtend
+from coai.ops.cuda.runtime import launch
+from coai.ops.attn.paged_extend import PagedExtend
 
 
 CUDA = torch.cuda.is_available() and not torch.version.hip
@@ -131,7 +131,7 @@ def test_packed_projection_guards(device, backend):
     x = pool.new_ones((1, 2, 4, 4))
     short = pool.new_ones((1, 2, 4, 8))[..., 1::2]
     short.untyped_storage().resize_(short.numel() * short.element_size())
-    with patch("coai.kernels.paged_extend.launch") as kernel:
+    with patch("coai.ops.attn.paged_extend.launch") as kernel:
         for bad in (x.expand(2, -1, -1, -1), x[:, :, :3], x[:, :1], x[..., :3],
                     x.half(), pool[:1, :4].transpose(1, 2), short):
             for i in range(3):
@@ -157,7 +157,7 @@ def test_one_async_launch_per_layer_on_owner_stream():
         x = pool.new_ones((1, 1, sum(suffixes), 18))[..., 1::2]
         with torch.cuda.stream(torch.cuda.Stream()), pytest.raises(RuntimeError, match="stream"):
             table.attend(0, q, x, x, scale=1.)
-        with patch("coai.kernels.paged_extend.launch", wraps=launch) as kernel:
+        with patch("coai.ops.attn.paged_extend.launch", wraps=launch) as kernel:
             previous = torch.cuda.get_sync_debug_mode()
             try:
                 torch.cuda.set_sync_debug_mode("error")

@@ -9,7 +9,7 @@ import argparse
 import torch
 
 import coai
-from coai.nn.attention import AutoregressiveSelfAttention
+from coai.nn.attn import AutoregressiveSelfAttention
 from coai.rl import OPDConfig, OPDTrainer, OPSDTrainer
 
 

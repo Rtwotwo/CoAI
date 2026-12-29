@@ -6,7 +6,7 @@ https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models
 import pytest
 import torch
 
-from coai.models.vision_language.qwen2_5_vl import (
+from coai.models.vlm.qwen2_5_vl import (
     Qwen2_5_VLConfig, Qwen2_5_VLForConditionalGeneration, Qwen2_5_VLProcessor, Video,
 )
 

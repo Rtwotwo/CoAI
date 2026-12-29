@@ -1,7 +1,7 @@
 # When does a multimodal prefix cache pay off?
 
 [Run the CPU example](../examples/hybrid_cache.py) or use the
-[benchmark](../src/coai/harness/hybrid_benchmark.py) with a local dense or
+[benchmark](../src/coai/harness/kv/hybrid_benchmark.py) with a local dense or
 MoE Qwen3.5 checkpoint. Both use single-row prompts, no network calls and
 a fixed teacher-forced answer. The default example uses random weights.
 
@@ -53,7 +53,7 @@ assert cache.info().hits == 1 and cache.hybrid_info().promotions == 1
 
 The [logical index](../src/coai/generation/prefix/hybrid.py) tracks every
 block key, including complete pixels and grid metadata via the existing
-[media planner](../src/coai/models/vision_language/qwen3_vl/prefix_qwen3_vl.py).
+[media planner](../src/coai/models/vlm/qwen3_vl/prefix_qwen3_vl.py).
 A checkpoint owns only the new K/V between it and its physical parent,
 the complete recurrent states, a cursor and the last normalized embedding.
 Promoting a new logical ancestor does not rewrite an earlier physical edge.
@@ -81,7 +81,7 @@ The immutable replay index and soft chunk limit are CoAI implementations.
 
 ## Read the report
 
-The [eleven arrivals](../src/coai/harness/hybrid_workload.py) are two
+The [eleven arrivals](../src/coai/harness/vlm/hybrid_workload.py) are two
 different image sizes followed by a repeated question, a final-token edit,
 a middle fork, video insertion, video repeat, a timestamp edit, a short
 question, changed pixels on the same grid, a second namespace and a revisit.

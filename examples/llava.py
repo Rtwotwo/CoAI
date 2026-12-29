@@ -7,7 +7,7 @@ https://huggingface.co/llava-hf/llava-1.5-7b-hf
 import torch
 
 from coai.generation import MultimodalPrefixCache
-from coai.models.vision_language.llava import LlavaConfig, LlavaForConditionalGeneration, LlavaProcessor
+from coai.models.vlm.llava import LlavaConfig, LlavaForConditionalGeneration, LlavaProcessor
 
 
 def main():

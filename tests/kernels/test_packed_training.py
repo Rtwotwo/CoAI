@@ -5,7 +5,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from coai.kernels import (
+from coai.ops import (
     CUDALayerNorm, MXFP4Linear, PackedExperts, enable_cuda_layer_norm,
     layer_norm, mxfp4_linear, mxfp4_mm,
 )
@@ -184,7 +184,7 @@ def test_cuda_layer_norm_backward(dtype, rows, width):
 
 @pytest.mark.parametrize("backend", ["torch", pytest.param("cuda", marks=cuda)])
 def test_e2m1_midpoints_saturation_and_zero(backend):
-    from coai.kernels import pack_mxfp4, unpack_mxfp4
+    from coai.ops import pack_mxfp4, unpack_mxfp4
 
     device = "cpu" if backend == "torch" else "cuda"
     values = torch.tensor([.25, .75, 1.25, 1.75, 2.5, 3.5, 5., 7.5], device=device)
@@ -204,7 +204,7 @@ def test_e2m1_midpoints_saturation_and_zero(backend):
 @cuda
 @pytest.mark.parametrize("dtype", types)
 def test_device_pack_matches_host_bit_for_bit(dtype):
-    from coai.kernels import pack_mxfp4
+    from coai.ops import pack_mxfp4
 
     x = torch.randn(3, 96, 7, dtype=dtype).transpose(1, 2)
     cpu = pack_mxfp4(x)

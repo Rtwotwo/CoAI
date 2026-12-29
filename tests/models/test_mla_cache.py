@@ -7,7 +7,7 @@ import torch
 from torch.nn import functional as F
 
 from coai import AutoConfig, AutoModelForCausalLM
-from coai.nn.attention import absorbed_mla
+from coai.nn.attn import absorbed_mla
 
 
 def _oracle(query, memory, weight, visible, width, scale):

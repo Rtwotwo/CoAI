@@ -17,7 +17,7 @@ that interface separate from ordinary causal generation.
 - `GPT1DoubleHeadsModel` uses token and position rows in the auxiliary
   softmax by default. Its input dropout samples the joint table once and
   the classifier shares its dropout mask across alternatives.
-- [pack_story_choices](../src/coai/models/language/gpt1/modeling_gpt1.py) accepts
+- [pack_story_choices](../src/coai/models/lm/gpt1/modeling_gpt1.py) accepts
   pretokenized contexts and endings. It returns right-padded IDs, a Boolean
   mask and the location of each classification token. The control IDs must
   be reserved before training. LM loss first averages within each ending.
@@ -29,7 +29,7 @@ lm = GPT1ForCausalLM.from_openai("model")
 joint = GPT1DoubleHeadsModel.from_openai("model", special_tokens=3)
 ```
 
-Install `.[weights]` and point the [NumPy importer](../src/coai/models/language/gpt1/conversion.py)
+Install `.[weights]` and point the [NumPy importer](../src/coai/models/lm/gpt1/conversion.py)
 at a directory with `params_shapes.json` and consecutively numbered
 `params_N.npy` shards. The published files have twelve attention heads.
 Extra rows and the classifier are newly initialized. The importer handles
@@ -47,7 +47,7 @@ model = GptOssForCausalLM.from_checkpoint(
 )
 ```
 
-The [reader](../src/coai/models/language/gpt_oss/checkpoint.py) supports two local
+The [reader](../src/coai/models/lm/gpt_oss/checkpoint.py) supports two local
 SafeTensors layouts. Select exactly one directory containing config.json.
 
 | Layout | Projection conversion | Validation |

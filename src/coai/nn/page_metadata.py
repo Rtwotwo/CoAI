@@ -215,10 +215,10 @@ def _apply_torch(output, previous, commands, payload, size):
 def _apply(output, previous, commands, payload, pool):
     """Use one warp per segment on the optional NVRTC inference backend."""
     if output.is_cuda:
-        from .attention.autoregressive.shared import _DECODE_BACKEND
+        from .attn.autoregressive.shared import _DECODE_BACKEND
 
         if _DECODE_BACKEND.get() == "cuda":
-            from ..kernels.cuda.runtime import launch
+            from ..ops.cuda.runtime import launch
 
             launch("branch_table_update", pool.key, (len(commands) + 3) // 4, 128,
                    output, previous, payload, len(commands), pool.page_size)

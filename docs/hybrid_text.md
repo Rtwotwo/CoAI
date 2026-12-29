@@ -44,9 +44,9 @@ for the raw gate option, compatibility defaults and recomputation policy. Run `p
 | Layer | Responsibility |
 | --- | --- |
 | [Rotary decoder](../src/coai/nn/rotary_decoder.py) | Validate inputs, apply causal visibility, manage request snapshots, save checkpoints and compute the shifted loss |
-| [Qwen3.5 text](../src/coai/models/language/qwen3_5/modeling_qwen3_5.py) | Schedule the time mixers, use zero-centered RMSNorm, rotate a prefix of each Q/K head and apply the packed output gate |
-| [Gated DeltaNet](../src/coai/nn/attention/linear/qwen.py) | Filter QKV causally, share key addresses across value heads and update a recurrent memory matrix |
-| [Sparse extension](../src/coai/models/language/qwen3_5_moe/modeling_qwen3_5_moe.py) | Dispatch packed expert weights to selected rows, add the sigmoid-gated shared expert and report routing diagnostics |
+| [Qwen3.5 text](../src/coai/models/lm/qwen3_5/modeling_qwen3_5.py) | Schedule the time mixers, use zero-centered RMSNorm, rotate a prefix of each Q/K head and apply the packed output gate |
+| [Gated DeltaNet](../src/coai/nn/attn/linear/qwen.py) | Filter QKV causally, share key addresses across value heads and update a recurrent memory matrix |
+| [Sparse extension](../src/coai/models/lm/qwen3_5_moe/modeling_qwen3_5_moe.py) | Dispatch packed expert weights to selected rows, add the sigmoid-gated shared expert and report routing diagnostics |
 
 The default period contains three linear layers and one full-attention layer.
 An explicit `layer_types` sequence overrides this period. Choose
@@ -201,7 +201,7 @@ fit on the target CPU or CUDA device. Reserve separate space for file mappings,
 allocator overhead, activations, KV cache, optimizer states and gradients.
 Neither limit is a bound on process memory or peak device usage.
 
-The [reader](../src/coai/models/language/qwen3_5/checkpoint_qwen3_5.py)
+The [reader](../src/coai/models/lm/qwen3_5/checkpoint_qwen3_5.py)
 accepts FP32, BF16 and FP16 text weights in their stored precision. It skips
 only recognized vision and MTP namespaces and never executes checkpoint code.
 This path excludes quantized checkpoints, vision inference and MTP generation.

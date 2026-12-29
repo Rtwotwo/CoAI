@@ -4,7 +4,7 @@ python examples/precision_replay.py --family internvl --groups 1 --seeds 17 29 -
 https://github.com/huggingface/transformers/tree/v4.57.3/src/transformers/models/internvl
 """
 
-from coai.harness.precision_replay import main
+from coai.harness.kv.precision_replay import main
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ The example freezes a randomly initialized three-layer `GptOssForCausalLM`, coll
 ```python
 import torch
 
-from coai.models.language.gpt_oss import GptOssConfig, GptOssForCausalLM
+from coai.models.lm.gpt_oss import GptOssConfig, GptOssForCausalLM
 from coai.nn.interpretability import (
     CrossLayerTranscoder, TopKSparseAutoencoder, capture_mlp_activations,
     replace_mlps, feature_attributions, ablate_sae_features,

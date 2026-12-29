@@ -10,10 +10,10 @@ https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/modeli
 import pytest
 import torch
 
-from coai.models.vision_language.ministral3 import (
+from coai.models.vlm.ministral3 import (
     Ministral3Config, Ministral3ForImageTextToText, Ministral3Processor, Ministral3TextConfig,
 )
-from coai.models.vision_language.ministral3.modeling_ministral3 import Ministral3RotaryEmbedding
+from coai.models.vlm.ministral3.modeling_ministral3 import Ministral3RotaryEmbedding
 
 
 @pytest.fixture

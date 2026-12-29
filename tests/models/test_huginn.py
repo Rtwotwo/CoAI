@@ -12,7 +12,7 @@ from torch.nn import functional as F
 
 from coai import AutoConfig, AutoModel, AutoModelForCausalLM, HuginnConfig, HuginnForCausalLM
 from coai.harness import replay_huginn
-from coai.models.language.huginn import sample_depth
+from coai.models.lm.huginn import sample_depth
 
 
 def tiny(**changes):

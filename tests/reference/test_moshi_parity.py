@@ -7,7 +7,7 @@ import pytest
 import torch
 from torch.nn import functional as F
 
-from coai.models.audio_language.moshi import MoshiConfig, MoshiForConditionalGeneration
+from coai.models.alm.moshi import MoshiConfig, MoshiForConditionalGeneration
 
 
 def test_transformers_temporal_and_depth(monkeypatch):

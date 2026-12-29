@@ -2,12 +2,12 @@
 
 from pathlib import Path
 
-from coai.kernels.cuda import runtime
+from coai.ops.cuda import runtime
 
 
 def test_all_shipped_kernels_have_one_compilation_path():
     root = Path(runtime.__file__).parent
-    # The C++ extension is built separately in coai.kernels.normalization.
+    # The C++ extension is built separately in coai.ops.norm.normalization.
     extension = ("binding.cu", "residual_rmsnorm.cu")
     generic = runtime._source_files("86")
     special = runtime._source_files("120a")

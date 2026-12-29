@@ -289,7 +289,7 @@ def compare_budget(directory, reference, device):
 
 def _cold_sample(model, reference, limits, *, measure):
     """Measure the first request on a fresh KV pool, without any logits hooks."""
-    from coai.harness.paged_suffix import _reading, _start
+    from coai.harness.kv.paged_suffix import _reading, _start
 
     server = _engine(model, True, limits)
     device = model.embedding.weight.device

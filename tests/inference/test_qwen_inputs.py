@@ -1,7 +1,7 @@
 """Check host selections against fresh calls to both native Qwen processors.
 
-https://github.com/Rtwotwo/CoAI/blob/main/src/coai/models/vision_language/qwen2_5_vl/processing_qwen2_5_vl.py
-https://github.com/Rtwotwo/CoAI/blob/main/src/coai/models/vision_language/qwen3_vl/processing_qwen3_vl.py
+https://github.com/Rtwotwo/CoAI/blob/main/src/coai/models/vlm/qwen2_5_vl/processing_qwen2_5_vl.py
+https://github.com/Rtwotwo/CoAI/blob/main/src/coai/models/vlm/qwen3_vl/processing_qwen3_vl.py
 """
 
 import pytest
@@ -9,8 +9,8 @@ import torch
 
 from coai.inference.qwen_inputs import collate_qwen_rows, encode_qwen_rows
 from coai.models import Qwen2_5_VLConfig, Qwen2_5_VLProcessor, Qwen3VLConfig, Qwen3VLProcessor
-from coai.models.vision_language.qwen2_5_vl import processing_qwen2_5_vl as qwen25
-from coai.models.vision_language.qwen3_vl import processing_qwen3_vl as qwen3
+from coai.models.vlm.qwen2_5_vl import processing_qwen2_5_vl as qwen25
+from coai.models.vlm.qwen3_vl import processing_qwen3_vl as qwen3
 
 
 _NATIVE = (

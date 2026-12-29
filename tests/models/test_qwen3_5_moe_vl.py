@@ -12,12 +12,12 @@ import torch
 from torch.nn import functional as F
 
 from coai.harness import MultimodalHarness
-from coai.models.language.qwen3_5_moe import Qwen3_5MoeTextConfig, Qwen3_5MoeTextModel
-from coai.models.vision_language.qwen3_5_moe_vl import (
+from coai.models.lm.qwen3_5_moe import Qwen3_5MoeTextConfig, Qwen3_5MoeTextModel
+from coai.models.vlm.qwen3_5_moe_vl import (
     Qwen3_5MoeConfig, Qwen3_5MoeForConditionalGeneration, Qwen3_5MoeModel, Qwen3_5MoeMTP,
     Qwen3_5MoeProcessor, Qwen3_5MoeVisionConfig, Video, partial_mrope,
 )
-from coai.models.vision_language.qwen3_5_vl import Qwen3_5Config, Qwen3_5Model
+from coai.models.vlm.qwen3_5_vl import Qwen3_5Config, Qwen3_5Model
 
 
 def mixed_batch(config, *, supervised=False, device="cpu"):

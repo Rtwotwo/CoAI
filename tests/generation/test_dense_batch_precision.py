@@ -6,7 +6,7 @@ import torch
 from coai import AutoConfig, AutoModelForImageTextToText
 from coai.generation import MultimodalPrefixCache
 from coai.harness import PrefillLimits, PrefillRunner
-from coai.harness.prefill_inputs import collate_prompts, encode_prompts
+from coai.harness.kv.prefill_inputs import collate_prompts, encode_prompts
 from coai.nn.patches import SpatialPatchProjection
 
 
@@ -66,7 +66,7 @@ def test_canvas_width_never_changes_prompt_keys(device, family):
 def test_mixed_tile_precision_uses_singleton_key_tolerance(dtype):
     if dtype == torch.bfloat16 and not torch.cuda.is_bf16_supported():
         pytest.skip("requires BF16")
-    from coai.harness.prefill_benchmark import _workload
+    from coai.harness.kv.prefill_benchmark import _workload
 
     model, rows = _workload("llama4", 314, (12, 24, 16, 22))
     model.to(device="cuda", dtype=dtype)

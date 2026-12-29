@@ -16,7 +16,7 @@ from torch import Tensor, nn
 from torch.nn import functional as F
 
 from ....modeling_utils import PreTrainedModel
-from ....nn.attention.bidirectional import clip_causal_mask
+from ....nn.attn.bidirectional import clip_causal_mask
 from .configuration_pjepa import PJEPAConfig
 
 

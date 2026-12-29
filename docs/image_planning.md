@@ -45,7 +45,7 @@ snapshot path and its full queue charge.
    tokens and adjacent text segments have their native block boundaries.
 4. Qwen's image block already binds the original grid and delimiters.
    Llama 4 also binds its decoder blocks to physical columns. The native
-   and registered paths use the same [tile identity function](../src/coai/models/vision_language/llama4_vl/prefix_llama4_vl.py).
+   and registered paths use the same [tile identity function](../src/coai/models/vlm/llama4_vl/prefix_llama4_vl.py).
    Every [page key](../src/coai/generation/shared_pages.py) binds its
    parent and all native blocks intersecting that page.
 5. Admission gathers only the missed projections from read-only views
@@ -80,7 +80,7 @@ cloning, Python objects, allocator overhead, model workspace and KV.
 Retained bytes are the sum of registry and waiting tensors. Do not add
 join bytes to that total to estimate peak process memory.
 
-The [harness](../src/coai/harness/image_planning.py) warms both policies,
+The [harness](../src/coai/harness/vlm/image_planning.py) warms both policies,
 alternates timing order and collects a separate untimed assembly trace.
 Each run registers two images and submits four requests with ten image
 occurrences. The first prefill is cold. Three suffixes borrow complete

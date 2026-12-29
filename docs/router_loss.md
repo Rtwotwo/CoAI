@@ -1,6 +1,6 @@
 # MoE router loss on one device
 
-[🏠 CoAI](../README.md) · [🧮 Loss](../src/coai/losses/routing.py) · [📏 Benchmark](../src/coai/harness/router_benchmark.py) · [🧪 Tests](../tests/losses/test_routing.py)
+[🏠 CoAI](../README.md) · [🧮 Loss](../src/coai/losses/routing.py) · [📏 Benchmark](../src/coai/harness/ops/router_benchmark.py) · [🧪 Tests](../tests/losses/test_routing.py)
 
 ## Compare implementations on your hardware
 

@@ -14,7 +14,7 @@ from coai import (
     Qwen3_5Config, Qwen3_5ForConditionalGeneration, Qwen3_5Model, Qwen3_5Processor,
 )
 from coai.harness import MultimodalHarness
-from coai.models.vision_language.qwen3_5_vl import Video, partial_mrope
+from coai.models.vlm.qwen3_5_vl import Video, partial_mrope
 from coai.optim import build_optimizer
 
 

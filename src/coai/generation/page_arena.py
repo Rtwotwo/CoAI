@@ -14,7 +14,7 @@ import heapq
 import torch
 from torch import Tensor
 
-from ..kernels.paged_step import PagedStep
+from ..ops.attn.paged_step import PagedStep
 from .decode_slots import _checked_planes
 from .paged_suffix import run_layers
 from .prefill_inputs import kv_bytes_per_token

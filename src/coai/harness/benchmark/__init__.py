@@ -10,7 +10,7 @@ from typing import Callable
 import torch
 from torch import Tensor
 
-from ... import kernels
+from ... import ops as kernels
 from ..backends.decoder import evaluation_mode
 
 
@@ -99,7 +99,7 @@ class KernelHarness:
 
         n, d = cfg.length, cfg.width
         if name in ("kda", "gdn"):
-            from ...nn.attention.linear import delta_scan
+            from ...nn.attn.linear import delta_scan
 
             q = torch.nn.functional.normalize(rand(1, n, 8, d).float(), dim=-1) * d ** -0.5
             k = torch.nn.functional.normalize(rand(1, n, 8, d).float(), dim=-1)

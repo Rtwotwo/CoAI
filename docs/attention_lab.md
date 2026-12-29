@@ -1,6 +1,6 @@
 # Attention Lab
 
-[🏠 CoAI](../README.md) · [🔭 Attention catalog](../src/coai/nn/attention/README.md) · [🧪 Harness source](../src/coai/harness/attention_benchmark.py) · [📏 Raw GPU measurements](benchmarks/attention-3060.json)
+[🏠 CoAI](../README.md) · [🔭 Attention catalog](../src/coai/nn/attn/README.md) · [🧪 Harness source](../src/coai/harness/attn/attention_benchmark.py) · [📏 Raw GPU measurements](benchmarks/attention-3060.json)
 
 ## Run a local comparison
 
@@ -171,7 +171,7 @@ The solver combines all chunk readouts in batched matrix products. A short
 tail runs at its true length. Interval products keep the derivative of an
 exact zero retention gate, including the effect of writes preceding the reset.
 
-See [the shared solver](../src/coai/nn/attention/linear/delta_rule.py),
+See [the shared solver](../src/coai/nn/attn/linear/delta_rule.py),
 [training and cache tests](../tests/nn/test_delta_batches.py),
 [FLA Gated DeltaNet](https://github.com/fla-org/flash-linear-attention/tree/main/fla/ops/gated_delta_rule)
 and [FLA KDA](https://github.com/fla-org/flash-linear-attention/tree/main/fla/ops/kda).

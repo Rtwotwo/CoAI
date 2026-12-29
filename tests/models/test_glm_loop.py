@@ -7,8 +7,8 @@ import torch
 
 from coai.harness.backends import DecoderBackend
 from coai.harness.skydive import Snapshot
-from coai.harness.stream_adapters import LocalStreamAdapter
-from coai.models.language.glm_loop import GlmLoopConfig, GlmLoopForCausalLM, GlmLoopModel
+from coai.harness.stream.stream_adapters import LocalStreamAdapter
+from coai.models.lm.glm_loop import GlmLoopConfig, GlmLoopForCausalLM, GlmLoopModel
 
 
 def tiny(**options):

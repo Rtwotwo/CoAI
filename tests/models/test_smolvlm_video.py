@@ -12,10 +12,10 @@ import pytest
 import torch
 
 from coai.generation import MultimodalPrefixCache
-from coai.models.vision_language.idefics3 import Idefics3Config, Idefics3ForConditionalGeneration, Idefics3Processor
-from coai.models.vision_language.smolvlm import SmolVLMConfig, SmolVLMForConditionalGeneration, SmolVLMProcessor
-from coai.models.vision_language.smolvlm.configuration_smolvlm2 import smolvlm2_config
-from coai.models.vision_language.smolvlm.video_smolvlm import SmolVLMVideoProcessor
+from coai.models.vlm.idefics3 import Idefics3Config, Idefics3ForConditionalGeneration, Idefics3Processor
+from coai.models.vlm.smolvlm import SmolVLMConfig, SmolVLMForConditionalGeneration, SmolVLMProcessor
+from coai.models.vlm.smolvlm.configuration_smolvlm2 import smolvlm2_config
+from coai.models.vlm.smolvlm.video_smolvlm import SmolVLMVideoProcessor
 
 
 class _Tokenizer:

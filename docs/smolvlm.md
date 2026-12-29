@@ -13,7 +13,7 @@ weights and needs only PyTorch. The output IDs illustrate the interface.
 
 ```python
 import torch
-from coai.models.vision_language.smolvlm import (
+from coai.models.vlm.smolvlm import (
     SmolVLMConfig, SmolVLMForConditionalGeneration, SmolVLMProcessor,
 )
 

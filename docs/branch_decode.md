@@ -1,6 +1,6 @@
 # Ragged decoding over one visual prompt
 
-The [benchmark](../src/coai/harness/branch_decode.py) compares
+The [benchmark](../src/coai/harness/kv/branch_decode.py) compares
 [shared branches](branches.md#continue-several-requests) with a replicated
 batched cache. Both start from the same prepared prompt and consume the same
 seeded text IDs, one per active request per step.
@@ -18,9 +18,9 @@ foreach ($length in 32, 256, 1024) {
 }
 ```
 
-With `src` on `PYTHONPATH`, `python -m coai.harness.branch_decode` accepts
+With `src` on `PYTHONPATH`, `python -m coai.harness.kv.branch_decode` accepts
 the same arguments. Use `--help` for the families supported by the
-[synthetic workload](../src/coai/harness/branch_benchmark.py).
+[synthetic workload](../src/coai/harness/kv/branch_benchmark.py).
 `--text-length` (also `--prompt-length`) counts question tokens.
 `prompt_width` includes framing and media. The rotary cursor `next_position`
 can differ from that width. Changing the question length can change the
@@ -79,7 +79,7 @@ cannot be added together.
 ## Single-token CUDA backend
 
 `--device cuda` selects a device. Add `--decode-backend cuda` to run the
-[split-KV operator](../src/coai/kernels/cuda/shared_decode.cu) for the
+[split-KV operator](../src/coai/ops/cuda/shared_decode.cu) for the
 shared path. The replicated path uses the model's ordinary attention.
 The default shared backend remains `torch`. To use the accelerated path
 from Python, choose it for the generation scope only.
@@ -88,7 +88,7 @@ from Python, choose it for the generation scope only.
 import torch
 from coai import AutoConfig, AutoModelForImageTextToText, Qwen2_5_VLProcessor
 from coai.harness import MultimodalHarness
-from coai.nn.attention.autoregressive import shared_decode_backend
+from coai.nn.attn.autoregressive import shared_decode_backend
 
 device = "cuda" if torch.cuda.is_available() and not torch.version.hip else "cpu"
 cfg = AutoConfig.for_model("qwen2_5_vl")
@@ -101,7 +101,7 @@ with shared_decode_backend("cuda" if device == "cuda" else "torch"):
 assert result.projected_tokens == 6
 ```
 
-The [launcher](../src/coai/kernels/shared_decode.py) preserves independent
+The [launcher](../src/coai/ops/attn/shared_decode.py) preserves independent
 strides and storage offsets for the shared keys and values. The default
 private path packs tokens separately without padding. With
 [paged branches](branch_pages.md) it reads token-major storage through

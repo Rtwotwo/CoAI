@@ -6,7 +6,7 @@ import torch
 from coai import AutoConfig, AutoModelForCausalLM, AutoModelForImageTextToText, Llama4Processor
 from coai.generation import MultimodalPrefixCache
 from coai.harness.skydive import Frame, Message, SkydiveHarness, Snapshot, ToolProposal
-from coai.harness.stream_adapters import LocalStreamAdapter, StreamPlugin, StreamRegistry
+from coai.harness.stream.stream_adapters import LocalStreamAdapter, StreamPlugin, StreamRegistry
 
 
 def text_model(key):
@@ -50,11 +50,11 @@ def test_text_cached_against_full_recomputation(key):
 
 @pytest.mark.parametrize("key", ["idefics3", "paligemma", "mllama", "loopvl", "gemma3"])
 def test_vision_step_matches_generation(key):
-    from coai.models.vision_language.idefics3 import Idefics3Processor
-    from coai.models.vision_language.paligemma import PaliGemmaProcessor
-    from coai.models.vision_language.mllama import MllamaProcessor
-    from coai.models.vision_language.loopvl import LoopVLProcessor
-    from coai.models.vision_language.gemma3_vl import Gemma3Processor
+    from coai.models.vlm.idefics3 import Idefics3Processor
+    from coai.models.vlm.paligemma import PaliGemmaProcessor
+    from coai.models.vlm.mllama import MllamaProcessor
+    from coai.models.vlm.loopvl import LoopVLProcessor
+    from coai.models.vlm.gemma3_vl import Gemma3Processor
 
     torch.manual_seed(23)
     cfg = AutoConfig.for_model(key)
@@ -131,7 +131,7 @@ def test_llama4_padded_stream_preserves_columns_and_counts_visible_tokens(paddin
 
 
 def test_cancel_drops_private_suffix_but_keeps_reusable_prefix():
-    from coai.models.vision_language.idefics3 import Idefics3Processor
+    from coai.models.vlm.idefics3 import Idefics3Processor
     config = AutoConfig.for_model("idefics3")
     model = AutoModelForImageTextToText.from_config(config).eval()
     store = MultimodalPrefixCache(model, block_size=2, max_bytes=1 << 20, max_feature_bytes=1 << 16)

@@ -1,6 +1,6 @@
 # Gemma 3 text and image-to-text models
 
-[Text decoder](../src/coai/models/language/gemma3) · [Image model](../src/coai/models/vision_language/gemma3_vl) · [Training example](../examples/gemma3.py) · [Reference tests](../tests/reference/test_gemma3_vl_parity.py)
+[Text decoder](../src/coai/models/lm/gemma3) · [Image model](../src/coai/models/vlm/gemma3_vl) · [Training example](../examples/gemma3.py) · [Reference tests](../tests/reference/test_gemma3_vl_parity.py)
 
 Gemma 3 changes what a cache can safely reuse. Image patches can attend
 to other patches of the same image in both directions. Each text token

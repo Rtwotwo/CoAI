@@ -153,14 +153,14 @@ and `AttentionBenchmarkConfig` directly from `coai.harness`.
 ## Training loss measurements
 
 Run `coai-bench loss --help` to select tile sizes, device and allocation budget.
-The [loss benchmark](../src/coai/harness/loss_benchmark.py) checks FP32
+The [loss benchmark](../src/coai/harness/ops/loss_benchmark.py) checks FP32
 forward and backward values against CPU PyTorch before recommending a setting.
 See the [reproduction guide](hybrid_text.md#choose-a-loss-under-a-memory-budget)
 for the measurement boundary and raw timings.
 
 ## Hosted text evaluation
 
-[ResponsesHarness](../src/coai/harness/responses.py) accepts an explicit SDK
+[ResponsesHarness](../src/coai/harness/lm/responses.py) accepts an explicit SDK
 client. Install the optional SDK separately with `python -m pip install openai`.
 Executing this example sends a prompt to the configured service and may incur
 charges. It requires an API key and model access. The offline tests inject

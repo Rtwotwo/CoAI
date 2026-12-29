@@ -15,7 +15,7 @@ Run [the CPU example](../examples/llava_next.py) with `src` on `PYTHONPATH`. It 
 ```python
 import torch
 
-from coai.models.vision_language.llava_next import (
+from coai.models.vlm.llava_next import (
     LlavaNextConfig, LlavaNextForConditionalGeneration, LlavaNextProcessor,
 )
 

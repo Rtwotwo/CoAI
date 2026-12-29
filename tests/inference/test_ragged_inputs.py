@@ -1,7 +1,7 @@
 """Check LLaVA host batching against fresh native processor calls.
 
-https://github.com/Rtwotwo/CoAI/tree/main/src/coai/models/vision_language
-https://github.com/Rtwotwo/CoAI/blob/main/src/coai/models/vision_language/llava_next_video/video.py
+https://github.com/Rtwotwo/CoAI/tree/main/src/coai/models/vlm
+https://github.com/Rtwotwo/CoAI/blob/main/src/coai/models/vlm/llava_next_video/video.py
 """
 
 import pytest

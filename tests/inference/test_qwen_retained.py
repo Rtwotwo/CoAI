@@ -14,8 +14,8 @@ from coai.generation import MultimodalPrefixCache
 from coai.inference import (
     LlavaBatcher, PreparedBatch, QwenVLBatch, QwenVLBatcher, QwenVLPrepared, RetainedBatch,
 )
-from coai.models.vision_language.qwen2_5_vl import Qwen2_5_VLProcessor, Video as TimedClip
-from coai.models.vision_language.qwen3_vl import Video as StampedClip
+from coai.models.vlm.qwen2_5_vl import Qwen2_5_VLProcessor, Video as TimedClip
+from coai.models.vlm.qwen3_vl import Video as StampedClip
 
 
 FAMILIES = ("qwen2_5_vl", "qwen3_vl")

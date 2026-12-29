@@ -11,7 +11,7 @@ import torch
 from coai import AutoConfig, AutoModelForImageTextToText, Gemma3Processor, LoopVLProcessor, Qwen3VLProcessor
 from coai.generation import MultimodalPrefixCache, plan_branches
 from coai.harness import MultimodalHarness
-from coai.models.vision_language.qwen3_vl import Video
+from coai.models.vlm.qwen3_vl import Video
 
 
 FAMILIES = ("qwen3_vl", "gemma3", "loopvl")

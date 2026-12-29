@@ -8,7 +8,7 @@ otherwise evict answers that a later request needs.
 
 [Offline example](../examples/hybrid_sharing.py) ·
 [Page ownership](../src/coai/generation/prefix/hybrid_pages.py) ·
-[Experiment](../src/coai/harness/hybrid_sharing.py) ·
+[Experiment](../src/coai/harness/vlm/hybrid_sharing.py) ·
 [Checkpoint placement](bounded_replay.md)
 
 ## Run a paired comparison
@@ -24,7 +24,7 @@ import torch
 from coai import AutoConfig, AutoModelForImageTextToText
 from coai.generation import MultimodalPrefixCache
 from coai.inference import QwenVLBatcher
-from coai.models.vision_language.qwen3_5_vl import Video
+from coai.models.vlm.qwen3_5_vl import Video
 
 model = AutoModelForImageTextToText.from_config(AutoConfig.for_model("qwen3_5")).eval()
 store = MultimodalPrefixCache(

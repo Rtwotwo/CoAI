@@ -22,7 +22,7 @@ if __package__.startswith("coai.models."):
     from ....nn.functional import Backend
     from ....nn.activations import Activation, GATES, activation_fn
     from ....nn.experts.soft import SoftMoE
-    from ...sequence_modeling.encoder.configuration_encoder import EncoderConfig
+    from ...lm.encoder.configuration_encoder import EncoderConfig
 else:
     from ._standalone import (
         Activation,

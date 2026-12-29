@@ -6,7 +6,7 @@ with SDPA. If a padded batch still needs too much temporary memory, set
 `text_query_chunk_size` to cap the number of query rows in each call.
 Measure both policies on your own input lengths.
 
-[Runnable two-image example](../examples/anyres_queries.py) · [Benchmark](../src/coai/harness/anyres_queries.py) · [Attention primitive](../src/coai/nn/attention/autoregressive/tiled.py)
+[Runnable two-image example](../examples/anyres_queries.py) · [Benchmark](../src/coai/harness/vlm/anyres_queries.py) · [Attention primitive](../src/coai/nn/attn/autoregressive/tiled.py)
 
 ## Run locally
 

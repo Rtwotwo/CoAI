@@ -1,15 +1,15 @@
 # Compact and paged private KV
 
-The [benchmark](../src/coai/harness/branch_pages.py) compares two ways to
+The [benchmark](../src/coai/harness/kv/branch_pages.py) compares two ways to
 retain the private text of [shared branches](branches.md) over one visual
 prompt. Both use the same seeded model, prompt, token IDs and parent indices.
 Run from the checkout with `src` on `PYTHONPATH`.
 
 ```powershell
-python -m coai.harness.branch_pages --family qwen3_vl --text-length 5 --requests 3 --history 5 --steps 2 --page-size 2 --warmup 0 --repeats 2
+python -m coai.harness.kv.branch_pages --family qwen3_vl --text-length 5 --requests 3 --history 5 --steps 2 --page-size 2 --warmup 0 --repeats 2
 ```
 
-The [synthetic workload](../src/coai/harness/branch_benchmark.py) supports
+The [synthetic workload](../src/coai/harness/kv/branch_benchmark.py) supports
 `qwen2_5_vl`, `qwen3_vl`, `gemma3`, `loopvl`, `idefics3`, `paligemma`
 and `paligemma2`. The default
 backend is `torch` on CPU. Use `--device cuda` for PyTorch on GPU or add
@@ -70,9 +70,9 @@ children makes the sixth slot writable again. No decoder replay is needed.
 - Keep one arena on one host thread and CUDA stream. Hold a batch by
   reference to keep a snapshot. Use `materialize(model, row)` for an
   independent model cache. Live leases are process-local.
-- The [PyTorch path](../src/coai/nn/attention/autoregressive/shared.py)
+- The [PyTorch path](../src/coai/nn/attn/autoregressive/shared.py)
   gathers one tile at a time. For a single new token,
-  [CUDA](../src/coai/kernels/cuda/shared_decode.cu) reads through the
+  [CUDA](../src/coai/ops/cuda/shared_decode.cu) reads through the
   page table directly. Its host still builds integer metadata on each
   call. Both paths keep logical positions independent of local eviction.
 

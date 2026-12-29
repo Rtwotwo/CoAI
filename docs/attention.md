@@ -1,6 +1,6 @@
 # Attention implementation guide
 
-Use the [implementation map](../src/coai/nn/attention/README.md) to compare the
+Use the [implementation map](../src/coai/nn/attn/README.md) to compare the
 published projection layouts, memory rules and numerical tests. The
 [attention example](../examples/attention_families.py) runs seven tiny schedules.
 
@@ -52,13 +52,13 @@ The [sparse model guide](frontier.md) explains the index gradients and summary b
 
 ### Separate visibility, time and depth
 
-- [Causal attention](../src/coai/nn/attention/causal) defines visible rows.
+- [Causal attention](../src/coai/nn/attn/causal) defines visible rows.
   Packed and prefix-LM operations work on projected tensors. Their masks
   are independent of the decoder pattern registry.
-- [Autoregressive attention](../src/coai/nn/attention/autoregressive) appends
+- [Autoregressive attention](../src/coai/nn/attn/autoregressive) appends
   projected keys and values at a logical offset. [Generation](../src/coai/generation)
   selects output tokens and manages request branches.
-- [Loop attention](../src/coai/nn/attention/loop) reuses parameters across
+- [Loop attention](../src/coai/nn/attn/loop) reuses parameters across
   depth. Set `attention_steps` and `loop_mode` to compare `fixed`, `gated`
   and `mixture`. Every pass has its own cache state.
 

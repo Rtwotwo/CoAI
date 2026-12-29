@@ -5,7 +5,7 @@ import pytest
 import torch
 
 from coai.harness import benchmark_recurrent_depth
-from coai.harness.recurrent_depth import main
+from coai.harness.vlm.recurrent_depth import main
 
 
 def test_depth_changes_kv_not_the_prompt(tmp_path):

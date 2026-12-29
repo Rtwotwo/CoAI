@@ -1,6 +1,6 @@
 # Long-context checks for CoAI causal language models
 
-Use the [harness](../src/coai/harness/long_context.py) to check whether a
+Use the [harness](../src/coai/harness/lm/long_context.py) to check whether a
 decoder scores a fixed stream consistently across cache boundaries and how
 many bytes it retains as the prefix grows. The default models have **tiny
 random weights** and the default IDs are synthetic. Passing these checks

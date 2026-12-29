@@ -9,7 +9,7 @@ import torch
 from torch import nn
 
 import coai
-from coai.models.language.gemma2.modeling_gemma2 import Gemma2Logits
+from coai.models.lm.gemma2.modeling_gemma2 import Gemma2Logits
 from coai.rl import projection
 from coai.rl import OPDConfig, OPDTrainer, OPSDTrainer, distillation_loss, linear_distillation_loss
 from coai.rl.distillation import StudentTrajectory, linear

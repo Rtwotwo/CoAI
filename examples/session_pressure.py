@@ -7,7 +7,7 @@ https://openai.com/index/meet-skydive/
 https://docs.vllm.ai/en/latest/design/prefix_caching/
 """
 
-from coai.harness.session_pressure import main
+from coai.harness.kv.session_pressure import main
 
 
 if __name__ == "__main__":

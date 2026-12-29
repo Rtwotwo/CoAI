@@ -1,6 +1,6 @@
 # Grouping recurrent requests by visible length
 
-[RecurrentBatch](../src/coai/nn/attention/linear/ragged.py) runs Gated DeltaNet
+[RecurrentBatch](../src/coai/nn/attn/linear/ragged.py) runs Gated DeltaNet
 once per distinct positive suffix length. A zero-valued token would still
 change the [causal filter and decay](https://arxiv.org/abs/2412.06464).
 Compaction removes hidden columns before projection and scatters outputs

@@ -8,7 +8,7 @@ text features and handles the diffusion schedule and video decoding.
 
 ```python
 import torch
-from coai.models.video_generation.wan.transformer import WanTransformer3DModel, WanTransformerConfig
+from coai.models.vg.wan.transformer import WanTransformer3DModel, WanTransformerConfig
 
 config = WanTransformerConfig()
 model = WanTransformer3DModel(config).eval()

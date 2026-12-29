@@ -5,7 +5,7 @@ import argparse
 import torch
 
 from coai import AutoConfig, AutoModelForImageTextToText
-from coai.harness.prefix_planning import TransferProbe
+from coai.harness.kv.prefix_planning import TransferProbe
 from coai.inference import ContinuousBatcher, ContinuousLimits
 
 

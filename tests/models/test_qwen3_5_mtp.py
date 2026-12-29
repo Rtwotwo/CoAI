@@ -8,8 +8,8 @@ import pytest
 import torch
 from torch.nn import functional as F
 
-from coai.models.language.qwen3_5 import Qwen3_5TextConfig
-from coai.models.vision_language.qwen3_5_vl.mtp import Qwen3_5MTP
+from coai.models.lm.qwen3_5 import Qwen3_5TextConfig
+from coai.models.vlm.qwen3_5_vl.mtp import Qwen3_5MTP
 
 
 def test_published_mtp_weights_on_meta():

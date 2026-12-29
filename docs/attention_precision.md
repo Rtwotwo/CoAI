@@ -1,6 +1,6 @@
 # Diagnosing LoopVL attention precision
 
-[Harness](../src/coai/harness/attention_precision.py) · [Tests](../tests/harness/test_attention_precision.py) · [LoopVL and recurrent depth](recurrent_depth.md)
+[Harness](../src/coai/harness/attn/attention_precision.py) · [Tests](../tests/harness/test_attention_precision.py) · [LoopVL and recurrent depth](recurrent_depth.md)
 
 Use this diagnostic when shared-prefix scoring and explicit cache forks
 give different scores. It measures the full scoring error, then isolates
@@ -14,7 +14,7 @@ From a checkout in PowerShell, run the CPU FP32 case with one thread.
 ```powershell
 $env:PYTHONPATH = "src"
 $env:OMP_NUM_THREADS = "1"
-python -m coai.harness.attention_precision --output precision-cpu.json
+python -m coai.harness.attn.attention_precision --output precision-cpu.json
 python -m pytest -q tests/harness/test_attention_precision.py
 ```
 
@@ -34,7 +34,7 @@ For a Python comparison, reduce the tile size to split the eight-column
 padded prefix across four tiles.
 
 ```python
-from coai.harness.attention_precision import benchmark_attention_precision
+from coai.harness.attn.attention_precision import benchmark_attention_precision
 
 report = benchmark_attention_precision(tile_size=2, choices=3, answer_length=4, seed=19)
 print(report["default_backend"]["passed"], report["math_backend"]["passed"])
@@ -61,7 +61,7 @@ and accepts integers from 1 to 2,147,483,647.
 ## Read the report
 
 1. **Full scoring.** `default_backend` and `math_backend` are independent
-   [MultimodalHarness.verify](../src/coai/harness/multimodal.py) runs.
+   [MultimodalHarness.verify](../src/coai/harness/vlm/multimodal.py) runs.
    Each compares explicit forks and shared scoring with teacher forcing,
    including vision and prompt recomputation. They keep the harness defaults
    for chunking and tiling, the winner check, and `atol=rtol=1e-5`.

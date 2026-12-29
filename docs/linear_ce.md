@@ -5,7 +5,7 @@ The default score buffer holds 256 tokens by 4,096 classes in FP32 (4 MiB).
 
 ```python
 import torch
-from coai.kernels.linear_ce import linear_cross_entropy
+from coai.ops.loss.linear_ce import linear_cross_entropy
 
 # Run with NVIDIA CUDA. Each target is already aligned with one hidden vector.
 hidden = torch.randn(2, 9, 64, device="cuda", requires_grad=True)

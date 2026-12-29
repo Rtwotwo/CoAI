@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pytest
 import torch
 
-from coai.kernels.paged_extend import PagedExtend
+from coai.ops.attn.paged_extend import PagedExtend
 
 
 CUDA = torch.cuda.is_available() and not torch.version.hip
@@ -167,7 +167,7 @@ def test_invalid_projections_and_arguments_never_launch(device, backend):
     pool = torch.zeros(2, 8, 2, 4, device=device)
     table = PagedExtend(pool, 2, [2], [[0]], backend=backend)
     x = pool.new_ones((1, 2, 2, 4))
-    with patch("coai.kernels.paged_extend.launch") as kernel:
+    with patch("coai.ops.attn.paged_extend.launch") as kernel:
         for bad in (None, x[:, :1], x[:, :, :1], x[..., :3], x[:0], x.double(), x.to("meta"),
                     x.to_sparse(), x._neg_view(), x.clone().requires_grad_(), pool[:1, :2]):
             for i in range(3):
@@ -200,7 +200,7 @@ def test_revalidate_resized_backing_and_shape_before_launch(device, backend):
     short = pool.new_ones((1, 1, 3, 8))[..., 1::2]
     # Enough bytes for numel, too few for the strided view including its offset.
     short.untyped_storage().resize_(short.numel() * short.element_size())
-    with patch("coai.kernels.paged_extend.launch") as kernel:
+    with patch("coai.ops.attn.paged_extend.launch") as kernel:
         for args in ((short, x, x), (x, short, x), (x, x, short)):
             with pytest.raises(ValueError, match="storage"):
                 table.attend(0, *args, scale=1.)
@@ -235,7 +235,7 @@ def test_stream_capture_and_native_width_guards():
     pool = torch.zeros(2, 8, 1, 4, device="cuda")
     table = PagedExtend(pool, 2, [2], [[0]], backend="cuda")
     x = pool.new_ones((1, 1, 3, 4))
-    with patch("coai.kernels.paged_extend.launch") as kernel:
+    with patch("coai.ops.attn.paged_extend.launch") as kernel:
         with pytest.raises(ValueError, match="256"):
             PagedExtend(pool.new_empty((2, 8, 1, 257)), 2, [2], [[0]], backend="cuda")
         with torch.cuda.stream(torch.cuda.Stream()), pytest.raises(RuntimeError, match="stream"):

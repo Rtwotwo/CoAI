@@ -1,6 +1,6 @@
-"""Compatibility exports for coai.nn.attention.advanced."""
+"""Compatibility exports for coai.nn.attn.advanced."""
 
-from .attention.advanced import DifferentialAttention, NativeSparseAttention
+from .attn.advanced import DifferentialAttention, NativeSparseAttention
 
 __all__ = [
     "DifferentialAttention", "NativeSparseAttention",

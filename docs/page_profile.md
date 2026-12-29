@@ -1,17 +1,17 @@
 # Profiling private page tables
 
-The [profiler](../src/coai/harness/page_profile.py) compares two metadata
+The [profiler](../src/coai/harness/kv/page_profile.py) compares two metadata
 policies for the same [paged KV arena](branch_pages.md). Both use one
 prepared visual prompt, the same teacher-forced IDs and the same page budget.
 Run from the checkout with `src` on `PYTHONPATH`.
 
 ```powershell
-python -m coai.harness.page_profile --text-length 5 --requests 2 --history 4 --steps 2 --page-size 2 --max-pages 8 --warmup 0 --repeats 2
-python -m coai.harness.page_profile --family qwen2_5_vl --text-length 5 --history 31 --page-size 2 --steps 8 --repeats 4 --output profile.json
+python -m coai.harness.kv.page_profile --text-length 5 --requests 2 --history 4 --steps 2 --page-size 2 --max-pages 8 --warmup 0 --repeats 2
+python -m coai.harness.kv.page_profile --family qwen2_5_vl --text-length 5 --history 31 --page-size 2 --steps 8 --repeats 4 --output profile.json
 ```
 
-The API is `coai.harness.page_profile.benchmark_page_profile(**options)`.
-Options and defaults match [branch_pages](../src/coai/harness/branch_pages.py).
+The API is `coai.harness.kv.page_profile.benchmark_page_profile(**options)`.
+Options and defaults match [branch_pages](../src/coai/harness/kv/branch_pages.py).
 Use `--help` for the available families. The default runs PyTorch on CPU.
 Use `--device cuda` for PyTorch on GPU and add `--decode-backend cuda` for
 CUDA shared decode. `--output` saves the printed JSON to a new file.
@@ -45,7 +45,7 @@ assert not answers.materialize(model, 1).prefix[0, prefix.cache.length:].any()
 A published batch holds an int32 matrix with one row per child. Each
 logical layer occupies a slice with two header fields and enough room for
 its longest live page list. Reordering or repeating parents gathers their
-rows once across layers. The [CUDA update](../src/coai/kernels/cuda/shared_decode.cu)
+rows once across layers. The [CUDA update](../src/coai/ops/cuda/shared_decode.cu)
 assigns one warp to each child and layer. It copies surviving page IDs
 from the parent matrix and writes the new headers, tail IDs and padding
 into a separate allocation. Publication never overwrites the rollback

@@ -1,7 +1,7 @@
 # Dense Qwen3.5 multi-token prediction
 
 Attach `Qwen3_5MTP(text_config, mtp_num_hidden_layers)` from
-`coai.models.vision_language.qwen3_5_vl.mtp` as the conditional generator's
+`coai.models.vlm.qwen3_5_vl.mtp` as the conditional generator's
 `.mtp` when the depth is positive. At depth zero, omit the head.
 The [0.8B configuration](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/config.json)
 specifies one draft layer. Its [checkpoint index](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/model.safetensors.index.json)

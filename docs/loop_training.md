@@ -2,7 +2,7 @@
 
 How much of the training peak comes from retaining activations across
 visits, and how much comes from projecting the vocabulary? The
-[experiment](../src/coai/harness/loop_training.py) crosses two
+[experiment](../src/coai/harness/lm/loop_training.py) crosses two
 checkpointing settings with three loss backends. Every row includes the
 embedding, all transformer layers, the language head and parameter gradients.
 The [head-only benchmark](linear_ce.md) isolates a different part of training.

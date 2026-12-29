@@ -7,8 +7,8 @@ import torch
 from torch.nn import functional as F
 
 from coai import AutoConfig, AutoModelForCausalLM, HrmTextConfig, HrmTextForCausalLM
-from coai.harness.long_context import benchmark_long_context
-from coai.models.language.hrm_text.modeling_hrm_text import unpack_hrm_weights
+from coai.harness.lm.long_context import benchmark_long_context
+from coai.models.lm.hrm_text.modeling_hrm_text import unpack_hrm_weights
 
 
 @pytest.mark.parametrize("device", ["cpu"] + (["cuda"] if torch.cuda.is_available() else []))

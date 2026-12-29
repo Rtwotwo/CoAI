@@ -131,5 +131,5 @@ and arrival rate before choosing a policy.
   [prefix caching](https://docs.vllm.ai/en/latest/design/prefix_caching/)
 - [SGLang](https://arxiv.org/abs/2312.07104)
 - [Page ownership](../src/coai/generation/shared_pages.py),
-  [read-only checks](../src/coai/kernels/paged_step.py) and
-  [paired replay](../src/coai/harness/shared_pages.py)
+  [read-only checks](../src/coai/ops/attn/paged_step.py) and
+  [paired replay](../src/coai/harness/kv/shared_pages.py)

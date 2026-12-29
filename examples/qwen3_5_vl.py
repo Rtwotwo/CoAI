@@ -9,7 +9,7 @@ import torch
 from coai import AutoConfig, AutoModelForImageTextToText, Qwen3_5Processor
 from coai.generation.prefix import MultimodalPrefixCache
 from coai.harness import MultimodalHarness
-from coai.models.vision_language.qwen3_5_vl import Video
+from coai.models.vlm.qwen3_5_vl import Video
 from coai.optim import build_optimizer
 
 

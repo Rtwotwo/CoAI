@@ -14,8 +14,8 @@ import torch
 
 from coai import AutoConfig, AutoModelForImageTextToText, Mistral3Config
 from coai.generation import MultimodalPrefixCache
-from coai.harness.multimodal import MultimodalHarness
-from coai.models.vision_language.ministral3 import (
+from coai.harness.vlm.multimodal import MultimodalHarness
+from coai.models.vlm.ministral3 import (
     Ministral3Config, Ministral3ForImageTextToText, Ministral3Model, Ministral3Processor, Ministral3TextConfig,
 )
 

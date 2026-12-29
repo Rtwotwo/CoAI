@@ -13,7 +13,7 @@ import torch
 
 from coai import Qwen3VLConfig, Qwen3VLForConditionalGeneration, Qwen3VLProcessor
 from coai.generation import MultimodalPrefixCache
-from coai.models.vision_language.qwen3_vl import Video
+from coai.models.vlm.qwen3_vl import Video
 
 config = Qwen3VLConfig()
 model = Qwen3VLForConditionalGeneration(config).eval()
@@ -58,7 +58,7 @@ A label such as a timestamp enters the decoder as ordinary tokens.
 ```python
 import torch
 from coai import Qwen3VLConfig, Qwen3VLForConditionalGeneration, Qwen3VLProcessor
-from coai.models.vision_language.qwen3_vl import Video
+from coai.models.vlm.qwen3_vl import Video
 from coai.generation import MultimodalPrefixCache
 
 model = Qwen3VLForConditionalGeneration(Qwen3VLConfig()).eval()

@@ -102,7 +102,7 @@ Use the same prompt format as `submit` and count expanded image positions.
 For example, a generation limit of four needs three additional columns.
 
 ```python
-from coai.harness.prefill_inputs import encode_prompts
+from coai.harness.kv.prefill_inputs import encode_prompts
 
 prompt, = encode_prompts(model.config, [row])
 positions = prompt["input_ids"].size(1)
@@ -166,4 +166,4 @@ pattern before reserving prompt memory.
 - [vLLM scheduler](https://github.com/vllm-project/vllm/blob/v0.11.0/vllm/v1/core/sched/scheduler.py)
 - [Transformers Llama 4 attention](https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/llama4/modeling_llama4.py)
 - [CoAI scheduler](../src/coai/inference/continuous.py), [KV slots](../src/coai/generation/decode_slots.py)
-  and [trace harness](../src/coai/harness/continuous.py)
+  and [trace harness](../src/coai/harness/kv/continuous.py)

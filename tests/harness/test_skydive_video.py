@@ -18,7 +18,7 @@ from coai import (
 )
 from coai.generation import MultimodalPrefixCache
 from coai.harness import LocalStreamAdapter, SkydiveHarness
-from coai.models.vision_language.qwen3_vl import Video
+from coai.models.vlm.qwen3_vl import Video
 
 
 @pytest.mark.parametrize("family,processor_type", [

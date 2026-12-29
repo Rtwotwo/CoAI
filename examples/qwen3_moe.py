@@ -5,7 +5,7 @@ https://huggingface.co/Qwen/Qwen3-30B-A3B
 
 import torch
 
-from coai.models.language.qwen3_moe import Qwen3MoeConfig, Qwen3MoeForCausalLM
+from coai.models.lm.qwen3_moe import Qwen3MoeConfig, Qwen3MoeForCausalLM
 
 
 def main():

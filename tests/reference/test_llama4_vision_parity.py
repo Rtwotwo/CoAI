@@ -9,8 +9,8 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from coai.models.vision_language.llama4_vl.processing_llama4_vl import Llama4Processor
-from coai.models.vision_language.llama4_vl.vision import (
+from coai.models.vlm.llama4_vl.processing_llama4_vl import Llama4Processor
+from coai.models.vlm.llama4_vl.vision import (
     Llama4MultiModalProjector, Llama4VisionConfig, Llama4VisionModel,
 )
 

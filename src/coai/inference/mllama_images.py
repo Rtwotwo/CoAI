@@ -18,7 +18,7 @@ from torch import Tensor
 
 from ..generation.prefix.features import ProjectedInput
 from ..generation.prefix.profiling import measured
-from ..models.vision_language.mllama import MllamaVisionConfig, choose_grid, tile_image
+from ..models.vlm.mllama import MllamaVisionConfig, choose_grid, tile_image
 from .prepared import PreparedImage, PreparedImageInfo
 
 

@@ -1,6 +1,6 @@
 # Llama 4 top-1 expert decoding
 
-[MoE forward](../src/coai/models/language/llama4/modeling_llama4.py) · [CUDA operator](../src/coai/kernels/routed_swiglu.py) · [Benchmark](../src/coai/harness/expert_decode.py) · [Tests](../tests/harness/test_expert_decode.py)
+[MoE forward](../src/coai/models/lm/llama4/modeling_llama4.py) · [CUDA operator](../src/coai/ops/moe/routed_swiglu.py) · [Benchmark](../src/coai/harness/lm/expert_decode.py) · [Tests](../tests/harness/test_expert_decode.py)
 
 When does requesting CUDA reduce the wall time of one `Llama4TextMoe`
 forward? Both paths run the router, top-1 selection, input-weighted
@@ -35,7 +35,7 @@ Choose a fresh name on each run. Keep the exact command and source
 revision alongside each report.
 
 ```python
-from coai.harness.expert_decode import benchmark_expert_decode
+from coai.harness.lm.expert_decode import benchmark_expert_decode
 
 report = benchmark_expert_decode(tokens=(1, 8, 9), dim=32, intermediate_size=48,
                                  experts=4, warmup=0, repeats=1)

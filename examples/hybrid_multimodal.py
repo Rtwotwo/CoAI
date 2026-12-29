@@ -9,7 +9,7 @@ import json
 import torch
 
 from coai.harness import replay_hybrid_multimodal
-from coai.models.vision_language.qwen3_5_vl import (
+from coai.models.vlm.qwen3_5_vl import (
     Qwen3_5Config, Qwen3_5ForConditionalGeneration, Qwen3_5Processor, Video,
 )
 

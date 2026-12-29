@@ -22,7 +22,7 @@ def _adam_update(parameter: Tensor, gradient: Tensor, state: dict, group: dict) 
 
 def _cuda_update(parameter, gradient, state, group):
     """Fuse decoupled decay, both FP32 moments, AMSGrad and parameter update."""
-    from ...kernels.cuda.runtime import launch
+    from ...ops.cuda.runtime import launch
 
     if not parameter.is_contiguous() or parameter.dtype not in (torch.float32, torch.float16, torch.bfloat16):
         raise ValueError("CUDA AdamW expects contiguous FP32, FP16 or BF16 weights")

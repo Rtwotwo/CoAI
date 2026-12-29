@@ -11,7 +11,7 @@ from unittest.mock import patch
 import pytest
 import torch
 
-from coai.models.video_generation.wan.transformer import WanTransformer3DModel, WanTransformerConfig
+from coai.models.vg.wan.transformer import WanTransformer3DModel, WanTransformerConfig
 
 
 @pytest.fixture(scope="module")

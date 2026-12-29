@@ -1,7 +1,7 @@
 """Compare packed prefill with independent native processor and model calls.
 
 The reference layouts and logits come directly from the CoAI model families.
-https://github.com/Rtwotwo/CoAI/tree/dfe41a9/src/coai/models/vision_language
+https://github.com/Rtwotwo/CoAI/tree/dfe41a9/src/coai/models/vlm
 """
 
 from dataclasses import replace
@@ -9,7 +9,7 @@ from dataclasses import replace
 import pytest
 import torch
 
-from coai.harness.prefill_inputs import PREFILL_FAMILIES, collate_prompts, encode_prompts
+from coai.harness.kv.prefill_inputs import PREFILL_FAMILIES, collate_prompts, encode_prompts
 from coai.models import (
     AutoConfig, AutoModelForImageTextToText, Idefics3Processor, InternVLProcessor, Llama4Processor,
     LlavaNextProcessor, LlavaProcessor, Ministral3Processor, Mistral3Processor, Qwen2_5_VLProcessor,

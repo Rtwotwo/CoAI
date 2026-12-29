@@ -1,13 +1,13 @@
 """Encode image/text requests once and right-pad selected rows for prefill.
 
 The layout contracts come from CoAI's native processing modules under
-src/coai/models/vision_language. In particular, processing_qwen3_vl.py
+src/coai/models/vlm. In particular, processing_qwen3_vl.py
 packs patches, processing_idefics3.py retains a batch axis, and the Pixtral
 and AnyRes processors pad different axes of the image tensor.
 
 Sources
 -------
-https://github.com/Rtwotwo/CoAI/tree/main/src/coai/models/vision_language
+https://github.com/Rtwotwo/CoAI/tree/main/src/coai/models/vlm
 https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/pixtral/image_processing_pixtral.py
 https://github.com/huggingface/transformers/tree/v4.57.3/src/transformers/models/llava_next
 """
@@ -23,8 +23,8 @@ from ..models import (
     Idefics3Processor, InternVLProcessor, Llama4Processor, LlavaNextProcessor, LlavaProcessor,
     Ministral3Processor, Mistral3Processor, Qwen2_5_VLProcessor, Qwen3VLProcessor, SmolVLMProcessor,
 )
-from ..models.vision_language.llava_next.anyres import batch_layouts
-from ..models.vision_language.mistral3.processing_mistral3 import image_sizes_for
+from ..models.vlm.llava_next.anyres import batch_layouts
+from ..models.vlm.mistral3.processing_mistral3 import image_sizes_for
 
 
 _PROCESSORS = {

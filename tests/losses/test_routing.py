@@ -5,8 +5,8 @@ import torch
 from torch.nn import functional as F
 
 from coai.losses import router_load_balancing_loss
-from coai.models.language.gpt_oss.modeling_gpt_oss import ExpertRoute, routing_balance
-from coai.models.language.mixtral.modeling_mixtral import routing_loss as mixtral_loss
+from coai.models.lm.gpt_oss.modeling_gpt_oss import ExpertRoute, routing_balance
+from coai.models.lm.mixtral.modeling_mixtral import routing_loss as mixtral_loss
 from coai.nn.rotary_decoder import routing_loss
 
 

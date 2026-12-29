@@ -14,8 +14,8 @@ import torch
 
 from coai import Qwen3_5Config
 from coai.cache_utils import LayerCache
-from coai.models.language.qwen3_5.modeling_qwen3_5 import Qwen3_5LinearAttention
-from coai.nn.attention.linear import RecurrentBatch
+from coai.models.lm.qwen3_5.modeling_qwen3_5 import Qwen3_5LinearAttention
+from coai.nn.attn.linear import RecurrentBatch
 
 
 def row_loop(mixer, x, valid):

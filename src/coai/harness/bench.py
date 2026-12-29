@@ -9,167 +9,170 @@ from .benchmark import BenchmarkConfig, KernelHarness, compare_latency
 
 
 def main():
+    if sys.argv[1:2] == ["image-sharing"]:
+        from .vlm.image_sharing import main as image_sharing_main
+        return image_sharing_main(sys.argv[2:])
     if sys.argv[1:2] == ["image-planning"]:
-        from .image_planning import main as image_planning_main
+        from .vlm.image_planning import main as image_planning_main
         return image_planning_main(sys.argv[2:])
     if sys.argv[1:2] == ["image-spans"]:
-        from .image_spans import main as image_spans_main
+        from .vlm.image_spans import main as image_spans_main
         return image_spans_main(sys.argv[2:])
     if sys.argv[1:2] == ["prepared-images"]:
-        from .prepared_images import main as prepared_images_main
+        from .vlm.prepared_images import main as prepared_images_main
         return prepared_images_main(sys.argv[2:])
     if sys.argv[1:2] == ["host-planning"]:
-        from .host_planning import main as host_planning_main
+        from .kv.host_planning import main as host_planning_main
         return host_planning_main(sys.argv[2:])
     if sys.argv[1:2] == ["hybrid-sharing"]:
-        from .hybrid_sharing import main as hybrid_sharing_main
+        from .vlm.hybrid_sharing import main as hybrid_sharing_main
         return hybrid_sharing_main(sys.argv[2:])
     if sys.argv[1:2] == ["hybrid-pressure"]:
-        from .hybrid_pressure import main as hybrid_pressure_main
+        from .vlm.hybrid_pressure import main as hybrid_pressure_main
         return hybrid_pressure_main(sys.argv[2:])
     if sys.argv[1:2] == ["prefix-pressure"]:
-        from .prefix_pressure import main as prefix_pressure_main
+        from .kv.prefix_pressure import main as prefix_pressure_main
         return prefix_pressure_main(sys.argv[2:])
     if sys.argv[1:2] == ["qwen-batches"]:
-        from .qwen_batches import main as qwen_batches_main
+        from .vlm.qwen_batches import main as qwen_batches_main
         return qwen_batches_main(sys.argv[2:])
     if sys.argv[1:2] == ["llava-repack"]:
-        from .llava_repack import main as llava_repack_main
+        from .vlm.llava_repack import main as llava_repack_main
         return llava_repack_main(sys.argv[2:])
     if sys.argv[1:2] == ["llava-batches"]:
-        from .llava_batches import main as llava_batches_main
+        from .vlm.llava_batches import main as llava_batches_main
         return llava_batches_main(sys.argv[2:])
     if sys.argv[1:2] == ["anyres-queries"]:
-        from .anyres_queries import main as anyres_queries_main
+        from .vlm.anyres_queries import main as anyres_queries_main
         return anyres_queries_main(sys.argv[2:])
     if sys.argv[1:2] == ["anyres-budget"]:
-        from .anyres_budget import main as anyres_budget_main
+        from .vlm.anyres_budget import main as anyres_budget_main
         return anyres_budget_main(sys.argv[2:])
     if sys.argv[1:2] == ["vision-budget"]:
-        from .vision_budget import main as vision_budget_main
+        from .vlm.vision_budget import main as vision_budget_main
         return vision_budget_main(sys.argv[2:])
     if sys.argv[1:2] == ["vision-suffix"]:
-        from .vision_suffix import main as vision_suffix_main
+        from .vlm.vision_suffix import main as vision_suffix_main
         return vision_suffix_main(sys.argv[2:])
     if sys.argv[1:2] == ["packed-suffix"]:
-        from .packed_suffix import main as packed_suffix_main
+        from .kv.packed_suffix import main as packed_suffix_main
         return packed_suffix_main(sys.argv[2:])
     if sys.argv[1:2] == ["paged-suffix"]:
-        from .paged_suffix import main as paged_suffix_main
+        from .kv.paged_suffix import main as paged_suffix_main
         return paged_suffix_main(sys.argv[2:])
     if sys.argv[1:2] == ["shared-prefill"]:
-        from .shared_prefill import main as shared_prefill_main
+        from .kv.shared_prefill import main as shared_prefill_main
         return shared_prefill_main(sys.argv[2:])
     if sys.argv[1:2] == ["shared-pages"]:
-        from .shared_pages import main as shared_pages_main
+        from .kv.shared_pages import main as shared_pages_main
         return shared_pages_main(sys.argv[2:])
     if sys.argv[1:2] == ["paged-continuous"]:
-        from .paged_continuous import main as paged_continuous_main
+        from .kv.paged_continuous import main as paged_continuous_main
         return paged_continuous_main(sys.argv[2:])
     if sys.argv[1:2] == ["continuous"]:
-        from .continuous import main as continuous_main
+        from .kv.continuous import main as continuous_main
         return continuous_main(sys.argv[2:])
     if sys.argv[1:2] == ["prefill"]:
-        from .prefill_benchmark import main as prefill_main
+        from .kv.prefill_benchmark import main as prefill_main
         return prefill_main(sys.argv[2:])
     if sys.argv[1:2] == ["prefix-streams"]:
-        from .prefix_streams import main as prefix_streams_main
+        from .kv.prefix_streams import main as prefix_streams_main
         return prefix_streams_main(sys.argv[2:])
     if sys.argv[1:2] == ["expert-decode"]:
-        from .expert_decode import main as expert_decode_main
+        from .lm.expert_decode import main as expert_decode_main
         return expert_decode_main(sys.argv[2:])
     if sys.argv[1:2] == ["split-decode"]:
-        from .split_decode import main as split_decode_main
+        from .kv.split_decode import main as split_decode_main
         return split_decode_main(sys.argv[2:])
     if sys.argv[1:2] == ["image-edits"]:
-        from .image_edits import main as image_edits_main
+        from .vlm.image_edits import main as image_edits_main
         return image_edits_main(sys.argv[2:])
     if sys.argv[1:2] == ["session-pressure"]:
-        from .session_pressure import main as session_pressure_main
+        from .kv.session_pressure import main as session_pressure_main
         return session_pressure_main(sys.argv[2:])
     if sys.argv[1:2] == ["live"]:
-        from .live import main as live_main
+        from .stream.live import main as live_main
         return live_main(sys.argv[2:])
     if sys.argv[1:2] == ["precision-replay"]:
-        from .precision_replay import main as replay_main
+        from .kv.precision_replay import main as replay_main
         return replay_main(sys.argv[2:])
     if sys.argv[1:2] == ["vision-context"]:
-        from .visual_context import main as visual_context_main
+        from .vlm.visual_context import main as visual_context_main
         return visual_context_main(sys.argv[2:])
     if sys.argv[1:2] == ["anyres"]:
-        from .anyres import main as anyres_main
+        from .vlm.anyres import main as anyres_main
         return anyres_main(sys.argv[2:])
     if sys.argv[1:2] == ["video-groups"]:
-        from .video_groups import main as video_groups_main
+        from .vlm.video_groups import main as video_groups_main
         return video_groups_main(sys.argv[2:])
     if sys.argv[1:2] == ["video-prefix"]:
-        from .video_prefix import main as video_prefix_main
+        from .vlm.video_prefix import main as video_prefix_main
         return video_prefix_main(sys.argv[2:])
     if sys.argv[1:2] == ["patch-positions"]:
-        from .patch_positions import main as patch_positions_main
+        from .vlm.patch_positions import main as patch_positions_main
         return patch_positions_main(sys.argv[2:])
     if sys.argv[1:2] == ["hybrid-cache"]:
-        from .hybrid_benchmark import main as hybrid_cache_main
+        from .kv.hybrid_benchmark import main as hybrid_cache_main
         return hybrid_cache_main(sys.argv[2:])
     if sys.argv[1:2] == ["precision"]:
-        from .attention_precision import main as precision_main
+        from .attn.attention_precision import main as precision_main
         return precision_main(sys.argv[2:])
     if sys.argv[1:2] == ["recurrent"]:
-        from .recurrent_depth import main as recurrent_main
+        from .vlm.recurrent_depth import main as recurrent_main
         return recurrent_main(sys.argv[2:])
     if sys.argv[1:2] == ["long-context"]:
-        from .long_context import main as long_context_main
+        from .lm.long_context import main as long_context_main
         return long_context_main(sys.argv[2:])
     if sys.argv[1:2] == ["image-snapshots"]:
-        from .image_snapshots import main as image_snapshots_main
+        from .vlm.image_snapshots import main as image_snapshots_main
         return image_snapshots_main(sys.argv[2:])
     if sys.argv[1:2] == ["image-reuse"]:
-        from .image_reuse import main as image_reuse_main
+        from .vlm.image_reuse import main as image_reuse_main
         return image_reuse_main(sys.argv[2:])
     if sys.argv[1:2] == ["cross"]:
-        from .cross_benchmark import main as cross_main
+        from .vlm.cross_benchmark import main as cross_main
         return cross_main(sys.argv[2:])
     if sys.argv[1:2] == ["page-profile"]:
-        from .page_profile import main as profile_main
+        from .kv.page_profile import main as profile_main
         return profile_main(sys.argv[2:])
     if sys.argv[1:2] == ["branch-pages"]:
-        from .branch_pages import main as pages_main
+        from .kv.branch_pages import main as pages_main
         return pages_main(sys.argv[2:])
     if sys.argv[1:2] == ["branch-decode"]:
-        from .branch_decode import main as decode_main
+        from .kv.branch_decode import main as decode_main
         return decode_main(sys.argv[2:])
     if sys.argv[1:2] == ["branches"]:
-        from .branch_benchmark import main as branches_main
+        from .kv.branch_benchmark import main as branches_main
         return branches_main(sys.argv[2:])
     if sys.argv[1:2] == ["prefix"]:
-        from .prefix_benchmark import main as prefix_main
+        from .kv.prefix_benchmark import main as prefix_main
         return prefix_main(sys.argv[2:])
     if sys.argv[1:2] == ["multimodal"]:
-        from .multimodal_benchmark import main as multimodal_main
+        from .vlm.multimodal_benchmark import main as multimodal_main
         return multimodal_main(sys.argv[2:])
     if sys.argv[1:2] == ["attention"]:
-        from .attention_benchmark import main as attention_main
+        from .attn.attention_benchmark import main as attention_main
         return attention_main(sys.argv[2:])
     if sys.argv[1:2] == ["mla"]:
-        from .mla_benchmark import main as mla_main
+        from .attn.mla_benchmark import main as mla_main
         return mla_main(sys.argv[2:])
     if sys.argv[1:2] == ["muon"]:
-        from .muon_benchmark import main as muon_main
+        from .ops.muon_benchmark import main as muon_main
         return muon_main(sys.argv[2:])
     if sys.argv[1:2] == ["denoise"]:
-        from .denoising_benchmark import main as denoising_main
+        from .lm.denoising_benchmark import main as denoising_main
         return denoising_main(sys.argv[2:])
     if sys.argv[1:2] == ["sigreg"]:
-        from .sigreg_benchmark import main as sigreg_main
+        from .ops.sigreg_benchmark import main as sigreg_main
         return sigreg_main(sys.argv[2:])
     if sys.argv[1:2] == ["router"]:
-        from .router_benchmark import main as router_main
+        from .ops.router_benchmark import main as router_main
         return router_main(sys.argv[2:])
     if sys.argv[1:2] == ["distill"]:
-        from .distillation_benchmark import main as distillation_main
+        from .ops.distillation_benchmark import main as distillation_main
         return distillation_main(sys.argv[2:])
     if sys.argv[1:2] == ["loss"]:
-        from .loss_benchmark import main as loss_main
+        from .ops.loss_benchmark import main as loss_main
         return loss_main(sys.argv[2:])
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -182,7 +185,7 @@ def main():
                "continuous, prefill, prefix-streams, expert-decode, "
                "split-decode, live, "
                "image-edits, session-pressure, video-groups, "
-               "vision-context, anyres, long-context, cross, image-reuse, image-snapshots, prefix, branches, branch-decode, multimodal, "
+               "vision-context, anyres, long-context, cross, image-reuse, image-sharing, image-snapshots, prefix, branches, branch-decode, multimodal, "
                "attention, mla, loss, muon, denoise, sigreg, router or distill.",
     )
     parser.add_argument("--device", default="cpu")

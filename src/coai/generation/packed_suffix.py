@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 import torch
 from torch import Tensor
 
-from ..kernels.paged_extend import PagedExtend
+from ..ops.attn.paged_extend import PagedExtend
 from .paged_suffix import _prepare, boundary_cursors, run_layers
 from .prefill_inputs import collate_prompts
 from .prefix.batch import needs_row_forward

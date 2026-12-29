@@ -17,7 +17,7 @@ from statistics import median
 import torch
 
 from coai import SmolVLMForConditionalGeneration
-from coai.harness.prefix_planning import TransferProbe
+from coai.harness.kv.prefix_planning import TransferProbe
 from coai.inference import ContinuousBatcher, ContinuousLimits
 
 if __package__:

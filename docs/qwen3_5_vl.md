@@ -16,7 +16,7 @@ semantic interpretation.
 ```python
 import torch
 from coai import AutoConfig, AutoModelForImageTextToText, Qwen3_5Processor
-from coai.models.vision_language.qwen3_5_vl import Video
+from coai.models.vlm.qwen3_5_vl import Video
 from coai.optim import build_optimizer
 
 torch.manual_seed(7)
@@ -40,7 +40,7 @@ assert next_cache.length == cache.length + 1
 print(terms.language_targets, terms.draft_targets, scores.shape)
 ```
 
-The [processor](../src/coai/models/vision_language/qwen3_5_vl/processing_qwen3_5_vl.py)
+The [processor](../src/coai/models/vlm/qwen3_5_vl/processing_qwen3_5_vl.py)
 expects pretokenized text, normalized CHW images and TCHW video. Align height
 and width to patch size times merge size. Provide one optional timestamp
 token sequence per temporal patch. It performs no tokenization, resizing,
@@ -51,17 +51,17 @@ settings first.
 
 ## Inspect the implementation
 
-- [Configuration](../src/coai/models/vision_language/qwen3_5_vl/configuration_qwen3_5_vl.py)
+- [Configuration](../src/coai/models/vlm/qwen3_5_vl/configuration_qwen3_5_vl.py)
   parses the nested released schema. `Qwen3_5Config.released()` describes
   the 0.8B shape. Constructing that config alone does not load any weights.
-- [Vision](../src/coai/models/vision_language/qwen3_vl/vision.py) embeds
+- [Vision](../src/coai/models/vlm/qwen3_vl/vision.py) embeds
   spatiotemporal patches. Qwen3.5 inserts the merged tokens once. Its
   configuration rejects Qwen3-VL DeepStack residuals.
-- [Backbone](../src/coai/models/vision_language/qwen3_5_vl/modeling_qwen3_5_vl.py)
+- [Backbone](../src/coai/models/vlm/qwen3_5_vl/modeling_qwen3_5_vl.py)
   tracks physical key columns separately from the three rotary coordinates.
   The released model rotates 64 of 256 channels in full attention. M-RoPE
   allocates 11, 11 and 10 frequency pairs to time, height and width.
-- [Gated DeltaNet](../src/coai/nn/attention/linear/qwen.py) updates a
+- [Gated DeltaNet](../src/coai/nn/attn/linear/qwen.py) updates a
   convolution halo and an FP32 memory matrix. [Grouped execution](recurrent_batch.md)
   ignores gaps, including a whole paused suffix.
 - [MTP](qwen3_5_mtp.md) consumes a final language state at t, rotary phases

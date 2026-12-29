@@ -7,7 +7,7 @@ import pytest
 import torch
 
 from coai.harness import MultimodalHarness
-from coai.harness.branch_benchmark import _workload
+from coai.harness.kv.branch_benchmark import _workload
 from coai.nn.branch_pages import BranchArena, PageHistory
 
 
