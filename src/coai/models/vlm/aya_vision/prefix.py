@@ -14,6 +14,7 @@ from torch import Tensor
 
 from ....cache_utils import DecoderCache
 from ....generation.prefix.features import ProjectedInput
+from ....generation.prefix.media import image_identities
 from ....generation.prefix.plan import PrefixBlock, PrefixRow, block_identity, prompt_metadata
 from ....generation.prefix.store import model_revision
 
@@ -26,7 +27,7 @@ class _ProjectedCrops:
     revision: tuple
 
 
-def plan_rows(model, prompt, block_size):
+def plan_rows(model, prompt, block_size, *, staging_bytes=0):
     """Partition text while retaining each complete projected crop as an edge."""
     if "input_ids" not in prompt or prompt.keys() - {
         "input_ids", "pixel_values", "attention_mask", "image_counts",
@@ -51,6 +52,11 @@ def plan_rows(model, prompt, block_size):
         raise ValueError("Expected normalized crops on the model device")
     model._validate_runs(host.eq(cfg.image_token_id), valid, prompt.get("image_counts"),
                          0 if pixels is None else len(pixels))
+    staged = None
+    if pixels is not None and staging_bytes:
+        # Pixels are already flattened in request order. Transfer adjacent
+        # crops across row boundaries without changing individual keys.
+        staged = image_identities(pixels, None, list(range(len(pixels))), staging_bytes, projection=True)
     rows, image = [], 0
     for index, (tokens, mask) in enumerate(zip(host, valid, strict=True)):
         values = tokens[mask].tolist()
@@ -58,8 +64,9 @@ def plan_rows(model, prompt, block_size):
         while start < len(values):
             if values[start] == cfg.image_token_id:
                 stop = start + cfg.image_seq_length
-                crop = ProjectedInput.image(pixels[image], shape)
-                blocks.append(PrefixBlock(stop, crop.identity, "image", pixels[image:image + 1]))
+                identity = (ProjectedInput.image(pixels[image], shape).identity
+                            if staged is None else staged[image])
+                blocks.append(PrefixBlock(stop, identity, "image", pixels[image:image + 1]))
                 image += 1
             else:
                 stop = start + 1
@@ -72,6 +79,43 @@ def plan_rows(model, prompt, block_size):
     return rows, physical
 
 
+def grouped_inputs(model, rows, counts, width, store, namespace):
+    """Right-pad only the missing queries and deduplicate crops across rows.
+
+    Past tokens end at the same column for every request. Left padding
+    elsewhere belongs to the packed history and must never separate the
+    last cached key from the first query in a local window.
+    """
+    pad = model.config.text_config.pad_token_id
+    if pad is None:
+        pad = int(model.config.image_token_id == 0)
+    ids = rows[0].ids.new_full((len(rows), width), pad)
+    valid = torch.zeros_like(ids, dtype=torch.bool)
+    images = []
+    for index, (row, count) in enumerate(zip(rows, counts, strict=True)):
+        offset = row.blocks[count - 1].stop if count else 0
+        suffix = row.ids[offset:]
+        ids[index, :len(suffix)].copy_(suffix)
+        valid[index, :len(suffix)] = True
+        for block in row.blocks[count:]:
+            if block.kind == "image":
+                images.append(ProjectedInput(block.pixels[0], tuple(block.pixels.shape[1:]), block.identity))
+    inputs = {"input_ids": ids, "attention_mask": valid}
+    if images:
+        inputs["projected"] = _project(model, store, namespace, images)
+    return inputs
+
+
+def _project(model, store, namespace, crops):
+    """Encode each unique crop miss once, preserving its original occurrence order."""
+    def encode(items):
+        values = model.get_image_features(torch.stack([item.pixels for item in items]))
+        return values.flatten(1, 2).unbind(0)
+
+    values = store.project(namespace, crops, encode)
+    return _ProjectedCrops(values, model_revision(model.model))
+
+
 def resolve_suffix(model, row, matched, store, namespace):
     """Reuse projected crops even when their preceding text or image order changes."""
     start = row.blocks[matched - 1].stop if matched else 0
@@ -81,12 +125,7 @@ def resolve_suffix(model, row, matched, store, namespace):
         for block in row.blocks[matched:] if block.kind == "image"
     ]
     if crops:
-        def encode(items):
-            values = model.get_image_features(torch.stack([item.pixels for item in items]))
-            return values.flatten(1, 2).unbind(0)
-
-        values = store.project(namespace, crops, encode)
-        inputs["projected"] = _ProjectedCrops(values, model_revision(model.model))
+        inputs["projected"] = _project(model, store, namespace, crops)
     return inputs
 
 
@@ -106,7 +145,8 @@ def scatter_projected(model, input_ids, projected):
 def compact_history(config, cache):
     """Release any packed backing allocation when at least one layer evicts keys."""
     sizes = config.retained_tokens(cache.length)
-    if all(size == cache.length for size in sizes):
+    if all(layer["key"].size(2) == size and layer["value"].size(2) == size
+           for layer, size in zip(cache.layers, sizes, strict=True)):
         return cache
     layers = []
     for layer, size in zip(cache.layers, sizes, strict=True):

@@ -97,6 +97,12 @@ changing the numerical policy.
   layers that otherwise could keep an obsolete packed allocation alive.
   The persistent budget and live request payloads are separate.
 
+## Batch requests with uneven cache hits
+
+Use [grouped suffix prefill](aya_suffix.md) to process only new queries
+across multiple requests. The guide shows how to set query budgets, check
+per-row matches and compare cold, mixed and hot cache performance.
+
 ## Reproduce the checks
 
 ```sh

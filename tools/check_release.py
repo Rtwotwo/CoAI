@@ -216,6 +216,10 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/recurrent-batch-3060.json", "tools/benchmark_recurrent_batch.py",
                      "tools/check_qwen3_5_vl.py",
                      "docs/benchmarks/qwen3-vl-sdpa-3060.json",
+                     "docs/aya_suffix.md", "examples/aya_suffix.py",
+                     "docs/benchmarks/aya-suffix-128-3060.json",
+                     "docs/benchmarks/aya-suffix-1024-3060.json",
+                     "docs/benchmarks/aya-suffix-staged-128-3060.json",
                      "docs/aya_vision.md", "examples/aya_vision.py",
                      "docs/paligemma.md", "examples/paligemma.py", "docs/benchmarks/prefix-3060.json",
                      "docs/benchmarks/paligemma-tiles-3060.json",
@@ -523,7 +527,10 @@ imodel = AutoModelForImageTextToText.from_config(icfg).eval()
 iprompt = Idefics3Processor(icfg)([[[1], torch.ones(3, 12, 16), [3]]])
 if imodel.generate(**iprompt, max_new_tokens=1).size(1) != iprompt['input_ids'].size(1) + 1:
     raise RuntimeError('Idefics3 generation failed')
-from coai.harness import MultimodalHarness, benchmark_aya_vision
+from coai.harness import MultimodalHarness, benchmark_aya_vision, benchmark_aya_suffix
+grouped = benchmark_aya_suffix(tokens=32, scenario='mixed', warmup=0, repeats=1, media_staging_bytes=65536)
+if not grouped['passed'] or len(grouped['scenarios']['mixed']['grouped']['decoder_calls']) != 2:
+    raise RuntimeError('Grouped suffix prefill failed')
 for decoder in ('cohere', 'cohere2'):
     aya = benchmark_aya_vision(family=decoder, steps=7)
     if not aya['passed'] or aya['new_crops_encoded'] != 1:

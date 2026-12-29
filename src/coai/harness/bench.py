@@ -9,6 +9,9 @@ from .benchmark import BenchmarkConfig, KernelHarness, compare_latency
 
 
 def main():
+    if sys.argv[1:2] == ["aya-suffix"]:
+        from .vlm.aya_suffix import main as aya_suffix_main
+        return aya_suffix_main(sys.argv[2:])
     if sys.argv[1:2] == ["aya-vision"]:
         from .vlm.aya_vision import main as aya_main
         return aya_main(sys.argv[2:])
@@ -194,7 +197,7 @@ def main():
                "continuous, prefill, prefix-streams, expert-decode, "
                "split-decode, live, "
                "image-edits, session-pressure, video-groups, "
-               "vision-context, aya-vision, anyres, long-context, cross, image-reuse, image-decode, image-index, image-sharing, image-snapshots, prefix, branches, branch-decode, multimodal, "
+               "vision-context, aya-vision, aya-suffix, anyres, long-context, cross, image-reuse, image-decode, image-index, image-sharing, image-snapshots, prefix, branches, branch-decode, multimodal, "
                "attention, mla, loss, muon, denoise, sigreg, router or distill.",
     )
     parser.add_argument("--device", default="cpu")

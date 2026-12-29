@@ -366,9 +366,13 @@ and publishing.
 image insertion, cross-request projection reuse and the live interruption
 replay. The reference suite checks local and global layer KV, gradients and
 sharded interchange. The 8B and 32B presets have meta shape coverage only.
-Next, compare latency and peak memory under mixed crop sizes and repeated
-questions. Keep persistent tree bytes separate from live request storage and
-compare all answer scores to independent teacher forcing before timing.
+[Grouped suffix replay](aya_suffix.md) now covers unequal crop counts at a
+fixed resolution, both Cohere backbones, prefix eviction under pressure and
+separate cost accounting for live KV, persistent tree and image projections.
+The 1024-token mixed case reduced decoder calls from six to two at higher
+peak allocation. Next, bound the full-history workspace of grouped partial
+hits and test mixed resolutions with a variable-grid encoder. Repeat both
+paths in alternating order before selecting a default for any device.
 
 [Qwen3 MoE](qwen3_moe.md) and [Llama 3.2 Vision](mllama.md) now expose Auto
 factories, offline reference comparisons and training examples. The

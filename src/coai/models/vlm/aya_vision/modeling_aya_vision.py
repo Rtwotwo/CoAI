@@ -27,7 +27,7 @@ from ...lm.cohere2 import Cohere2Model
 from ...lm.cohere2.modeling_cohere2 import Cohere2PreTrainedModel, _initialize, _valid_mask
 from ..paligemma.modeling_paligemma import SiglipVisionTransformer
 from .configuration_aya_vision import AyaVisionConfig
-from .prefix import compact_history, plan_rows, resolve_suffix, scatter_projected
+from .prefix import compact_history, grouped_inputs, plan_rows, resolve_suffix, scatter_projected
 
 
 @dataclass(frozen=True)
@@ -319,6 +319,14 @@ class AyaVisionForConditionalGeneration(Cohere2PreTrainedModel):
         """Plan independent crop identities and contextual prefix boundaries."""
         return plan_rows(self.model, prompt, block_size)
 
+    def plan_staged_prefix(self, prompt, block_size, staging_bytes):
+        """Stage dense CHW crops in bounded runs for prefix fingerprinting."""
+        return plan_rows(self.model, prompt, block_size, staging_bytes=staging_bytes)
+
+    def grouped_suffix_inputs(self, rows, counts, width, features, namespace):
+        """Prepare one contiguous batch of text and crop suffixes for the prefix store."""
+        return grouped_inputs(self, rows, counts, width, features, namespace)
+
     def cached_suffix(self, row, matched, features, namespace):
         """Gather projections in suffix order without re-encoding repeated crops."""
         return resolve_suffix(self, row, matched, features, namespace)
@@ -332,10 +340,10 @@ class AyaVisionForConditionalGeneration(Cohere2PreTrainedModel):
             states, valid, _ = self.model.merge(**inputs)
         else:
             states = scatter_projected(self.model, ids, projected)
-            valid = torch.ones_like(ids, dtype=torch.bool)
+            valid = _valid_mask(inputs.get("attention_mask"), *ids.shape, ids.device)
         if cache is None:
             mask = valid
-            positions = valid.long().cumsum(1) - 1
+            positions = (valid.long().cumsum(1) - 1).masked_fill(~valid, 1)
             following = valid.long().sum(1)
         else:
             mask, positions, following = cache.extend(valid)

@@ -479,6 +479,10 @@ run `coai-bench image-index` to compare memory and latency by tile block size.
 Try [a two-image training and generation example](examples/aya_vision.py) or run
 `coai-bench aya-vision` to check new image turns, KV eviction and shared answers.
 
+[🧩 Batch the uncached suffixes](docs/aya_suffix.md) of mixed Aya Vision requests.
+Run `coai-bench aya-suffix` to compare decoder calls, answer scores, time and
+peak allocation on fresh, partially matched and fully cached prompts.
+
 To [🖼️ keep only the final visible tiles](docs/mllama_decode.md) during
 text generation, set `compact_decode=True` and compare with `coai-bench image-decode`.
 Run `coai-bench image-sharing` to check logits and compare [📊 storage and latency](docs/mllama_image_reuse.md#share-projected-kv-across-rows).

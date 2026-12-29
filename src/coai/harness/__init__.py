@@ -61,6 +61,9 @@ def __getattr__(name):
     if name == "benchmark_packed_suffix":
         from .kv.packed_suffix import benchmark_packed_suffix
         return benchmark_packed_suffix
+    if name == "benchmark_aya_suffix":
+        from .vlm.aya_suffix import benchmark_aya_suffix
+        return benchmark_aya_suffix
     if name == "benchmark_aya_vision":
         from .vlm.aya_vision import benchmark_aya_vision
         return benchmark_aya_vision
@@ -162,6 +165,7 @@ __all__ = [
     "benchmark_hybrid_pressure",
     "benchmark_hybrid_sharing",
     "benchmark_image_reuse",
+    "benchmark_aya_suffix",
     "benchmark_aya_vision",
     "benchmark_image_decode",
     "benchmark_image_index",

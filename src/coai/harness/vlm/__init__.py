@@ -8,6 +8,8 @@ anyres_budget
     Compare whole-image and tile-limited LLaVA-NeXT projection on a text edit.
 anyres_queries
     Measure LLaVA-NeXT query tiling with shared projections and editable KV.
+aya_suffix
+    Compare mixed cache hits and grouped suffixes for Aya Vision.
 aya_vision
     Check new image turns, shared candidates and both Cohere KV schedules.
 cross_benchmark
@@ -89,6 +91,7 @@ __all__ = [
     "benchmark_image_edits",
     "benchmark_image_planning",
     "benchmark_image_reuse",
+    "benchmark_aya_suffix",
     "benchmark_aya_vision",
     "benchmark_image_decode",
     "benchmark_image_index",

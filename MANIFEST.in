@@ -7,6 +7,9 @@ recursive-include src/coai *.md
 recursive-include docs *.md *.svg *.png
 include docs/benchmarks/mllama-index-3060.json
 include docs/benchmarks/mllama-decode-overlap-3060.json
+include docs/benchmarks/aya-suffix-128-3060.json
+include docs/benchmarks/aya-suffix-1024-3060.json
+include docs/benchmarks/aya-suffix-staged-128-3060.json
 include docs/benchmarks/mllama-decode-mixed-3060.json
 include docs/benchmarks/loop-training-3060.json
 include docs/benchmarks/live-3060.json

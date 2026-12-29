@@ -385,6 +385,10 @@ coai-bench multimodal --choices 8 --frames 4 --text-length 128 --image-size 64
 跨请求前缀树会区分图像投影和上下文 KV。图片前的文字改变后，投影可以复用，受影响的 KV 会重新计算。
 运行 `coai-bench live --family aya_vision` 可回放画面更新和用户打断。
 
+[图文后缀分组计算](aya_suffix.md) 会跳过已完全命中的请求，把其余请求按新增 token 数分组。
+运行 `python examples/aya_suffix.py` 验证多图续写，或运行 `coai-bench aya-suffix --scenario mixed` 比较逐行与分组开销。
+调度时可以分别限制每组 token 数、请求数、补齐比例和图片暂存字节数。实际加速取决于命中情况和设备。
+
 [跨请求复用与 PaliGemma](paligemma.md) 介绍了不同架构的缓存边界。
 Qwen3-VL 可以命中相同的文本块和完整媒体段。PaliGemma 与 PaliGemma 2 采用双向图文前缀，
 更换问题时必须重新计算语言层 KV，可以用 `model.prepare_images` 保留视觉特征。

@@ -28,6 +28,7 @@ from .plan import PrefixRow
 from .profiling import measured, phase
 from .spans import PackedSpan, issue_spans, span_groups
 from .streams import Publication, published, publishing
+from .suffix_plan import SuffixBatchConfig, SuffixBatchPlan
 
 
 def _cuda_compute_policy() -> tuple:
@@ -120,6 +121,7 @@ class PrefixResult:
     cache: MultimodalCache
     usage: PrefixUsage
     strategy: str = "serial"
+    suffix_plan: SuffixBatchPlan | None = None
 
     def handoff(self) -> "PrefixHandoff":
         """Publish on the producing stream before decoding on other streams.
@@ -908,7 +910,8 @@ class MultimodalPrefixCache:
     @torch.no_grad()
     def prefill(self, prompt: dict[str, Tensor], *, namespace: str, batch_dense: bool = False,
                 max_forward_tokens: int | None = None,
-                checkpoint_batch: CheckpointBatch | None = None) -> PrefixResult:
+                checkpoint_batch: CheckpointBatch | None = None,
+                suffix_batch: SuffixBatchConfig | None = None) -> PrefixResult:
         """Return last valid logits and a fully branchable cache for each request.
 
         With batch_dense=True, run a single forward for a cold right-padded
@@ -917,11 +920,22 @@ class MultimodalPrefixCache:
         max_forward_tokens caps a collective decoder call, retaining direct
         span reads for hits. Individual prompts must fit without splitting.
 
+        With suffix_batch, group only missing Aya Vision queries after
+        matching the entire batch. Use the options object for query and
+        padding limits. All hits and partial matches are measured at entry.
+
         A budgeted batch reserves one terminal per row before assigning
         extra snapshots. The retained scheduler passes checkpoint_batch
         when a logical batch spans several physical calls. Direct callers
         normally leave it unset to use all visible rows in this prompt.
         """
+        if suffix_batch is not None:
+            if not isinstance(suffix_batch, SuffixBatchConfig):
+                raise TypeError("suffix_batch must be a SuffixBatchConfig")
+            if batch_dense or max_forward_tokens is not None or checkpoint_batch is not None:
+                raise ValueError("Choose only suffix_batch and set limits on SuffixBatchConfig")
+            if not callable(getattr(self.model, "grouped_suffix_inputs", None)):
+                raise ValueError("This model does not support grouped suffix prefill")
         if type(batch_dense) is not bool:
             raise ValueError("batch_dense must be a boolean")
         if checkpoint_batch is not None and (
@@ -951,6 +965,9 @@ class MultimodalPrefixCache:
                     rows, valid = self.model.plan_staged_prefix(prompt, self._block_size, self._staging_bytes)
                 else:
                     rows, valid = self.model.plan_prefix(prompt, self._block_size)
+            if suffix_batch is not None:
+                from .suffix import suffix_prefill
+                return suffix_prefill(self, rows, valid, namespace, suffix_batch, version)
             if batch_dense:
                 from .batch import dense_prefill
                 return dense_prefill(self, rows, valid, prompt, namespace, max_forward_tokens)

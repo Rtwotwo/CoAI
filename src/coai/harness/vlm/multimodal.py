@@ -21,6 +21,7 @@ from ...generation.branch_stream import BranchGeneration, generate_branches
 from ...generation.multimodal import MultimodalCache
 from ...generation.prefix import MultimodalPrefixCache, PrefixUsage
 from ...generation.prefix.store import model_revision
+from ...generation.prefix.suffix_plan import SuffixBatchConfig
 
 
 @dataclass(frozen=True)
@@ -132,7 +133,7 @@ class MultimodalHarness:
 
     def prepare(
         self, prompt: dict[str, Tensor], *, prefix_cache: MultimodalPrefixCache | None = None,
-        namespace: str | None = None,
+        namespace: str | None = None, suffix_batch: SuffixBatchConfig | None = None,
     ) -> VisualPrefix:
         """Run the vision tower once per present modality and retain no pixels."""
         if "labels" in prompt:
@@ -140,13 +141,16 @@ class MultimodalHarness:
         with _evaluate(self.model):
             reuse = None
             if prefix_cache is None:
+                if suffix_batch is not None:
+                    raise ValueError("Suffix batching requires a prefix cache")
                 if namespace is not None:
                     raise ValueError("A namespace requires a prefix cache")
                 logits, cache = self.model.prefill(**prompt)
             else:
                 if prefix_cache.model is not self.model:
                     raise ValueError("Prefix cache belongs to a different model")
-                result = prefix_cache.prefill(prompt, namespace=namespace)
+                options = {} if suffix_batch is None else {"suffix_batch": suffix_batch}
+                result = prefix_cache.prefill(prompt, namespace=namespace, **options)
                 logits, cache, reuse = result.logits, result.cache, result.usage
         ids = prompt["input_ids"]
         cfg = self.model.config

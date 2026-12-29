@@ -44,7 +44,8 @@ def _finish(prototype, buffer, index, stride):
 
 
 @measured("fingerprint", host_only=True)
-def image_identities(pixels: Tensor, masks: Tensor | None, slots: list[int], staging_bytes: int):
+def image_identities(pixels: Tensor, masks: Tensor | None, slots: list[int], staging_bytes: int,
+                     *, projection: bool = False):
     """Hash a row in slot order with at most one chunk live on the host.
 
     Slots are strictly increasing nonzero input indices, computed by the
@@ -54,11 +55,16 @@ def image_identities(pixels: Tensor, masks: Tensor | None, slots: list[int], sta
     """
     if not slots:
         return []
-    grid = tuple(pixels.shape[-2:])
+    # ProjectedInput.image hashes CHW, whereas the original masked-image
+    # protocol hashes HW and optionally appends a separate mask digest.
+    if projection and masks is not None:
+        raise ValueError("Projected crop identities do not take pixel masks")
+    kind = "projection" if projection else "image"
+    grid = tuple(pixels.shape[1:]) if projection else tuple(pixels.shape[-2:])
     pixel_bytes = pixels[0].numel() * pixels.element_size()
     mask_bytes = 0 if masks is None else masks[0].numel()
     limit = staging_bytes // (pixel_bytes + mask_bytes)
-    pixel_header = _prototype("image", grid, pixels)
+    pixel_header = _prototype(kind, grid, pixels)
     mask_header = _prototype("pixel_mask", (), masks) if masks is not None else None
     keys = []
     while len(keys) < len(slots):
@@ -74,7 +80,7 @@ def image_identities(pixels: Tensor, masks: Tensor | None, slots: list[int], sta
             # Optional NumPy is unavailable, or one frame exceeds the
             # staging budget. Preserve the scalar fallback for either case.
             for index in range(start, start + count):
-                key = block_identity([], kind="image", grid=grid, pixels=pixels[index])
+                key = block_identity([], kind=kind, grid=grid, pixels=pixels[index])
                 if masks is not None:
                     key += block_identity([], kind="pixel_mask", pixels=masks[index])
                 keys.append(key)
