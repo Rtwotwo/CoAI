@@ -1,0 +1,329 @@
+{
+  "model_type": "aya_vision",
+  "family": "cohere2",
+  "window": 32,
+  "device": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "torch": "2.5.1+cu121",
+  "cuda": "12.1",
+  "precision": "float32",
+  "synthetic": true,
+  "seed": 71,
+  "tokens": 1024,
+  "rows": 8,
+  "crop_counts": [
+    1,
+    2,
+    1,
+    3,
+    1,
+    1,
+    2,
+    0
+  ],
+  "media_staging_bytes": 65536,
+  "warmup": 1,
+  "repeats": 6,
+  "options": {
+    "max_forward_tokens": 4096,
+    "max_rows": 32,
+    "max_padding_fraction": 0.25,
+    "max_prefix_kv_bytes": 32768
+  },
+  "scenarios": {
+    "mixed": {
+      "serial": {
+        "prefix_workspace_bytes": null,
+        "prefix_tile_columns": [],
+        "decoder_calls": [
+          [
+            1,
+            256
+          ],
+          [
+            1,
+            256
+          ],
+          [
+            1,
+            512
+          ],
+          [
+            1,
+            518
+          ],
+          [
+            1,
+            522
+          ],
+          [
+            1,
+            258
+          ]
+        ],
+        "vision_calls": [
+          1
+        ],
+        "forward_slots": 2322,
+        "padding_slots": 0,
+        "suffix_tokens": 2322,
+        "usage": {
+          "valid_tokens": [
+            1030,
+            1034,
+            518,
+            526,
+            1030,
+            518,
+            522,
+            258
+          ],
+          "matched_tokens": [
+            1030,
+            1034,
+            262,
+            270,
+            518,
+            0,
+            0,
+            0
+          ],
+          "matched_images": [
+            1,
+            2,
+            1,
+            3,
+            1,
+            0,
+            0,
+            0
+          ],
+          "matched_videos": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "projected_hits": 2,
+          "projected_misses": 1,
+          "coalesced_images": 0,
+          "tile_hits": 0,
+          "tile_misses": 0,
+          "coalesced_tiles": 0,
+          "matched_video_groups": []
+        },
+        "live_kv_bytes": 1154048,
+        "live_metadata_bytes": 8336,
+        "persistent_tree_bytes": 2871680,
+        "projection_bytes": 2048,
+        "max_logits_error": 7.450580596923828e-08,
+        "max_kv_error": 1.1920928955078125e-07,
+        "max_decode_error": 1.7881393432617188e-07,
+        "max_log_probability_error": 4.76837158203125e-07,
+        "same_winners": true,
+        "timing": {
+          "milliseconds": [
+            298.9501999691129,
+            227.15539997443557,
+            283.99290004745126,
+            254.57630003802478,
+            264.57519992254674,
+            255.11589995585382
+          ],
+          "incremental_peak_bytes": 9735168,
+          "median_ms": 259.8455499392003
+        }
+      },
+      "grouped": {
+        "prefix_workspace_bytes": null,
+        "prefix_tile_columns": [
+          null,
+          null
+        ],
+        "decoder_calls": [
+          [
+            3,
+            258
+          ],
+          [
+            3,
+            522
+          ]
+        ],
+        "vision_calls": [
+          1
+        ],
+        "forward_slots": 2340,
+        "padding_slots": 18,
+        "suffix_tokens": 2322,
+        "usage": {
+          "valid_tokens": [
+            1030,
+            1034,
+            518,
+            526,
+            1030,
+            518,
+            522,
+            258
+          ],
+          "matched_tokens": [
+            1030,
+            1034,
+            262,
+            270,
+            518,
+            0,
+            0,
+            0
+          ],
+          "matched_images": [
+            1,
+            2,
+            1,
+            3,
+            1,
+            0,
+            0,
+            0
+          ],
+          "matched_videos": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "projected_hits": 1,
+          "projected_misses": 1,
+          "coalesced_images": 1,
+          "tile_hits": 0,
+          "tile_misses": 0,
+          "coalesced_tiles": 0,
+          "matched_video_groups": []
+        },
+        "live_kv_bytes": 1154048,
+        "live_metadata_bytes": 8336,
+        "persistent_tree_bytes": 2871680,
+        "projection_bytes": 2048,
+        "max_logits_error": 5.960464477539063e-08,
+        "max_kv_error": 1.1920928955078125e-07,
+        "max_decode_error": 1.7881393432617188e-07,
+        "max_log_probability_error": 4.76837158203125e-07,
+        "same_winners": true,
+        "timing": {
+          "milliseconds": [
+            157.8042000764981,
+            132.937700022012,
+            119.09379996359348,
+            121.32249993737787,
+            116.72709998674691,
+            121.60190008580685
+          ],
+          "incremental_peak_bytes": 10939392,
+          "median_ms": 121.46220001159236
+        }
+      },
+      "streamed": {
+        "prefix_workspace_bytes": 32640,
+        "prefix_tile_columns": [
+          85,
+          85
+        ],
+        "decoder_calls": [
+          [
+            3,
+            258
+          ],
+          [
+            3,
+            522
+          ]
+        ],
+        "vision_calls": [
+          1
+        ],
+        "forward_slots": 2340,
+        "padding_slots": 18,
+        "suffix_tokens": 2322,
+        "usage": {
+          "valid_tokens": [
+            1030,
+            1034,
+            518,
+            526,
+            1030,
+            518,
+            522,
+            258
+          ],
+          "matched_tokens": [
+            1030,
+            1034,
+            262,
+            270,
+            518,
+            0,
+            0,
+            0
+          ],
+          "matched_images": [
+            1,
+            2,
+            1,
+            3,
+            1,
+            0,
+            0,
+            0
+          ],
+          "matched_videos": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "projected_hits": 1,
+          "projected_misses": 1,
+          "coalesced_images": 1,
+          "tile_hits": 0,
+          "tile_misses": 0,
+          "coalesced_tiles": 0,
+          "matched_video_groups": []
+        },
+        "live_kv_bytes": 1154048,
+        "live_metadata_bytes": 8336,
+        "persistent_tree_bytes": 2871680,
+        "projection_bytes": 2048,
+        "max_logits_error": 8.940696716308594e-08,
+        "max_kv_error": 1.1920928955078125e-07,
+        "max_decode_error": 1.1920928955078125e-07,
+        "max_log_probability_error": 4.76837158203125e-07,
+        "same_winners": true,
+        "timing": {
+          "milliseconds": [
+            314.9679999332875,
+            314.0131999971345,
+            275.3159999847412,
+            277.85559999756515,
+            272.522300016135,
+            281.9666999857873
+          ],
+          "incremental_peak_bytes": 4688384,
+          "median_ms": 279.9111499916762
+        }
+      }
+    }
+  },
+  "passed": true
+}

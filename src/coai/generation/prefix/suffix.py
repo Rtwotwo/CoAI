@@ -105,6 +105,63 @@ def _borrow(path):
     return _History(tuple(segments), tail.owner, tail.hidden, tail.stop)
 
 
+class _PrefixTiles:
+    """Read one layer and an arbitrary historical interval into a fixed buffer.
+
+    All physical prefixes end at column length. Each original segment uses
+    row-local positions. A short row therefore has an implicit zero region
+    to the left, excluded from the online partition by the validity mask.
+    """
+
+    def __init__(self, histories, group):
+        self.length = group.history
+        self.capacity = group.prefix_tile
+        self.histories = tuple(histories[i] for i in group.rows)
+        sample = next(h for h in self.histories if h is not None)
+        self.owner = sample.owner
+        prototype = sample.segments[0].prototype
+        self.buffer = torch.empty(
+            2, len(group.rows), prototype.size(1), self.capacity, prototype.size(-1),
+            device=prototype.device, dtype=torch.float32,
+        )
+        if self.buffer.numel() * self.buffer.element_size() != group.prefix_kv_bytes:
+            raise ValueError("Observed layer shape differs from the planned prefix tile")
+        lengths = [row.length if row is not None else 0 for row in self.histories]
+        self.cursor = torch.tensor(lengths, dtype=torch.long, device=prototype.device)
+        self.layer = None
+
+    def coordinates(self, valid):
+        """Keep physical window distances and logical rotary cursors distinct."""
+        columns = torch.arange(self.length, device=valid.device)
+        visible = columns[None] >= self.length - self.cursor[:, None]
+        increments = valid.long().cumsum(1)
+        positions = (self.cursor[:, None] + increments - 1).masked_fill(~valid, 1)
+        return torch.cat((visible, valid), dim=1), positions, self.cursor + increments[:, -1]
+
+    def for_layer(self, index):
+        # The decoder consumes all tiles synchronously on the current stream.
+        # Nothing in a returned cache may alias this scratch allocation.
+        self.layer = index
+        return self
+
+    def read(self, start, stop):
+        if self.layer is None or not 0 <= start < stop <= self.length or stop - start > self.capacity:
+            raise ValueError("Requested prefix interval exceeds its tile")
+        tile = self.buffer[:, :, :, :stop - start]
+        tile.zero_()
+        for i, history in enumerate(self.histories):
+            if history is None:
+                continue
+            shift = self.length - history.length
+            for segment in history.segments:
+                left = max(start, shift + segment.start)
+                right = min(stop, shift + segment.stop)
+                if left < right:
+                    target = tile[:, i:i + 1, :, left - start:right - start]
+                    segment.copy(target, self.layer, left - shift, right - left)
+        return tile.unbind(0)
+
+
 def _pack_history(histories, group, layer_count):
     """Align all retained prefixes at the final position before query zero."""
     if group.history == 0:
@@ -160,13 +217,17 @@ class _LiveBatch:
         for first, buffer in self.groups:
             history.copy_tail(buffer[:, index:index + 1], first)
 
-    def computed(self, index, insertion):
+    def computed(self, index, insertion, history=None):
         """Select valid columns only, excluding query padding at the right."""
         kv = insertion.past_key_values.kv
         hidden = insertion.last_hidden_state[0, -1]
         self._allocate(kv.owner, hidden, kv.layers[0]["key"])
         self.latest[index].copy_(hidden)
         for first, buffer in self.groups:
+            if history is not None and buffer.size(3) > kv.length:
+                # Only global layers or windows crossing the join need
+                # columns from the parent. Do not replay evicted prefixes.
+                history.copy_tail(buffer[:, index:index + 1, :, :-kv.length], first)
             size = min(kv.length, buffer.size(3))
             if size:
                 segment = _Segment(0, kv.length, None, kv.layers)
@@ -185,13 +246,14 @@ class _LiveBatch:
 
 def _extract(result, group, local, length, matched):
     """Drop padding on both sides before publishing a row into the tree."""
-    start = group.history - matched
+    streamed = group.prefix_tile is not None and group.history > 0
+    start = 0 if streamed else group.history - matched
     queries = length - matched
-    stop = group.history + queries
+    stop = queries if streamed else group.history + queries
     source = result.past_key_values
     row = slice(local, local + 1)
     layers = tuple({name: x[row, :, start:stop] for name, x in layer.items()} for layer in source.kv.layers)
-    kv = DecoderCache(source.kv.owner, length, 1, layers)
+    kv = DecoderCache(source.kv.owner, stop - start, 1, layers)
     snapshot = MultimodalCache(kv, source.key_mask[row, start:stop], source.next_position[row])
     return _Insertion(snapshot, result.last_hidden_state[row, :queries], result.position_ids[row, :queries])
 
@@ -219,7 +281,8 @@ def _publish(store, row, count, namespace, insertion):
         trim = parent.stop - old
         insertion = _Insertion(insertion.past_key_values, insertion.last_hidden_state[:, trim:],
                                insertion.position_ids[:, trim:])
-    store._insert(row.blocks[found:], namespace, parent, insertion)
+    origin = row.ids.numel() - insertion.past_key_values.kv.length
+    store._insert(row.blocks[found:], namespace, parent, insertion, kv_start=origin)
 
 
 def _group_forward(store, rows, counts, histories, group, namespace, layers):
@@ -228,6 +291,11 @@ def _group_forward(store, rows, counts, histories, group, namespace, layers):
             [rows[i] for i in group.rows], [counts[i] for i in group.rows],
             group.width, store._features, namespace,
         )
+    if group.prefix_tile is not None and group.history:
+        with phase("materialize"):
+            reader = _PrefixTiles(histories, group)
+        with phase("decoder"):
+            return store.model.prefill_suffix(inputs, None, reader=reader)
     with phase("materialize"):
         previous = _pack_history(histories, group, layers)
     with phase("decoder"):
@@ -247,7 +315,14 @@ def suffix_prefill(store, rows, valid, namespace, options, revision):
     paths = [store._lookup(row, namespace) for row in rows]
     counts = [len(path) for path in paths]
     matched = tuple(path[-1].stop if path else 0 for path in paths)
-    plan = plan_suffix_batches(lengths, matched, context=text.max_position_embeddings, config=options)
+    # A column contains K and V for one layer, one row, in FP32. Cold
+    # groups and complete hits never allocate a historical scratch tile.
+    limit = None if "full_attention" in text.layer_types else text.sliding_window - 1
+    plan = plan_suffix_batches(
+        lengths, matched, context=text.max_position_embeddings, config=options,
+        prefix_column_bytes=2 * text.num_key_value_heads * text.head_dim * 4,
+        history_limit=limit,
+    )
     histories = [_borrow(path) for path in paths]
     del paths
     before = store._features.info()
@@ -259,9 +334,9 @@ def suffix_prefill(store, rows, valid, namespace, options, revision):
     for group in plan.groups:
         output = _group_forward(store, rows, counts, histories, group, namespace, text.num_hidden_layers)
         for local, index in enumerate(group.rows):
-            histories[index] = None
             insertion = _extract(output, group, local, lengths[index], matched[index])
-            live.computed(index, insertion)
+            live.computed(index, insertion, histories[index] if group.prefix_tile is not None else None)
+            histories[index] = None
             _publish(store, rows[index], counts[index], namespace, insertion)
             del insertion
         del output

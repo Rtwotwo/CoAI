@@ -16,6 +16,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--family", choices=("cohere", "cohere2"), default="cohere2")
+    parser.add_argument("--max-prefix-kv-bytes", type=int, help="Stream matched K/V through one FP32 tile")
     args = parser.parse_args()
     torch.manual_seed(123)
     text = AutoConfig.for_model(args.family, sliding_window=6)
@@ -31,13 +32,17 @@ def main():
     prompt = pack([
         unchanged, [*shared, c, [7, 8]], [[1, 11], c, [13, 14]], [[1, 15, 16, 17, 18, 19]],
     ])
-    budget = SuffixBatchConfig(max_forward_tokens=32, max_rows=4)
+    budget = SuffixBatchConfig(
+        max_forward_tokens=32, max_rows=4, max_prefix_kv_bytes=args.max_prefix_kv_bytes,
+    )
     result = tree.prefill(prompt, namespace="example", suffix_batch=budget)
     direct, _ = model.prefill(**prompt)
     torch.testing.assert_close(result.logits, direct, atol=1e-5, rtol=3e-5)
     print("Matched tokens", result.usage.matched_tokens)
     print("New projections", result.usage.projected_misses)
     print("Suffix plan", result.suffix_plan)
+    if args.max_prefix_kv_bytes is not None:
+        print("Largest prefix tile in bytes", result.suffix_plan.prefix_workspace_bytes)
     print("Live KV bytes", result.cache.kv.nbytes)
     print("Resident tree bytes", tree.info().tensor_bytes)
 

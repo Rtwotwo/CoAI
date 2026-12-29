@@ -216,6 +216,7 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/recurrent-batch-3060.json", "tools/benchmark_recurrent_batch.py",
                      "tools/check_qwen3_5_vl.py",
                      "docs/benchmarks/qwen3-vl-sdpa-3060.json",
+                     "docs/benchmarks/aya-streamed-3060.json",
                      "docs/aya_suffix.md", "examples/aya_suffix.py",
                      "docs/benchmarks/aya-suffix-128-3060.json",
                      "docs/benchmarks/aya-suffix-1024-3060.json",
@@ -528,7 +529,10 @@ iprompt = Idefics3Processor(icfg)([[[1], torch.ones(3, 12, 16), [3]]])
 if imodel.generate(**iprompt, max_new_tokens=1).size(1) != iprompt['input_ids'].size(1) + 1:
     raise RuntimeError('Idefics3 generation failed')
 from coai.harness import MultimodalHarness, benchmark_aya_vision, benchmark_aya_suffix
-grouped = benchmark_aya_suffix(tokens=32, scenario='mixed', warmup=0, repeats=1, media_staging_bytes=65536)
+grouped = benchmark_aya_suffix(tokens=32, scenario='mixed', warmup=0, repeats=1,
+                               media_staging_bytes=65536, max_prefix_kv_bytes=1024)
+if not 0 < grouped['scenarios']['mixed']['streamed']['prefix_workspace_bytes'] <= 1024:
+    raise RuntimeError('Streamed prefix workspace exceeded its budget')
 if not grouped['passed'] or len(grouped['scenarios']['mixed']['grouped']['decoder_calls']) != 2:
     raise RuntimeError('Grouped suffix prefill failed')
 for decoder in ('cohere', 'cohere2'):

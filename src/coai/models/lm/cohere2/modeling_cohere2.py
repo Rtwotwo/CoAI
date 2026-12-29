@@ -22,7 +22,7 @@ from ....checkpoint_utils import checkpoint_files, read_weights, save_weights
 from ....losses import linear_cross_entropy
 from ....modeling_causal import CausalLanguageModel, history, validate_suffix
 from ....modeling_utils import PreTrainedModel
-from ....nn.attn.autoregressive import shared_prefix_attention
+from ....nn.attn.autoregressive import shared_prefix_attention, streamed_prefix_attention
 from .configuration_cohere2 import Cohere2Config
 
 
@@ -144,6 +144,14 @@ class Cohere2RotaryEmbedding(nn.Module):
         return pair.flatten(-2).to(states.dtype)
 
 
+class _TiledLayer:
+    """Hold only the new projection tensors while a single layer reads old KV."""
+
+    def __init__(self, reader):
+        self.reader = reader
+        self.current = {}
+
+
 class _ArchiveLayer(LayerCache):
     """Retain full KV for a reusable prefix without widening query visibility."""
 
@@ -200,6 +208,12 @@ class Cohere2Attention(nn.Module):
 
     def forward(self, states, phases, mask, cache, diagnostics):
         query, key, value = self.project(states, phases)
+        if isinstance(cache, _TiledLayer):
+            cache.current.update(key=key, value=value)
+            mixed = streamed_prefix_attention(
+                query, key, value, mask, cache.reader, window=self.window, query_tile=self.chunk,
+            )
+            return self.o_proj(mixed.transpose(1, 2).flatten(2)), None
         key, value = history(key, value, cache, None if isinstance(cache, _ArchiveLayer) else self.window)
         time, total = query.size(2), key.size(2)
         previous = total - time
@@ -306,6 +320,28 @@ class Cohere2Model(Cohere2PreTrainedModel):
     @property
     def blocks(self):
         return self.layers
+
+    @torch.no_grad()
+    def _stream_suffix(self, states, mask, positions, reader):
+        """Read a tree prefix a layer at a time and return only new KV columns.
+
+        The result is private to prefix insertion. It cannot be supplied
+        as an ordinary decoder cache because it omits the parent columns.
+        """
+        if self.training:
+            raise ValueError("Streamed prefix prefill requires evaluation mode")
+        batch, width, hidden = states.shape
+        if (reader.owner is not self._owner or hidden != self.config.hidden_size
+                or mask.shape != (batch, reader.length + width) or positions.shape != (batch, width)
+                or mask.size(1) > self.config.max_position_embeddings):
+            raise ValueError("Mismatched streamed prefix geometry or decoder owner")
+        phases = self.rotary_emb(positions, states.dtype)
+        projections = []
+        for index, layer in enumerate(self.layers):
+            cache = _TiledLayer(reader.for_layer(index))
+            states, _ = layer(states, phases, mask, cache, False)
+            projections.append(cache.current)
+        return self.norm(states), self._owner, tuple(projections)
 
     def validate_cache(self, cache, batch, *, compact_cache=True):
         """Reject foreign or malformed histories before the first attention projection."""

@@ -2,7 +2,7 @@
 
 The fixture, weights, query lengths and seeded tree are identical across
 paths. Verify complete logits, each visible layer of KV, decoding and
-candidate likelihoods before timing either implementation. Exclude tree
+candidate likelihoods before timing the implementations. Exclude tree
 seeding and numerical checks from each timed sample.
 
 https://arxiv.org/abs/2312.07104
@@ -13,6 +13,7 @@ import argparse
 from dataclasses import asdict, replace
 import json
 from pathlib import Path
+from statistics import median
 
 import torch
 
@@ -114,6 +115,8 @@ def _audit(model, request, reference, expected_decode, answers, lengths, teacher
     if not torch.equal(scores.best(), teacher.best()):
         raise ValueError("Candidate winner differs from independent teacher forcing")
     return dict(
+        prefix_workspace_bytes=plan.prefix_workspace_bytes if plan is not None else None,
+        prefix_tile_columns=[g.prefix_tile for g in plan.groups] if plan is not None else [],
         decoder_calls=decoder_calls, vision_calls=vision_calls, forward_slots=slots, padding_slots=waste,
         suffix_tokens=result.usage.computed_tokens, usage=asdict(result.usage),
         live_kv_bytes=result.cache.kv.nbytes, live_metadata_bytes=result.cache.nbytes - result.cache.kv.nbytes,
@@ -121,6 +124,27 @@ def _audit(model, request, reference, expected_decode, answers, lengths, teacher
         max_logits_error=peak_error, max_kv_error=kv_error, max_decode_error=decode_error,
         max_log_probability_error=score_error, same_winners=True,
     )
+
+
+def _interleave(paths, device, warmup, repeats, reset, report):
+    """Rotate the first path on each trial and retain all synchronized samples."""
+    order = list(paths)
+    for name in order:
+        report[name]["timing"] = dict(milliseconds=[], incremental_peak_bytes=None)
+    for trial in range(warmup + repeats):
+        for name in order:
+            sample = _measure(paths[name], device, 0, 1, setup=reset)
+            if trial < warmup:
+                continue
+            timing = report[name]["timing"]
+            timing["milliseconds"].extend(sample["milliseconds"])
+            peak = sample["incremental_peak_bytes"]
+            if peak is not None:
+                timing["incremental_peak_bytes"] = max(peak, timing["incremental_peak_bytes"] or 0)
+        order = order[1:] + order[:1]
+    for name in order:
+        timing = report[name]["timing"]
+        timing["median_ms"] = median(timing["milliseconds"])
 
 
 def _pair(model, prompt, warm, answers, lengths, options, scenario, warmup, repeats, staging_bytes):
@@ -145,28 +169,40 @@ def _pair(model, prompt, warm, answers, lengths, options, scenario, warmup, repe
     def serial():
         return tree.prefill(prompt, namespace=namespace)
 
+    dense = replace(options, max_prefix_kv_bytes=None)
+
     def grouped():
+        return tree.prefill(prompt, namespace=namespace, suffix_batch=dense)
+
+    def streamed():
         return tree.prefill(prompt, namespace=namespace, suffix_batch=options)
 
     paths = {"serial": serial, "grouped": grouped}
+    if options.max_prefix_kv_bytes is not None:
+        paths["streamed"] = streamed
     report = {}
     for name, request in paths.items():
         reset()
         report[name] = _audit(model, request, reference, expected_decode, answers, lengths, teacher, harness, tree)
     for key in ("valid_tokens", "matched_tokens", "matched_images"):
-        if report["serial"]["usage"][key] != report["grouped"]["usage"][key]:
+        if any(row["usage"][key] != report["serial"]["usage"][key] for row in report.values()):
             raise ValueError(f"Different {key} across the paired replay")
     if scenario == "hot" and report["grouped"]["forward_slots"]:
         raise ValueError("The configured tree could not hold the complete fixture")
     del reference, expected_decode, teacher, full
-    for name, request in paths.items():
-        report[name]["timing"] = _measure(request, device, warmup, repeats, setup=reset)
+    if "streamed" in paths:
+        if report["streamed"]["prefix_workspace_bytes"] > options.max_prefix_kv_bytes:
+            raise ValueError("Streamed tile exceeds configured byte budget")
+        _interleave(paths, device, warmup, repeats, reset, report)
+    else:
+        for name, request in paths.items():
+            report[name]["timing"] = _measure(request, device, warmup, repeats, setup=reset)
     return report
 
 
 def benchmark_aya_suffix(*, family="cohere2", tokens=128, window=32, max_forward_tokens=4096,
                          max_rows=32, max_padding_fraction=0.25, scenario="all", media_staging_bytes=0,
-                         device="cpu", warmup=1, repeats=3, seed=71):
+                         max_prefix_kv_bytes=None, device="cpu", warmup=1, repeats=3, seed=71):
     """Compare prefill paths on fixed random weights without modifying the caller's RNG."""
     if family not in ("cohere", "cohere2") or scenario not in ("cold", "mixed", "hot", "all"):
         raise ValueError("Unknown decoder or prefill scenario")
@@ -175,7 +211,7 @@ def benchmark_aya_suffix(*, family="cohere2", tokens=128, window=32, max_forward
     if (type(warmup) is not int or warmup < 0 or type(repeats) is not int or repeats < 1
             or type(seed) is not int or not 0 <= seed < 2 ** 63):
         raise ValueError("Invalid sample count or seed")
-    config = SuffixBatchConfig(max_forward_tokens, max_rows, max_padding_fraction)
+    config = SuffixBatchConfig(max_forward_tokens, max_rows, max_padding_fraction, max_prefix_kv_bytes)
     target = torch.device(device)
     if target.type not in ("cpu", "cuda") or (target.type == "cuda" and not torch.cuda.is_available()):
         raise ValueError("Select an available CPU or CUDA device")
@@ -205,7 +241,7 @@ def main(argv=None):
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--family", choices=("cohere", "cohere2"), default="cohere2")
     parser.add_argument("--scenario", choices=("cold", "mixed", "hot", "all"), default="all")
-    for key in ("media-staging-bytes", "tokens", "window", "max-forward-tokens", "max-rows", "warmup", "repeats", "seed"):
+    for key in ("media-staging-bytes", "max-prefix-kv-bytes", "tokens", "window", "max-forward-tokens", "max-rows", "warmup", "repeats", "seed"):
         parser.add_argument("--" + key, type=int, default=argparse.SUPPRESS)
     parser.add_argument("--max-padding-fraction", type=float, default=argparse.SUPPRESS)
     parser.add_argument("--output", type=Path)

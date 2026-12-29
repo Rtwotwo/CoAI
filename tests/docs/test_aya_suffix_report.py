@@ -47,3 +47,29 @@ def test_report_is_consistent_with_tables(key):
         for field in ("persistent_tree_bytes", "live_kv_bytes", "projection_bytes", "suffix_tokens"):
             assert paths["serial"][field] == paths["grouped"][field]
         assert "| " + " | ".join([key, mode, *metrics]) + " |" in guide
+
+
+def test_three_way_replay_and_prefix_workspace():
+    name = "aya-streamed-3060.json"
+    data = json.loads((ROOT / "docs" / "benchmarks" / name).read_text(encoding="utf-8"))
+    guide = (ROOT / "docs" / "aya_suffix.md").read_text(encoding="utf-8")
+    assert f"(benchmarks/{name})" in guide
+    assert data["passed"] and data["synthetic"] and data["tokens"] == 1024
+    assert data["media_staging_bytes"] == 65536
+    assert data["options"]["max_prefix_kv_bytes"] == 32768
+    paths = data["scenarios"]["mixed"]
+    assert set(paths) == {"serial", "grouped", "streamed"}
+    assert paths["streamed"]["prefix_tile_columns"] == [85, 85]
+    assert paths["streamed"]["prefix_workspace_bytes"] == 85 * 3 * 2 * 2 * 8 * 4
+    for key, record in paths.items():
+        assert record["same_winners"]
+        assert record["usage"]["matched_tokens"] == paths["serial"]["usage"]["matched_tokens"]
+        assert record["live_kv_bytes"] == paths["serial"]["live_kv_bytes"]
+        assert all(0 <= v < 1e-5 for k, v in record.items() if k.startswith("max_"))
+        timing = record["timing"]
+        assert len(timing["milliseconds"]) == data["repeats"] == 6
+        ms = statistics.median(timing["milliseconds"])
+        assert ms == timing["median_ms"]
+        mib = timing["incremental_peak_bytes"] / (1 << 20)
+        tile = record["prefix_workspace_bytes"] or "n/a"
+        assert f"| {key} | {ms:.2f} | {mib:.2f} | {tile} |" in guide

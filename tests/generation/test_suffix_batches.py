@@ -101,7 +101,8 @@ def _check(model, prompt, result, *, tol=1e-5):
 
 @pytest.mark.parametrize("family,window", [("cohere", 7), ("cohere2", 1), ("cohere2", 5), ("cohere2", 32)])
 @pytest.mark.parametrize("packed,coalesce", [(True, True), (True, False), (False, False)])
-def test_shared_crop_misses_and_direct_hot_reads(family, window, packed, coalesce):
+@pytest.mark.parametrize("prefix_bytes", [None, 1024])
+def test_shared_crop_misses_and_direct_hot_reads(family, window, packed, coalesce, prefix_bytes):
     torch.manual_seed(101)
     model, pack = _model(family, window=window)
     root, prompt = _suite(pack)
@@ -114,7 +115,7 @@ def test_shared_crop_misses_and_direct_hot_reads(family, window, packed, coalesc
             lambda _, args: calls.append(tuple(args[0].shape[:2]))),
         model.model.vision_tower.register_forward_pre_hook(lambda _, args: crops.append(len(args[0]))),
     ]
-    options = SuffixBatchConfig(max_padding_fraction=0.7)
+    options = SuffixBatchConfig(max_padding_fraction=0.7, max_prefix_kv_bytes=prefix_bytes)
     try:
         partial = tree.prefill(prompt, namespace="one", suffix_batch=options)
         assert partial.usage.matched_tokens == (12, 7, 0, 6, 2)
@@ -166,7 +167,8 @@ def test_duplicate_requests_and_changed_context(feature_bytes):
 
 
 @pytest.mark.parametrize("coalesce", [False, True])
-def test_grouped_lookups_survive_partial_span_eviction(coalesce):
+@pytest.mark.parametrize("prefix_bytes", [None, 1024])
+def test_grouped_lookups_survive_partial_span_eviction(coalesce, prefix_bytes):
     model, pack = _model(backend="eager")
     # Each two-token edge owns 1024 bytes of KV plus a 128-byte final state.
     # A new two-token cold row evicts the last edge of the warm row before
@@ -176,7 +178,7 @@ def test_grouped_lookups_survive_partial_span_eviction(coalesce):
     tree.prefill(root, namespace="e")
     assert tree.info().blocks == 3
     prompt = pack([[[40, 41]], [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]]])
-    out = tree.prefill(prompt, namespace="e", suffix_batch=SuffixBatchConfig(max_rows=1))
+    out = tree.prefill(prompt, namespace="e", suffix_batch=SuffixBatchConfig(max_rows=1, max_prefix_kv_bytes=prefix_bytes))
     assert out.usage.matched_tokens == (0, 6) and tree.info().evictions == 1
     assert tree.info().tensor_bytes <= tree.info().max_bytes
     _check(model, prompt, out)
@@ -203,13 +205,14 @@ def test_limits_protect_context_and_skip_hits():
         tree.prefill(root, namespace="e", suffix_batch=True)
 
 
-def test_cached_branches_and_teacher_forced_scores():
+@pytest.mark.parametrize("prefix_bytes", [None, 1024])
+def test_cached_branches_and_teacher_forced_scores(prefix_bytes):
     model, pack = _model()
     root, prompt = _suite(pack)
     tree = MultimodalPrefixCache(model, max_bytes=1 << 19, block_size=2)
     tree.prefill(root, namespace="e")
     harness = MultimodalHarness(model)
-    config = SuffixBatchConfig(max_forward_tokens=12)
+    config = SuffixBatchConfig(max_forward_tokens=12, max_prefix_kv_bytes=prefix_bytes)
     with pytest.raises(ValueError, match="prefix cache"):
         harness.prepare(prompt, suffix_batch=config)
     prefix = harness.prepare(prompt, prefix_cache=tree, namespace="e", suffix_batch=config)
@@ -223,7 +226,8 @@ def test_cached_branches_and_teacher_forced_scores():
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required")
 @pytest.mark.parametrize("dtype", [torch.float32, torch.float16, torch.bfloat16])
-def test_cuda_stream_handoff_and_precision(dtype):
+@pytest.mark.parametrize("prefix_bytes", [None, 1024])
+def test_cuda_stream_handoff_and_precision(dtype, prefix_bytes):
     if dtype == torch.bfloat16 and not torch.cuda.is_bf16_supported():
         pytest.skip("BF16 unavailable")
     model, pack = _model(device="cuda")
@@ -237,7 +241,7 @@ def test_cuda_stream_handoff_and_precision(dtype):
     with torch.cuda.stream(producer):
         tree.prefill(root, namespace="cuda")
     with torch.cuda.stream(consumer):
-        result = tree.prefill(prompt, namespace="cuda", suffix_batch=SuffixBatchConfig())
+        result = tree.prefill(prompt, namespace="cuda", suffix_batch=SuffixBatchConfig(max_prefix_kv_bytes=prefix_bytes))
         handoff = result.handoff()
         tree.clear()
     tolerance = {torch.float32: 1e-5, torch.float16: 0.003, torch.bfloat16: 0.02}[dtype]
@@ -282,3 +286,58 @@ def test_stage_transfer_bound(monkeypatch):
     monkeypatch.setattr(media, "_stage", count)
     model.plan_staged_prefix(prompt, 2, 6144)
     assert sizes == [6144, 6144, 6144]
+
+
+@pytest.mark.parametrize("packed,coalesce", [(True, True), (True, False), (False, False)])
+def test_streamed_siblings_share_one_tile_and_publish_new_edges(packed, coalesce, monkeypatch):
+    from coai.generation.prefix import suffix
+
+    model, pack = _model()
+    tree = MultimodalPrefixCache(model, max_bytes=1 << 18, block_size=2,
+                                 packed_kv=packed, coalesce_kv=coalesce)
+    tree.prefill(pack([[[1, 2, 3, 4]]]), namespace="x")
+    prompt = pack([[[1, 2, 3, 4, 5, 6, 7, 8]], [[1, 2, 3, 4, 5, 6, 9, 10]],
+                   [[1, 2, 3, 4, 5, 6, 9, 10]]])
+    config = SuffixBatchConfig(max_prefix_kv_bytes=768)
+    calls = []
+    original = suffix._PrefixTiles.read
+
+    def inspect(reader, start, stop):
+        keys, values = original(reader, start, stop)
+        storage = reader.buffer.untyped_storage()
+        assert keys.untyped_storage().data_ptr() == values.untyped_storage().data_ptr() == storage.data_ptr()
+        assert storage.nbytes() == 768 and stop - start <= 2
+        calls.append((reader.layer, storage.data_ptr()))
+        return keys, values
+
+    def forbidden(*args):
+        pytest.fail("Streamed partial hits must never pack the entire parent")
+
+    monkeypatch.setattr(suffix, "_pack_history", forbidden)
+    monkeypatch.setattr(suffix._PrefixTiles, "read", inspect)
+    result = tree.prefill(prompt, namespace="x", suffix_batch=config)
+    assert result.suffix_plan.prefix_workspace_bytes == 768
+    assert result.usage.matched_tokens == (4, 4, 4)
+    assert len({ptr for _, ptr in calls}) == 1
+    assert {i for i, _ in calls} == set(range(4))
+    _check(model, prompt, result)
+    calls.clear()
+    for batch in (prompt, pack([[[1, 2, 3, 4, 5, 6]]])):
+        hit = tree.prefill(batch, namespace="x", suffix_batch=config)
+        assert not calls and hit.usage.computed_tokens == hit.suffix_plan.prefix_workspace_bytes == 0
+        _check(model, batch, hit)
+
+
+@pytest.mark.parametrize("window", [1, 3])
+def test_streamed_local_only_schedule(window):
+    text = AutoConfig.for_model("cohere2", sliding_window=window, sliding_window_pattern=5)
+    config = AutoConfig.for_model("aya_vision", text_config=text)
+    model = AutoModelForImageTextToText.from_config(config).eval()
+    pack = AyaVisionProcessor(config)
+    tree = MultimodalPrefixCache(model, max_bytes=1 << 18, block_size=2)
+    tree.prefill(pack([[[1, 2, 3, 4, 5, 6]]]), namespace="x")
+    prompt = pack([[[1, 2, 3, 4, 5, 6, 7]]])
+    budget = SuffixBatchConfig(max_prefix_kv_bytes=1 if window == 1 else 4096)
+    result = tree.prefill(prompt, namespace="x", suffix_batch=budget)
+    assert result.suffix_plan.prefix_workspace_bytes == 128 * (window - 1)
+    _check(model, prompt, result)

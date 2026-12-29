@@ -17,6 +17,7 @@ from torch import Tensor, nn
 from torch.nn import functional as F
 from torch.utils.checkpoint import checkpoint
 
+from ....cache_utils import DecoderCache
 from ....generation.multimodal import MultimodalCache
 from ....generation.prefix.store import model_revision
 from ....generation.sampling import sample_next
@@ -332,8 +333,8 @@ class AyaVisionForConditionalGeneration(Cohere2PreTrainedModel):
         return resolve_suffix(self, row, matched, features, namespace)
 
     @torch.no_grad()
-    def prefill_suffix(self, inputs, cache):
-        """Keep full history for a tree insertion, with unchanged visibility masks."""
+    def prefill_suffix(self, inputs, cache, *, reader=None):
+        """Return columns for tree insertion, optionally keeping the parent external."""
         ids = inputs["input_ids"]
         projected = inputs.get("projected")
         if projected is None:
@@ -341,6 +342,16 @@ class AyaVisionForConditionalGeneration(Cohere2PreTrainedModel):
         else:
             states = scatter_projected(self.model, ids, projected)
             valid = _valid_mask(inputs.get("attention_mask"), *ids.shape, ids.device)
+        if reader is not None:
+            if cache is not None:
+                raise ValueError("A streamed tree read cannot also use packed history")
+            mask, positions, following = reader.coordinates(valid)
+            hidden, owner, layers = self.model.language_model._stream_suffix(states, mask, positions, reader)
+            # This internal snapshot describes only newly published columns.
+            # The executor joins the original history when issuing live KV.
+            local = DecoderCache(owner, ids.size(1), len(ids), layers)
+            snapshot = MultimodalCache(local, valid, following)
+            return AyaVisionOutput(hidden, snapshot, positions, None, (), ())
         if cache is None:
             mask = valid
             positions = (valid.long().cumsum(1) - 1).masked_fill(~valid, 1)

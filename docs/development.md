@@ -370,9 +370,10 @@ sharded interchange. The 8B and 32B presets have meta shape coverage only.
 fixed resolution, both Cohere backbones, prefix eviction under pressure and
 separate cost accounting for live KV, persistent tree and image projections.
 The 1024-token mixed case reduced decoder calls from six to two at higher
-peak allocation. Next, bound the full-history workspace of grouped partial
-hits and test mixed resolutions with a variable-grid encoder. Repeat both
-paths in alternating order before selecting a default for any device.
+peak allocation. The optional streamed path now caps matched KV staging and
+rotates three paths through the same replay. It traded latency for lower
+peak allocation on the measured device. Next, test mixed resolutions with a
+variable-grid encoder and measure how tile width affects latency.
 
 [Qwen3 MoE](qwen3_moe.md) and [Llama 3.2 Vision](mllama.md) now expose Auto
 factories, offline reference comparisons and training examples. The

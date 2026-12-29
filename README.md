@@ -482,6 +482,8 @@ Try [a two-image training and generation example](examples/aya_vision.py) or run
 [🧩 Batch the uncached suffixes](docs/aya_suffix.md) of mixed Aya Vision requests.
 Run `coai-bench aya-suffix` to compare decoder calls, answer scores, time and
 peak allocation on fresh, partially matched and fully cached prompts.
+Add `--max-prefix-kv-bytes 32768` to compare a third path that streams
+matched history through a reusable tile and reports its memory and latency.
 
 To [🖼️ keep only the final visible tiles](docs/mllama_decode.md) during
 text generation, set `compact_decode=True` and compare with `coai-bench image-decode`.

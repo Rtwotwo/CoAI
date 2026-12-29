@@ -654,7 +654,7 @@ class MultimodalPrefixCache:
         return True
 
     def _insert_spans(self, missing, namespace, parent, kv, planes, hidden,
-                      per_token, per_hidden, ends, cursors):
+                      per_token, per_hidden, ends, cursors, kv_start):
         """Pack each new straight path while retaining logical leaf eviction."""
         if planes is None:
             raise ValueError("Coalesced KV requires homogeneous dense key and value tensors")
@@ -663,7 +663,8 @@ class MultimodalPrefixCache:
         for first, end, size in span_groups(missing, start, per_token, per_hidden, remaining):
             # Build the independent copies before disturbing eviction order. The
             # persistent payload is charged only when the nodes are installed.
-            span = PackedSpan.capture(planes, hidden, start, missing[end - 1].stop, ends[first:end])
+            span = PackedSpan.capture(planes, hidden, start, missing[end - 1].stop, ends[first:end],
+                                      kv_start=kv_start)
             if not self._reserve(namespace, parent, size):
                 raise RuntimeError("KV group exceeds the precomputed prefix budget")
             for i in range(first, end):
@@ -684,12 +685,17 @@ class MultimodalPrefixCache:
 
     @measured("insert")
     def _insert(self, missing, namespace, parent, result, *, edge=None, history_tokens=None,
-                page_blocks=None):
+                page_blocks=None, kv_start=0):
         """Own new attention columns and the full state of each recurrent boundary."""
         if history_tokens is None:
             history_tokens = missing[-1].stop
         offset = parent.stop if parent else 0
         kv = result.past_key_values.kv
+        # Streaming leaves already-matched columns in the parent. The
+        # absolute interval must cover every block being published.
+        if kv_start and (self._hybrid or not 0 <= kv_start <= offset
+                         or kv_start + kv.length != missing[-1].stop):
+            raise ValueError("Invalid local KV interval for prefix publication")
         hidden = result.last_hidden_state[0]
         planes = _planes(kv) if self._packed else None
         bytes_per_token, fixed_bytes, hidden_bytes = _payload_costs(result, self._hybrid)
@@ -711,7 +717,7 @@ class MultimodalPrefixCache:
         cursors.append(int(result.past_key_values.next_position[0]))
         if self._coalesce:
             return self._insert_spans(missing, namespace, parent, kv, planes, hidden,
-                                      bytes_per_token, hidden_bytes, ends, cursors)
+                                      bytes_per_token, hidden_bytes, ends, cursors, kv_start)
         with publishing(hidden) as ready:
             start = offset
             for item, end, cursor in zip(missing, ends, cursors, strict=True):
@@ -733,12 +739,12 @@ class MultimodalPrefixCache:
                         )
                     elif planes is not None:
                         # Stack only this edge, never a view of all prompt slots.
-                        packed = torch.stack([x[:, :, start:item.stop] for x in planes])
+                        packed = torch.stack([x[:, :, start - kv_start:item.stop - kv_start] for x in planes])
                         layers = _layer_views(packed)
                     else:
                         packed = None
                         layers = tuple(
-                            {k: (v if "memory" in layer else v[:, :, start:item.stop]).clone(
+                            {k: (v if "memory" in layer else v[:, :, start - kv_start:item.stop - kv_start]).clone(
                                 memory_format=torch.contiguous_format)
                              for k, v in layer.items()}
                             for layer in kv.layers

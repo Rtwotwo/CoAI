@@ -47,13 +47,16 @@ def test_cli_and_no_overwrite(tmp_path, monkeypatch, capsys):
     target = tmp_path / "aya-suffix.json"
     monkeypatch.setattr(sys, "argv", [
         "coai-bench", "aya-suffix", "--scenario", "mixed", "--tokens", "16", "--repeats", "1",
-        "--warmup", "0", "--max-rows", "2", "--max-forward-tokens", "32", "--output", str(target),
+        "--max-prefix-kv-bytes", "512", "--warmup", "0", "--max-rows", "2", "--max-forward-tokens", "32", "--output", str(target),
     ])
     before = torch.get_num_threads()
     assert main() == 0
     payload = json.loads(capsys.readouterr().out)
     assert json.loads(target.read_text()) == payload
     assert list(payload["scenarios"]) == ["mixed"]
+    streamed = payload["scenarios"]["mixed"]["streamed"]
+    assert 0 < streamed["prefix_workspace_bytes"] <= 512
+    assert streamed["same_winners"] and streamed["timing"]["median_ms"] > 0
     for rows, width in payload["scenarios"]["mixed"]["grouped"]["decoder_calls"]:
         assert rows <= 2 and rows * width <= 32
     with pytest.raises(SystemExit):
@@ -64,7 +67,7 @@ def test_cli_and_no_overwrite(tmp_path, monkeypatch, capsys):
 
 @pytest.mark.parametrize("kwargs", [
     {"family": "wrong"}, {"scenario": "unknown"}, {"tokens": 7}, {"tokens": 4097},
-    {"warmup": -1}, {"repeats": False}, {"max_rows": 0}, {"max_padding_fraction": -0.2},
+    {"max_prefix_kv_bytes": 0}, {"warmup": -1}, {"repeats": False}, {"max_rows": 0}, {"max_padding_fraction": -0.2},
 ])
 def test_reject_bad_benchmark_inputs(kwargs):
     with pytest.raises(ValueError):

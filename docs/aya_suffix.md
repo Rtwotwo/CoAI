@@ -154,3 +154,44 @@ coai-bench aya-suffix --device cuda --tokens 128 --warmup 2 --repeats 7 --output
 coai-bench aya-suffix --device cuda --tokens 1024 --warmup 2 --repeats 7 --output run1024.json
 coai-bench aya-suffix --device cuda --tokens 128 --media-staging-bytes 65536 --warmup 2 --repeats 7 --output staged.json
 ```
+
+## Stream prefix KV under a byte budget
+
+Set `SuffixBatchConfig(max_prefix_kv_bytes=32768)` to read matched columns
+one layer at a time. The default keeps the grouped dense path. This option
+applies to inference on Aya Vision with Cohere or Cohere2. The decoder
+folds query groups into the time dimension, then combines historical
+tiles and new keys with one online softmax per query. The prefix tree
+receives only new columns. Each live decoding cache owns its own storage.
+
+The budget covers one reusable FP32 history tile. A column costs
+`2 * rows * kv_heads * head_dim * 4` bytes. The scheduler splits groups when
+a single column would exceed the budget and rejects an impossible singleton.
+A three-row group with two KV heads and width eight can read 85 columns at
+once under 32 KiB. Complete hits, cold groups and local-only decoders with a
+one-token window need no history tile. Check `result.suffix_plan.prefix_workspace_bytes`
+for the largest scheduled tile. A value of `None` means a dense history
+was used. The limit excludes new projections, scores, masks, persistent
+tree storage, image features and live decoding caches.
+
+```sh
+python examples/aya_suffix.py --max-prefix-kv-bytes 1024
+coai-bench aya-suffix --device cuda --tokens 1024 --scenario mixed --max-prefix-kv-bytes 32768 --media-staging-bytes 65536 --warmup 1 --repeats 6 --output streamed.json
+```
+
+The [three-way replay](benchmarks/aya-streamed-3060.json) used the same eight
+synthetic requests and random FP32 parameters on an RTX 3060 Laptop GPU.
+Each path had one warmup and six synchronized samples with rotating execution
+order. All three used a 64 KiB media staging budget. Compare paths within
+this run because the earlier 1024-token table used different staging settings.
+
+| Path | Median ms | Incremental peak MiB | History tile bytes |
+| --- | ---: | ---: | ---: |
+| serial | 259.85 | 9.28 | n/a |
+| grouped | 121.46 | 10.43 | n/a |
+| streamed | 279.91 | 4.47 | 32640 |
+
+All paths picked the same candidates as teacher forcing. Streamed prefill
+reduced peak allocated memory at the cost of additional tile reads and
+kernel launches. Use dense grouping for latency on this workload. Measure
+both paths on the target device before choosing a budget.

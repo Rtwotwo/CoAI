@@ -47,12 +47,12 @@ class PackedSpan:
 
     @classmethod
     @measured("span_pack")
-    def capture(cls, planes, hidden, start, stop, ends):
-        # The first hidden state of a suffix is local to this forward pass.
-        # Its KV, in contrast, already includes the restored parent columns.
+    def capture(cls, planes, hidden, start, stop, ends, *, kv_start=0):
+        # start and stop are absolute tree coordinates. A streamed forward
+        # produces only local suffix columns and never repacks its parent.
         indices = torch.tensor(ends, device=hidden.device, dtype=torch.long)
         states = hidden.index_select(0, indices)
-        packed = torch.stack([plane[:, :, start:stop] for plane in planes])
+        packed = torch.stack([plane[:, :, start - kv_start:stop - kv_start] for plane in planes])
         return cls(start, packed, states, published(packed))
 
     @measured("span_trim")

@@ -387,6 +387,7 @@ coai-bench multimodal --choices 8 --frames 4 --text-length 128 --image-size 64
 
 [图文后缀分组计算](aya_suffix.md) 会跳过已完全命中的请求，把其余请求按新增 token 数分组。
 运行 `python examples/aya_suffix.py` 验证多图续写，或运行 `coai-bench aya-suffix --scenario mixed` 比较逐行与分组开销。
+加上 `--max-prefix-kv-bytes 32768` 可比较第三种流式路径。32 KiB 只限制历史 KV 暂存区，总显存和延迟请查看同一次运行的实测结果。
 调度时可以分别限制每组 token 数、请求数、补齐比例和图片暂存字节数。实际加速取决于命中情况和设备。
 
 [跨请求复用与 PaliGemma](paligemma.md) 介绍了不同架构的缓存边界。
