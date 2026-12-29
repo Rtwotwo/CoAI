@@ -222,6 +222,9 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/mllama-tiles-3060.json",
                      "docs/mllama_image_reuse.md", "examples/mllama_image_reuse.py",
                      "docs/mllama_index.md", "examples/mllama_index.py",
+                     "docs/mllama_decode.md", "examples/mllama_decode.py",
+                     "docs/benchmarks/mllama-decode-overlap-3060.json",
+                     "docs/benchmarks/mllama-decode-mixed-3060.json",
                      "docs/benchmarks/mllama-index-3060.json",
                      "docs/benchmarks/mllama-image-reuse-64-3060.json",
                      "docs/benchmarks/mllama-image-reuse-2048-3060.json",
@@ -575,6 +578,10 @@ sys.argv = ['coai-bench', 'image-index', '--tile-size', '16', '--blocks', '1', '
             '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed indexed visual KV benchmark failed')
+sys.argv = ['coai-bench', 'image-decode', '--tile-size', '16', '--steps', '2',
+            '--warmup', '0', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed compact visual decode benchmark failed')
 sys.argv = ['coai-bench', 'long-context', '--family', 'qwen3_moe', '--lengths', '7', '8', '9',
             '--chunk-size', '8', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:

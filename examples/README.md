@@ -94,6 +94,7 @@ multi-process requirements.
 | When does a recurrent snapshot pay off across repeated questions? | [⏱️ hybrid_cache.py](hybrid_cache.py) |
 | How do I train Llama 3.2 visual gates and reuse projected image KV? | [🖼️ mllama.py](mllama.py) |
 | How do I change image groups without rebuilding every visual projection? | [🖼️ mllama_image_reuse.py](mllama_image_reuse.py) · [📊 Timing and memory](../docs/mllama_image_reuse.md) |
+| Can I drop old image groups before decoding text? | [🖼️ mllama_decode.py](mllama_decode.py) · [📊 Continuation benchmarks](../docs/mllama_decode.md) |
 | How do I share partially overlapping image sets? | [🖼️ mllama_index.py](mllama_index.py) · [📊 Indexed attention](../docs/mllama_index.md) |
 | Can several questions share visual KV across batch rows? | [🖼️ mllama_shared_rows.py](mllama_shared_rows.py) · [📊 Storage accounting](../docs/mllama_image_reuse.md#share-projected-kv-across-rows) |
 | Can I reuse CPU tiles after evicting device KV? | [🖼️ mllama_snapshots.py](mllama_snapshots.py) · [📚 Registration](../docs/mllama_image_reuse.md#register-images-once) |

@@ -156,7 +156,14 @@ class MultimodalHarness:
         layers = tuple(sum(x.numel() * x.element_size() for x in layer.values()) for layer in cache.kv.layers)
         memory = getattr(cache, "memory", None)
         cross = memory.layer_kv_bytes if memory is not None else ()
-        visual = memory.visual_tokens if memory is not None else (media & cache.key_mask).sum(1)
+        if memory is not None:
+            visual = memory.visual_tokens
+        elif hasattr(cache, "memory"):
+            # An entirely hidden final group can release all cross KV even
+            # though the prompt still contains historical image markers.
+            visual = torch.zeros_like(cache.next_position)
+        else:
+            visual = (media & cache.key_mask).sum(1)
         stats = PrefixStatistics(
             cache.length, tuple(cache.key_mask.sum(1).tolist()),
             tuple(visual.tolist()), tuple(cache.next_position.tolist()),

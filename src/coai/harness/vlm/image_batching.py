@@ -161,6 +161,7 @@ class MllamaBatcher:
     def score(
         self, rows: Sequence, answers: Tensor, lengths: Tensor | None = None, *, shared: bool = True,
         image_cache: MllamaImageCache | None = None, namespace: str | None = None,
+        compact_decode: bool = False,
     ) -> ChoiceScores:
         """Score each request once and scatter token scores into caller order.
 
@@ -171,7 +172,11 @@ class MllamaBatcher:
         Pass one trusted namespace for all rows when reusing visual KV.
         The persistent image budget is independent of the live bucket
         budget. Text KV and the last visible image group are always fresh.
+        With compact_decode the planner still admits the full prompt. Only
+        the state retained during answer scoring can shrink.
         """
+        if type(compact_decode) is not bool:
+            raise ValueError("compact_decode must be a boolean")
         groups = self.plan(rows, image_cache=image_cache, namespace=namespace)
         device = self.harness.model.embedding.weight.device
         _, _, sizes = self.harness._choices(answers, lengths, len(rows), device)
@@ -184,9 +189,13 @@ class MllamaBatcher:
             else:
                 with _evaluate(self.harness.model):
                     data = image_cache.prepare(batch, namespace=namespace, include_cross_attention_mask=False)
+            if compact_decode:
+                data["compact_decode"] = True
             prefix = self.harness.prepare(data)
             del data
-            if prefix.statistics.kv_bytes != group.kv_bytes:
+            actual = prefix.statistics.kv_bytes
+            if (prefix.cache.kv.nbytes != group.text_kv_bytes or actual > group.kv_bytes
+                    or (not compact_decode and actual != group.kv_bytes)):
                 raise RuntimeError("Measured KV differs from the plan. Check precision and model configuration.")
             result = self.harness.score(
                 prefix, answers.index_select(0, selected), sizes.index_select(0, selected), shared=shared,

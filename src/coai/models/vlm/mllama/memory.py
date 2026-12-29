@@ -14,7 +14,7 @@ import torch
 from torch import Tensor
 
 from ....generation.multimodal import MultimodalCache
-from ....nn.attn.cross import TileIndex
+from ....nn.attn.cross import TileIndex, plan_decode_tiles
 
 
 def _bytes(tensor):
@@ -65,6 +65,7 @@ class MllamaVisionMemory:
     patches_per_tile: int
     revision: tuple | None
     tile_index: TileIndex | None = None
+    decode_only: bool = False
 
     def projected(self, layer: int):
         """Pass bank metadata only to indexed cross-attention layers."""
@@ -119,6 +120,7 @@ class MllamaVisionMemory:
     def select(self, rows: Tensor):
         """Materialize a reordered batch, including duplicate image owners."""
         rows = _indices(rows, self.tile_mask.device, len(self.tile_mask))
+
         def gather(value):
             if self.tile_index is not None:
                 return self.tile_index.materialize(value, self.patches_per_tile, rows)
@@ -135,11 +137,39 @@ class MllamaVisionMemory:
                     value.masked_fill_(absent[:, None, :, None], 0)
         return type(self)(
             self.owner, layers, self.tile_mask.index_select(0, rows), slots,
-            self.patches_per_tile, self.revision,
+            self.patches_per_tile, self.revision, decode_only=self.decode_only,
         )
+
+    def _for_continuation(self, route: Tensor):
+        """Build a restricted visual snapshot without retaining the input bank.
+
+        Keep slot coordinates relative to the original image grid. The new
+        tile mask counts precisely the retained logical occurrences, even
+        when several of them share the same physical key and value.
+        """
+        plan = plan_decode_tiles(route, index=self.tile_index, broadcast=self.shared_rows)
+        if plan is None:
+            return None, None
+        slots = plan.remap_slots(self.slot_ids)
+        # Reserve column zero as a padding sink. A padded slot must never
+        # overwrite the valid flag belonging to the first physical tile.
+        mask = self.tile_mask.new_zeros(len(slots), self.tile_mask[0].numel() + 1)
+        mask.scatter_(1, slots + 1, True)
+        active = mask[:, 1:].reshape_as(self.tile_mask)
+        layers = tuple(
+            {name: plan.gather(value, self.patches_per_tile) for name, value in layer.items()}
+            for layer in self.layers
+        )
+        memory = type(self)(
+            self.owner, layers, active, slots, self.patches_per_tile, self.revision,
+            tile_index=plan.index, decode_only=True,
+        )
+        return memory, plan.visible
 
     def route(self, mask: Tensor):
         """Move a [batch, text, images, tiles] mask into compact tile order."""
+        if self.decode_only:
+            raise ValueError("Decode-only visual memory cannot route a new prompt")
         if (mask.ndim != 4 or mask.shape[0] != len(self.tile_mask) or mask.shape[2:] != self.tile_mask.shape[1:]
                 or mask.device != self.tile_mask.device or not ((mask == 0) | (mask == 1)).all()):
             raise ValueError("Invalid cross-attention mask geometry or values")
@@ -171,6 +201,24 @@ class MllamaCache(MultimodalCache):
     def nbytes(self):
         extra = self.memory.nbytes + _bytes(self.last_route) if self.memory is not None else 0
         return super().nbytes + extra
+
+    @torch.no_grad()
+    def compact_for_decode(self) -> "MllamaCache":
+        """Retain exactly the visual keys reachable by future text appends.
+
+        A cached Mllama suffix cannot introduce images or override the last
+        route. Historical information already encoded in self-attention KV
+        must survive. Share that immutable text state and allocate fresh
+        visual buffers once, outside the token loop.
+
+        This is an inference operation. Keep the original memory for later
+        image questions or release it to realize the persistent savings.
+        Calling this method again on the result is a no-op.
+        """
+        if self.memory is None or self.memory.decode_only:
+            return self
+        memory, route = self.memory._for_continuation(self.last_route)
+        return type(self)(self.kv, self.key_mask, self.next_position, memory, route, self.revision)
 
     def record_stream(self, stream: torch.cuda.Stream) -> None:
         """Protect text KV, immutable vision KV and per-request image routing."""

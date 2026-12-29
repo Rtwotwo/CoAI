@@ -4,6 +4,10 @@
 
 ## Cross-attention storage
 
+[Decode compaction](cross/compaction.py) gathers the final valid route for
+text continuation. See the [layouts and replay](../../../../docs/mllama_decode.md)
+for constraints on memory reuse, per-row visibility and peak allocation.
+
 [Indexed attention](cross/indexed.py) gathers a bounded number of visual
 tiles at a time and combines grouped attention with online normalization.
 The [example](../../../../examples/mllama_index.py) includes repeated

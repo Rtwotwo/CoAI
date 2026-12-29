@@ -28,6 +28,8 @@ image_planning
     Compare private and shared CPU queues for registered multi-image prompts.
 image_reuse
     Measure per-image visual KV reuse across interleaved Llama 3.2 Vision prompts.
+image_decode
+    Compare full and last-route visual storage during text continuation.
 image_index
     Compare indexed visual KV with partial overlap and repeated image markers.
 image_sharing
@@ -85,6 +87,7 @@ __all__ = [
     "benchmark_image_edits",
     "benchmark_image_planning",
     "benchmark_image_reuse",
+    "benchmark_image_decode",
     "benchmark_image_index",
     "benchmark_image_sharing",
     "benchmark_image_snapshots",

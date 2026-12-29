@@ -182,3 +182,32 @@ def test_per_image_reassembly_matches_upstream_after_marker_reordering(pair, pre
     _, state = model.prefill(**prompt)
     actual, _ = model.decode(suffix, state)
     torch.testing.assert_close(actual, expected, atol=5e-6, rtol=3e-5)
+
+
+@pytest.mark.parametrize("compact", [False, True])
+@torch.no_grad()
+def test_decode_compaction_matches_full_upstream_sequences(pair, compact):
+    """Compare direct text continuation against a fresh full visual grid per answer."""
+    from dataclasses import replace
+
+    original, ref, _, _ = pair
+    model = MllamaForConditionalGeneration(replace(original.config, compact_memory=compact)).eval()
+    model.load_state_dict(original.state_dict(), strict=True)
+    a, b, c = torch.rand(3, 16, 32), torch.rand(3, 16, 16), torch.rand(3, 32, 16)
+    rows = [[a, [3], b, c, [7]], [c, b, [4], a, [2]]]
+    bank = MllamaImageCache(model, max_bytes=1 << 20, indexed_tile_block=1 if compact else None)
+    first, cache = bank.prefill(rows, namespace="hf", compact_decode=True)
+    assert cache.memory.decode_only
+    assert cache.last_route.sum(1).tolist() == [3, 2]
+    answers = torch.randint(3, 115, (2, 3, 5))
+    branched = model.branch_logits(answers, cache)
+    for choice, answer in enumerate(answers.transpose(0, 1)):
+        complete = [row + [tail] for row, tail in zip(rows, answer.tolist(), strict=True)]
+        batch = MllamaProcessor(model.config)(complete)
+        batch["cross_attention_mask"] = batch["cross_attention_mask"].long()
+        expected = ref(**batch, use_cache=False).logits[:, -6:]
+        step, updated = model.decode(answer[:, :1], cache)
+        tail, _ = model.decode(answer[:, 1:], updated)
+        actual = torch.cat((first[:, None], step, tail), dim=1)
+        torch.testing.assert_close(actual, expected, atol=5e-6, rtol=3e-5)
+        torch.testing.assert_close(branched[:, choice], expected[:, 1:], atol=5e-6, rtol=3e-5)

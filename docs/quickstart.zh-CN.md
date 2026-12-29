@@ -512,6 +512,9 @@ token，再追加 8 个 token。原生 CUDA 将前缀和追加过程的合计峰
 [🧪 harness](../src/coai/harness) 按 `lm`、`vlm`、`attn`、`ops`、`kv` 和 `stream` 组织评测。
 运行 `python examples/mllama_shared_rows.py` 可以检查不同问题如何共享同一批图片的投影。
 当不同问题只共享部分图片时，运行 `python examples/mllama_index.py` 查看每个图片位置对应的物理地址。
+在图文预填充结束后，可用 `state.compact_for_decode()` 保留后续文字能直接访问的图块。
+运行 `python examples/mllama_decode.py` 或 `coai-bench image-decode`，查看[裁剪开销与连续解码结果](mllama_decode.md)。
+再次提问时需要使用原始视觉缓存。
 用 `coai-bench image-index` 对照[索引式视觉 KV](mllama_index.md) 的存储量、峰值显存和候选计分耗时。
 运行 `coai-bench image-sharing` 可以比较视觉 KV 存储量、输出误差和耗时。
 

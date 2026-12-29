@@ -52,6 +52,10 @@ if memory is not None:
   The standalone operator supports gradients and has a dense FP64 oracle.
   Its inference memory bound excludes activations retained for backward.
 
+For text continuation, `state.compact_for_decode()` can discard image tiles
+that no answer token can read. See [decode measurements](mllama_decode.md)
+for layouts that retain an index or switch to a broadcast row.
+
 ## Storage and attention
 
 A cross layer stores tensors shaped `[1, kv_heads, bank_tiles * patches, head_dim]`.

@@ -332,6 +332,15 @@ class MllamaImageCache:
             return prompt
 
     @torch.no_grad()
-    def prefill(self, rows: Sequence, *, namespace: str):
-        """Reuse visual projections and start a new independent text cache."""
-        return self.model.prefill(**self.prepare(rows, namespace=namespace, include_cross_attention_mask=False))
+    def prefill(self, rows: Sequence, *, namespace: str, compact_decode: bool = False):
+        """Reuse projections, optionally retaining only the final route for text.
+
+        The LRU remains available for new questions. The returned cache owns
+        its visual tensors independently of future evictions or clear calls.
+        """
+        if type(compact_decode) is not bool:
+            raise ValueError("compact_decode must be a boolean")
+        return self.model.prefill(
+            **self.prepare(rows, namespace=namespace, include_cross_attention_mask=False),
+            compact_decode=compact_decode,
+        )

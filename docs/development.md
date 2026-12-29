@@ -209,10 +209,16 @@ blocks reduced peak allocation during both prefill and candidate scoring
 but took longer. The dense FP64 gradient oracle covers repeated addresses,
 blank rows and delayed visibility.
 
-Next, isolate the cost of retaining old image groups during long text
-continuations. Compare the unchanged prefill memory against a separate
-decode snapshot containing only the final route. Check independent
-forks and preserve the original memory for new questions.
+[Visual KV compaction](mllama_decode.md) now keeps the final valid route
+after prefill. The replay checks eight sequential appends and three candidate
+answers against raw pixels. Broadcast inputs retain the union of active
+columns to avoid a private gather at every token. Mixed prompts showed
+that a smaller snapshot can still take longer to decode.
+
+Next, evaluate a separate visual-language architecture with sliding text
+attention and image-prefix fusion. Compare local versus global masking,
+image positions, prompt chunk boundaries, KV growth and candidate scoring.
+Use a pinned upstream implementation and include checkpoint key checks.
 
 ## Recurrent depth and next checks
 

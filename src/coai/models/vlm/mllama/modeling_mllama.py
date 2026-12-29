@@ -512,6 +512,8 @@ class MllamaModel(MllamaPreTrainedModel):
                 if any(x is not None for x in pixels):
                     raise ValueError("Provide either prepared memory or the original pixels")
                 self._check_memory(memory, len(input_ids), revision)
+                if memory.decode_only:
+                    raise ValueError("Decode-only visual memory cannot start a new prompt")
             elif any(x is not None for x in pixels):
                 if not all(x is not None for x in pixels) or pixel_values.size(0) != len(input_ids):
                     raise ValueError("Supply aligned pixels, aspect ratio IDs and a tile mask")
@@ -592,12 +594,20 @@ class MllamaForConditionalGeneration(MllamaPreTrainedModel):
         return F.cross_entropy(self.lm_head(selected).float(), targets)
 
     @torch.no_grad()
-    def prefill(self, input_ids: Tensor, **inputs):
-        """Produce logits for the first answer token at the last valid prompt slot."""
+    def prefill(self, input_ids: Tensor, *, compact_decode: bool = False, **inputs):
+        """Return first-answer logits and optional text-only continuation storage.
+
+        compact_decode applies only after the whole prompt has been processed.
+        The returned snapshot supports decode, branch_logits and select.
+        Keep the original visual memory if you want to prefill new questions.
+        """
+        if type(compact_decode) is not bool:
+            raise ValueError("compact_decode must be a boolean")
         result = self.model.inspect(input_ids, use_cache=True, **inputs)
         cache = result.past_key_values
         rows = torch.arange(len(input_ids), device=input_ids.device)
-        return self.lm_head(result.last_hidden_state[rows, _last(cache.key_mask)]), cache
+        logits = self.lm_head(result.last_hidden_state[rows, _last(cache.key_mask)])
+        return logits, cache.compact_for_decode() if compact_decode else cache
 
     @torch.no_grad()
     def decode(self, tokens: Tensor, cache: MllamaCache, *, attention_mask: Tensor | None = None):
@@ -628,7 +638,7 @@ class MllamaForConditionalGeneration(MllamaPreTrainedModel):
     def generate(
         self, input_ids: Tensor, max_new_tokens: int, *, temperature: float = 0.,
         top_k: int | None = None, top_p: float = 1., eos_token_id: int | list[int] | None = None,
-        generator: torch.Generator | None = None, **inputs,
+        generator: torch.Generator | None = None, compact_decode: bool = False, **inputs,
     ):
         """Append text with an optional list of independent end-of-turn markers."""
         if type(max_new_tokens) is not int or max_new_tokens < 0:
@@ -642,7 +652,9 @@ class MllamaForConditionalGeneration(MllamaPreTrainedModel):
         modes = {layer: layer.training for layer in self.modules()}
         try:
             self.eval()
-            logits, cache = self.prefill(input_ids, **inputs)
+            logits, cache = self.prefill(input_ids, compact_decode=compact_decode, **inputs)
+            # Avoid holding an input visual bank through the continuation loop.
+            del inputs
             rows = [input_ids]
             done = torch.zeros(len(input_ids), dtype=torch.bool, device=input_ids.device)
             stop_ids = input_ids.new_tensor(stops)

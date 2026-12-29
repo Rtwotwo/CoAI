@@ -61,6 +61,9 @@ def __getattr__(name):
     if name == "benchmark_packed_suffix":
         from .kv.packed_suffix import benchmark_packed_suffix
         return benchmark_packed_suffix
+    if name == "benchmark_image_decode":
+        from .vlm.image_decode import benchmark_image_decode
+        return benchmark_image_decode
     if name == "benchmark_image_index":
         from .vlm.image_index import benchmark_image_index
         return benchmark_image_index
@@ -156,6 +159,7 @@ __all__ = [
     "benchmark_hybrid_pressure",
     "benchmark_hybrid_sharing",
     "benchmark_image_reuse",
+    "benchmark_image_decode",
     "benchmark_image_index",
     "benchmark_image_sharing",
     "benchmark_image_snapshots",
