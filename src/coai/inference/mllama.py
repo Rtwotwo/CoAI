@@ -21,7 +21,7 @@ from ..generation.prefix.store import model_revision
 from ..models.vlm.mllama import (
     MllamaForConditionalGeneration, MllamaProcessor, MllamaVisionMemory, image_routes,
 )
-from ..nn.attn.cross import plan_shared_tiles
+from ..nn.attn.cross import TileIndex, plan_indexed_tiles, plan_shared_tiles
 from .mllama_images import TileSnapshots
 from .prepared import PreparedImage, PreparedImageInfo
 
@@ -51,6 +51,13 @@ class MllamaImageCache:
     rows to obtain independently writable snapshots. Unrelated images
     that would widen the attention grid use ordinary private storage.
 
+    Set indexed_tile_block to a positive tile count for an indirect bank.
+    The bank stores one projection per distinct image across the batch.
+    Logical occurrences retain individual masks, including duplicate images.
+    If share_rows is also enabled, the zero-stride path takes priority when
+    it fits. The bank is used for other compact batches. Both layouts are
+    read-only within a trusted request. Calling select produces private KV.
+
     Construct the model normally and call eval() before reuse. Do not
     modify weights concurrently with an in-flight request. Updates using
     ordinary versioned PyTorch operations invalidate the entire store.
@@ -64,6 +71,7 @@ class MllamaImageCache:
         max_namespace_bytes: int | None = None,
         max_encode_batch: int = 8,
         share_rows: bool = False,
+        indexed_tile_block: int | None = None,
         max_prepared_image_bytes: int = 0,
         max_namespace_prepared_image_bytes: int | None = None,
     ):
@@ -76,6 +84,12 @@ class MllamaImageCache:
         self.model = model
         if type(share_rows) is not bool:
             raise ValueError("share_rows must be a boolean")
+        if indexed_tile_block is not None:
+            if type(indexed_tile_block) is not int or indexed_tile_block < 1:
+                raise ValueError("indexed_tile_block must be a positive integer")
+            if not model.config.compact_memory:
+                raise ValueError("Indexed image KV requires compact_memory=True")
+        self.indexed_tile_block = indexed_tile_block
         self.share_rows = share_rows
         self.max_encode_batch = max_encode_batch
         self._store = ProjectionStore(max_bytes, max_namespace_bytes, label="max_namespace_bytes")
@@ -232,18 +246,27 @@ class MllamaImageCache:
         plan = None
         if self.share_rows and compact and batch > 1:
             plan = plan_shared_tiles([item.identity for item in images], counts, tile_limit)
+        tile_index = None
+        bank_tiles = width
+        if plan is None and self.indexed_tile_block is not None:
+            plan = plan_indexed_tiles([item.identity for item in images], counts, tile_limit)
+            bank_tiles = plan.tiles
+            tile_index = TileIndex(
+                plan.addresses, tiles=bank_tiles, block_size=self.indexed_tile_block, device=matrices[0].device,
+            )
         rows = [sizes + [0] * (image_width - len(sizes)) for sizes in counts]
         data = matrices[0].new_zeros(
-            len(cross), 2, 1 if plan else batch, text.num_key_value_heads, width * patches, text.head_dim,
+            len(cross), 2, 1 if plan else batch, text.num_key_value_heads, bank_tiles * patches, text.head_dim,
         )
         if plan is not None:
-            # Copy from the LRU once per occurrence rank. Even if it is
+            # Copy from the LRU once per planned source. Even if it is
             # cleared immediately, this request owns all required storage.
             for index, offset, tiles in plan.sources:
                 target = data[:, :, 0, :, offset * patches:(offset + tiles) * patches]
                 target.copy_(matrices[index].view(target.shape))
             slots = plan.slots
-            data = data.expand(-1, -1, batch, -1, -1, -1)
+            if tile_index is None:
+                data = data.expand(-1, -1, batch, -1, -1, -1)
         else:
             slots = []
             occurrence = 0
@@ -264,7 +287,7 @@ class MllamaImageCache:
             layers[layer] = {"key": data[i, 0], "value": data[i, 1]}
         return MllamaVisionMemory(
             self.model.model.language_model.owner, tuple(layers), valid,
-            torch.tensor(slots, device=device), patches, revision,
+            torch.tensor(slots, device=device), patches, revision, tile_index,
         )
 
     @torch.no_grad()

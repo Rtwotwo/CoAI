@@ -473,6 +473,8 @@ keeps predictors together across modalities, with Dreamer as an RSSM baseline.
 | KV and serving | [🗂️ inference](src/coai/inference) | [🧪 kv](src/coai/harness/kv) |
 
 Try [🖼️ sharing visual KV across questions](examples/mllama_shared_rows.py).
+For [🖼️ partially overlapping image sets](docs/mllama_index.md),
+run `coai-bench image-index` to compare memory and latency by tile block size.
 Run `coai-bench image-sharing` to check logits and compare [📊 storage and latency](docs/mllama_image_reuse.md#share-projected-kv-across-rows).
 
 Find a series first, then choose a task. The [🗺️ complete model index](docs/modeling.md#implementation-map)

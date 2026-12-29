@@ -221,6 +221,8 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/mllama.md", "examples/mllama.py", "docs/benchmarks/mllama-3060.json",
                      "docs/benchmarks/mllama-tiles-3060.json",
                      "docs/mllama_image_reuse.md", "examples/mllama_image_reuse.py",
+                     "docs/mllama_index.md", "examples/mllama_index.py",
+                     "docs/benchmarks/mllama-index-3060.json",
                      "docs/benchmarks/mllama-image-reuse-64-3060.json",
                      "docs/benchmarks/mllama-image-reuse-2048-3060.json",
                      "tests/inference/test_mllama_image_cache.py", "tests/harness/test_mllama_reuse_benchmark.py",
@@ -569,6 +571,10 @@ if benchmark.load()() != 0:
 sys.argv = ['coai-bench', 'image-sharing', '--tile-size', '16', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:
     raise RuntimeError('Installed shared visual KV benchmark failed')
+sys.argv = ['coai-bench', 'image-index', '--tile-size', '16', '--blocks', '1', '5',
+            '--warmup', '0', '--repeats', '1']
+if benchmark.load()() != 0:
+    raise RuntimeError('Installed indexed visual KV benchmark failed')
 sys.argv = ['coai-bench', 'long-context', '--family', 'qwen3_moe', '--lengths', '7', '8', '9',
             '--chunk-size', '8', '--warmup', '0', '--repeats', '1']
 if benchmark.load()() != 0:

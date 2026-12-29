@@ -511,6 +511,8 @@ token，再追加 8 个 token。原生 CUDA 将前缀和追加过程的合计峰
 [⚙️ ops](../src/coai/ops)，其中 [⚡ ops/attn](../src/coai/ops/attn) 提供注意力专用算子。
 [🧪 harness](../src/coai/harness) 按 `lm`、`vlm`、`attn`、`ops`、`kv` 和 `stream` 组织评测。
 运行 `python examples/mllama_shared_rows.py` 可以检查不同问题如何共享同一批图片的投影。
+当不同问题只共享部分图片时，运行 `python examples/mllama_index.py` 查看每个图片位置对应的物理地址。
+用 `coai-bench image-index` 对照[索引式视觉 KV](mllama_index.md) 的存储量、峰值显存和候选计分耗时。
 运行 `coai-bench image-sharing` 可以比较视觉 KV 存储量、输出误差和耗时。
 
 同一个家族只维护一份源码。例如 VL-JEPA 位于 `models/jepa/vljepa`，按视频输入或 JEPA 机制查询也能找到它。用 `list_architectures` 查看配置名、必填参数和可用任务，无需加载权重。

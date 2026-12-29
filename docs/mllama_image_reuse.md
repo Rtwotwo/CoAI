@@ -138,8 +138,10 @@ one row of projected K/V. The default remains private. With compact memory,
 the [planner](../src/coai/nn/attn/cross/sharing.py) matches each image by
 content and occurrence rank. Two copies in one question contribute twice
 to the softmax. Two questions can reuse the same copy in different orders.
-If the union needs more tiles than the widest private row, or compact
-memory is disabled, the cache keeps independent rows.
+If the union needs more tiles than the widest private row, the default
+fallback keeps independent rows. For compact layouts, set
+`indexed_tile_block=1` to [share partial overlaps](mllama_index.md).
+Full-grid mode keeps private rows and does not accept indexed storage.
 
 Each row owns its visibility map. Text queries and last routes remain
 independent. The underlying expanded tensor is readable in full by a caller

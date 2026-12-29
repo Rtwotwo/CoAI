@@ -203,6 +203,17 @@ masks preserve each row's question and answer history. The replay checks
 prefill and decode against teacher forcing. The regression suite also
 compares candidate logits and checks that writable forks are independent.
 
+[Indexed image KV](mllama_index.md) now handles partial overlap. The
+seven-row replay covers 35 logical slots backed by six tiles. One-tile
+blocks reduced peak allocation during both prefill and candidate scoring
+but took longer. The dense FP64 gradient oracle covers repeated addresses,
+blank rows and delayed visibility.
+
+Next, isolate the cost of retaining old image groups during long text
+continuations. Compare the unchanged prefill memory against a separate
+decode snapshot containing only the final route. Check independent
+forks and preserve the original memory for new questions.
+
 ## Recurrent depth and next checks
 
 The [LoopVL study](recurrent_depth.md) compares cached answer scoring

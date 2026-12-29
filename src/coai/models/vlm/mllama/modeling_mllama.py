@@ -27,7 +27,7 @@ from ....generation.sampling import sample_next
 from ....losses import linear_cross_entropy
 from ....modeling_utils import PreTrainedModel
 from ....nn.attn.autoregressive import shared_prefix_attention, tiled_causal_attention
-from ....nn.attn.cross import expand_cross_heads
+from ....nn.attn.cross import expand_cross_heads, indexed_cross_attention
 from ...lm.llama.modeling_llama import (
     LlamaDecoderLayer, LlamaMLP, LlamaRMSNorm, LlamaRotaryEmbedding,
 )
@@ -159,6 +159,25 @@ class MllamaCrossAttention(nn.Module):
         key, value = projected["key"], projected["value"]
         query = self.q_proj(states).unflatten(-1, (self.heads, self.width)).transpose(1, 2)
         query = self.q_norm(query)
+        index = projected.get("tile_index")
+        if index is not None:
+            if key.size(1) != self.kv_heads:
+                raise ValueError("Invalid indexed image head count")
+            if output_attentions or self.training or index.block_size >= route.size(-1):
+                # Diagnostics need every weight. A single block can directly
+                # reuse the ordinary SDPA path with private gathered operands.
+                key = index.materialize(key, self.patches)
+                value = index.materialize(value, self.patches)
+            else:
+                outputs = []
+                for start in range(0, states.size(1), self.chunk):
+                    span = slice(start, start + self.chunk)
+                    visibility = route if route.size(1) == 1 else route[:, span]
+                    outputs.append(indexed_cross_attention(
+                        query[:, :, span], key, value, index, visibility, patches=self.patches,
+                    ))
+                mixed = torch.cat(outputs, dim=2).transpose(1, 2).flatten(2)
+                return self.o_proj(mixed), None
         if (key.shape != value.shape or key.size(0) != len(states) or key.size(1) != self.kv_heads
                 or key.size(2) != self.patches * route.size(-1) or key.size(-1) != self.width
                 or query.device != key.device or key.dtype != query.dtype or value.dtype != key.dtype):
@@ -296,7 +315,7 @@ class MllamaTextModel(nn.Module):
             probability, snapshot = None, {}
             if index in self.cross:
                 if memory is not None:
-                    args = (states, memory.layers[index], route, output_attentions)
+                    args = (states, memory.projected(index), route, output_attentions)
                     if recompute:
                         states, probability = checkpoint(layer, *args, use_reentrant=False)
                     else:
@@ -337,7 +356,7 @@ class MllamaTextModel(nn.Module):
             if index in self.cross:
                 if cache.memory is not None:
                     packed = states.reshape(batch, choices * time, -1)
-                    packed, _ = layer(packed, cache.memory.layers[index], cache.last_route[:, None])
+                    packed, _ = layer(packed, cache.memory.projected(index), cache.last_route[:, None])
                     states = packed.reshape(batch * choices, time, -1)
                 continue
             history = cache.kv.layers[index]

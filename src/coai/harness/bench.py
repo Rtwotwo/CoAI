@@ -9,6 +9,9 @@ from .benchmark import BenchmarkConfig, KernelHarness, compare_latency
 
 
 def main():
+    if sys.argv[1:2] == ["image-index"]:
+        from .vlm.image_index import main as image_index_main
+        return image_index_main(sys.argv[2:])
     if sys.argv[1:2] == ["image-sharing"]:
         from .vlm.image_sharing import main as image_sharing_main
         return image_sharing_main(sys.argv[2:])
@@ -185,7 +188,7 @@ def main():
                "continuous, prefill, prefix-streams, expert-decode, "
                "split-decode, live, "
                "image-edits, session-pressure, video-groups, "
-               "vision-context, anyres, long-context, cross, image-reuse, image-sharing, image-snapshots, prefix, branches, branch-decode, multimodal, "
+               "vision-context, anyres, long-context, cross, image-reuse, image-index, image-sharing, image-snapshots, prefix, branches, branch-decode, multimodal, "
                "attention, mla, loss, muon, denoise, sigreg, router or distill.",
     )
     parser.add_argument("--device", default="cpu")

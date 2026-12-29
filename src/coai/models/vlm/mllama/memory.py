@@ -14,6 +14,7 @@ import torch
 from torch import Tensor
 
 from ....generation.multimodal import MultimodalCache
+from ....nn.attn.cross import TileIndex
 
 
 def _bytes(tensor):
@@ -63,6 +64,14 @@ class MllamaVisionMemory:
     slot_ids: Tensor
     patches_per_tile: int
     revision: tuple | None
+    tile_index: TileIndex | None = None
+
+    def projected(self, layer: int):
+        """Pass bank metadata only to indexed cross-attention layers."""
+        tensors = self.layers[layer]
+        if self.tile_index is None:
+            return tensors
+        return dict(tensors, tile_index=self.tile_index)
 
     @property
     def visual_tokens(self):
@@ -70,6 +79,12 @@ class MllamaVisionMemory:
 
     @property
     def layer_kv_bytes(self):
+        # Batching budgets always describe logical prompt lengths, including
+        # all duplicates and padding. Storage accounting is separate.
+        if self.tile_index is not None:
+            physical = self.tile_index.tiles
+            logical = self.slot_ids.numel()
+            return tuple(sum(_bytes(x) // physical * logical for x in layer.values()) for layer in self.layers)
         return tuple(sum(_bytes(x) for x in layer.values()) for layer in self.layers)
 
     @property
@@ -98,14 +113,18 @@ class MllamaVisionMemory:
 
     @property
     def nbytes(self):
-        return self.kv_bytes + _bytes(self.tile_mask) + _bytes(self.slot_ids)
+        metadata = self.tile_index.nbytes if self.tile_index is not None else 0
+        return self.kv_bytes + _bytes(self.tile_mask) + _bytes(self.slot_ids) + metadata
 
     def select(self, rows: Tensor):
         """Materialize a reordered batch, including duplicate image owners."""
         rows = _indices(rows, self.tile_mask.device, len(self.tile_mask))
-        layers = tuple(
-            {name: value.index_select(0, rows) for name, value in layer.items()} for layer in self.layers
-        )
+        def gather(value):
+            if self.tile_index is not None:
+                return self.tile_index.materialize(value, self.patches_per_tile, rows)
+            return value.index_select(0, rows)
+
+        layers = tuple({name: gather(value) for name, value in layer.items()} for layer in self.layers)
         slots = self.slot_ids.index_select(0, rows)
         if self.shared_rows:
             # A private fork must not expose columns belonging only to
@@ -160,6 +179,8 @@ class MllamaCache(MultimodalCache):
             self.last_route.record_stream(stream)
             self.memory.tile_mask.record_stream(stream)
             self.memory.slot_ids.record_stream(stream)
+            if self.memory.tile_index is not None:
+                self.memory.tile_index.ids.record_stream(stream)
             for layer in self.memory.layers:
                 for tensor in layer.values():
                     tensor.record_stream(stream)

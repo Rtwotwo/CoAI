@@ -4,6 +4,12 @@
 
 ## Cross-attention storage
 
+[Indexed attention](cross/indexed.py) gathers a bounded number of visual
+tiles at a time and combines grouped attention with online normalization.
+The [example](../../../../examples/mllama_index.py) includes repeated
+markers, partial overlap and a text-only row. Compare the
+[measured tradeoffs](../../../../docs/mllama_index.md).
+
 [Shared image tiles](cross/sharing.py) plans row-local addresses for one
 read-only KV allocation and expands grouped heads before broadcasting.
 See the [Mllama example](../../../../examples/mllama_shared_rows.py) and

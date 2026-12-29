@@ -1,0 +1,178 @@
+{
+  "model_type": "mllama",
+  "synthetic": true,
+  "torch": "2.5.1+cu121",
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "dtype": "float32",
+  "tf32": false,
+  "seed": 173,
+  "threads": 1,
+  "tile_size": 112,
+  "patch_size": 7,
+  "question_tokens": 128,
+  "rows": 7,
+  "choices": 3,
+  "answer_tokens": 4,
+  "warmup": 2,
+  "repeats": 7,
+  "visible_tiles": [
+    3,
+    2,
+    5,
+    2,
+    4,
+    2,
+    0
+  ],
+  "layouts": {
+    "private": {
+      "tile_block": null,
+      "logical_kv_bytes": 4605440,
+      "storage_bytes": 4605440,
+      "index_bytes": 0,
+      "bank_tiles": 35,
+      "logical_tiles": 35,
+      "boundary_error": 1.1920928955078125e-07,
+      "decode_error": 1.7881393432617188e-07,
+      "branch_error": 2.086162567138672e-07,
+      "branches": {
+        "milliseconds": [
+          43.4843999100849,
+          30.270199989899993,
+          38.20920002181083,
+          35.224199993535876,
+          28.53409992530942,
+          31.90929989796132,
+          29.995499993674457
+        ],
+        "median_ms": 31.90929989796132,
+        "incremental_peak_bytes": 4860928
+      },
+      "prefill": {
+        "milliseconds": [
+          39.66669994406402,
+          33.14519999548793,
+          41.804200038313866,
+          55.142000084742904,
+          40.07490002550185,
+          36.59369994420558,
+          37.18680003657937
+        ],
+        "median_ms": 39.66669994406402,
+        "incremental_peak_bytes": 23080448
+      }
+    },
+    "block_1": {
+      "tile_block": 1,
+      "logical_kv_bytes": 4605440,
+      "storage_bytes": 789504,
+      "index_bytes": 280,
+      "bank_tiles": 6,
+      "logical_tiles": 35,
+      "boundary_error": 1.7881393432617188e-07,
+      "decode_error": 1.7881393432617188e-07,
+      "branch_error": 1.9371509552001953e-07,
+      "branches": {
+        "milliseconds": [
+          55.030499934218824,
+          49.403600045479834,
+          57.05359997227788,
+          80.68870007991791,
+          80.55559999775141,
+          73.53419996798038,
+          84.87919997423887
+        ],
+        "median_ms": 73.53419996798038,
+        "incremental_peak_bytes": 1066496
+      },
+      "prefill": {
+        "milliseconds": [
+          112.80909995548427,
+          89.52889998909086,
+          67.80210009310395,
+          77.42659992072731,
+          100.45440006069839,
+          80.45360003598034,
+          77.24220003001392
+        ],
+        "median_ms": 80.45360003598034,
+        "incremental_peak_bytes": 7482368
+      }
+    },
+    "block_2": {
+      "tile_block": 2,
+      "logical_kv_bytes": 4605440,
+      "storage_bytes": 789504,
+      "index_bytes": 280,
+      "bank_tiles": 6,
+      "logical_tiles": 35,
+      "boundary_error": 1.1920928955078125e-07,
+      "decode_error": 1.7881393432617188e-07,
+      "branch_error": 2.682209014892578e-07,
+      "branches": {
+        "milliseconds": [
+          68.70629999320954,
+          50.66489998716861,
+          47.72069992031902,
+          56.03310000151396,
+          48.94879995845258,
+          52.55680007394403,
+          60.077000060118735
+        ],
+        "median_ms": 52.55680007394403,
+        "incremental_peak_bytes": 1874944
+      },
+      "prefill": {
+        "milliseconds": [
+          84.5168000087142,
+          59.27800002973527,
+          63.247599988244474,
+          78.66509992163628,
+          77.85999996121973,
+          85.11830004863441,
+          81.68890001252294
+        ],
+        "median_ms": 78.66509992163628,
+        "incremental_peak_bytes": 11858944
+      }
+    },
+    "block_5": {
+      "tile_block": 5,
+      "logical_kv_bytes": 4605440,
+      "storage_bytes": 789504,
+      "index_bytes": 280,
+      "bank_tiles": 6,
+      "logical_tiles": 35,
+      "boundary_error": 1.1920928955078125e-07,
+      "decode_error": 1.7881393432617188e-07,
+      "branch_error": 2.086162567138672e-07,
+      "branches": {
+        "milliseconds": [
+          34.797700005583465,
+          38.524100091308355,
+          35.81449994817376,
+          34.16909999214113,
+          32.272999989800155,
+          33.44359993934631,
+          35.271900007501245
+        ],
+        "median_ms": 34.797700005583465,
+        "incremental_peak_bytes": 5920768
+      },
+      "prefill": {
+        "milliseconds": [
+          64.84650005586445,
+          63.539499999023974,
+          56.88509996980429,
+          54.3094000313431,
+          60.35109993536025,
+          60.768900089897215,
+          54.23359991982579
+        ],
+        "median_ms": 60.35109993536025,
+        "incremental_peak_bytes": 18247680
+      }
+    }
+  }
+}
