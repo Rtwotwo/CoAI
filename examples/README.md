@@ -124,6 +124,7 @@ multi-process requirements.
 | How does the student replay an image-conditioned answer? | [🎞️ multimodal_sdpo.py](multimodal_sdpo.py) |
 | How does teacher entropy change a distillation update? | [🎓 advanced_opd.py](advanced_opd.py) |
 | How do prefix likelihoods affect a policy update? | [🧭 advanced_policy.py](advanced_policy.py) |
+| How do I append a new image, branch text answers and reload an Aya Vision checkpoint? | [🖼️ aya_vision.py](aya_vision.py) · [📚 Cohere decoders](../docs/aya_vision.md) |
 | How does bidirectional prompt attention affect image and KV reuse in PaliGemma 1 and 2? | [🔍 paligemma.py](paligemma.py) |
 | How do I train a GPT story classifier and probe a JEPA teacher? | [🎥 gpt_jepa.py](gpt_jepa.py) |
 | How do I resume an I-JEPA or V-JEPA training run? | [🎥 train_reference_jepa.py](train_reference_jepa.py) |

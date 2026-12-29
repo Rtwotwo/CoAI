@@ -23,7 +23,7 @@ import torch
 
 from ...generation import MultimodalPrefixCache
 from ...models import (
-    AutoConfig, AutoModelForImageTextToText, Gemma3Processor, Idefics3Processor,
+    AutoConfig, AutoModelForImageTextToText, AyaVisionProcessor, Gemma3Processor, Idefics3Processor,
     InternVLProcessor, Llama4Processor, LlavaProcessor, LlavaNextProcessor, LoopVLProcessor,
     Mistral3Processor, Ministral3Processor, MllamaProcessor, PaliGemmaProcessor, SmolVLMProcessor,
 )
@@ -32,6 +32,7 @@ from .stream_adapters import LocalStreamAdapter
 
 
 _PROCESSORS = {
+    "aya_vision": AyaVisionProcessor,
     "smolvlm": SmolVLMProcessor, "internvl": InternVLProcessor, "mistral3": Mistral3Processor,
     "ministral3_vl": Ministral3Processor,
     "llama4": Llama4Processor,

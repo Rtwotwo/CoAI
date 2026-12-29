@@ -367,6 +367,8 @@ python examples/qwen3_5_vl.py
 python examples/qwen3_5_moe_vl.py
 python examples/hybrid_cache.py
 coai-bench hybrid-cache --family qwen3_5_moe --tokens 64 --policy adaptive --repeats 1
+python examples/aya_vision.py --family cohere2
+coai-bench aya-vision
 python examples/paligemma.py --text gemma2
 coai-bench prefix --family qwen3_vl --text-length 512
 coai-bench multimodal --choices 8 --frames 4 --text-length 128 --image-size 64
@@ -377,6 +379,11 @@ coai-bench multimodal --choices 8 --frames 4 --text-length 128 --image-size 64
 `verify` 将缓存分叉和共享前缀两条路径分别与逐项完整前向比较。
 计时报告区分了首次预填充和已持有前缀时的耗时。图片占位符相同的请求也可能包含不同像素，
 请只对同一输入直接复用已准备的对象。
+
+[Aya Vision 与两代 Cohere](aya_vision.md) 支持多图输入和纯文本混合批次。
+通过 `prefill(..., cache=prefix)` 追加图片时，只需编码新增图片。
+跨请求前缀树会区分图像投影和上下文 KV。图片前的文字改变后，投影可以复用，受影响的 KV 会重新计算。
+运行 `coai-bench live --family aya_vision` 可回放画面更新和用户打断。
 
 [跨请求复用与 PaliGemma](paligemma.md) 介绍了不同架构的缓存边界。
 Qwen3-VL 可以命中相同的文本块和完整媒体段。PaliGemma 与 PaliGemma 2 采用双向图文前缀，

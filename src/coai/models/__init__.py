@@ -41,6 +41,12 @@ from .vlm.mllama import (
     MllamaProcessor,
     MllamaVisionMemory,
 )
+from .lm.cohere import CohereConfig, CohereModel, CohereForCausalLM
+from .lm.cohere2 import Cohere2Config, Cohere2Model, Cohere2ForCausalLM
+from .vlm.aya_vision import (
+    AyaVisionConfig, AyaVisionEncoderConfig, AyaVisionForConditionalGeneration,
+    AyaVisionModel, AyaVisionProcessor, AyaVisionCache,
+)
 from .vlm.paligemma import (
     PaliGemmaConfig,
     PaliGemmaTextConfig,
@@ -344,6 +350,18 @@ __all__ = [
     "MllamaForConditionalGeneration",
     "MllamaProcessor",
     "MllamaVisionMemory",
+    "CohereConfig",
+    "CohereModel",
+    "CohereForCausalLM",
+    "Cohere2Config",
+    "Cohere2Model",
+    "Cohere2ForCausalLM",
+    "AyaVisionConfig",
+    "AyaVisionEncoderConfig",
+    "AyaVisionForConditionalGeneration",
+    "AyaVisionModel",
+    "AyaVisionProcessor",
+    "AyaVisionCache",
     "PaliGemmaConfig",
     "PaliGemmaTextConfig",
     "PaliGemmaVisionConfig",

@@ -25,6 +25,9 @@ from ..lm.minimax_m2 import MiniMaxM2Config, MiniMaxM2Model, MiniMaxM2ForCausalL
 from ..alm.moshi import MoshiConfig, MoshiModel, MoshiForConditionalGeneration
 from ..lm.huginn import HuginnConfig, HuginnModel, HuginnForCausalLM
 from ..jepa.music_jepa import MusicJEPAConfig, MusicJEPAModel, MusicJEPAForPreTraining
+from ..lm.cohere import CohereConfig, CohereModel, CohereForCausalLM
+from ..lm.cohere2 import Cohere2Config, Cohere2Model, Cohere2ForCausalLM
+from ..vlm.aya_vision import AyaVisionConfig, AyaVisionModel, AyaVisionForConditionalGeneration
 from ..vlm.paligemma import PaliGemmaConfig, PaliGemmaModel, PaliGemmaForConditionalGeneration
 from ..vlm.qwen2_5_vl import Qwen2_5_VLConfig, Qwen2_5_VLModel, Qwen2_5_VLForConditionalGeneration
 from ..vlm.qwen3_vl import Qwen3VLConfig, Qwen3VLModel, Qwen3VLForConditionalGeneration
@@ -178,6 +181,8 @@ class AutoModel(_AutoFactory):
         GlmLoopConfig: GlmLoopModel, MiniMaxM2Config: MiniMaxM2Model,
         MoshiConfig: MoshiModel,
         HuginnConfig: HuginnModel,
+        CohereConfig: CohereModel, Cohere2Config: Cohere2Model,
+        AyaVisionConfig: AyaVisionModel,
         PaliGemmaConfig: PaliGemmaModel,
         Qwen2_5_VLConfig: Qwen2_5_VLModel,
         Qwen3VLConfig: Qwen3VLModel,
@@ -235,6 +240,7 @@ class AutoModelForImageTextToText(_AutoFactory):
         LlavaNextVideoConfig: LlavaNextVideoForConditionalGeneration,
         Llama4Config: Llama4ForConditionalGeneration,
         LoopVLConfig: LoopVLForConditionalGeneration,
+        AyaVisionConfig: AyaVisionForConditionalGeneration,
         PaliGemmaConfig: PaliGemmaForConditionalGeneration,
     }
 
@@ -298,6 +304,7 @@ class AutoModelForCausalLM(_AutoFactory):
         CoAIConfig: CoAIForCausalLM, GPT2Config: GPT2ForCausalLM,
         GPT1Config: GPT1ForCausalLM, GPT3Config: GPT3ForCausalLM, GptOssConfig: GptOssForCausalLM,
         DeepseekV3Config: DeepseekV3ForCausalLM,
+        CohereConfig: CohereForCausalLM, Cohere2Config: Cohere2ForCausalLM,
         GemmaConfig: GemmaForCausalLM, Gemma2Config: Gemma2ForCausalLM,
         LlamaConfig: LlamaForCausalLM,
         Llama4TextConfig: Llama4ForCausalLM,

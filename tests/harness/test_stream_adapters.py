@@ -28,7 +28,7 @@ def request(text="input", image=None):
     return Snapshot(1, 1, (Message("text", text),), frame)
 
 
-@pytest.mark.parametrize("key", ["coai_gpt_oss", "glm4", "deepseek_v3", "coai_glm_loop", "minimax_m2", "llama4_text"])
+@pytest.mark.parametrize("key", ["cohere", "cohere2", "coai_gpt_oss", "glm4", "deepseek_v3", "coai_glm_loop", "minimax_m2", "llama4_text"])
 def test_text_cached_against_full_recomputation(key):
     torch.manual_seed(411)
     model = text_model(key)
@@ -48,8 +48,9 @@ def test_text_cached_against_full_recomputation(key):
     assert state.cache is state.pending is state.logits is None
 
 
-@pytest.mark.parametrize("key", ["idefics3", "paligemma", "mllama", "loopvl", "gemma3"])
+@pytest.mark.parametrize("key", ["aya_vision", "idefics3", "paligemma", "mllama", "loopvl", "gemma3"])
 def test_vision_step_matches_generation(key):
+    from coai.models.vlm.aya_vision import AyaVisionProcessor
     from coai.models.vlm.idefics3 import Idefics3Processor
     from coai.models.vlm.paligemma import PaliGemmaProcessor
     from coai.models.vlm.mllama import MllamaProcessor
@@ -62,6 +63,7 @@ def test_vision_step_matches_generation(key):
     ids = [7, 8, 9]
     image = torch.rand(3, 16, 16)
     build = {
+        "aya_vision": lambda x: AyaVisionProcessor(cfg)([[x, ids]]),
         "idefics3": lambda x: Idefics3Processor(cfg)([[x, ids]]),
         "paligemma": lambda x: PaliGemmaProcessor(cfg)([ids], [x]),
         "mllama": lambda x: MllamaProcessor(cfg)([[x, ids]]),

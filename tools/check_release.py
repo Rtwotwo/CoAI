@@ -216,6 +216,7 @@ def verify_archives(wheel: Path, sdist: Path) -> str:
                      "docs/benchmarks/recurrent-batch-3060.json", "tools/benchmark_recurrent_batch.py",
                      "tools/check_qwen3_5_vl.py",
                      "docs/benchmarks/qwen3-vl-sdpa-3060.json",
+                     "docs/aya_vision.md", "examples/aya_vision.py",
                      "docs/paligemma.md", "examples/paligemma.py", "docs/benchmarks/prefix-3060.json",
                      "docs/benchmarks/paligemma-tiles-3060.json",
                      "docs/mllama.md", "examples/mllama.py", "docs/benchmarks/mllama-3060.json",
@@ -372,6 +373,7 @@ if catalog.load()() != 0:
     raise RuntimeError('Catalog CLI failed')
 families = {item.model_type for item in list_architectures(checkpoint_format='safetensors')}
 if not {'coai_gpt2', 'deepseek_v3', 'glm4', 'kimi_k2', 'gemma', 'gemma2', 'llama', 'mistral',
+        'aya_vision', 'cohere', 'cohere2',
         'mixtral', 'qwen2', 'qwen3', 'qwen3_moe', 'qwen2_5_vl', 'qwen3_vl', 'qwen3_5', 'qwen3_5_moe', 'paligemma', 'mllama',
         'huginn_raven', 'ouro', 'hrm_text', 'loopvl', 'gemma3_text', 'gemma3', 'idefics3',
         'llama4', 'llama4_text', 'llava', 'llava_next', 'llava_next_video', 'smolvlm', 'internvl', 'mistral3', 'ministral3_vl', 'minimax_m2', 'coai_glm_loop'} <= families:
@@ -521,7 +523,11 @@ imodel = AutoModelForImageTextToText.from_config(icfg).eval()
 iprompt = Idefics3Processor(icfg)([[[1], torch.ones(3, 12, 16), [3]]])
 if imodel.generate(**iprompt, max_new_tokens=1).size(1) != iprompt['input_ids'].size(1) + 1:
     raise RuntimeError('Idefics3 generation failed')
-from coai.harness import MultimodalHarness
+from coai.harness import MultimodalHarness, benchmark_aya_vision
+for decoder in ('cohere', 'cohere2'):
+    aya = benchmark_aya_vision(family=decoder, steps=7)
+    if not aya['passed'] or aya['new_crops_encoded'] != 1:
+        raise RuntimeError('Aya Vision multi-turn replay failed')
 iharness = MultimodalHarness(imodel)
 ires = iharness.generate_branches(iharness.prepare(iprompt), [1, 3], owners=[0, 0], eos_token_id=[])
 if ires.lengths.tolist() != [1, 3] or ires.projected_tokens != 2:

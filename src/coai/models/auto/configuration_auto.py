@@ -23,6 +23,9 @@ from ..lm.minimax_m2.configuration_minimax_m2 import MiniMaxM2Config
 from ..alm.moshi.configuration_moshi import MoshiConfig
 from ..lm.huginn.configuration_huginn import HuginnConfig
 from ..jepa.music_jepa.configuration_music_jepa import MusicJEPAConfig
+from ..lm.cohere.configuration_cohere import CohereConfig
+from ..lm.cohere2.configuration_cohere2 import Cohere2Config
+from ..vlm.aya_vision.configuration_aya_vision import AyaVisionConfig
 from ..vlm.paligemma.configuration_paligemma import PaliGemmaConfig
 from ..vlm.qwen2_5_vl.configuration_qwen2_5_vl import Qwen2_5_VLConfig
 from ..vlm.qwen3_vl.configuration_qwen3_vl import Qwen3VLConfig
@@ -89,6 +92,7 @@ class AutoConfig:
         OuroConfig, MoshiConfig,
         GlmLoopConfig, MiniMaxM2Config,
         HuginnConfig,
+        CohereConfig, Cohere2Config, AyaVisionConfig,
         PaliGemmaConfig,
         LeWMConfig, LeWAMConfig, Glm4Config, KimiK2Config, Qwen2_5_VLConfig, Qwen3VLConfig, Qwen3_5Config,
         Qwen3_5MoeConfig,

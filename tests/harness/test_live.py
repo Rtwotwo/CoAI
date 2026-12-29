@@ -11,7 +11,7 @@ from coai.generation import MultimodalPrefixCache
 from coai.harness import LocalStreamAdapter, SkydiveHarness, benchmark_live
 
 
-@pytest.mark.parametrize("family", ["smolvlm", "internvl", "mistral3", "ministral3_vl", "llava", "llava_next", "idefics3",
+@pytest.mark.parametrize("family", ["aya_vision", "smolvlm", "internvl", "mistral3", "ministral3_vl", "llava", "llava_next", "idefics3",
                                     "gemma3", "loopvl", "paligemma", "mllama", "llama4"])
 def test_latest_frame_replay(family):
     report = benchmark_live(family, new_tokens=3, repeats=1)

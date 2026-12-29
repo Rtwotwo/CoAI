@@ -362,6 +362,14 @@ and publishing.
 
 ## Multimodal and long-context progress
 
+[Aya Vision](aya_vision.md) now supports both Cohere generations, multi-turn
+image insertion, cross-request projection reuse and the live interruption
+replay. The reference suite checks local and global layer KV, gradients and
+sharded interchange. The 8B and 32B presets have meta shape coverage only.
+Next, compare latency and peak memory under mixed crop sizes and repeated
+questions. Keep persistent tree bytes separate from live request storage and
+compare all answer scores to independent teacher forcing before timing.
+
 [Qwen3 MoE](qwen3_moe.md) and [Llama 3.2 Vision](mllama.md) now expose Auto
 factories, offline reference comparisons and training examples. The
 [long-context harness](long_context.md) measures full, segmented and hybrid

@@ -110,6 +110,8 @@ Text encoders, recurrent and autoregressive decoders, text diffusion and sequenc
 | [BD3-LM](../src/coai/models/lm/bd3lm/modeling_bd3lm.py) | `coai_bd3lm` | [`BD3LMConfig`](../src/coai/models/lm/bd3lm/configuration_bd3lm.py) | Denoise blocks of text with paired clean and noisy inputs and reuse a clean prefix. |
 | [BERT](../src/coai/models/lm/bert/modeling_bert.py) | `coai_bert` | [`BertConfig`](../src/coai/models/lm/bert/configuration_bert.py) | Bidirectional attention supports masked tokens, sentence pairs, classification and span extraction. |
 | [CoAI decoder](../src/coai/models/lm/coai/modeling_coai.py) | `coai` | [`CoAIConfig`](../src/coai/models/lm/coai/configuration_coai.py) | Mix dense, sparse, recurrent and latent attention by layer and choose how often to repeat each block. |
+| [Cohere](../src/coai/models/lm/cohere/modeling_cohere.py) | `cohere` | [`CohereConfig`](../src/coai/models/lm/cohere/configuration_cohere.py) | Dense grouped rotary attention with optional per-head query and key normalization. |
+| [Cohere2](../src/coai/models/lm/cohere2/modeling_cohere2.py) | `cohere2` | [`Cohere2Config`](../src/coai/models/lm/cohere2/configuration_cohere2.py) | Alternating local rotary and global position-free grouped attention. |
 | [DeepSeek-V3](../src/coai/models/lm/deepseek_v3/modeling_deepseek_v3.py) | `deepseek_v3` | [`DeepseekV3Config`](../src/coai/models/lm/deepseek_v3/configuration_deepseek_v3.py) | Low-rank key and value projections pair with shared experts and group-limited routing. |
 | [Encoder](../src/coai/models/lm/encoder/modeling_encoder.py) | `coai_encoder` | [`EncoderConfig`](../src/coai/models/lm/encoder/configuration_encoder.py) | Continuous feature sequences drive bidirectional encoding and teacher-forced sequence decoding. |
 | [Gemma](../src/coai/models/lm/gemma/modeling_gemma.py) | `gemma` | [`GemmaConfig`](../src/coai/models/lm/gemma/configuration_gemma.py) | The decoder scales token embeddings and uses offset RMSNorm gains and gated GELU. |
@@ -155,6 +157,7 @@ Image encoders, image generators and models that answer questions about images o
 
 | Implementation | Model type | Configuration | Core methods |
 | --- | --- | --- |
+| [Aya Vision](../src/coai/models/vlm/aya_vision/modeling_aya_vision.py) | `aya_vision` | [`AyaVisionConfig`](../src/coai/models/vlm/aya_vision/configuration_aya_vision.py) | Interleaved image and text inputs with either generation of the Cohere decoder. |
 | [DiT](../src/coai/models/vlm/dit/modeling_dit.py) | `coai_dit` | [`DiTConfig`](../src/coai/models/vlm/dit/configuration_dit.py) | Adaptive normalization conditions image denoising and flow prediction with classifier-free guidance. |
 | [Gemma 3 vision and language](../src/coai/models/vlm/gemma3_vl/modeling_gemma3_vl.py) | `gemma3` | [`Gemma3Config`](../src/coai/models/vlm/gemma3_vl/configuration_gemma3_vl.py) | Pooled SigLIP image tokens, bidirectional image blocks and alternating local and global text attention. |
 | [Idefics3](../src/coai/models/vlm/idefics3/modeling_idefics3.py) | `idefics3` | [`Idefics3Config`](../src/coai/models/vlm/idefics3/configuration_idefics3.py) | Interleave spatially merged SigLIP patch features with text in a causal Llama decoder. |

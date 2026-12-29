@@ -168,6 +168,7 @@ def test_invalid_shard_path(tmp_path, invalid):
 def test_family_packages_and_dispatch():
     portable = coai.list_architectures(checkpoint_format="safetensors")
     other = {
+        "cohere", "cohere2", "aya_vision",
         "coai_gpt2", "gemma", "gemma2", "qwen3_moe", "qwen3_5_text", "qwen3_5_moe_text",
         "qwen2_5_vl", "qwen3_vl", "qwen3_5", "qwen3_5_moe", "paligemma", "mllama", "idefics3",
         "hrm_text", "loopvl", "gemma3_text", "gemma3",

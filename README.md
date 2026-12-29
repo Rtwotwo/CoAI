@@ -475,6 +475,10 @@ keeps predictors together across modalities, with Dreamer as an RSSM baseline.
 Try [🖼️ sharing visual KV across questions](examples/mllama_shared_rows.py).
 For [🖼️ partially overlapping image sets](docs/mllama_index.md),
 run `coai-bench image-index` to compare memory and latency by tile block size.
+[🖼️ Aya Vision](docs/aya_vision.md) pairs a SigLIP tower with either Cohere decoder.
+Try [a two-image training and generation example](examples/aya_vision.py) or run
+`coai-bench aya-vision` to check new image turns, KV eviction and shared answers.
+
 To [🖼️ keep only the final visible tiles](docs/mllama_decode.md) during
 text generation, set `compact_decode=True` and compare with `coai-bench image-decode`.
 Run `coai-bench image-sharing` to check logits and compare [📊 storage and latency](docs/mllama_image_reuse.md#share-projected-kv-across-rows).
@@ -518,7 +522,7 @@ python examples/world_action.py
 | --- | --- | --- |
 | [📝 GPT](docs/lineages.md#gpt-implementations-and-evaluation) | [GPT-1](src/coai/models/lm/gpt1), [GPT-2](src/coai/models/lm/gpt2), [GPT-3](src/coai/models/lm/gpt3), [GPT-oss](src/coai/models/lm/gpt_oss) | Post-norm, pre-norm, alternating local layers, routed experts and attention sinks |
 | [🇨🇳 Chinese LLMs](docs/lineages.md#chinese-language-model-families) | [MiniMax-M2](docs/minimax_m2.md), [GLM loop study](docs/glm_loop.md), [Qwen2](src/coai/models/lm/qwen2), [Qwen3](src/coai/models/lm/qwen3), [Qwen3 MoE](docs/qwen3_moe.md), [Qwen2.5-VL](docs/qwen2_5_vl.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 multimodal](docs/qwen3_5_vl.md), [Qwen3.5 MoE multimodal](docs/qwen3_5_moe_vl.md), [Qwen3.5 dense and MoE text](docs/hybrid_text.md), [DeepSeek-V3](src/coai/models/lm/deepseek_v3), [GLM-4-0414](src/coai/models/lm/glm4), [Kimi K2](src/coai/models/lm/kimi_k2) | GQA, Gated DeltaNet, latent attention, partial RoPE and expert routing |
-| [📚 More language models](src/coai/models/lm) | BERT, ModernBERT, T5, Llama, [Llama 4 text](docs/llama4_text.md), Gemma, Gemma 2, [Gemma 3 text](docs/gemma3.md), Mistral, Mixtral, CoAI | Encoder, encoder-decoder, sliding windows and configurable decoder layers |
+| [📚 More language models](src/coai/models/lm) | [Cohere and Cohere2](docs/aya_vision.md), BERT, ModernBERT, T5, Llama, [Llama 4 text](docs/llama4_text.md), Gemma, Gemma 2, [Gemma 3 text](docs/gemma3.md), Mistral, Mixtral, CoAI | Encoder, encoder-decoder, sliding windows and configurable decoder layers |
 
 `--family` lists models you can build locally. `--series` adds individual
 mechanisms and hosted APIs where available. For example, MiniMax Lightning
@@ -557,7 +561,7 @@ checks losses and all parameter gradients with and without activation checkpoint
 | --- | --- | --- |
 | [🎧 Audio and language](src/coai/models/alm) | [Moshi](docs/moshi.md), [Mimi adapter](docs/moshi_codec.md) | Overlapping speech streams, text and codec prediction, [interruption replay](docs/duplex.md) |
 | [🖼️ Computer vision](src/coai/models/vlm) | ResNet, ViT, MoonViT | Image classification and visual tokenization |
-| [📷 Vision and language](src/coai/models/vlm) | [LLaVA 1.5](docs/llava.md), [LLaVA-NeXT](docs/llava_next.md), [LLaVA-NeXT-Video](docs/llava_next_video.md), [SmolVLM2](docs/smolvlm_video.md), [SmolVLM](docs/smolvlm.md), [InternVL](docs/internvl.md), [Mistral Small](docs/mistral3.md), [Ministral 3](docs/ministral3.md), [Qwen2.5-VL](docs/qwen2_5_vl.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 multimodal](docs/qwen3_5_vl.md), [Qwen3.5 MoE multimodal](docs/qwen3_5_moe_vl.md), [PaliGemma and PaliGemma 2](docs/paligemma.md), [Llama 4](docs/llama4.md), [Llama 3.2 Vision](docs/mllama.md), [LoopVL](docs/recurrent_depth.md), [Gemma 3](docs/gemma3.md), [Idefics3](docs/idefics3.md) | Causal, bidirectional and cross-attention, answer training and KV reuse |
+| [📷 Vision and language](src/coai/models/vlm) | [Aya Vision](docs/aya_vision.md), [LLaVA 1.5](docs/llava.md), [LLaVA-NeXT](docs/llava_next.md), [LLaVA-NeXT-Video](docs/llava_next_video.md), [SmolVLM2](docs/smolvlm_video.md), [SmolVLM](docs/smolvlm.md), [InternVL](docs/internvl.md), [Mistral Small](docs/mistral3.md), [Ministral 3](docs/ministral3.md), [Qwen2.5-VL](docs/qwen2_5_vl.md), [Qwen3-VL](docs/vision_language.md), [Qwen3.5 multimodal](docs/qwen3_5_vl.md), [Qwen3.5 MoE multimodal](docs/qwen3_5_moe_vl.md), [PaliGemma and PaliGemma 2](docs/paligemma.md), [Llama 4](docs/llama4.md), [Llama 3.2 Vision](docs/mllama.md), [LoopVL](docs/recurrent_depth.md), [Gemma 3](docs/gemma3.md), [Idefics3](docs/idefics3.md) | Causal, bidirectional and cross-attention, answer training and KV reuse |
 | [🌊 Sequence modeling](src/coai/models/lm) | Encoder, Mamba-2, Jamba | Feature encoding, state-space recurrence and hybrid MoE |
 | [📚 Text diffusion](src/coai/models/lm) | LLaDA, BD3-LM | Masked text infilling and block generation |
 | [🎨 Image diffusion and flow](src/coai/models/vlm) | DiT, JiT | Image denoising and flow integration |
@@ -575,6 +579,8 @@ python examples/qwen3_5_moe_vl.py
 python examples/hybrid_cache.py
 python examples/hybrid_multimodal.py
 coai-bench multimodal --choices 4 --frames 4
+python examples/aya_vision.py --family cohere2
+coai-bench aya-vision
 python examples/paligemma.py --text gemma2
 coai-bench prefix --family paligemma2 --text-length 256
 python examples/mllama.py

@@ -45,6 +45,7 @@ def install_model_aliases() -> None:
         "wan": ("transformer", "vae"),
         "glm_loop": ("attention_glm_loop",),
         "loopvl": ("processing_loopvl", "vision", "prefix"),
+        "aya_vision": ("processing_aya_vision", "prefix"),
         "paligemma": ("processing_paligemma",),
         "qwen2_5_vl": ("position", "processing_qwen2_5_vl", "vision", "prefix_qwen2_5_vl"),
         "qwen3_vl": ("position", "processing_qwen3_vl", "vision", "prefix_qwen3_vl"),

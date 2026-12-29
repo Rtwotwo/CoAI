@@ -71,7 +71,7 @@ def test_navigation_targets_exist():
                  "docs/vjepa2_ac.md", "docs/sdpo.md", "docs/qwen3_media_cache.md", "docs/prefix_profile.md",
                  "docs/music_jepa.md", "docs/recurrent_depth.md", "docs/advanced_opd.md", "docs/advanced_policy.md",
                  "docs/vision_language.md", "docs/package.md", "docs/gemma3.md", "docs/attention_precision.md",
-                 "docs/paligemma.md", "docs/mllama.md", "docs/long_context.md", "docs/qwen3_moe.md",
+                 "docs/aya_vision.md", "docs/paligemma.md", "docs/mllama.md", "docs/long_context.md", "docs/qwen3_moe.md",
                  "docs/training.md", "docs/gram_muon.md", "docs/mla_cache.md",
                  "docs/mla_cuda.md", "docs/accelerated.md", "docs/image_planning.md",
                  "docs/vision_budget.md",
